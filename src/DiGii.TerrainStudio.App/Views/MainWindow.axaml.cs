@@ -1,0 +1,170 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Platform.Storage;
+using DiGii.TerrainStudio.App.Controls;
+using DiGii.TerrainStudio.App.Services;
+using DiGii.TerrainStudio.App.ViewModels;
+
+namespace DiGii.TerrainStudio.App.Views;
+
+public partial class MainWindow : Window, IFileDialogs
+{
+    public MainWindow()
+    {
+        InitializeComponent();
+        KeyDown += OnKeyDown;
+        AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        AddHandler(DragDrop.DropEvent, OnDrop);
+    }
+
+    // ---- The window's own title bar ----
+
+    private void OnMinimise(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void OnMaximise(object? sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty && MaximiseGlyph is not null)
+            MaximiseGlyph.Data = WindowState == WindowState.Maximized ? Icons.Restore : Icons.Maximise;
+    }
+
+    private void OnKeys(object? sender, RoutedEventArgs e) => _ = new KeysWindow().ShowDialog(this);
+
+    private void OnOpenLog(object? sender, RoutedEventArgs e)
+    {
+        if (Model is { } m) ShowInShell(m.Session.LogFile);
+    }
+
+    /// <summary>Opens a file or folder with the program Windows has for it.</summary>
+    internal static void ShowInShell(string path)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { }
+    }
+
+    private MainWindowViewModel? Model => DataContext as MainWindowViewModel;
+
+    /// <summary>Menu shortcuts that work wherever the focus is (a text field keeps its own Ctrl+Z, C and V).</summary>
+    private void OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
+        if (Model is not { } m || e.KeyModifiers is not (KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift))) return;
+        bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        bool inText = FocusManager?.GetFocusedElement() is TextBox;
+        System.Windows.Input.ICommand? command = e.Key switch
+        {
+            Key.N when !shift => m.NewTerrainCommand,
+            Key.O when !shift => m.OpenCommand,
+            Key.S when shift => m.SaveAsCommand,
+            Key.S => m.SaveCommand,
+            Key.Z when inText => null,
+            Key.Z when shift => m.RedoCommand,
+            Key.Z => m.UndoCommand,
+            Key.Y when !inText => m.RedoCommand,
+            Key.C when !inText && !shift => m.CopyCommand,
+            Key.V when !inText && !shift => m.PasteCommand,
+            Key.D when !inText && !shift => m.DuplicateCommand,
+            Key.H when !inText && !shift => m.ReplaceCommand,
+            _ => null,
+        };
+        if (command is not null && command.CanExecute(null))
+        {
+            command.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private static string? DroppedTerrain(DragEventArgs e) =>
+        e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath())
+            .FirstOrDefault(p => p is not null && (p.EndsWith(".wrp", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".dtsproj", StringComparison.OrdinalIgnoreCase) || p.EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase)));
+
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DroppedTerrain(e) is null ? DragDropEffects.None : DragDropEffects.Copy;
+        e.Handled = true;
+    }
+
+    private async void OnDrop(object? sender, DragEventArgs e)
+    {
+        if (Model is null || DroppedTerrain(e) is not { } path) return;
+        e.Handled = true;
+        await Model.Session.OpenAsync(path);
+    }
+
+    public async Task<string?> OpenFileAsync(string title, string filterName, IReadOnlyList<string> patterns)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(filterName) { Patterns = patterns }],
+        });
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public async Task<string?> SaveFileAsync(string title, string suggestedPath, string filterName, string pattern)
+    {
+        var folder = Path.GetDirectoryName(suggestedPath);
+        IStorageFolder? start = null;
+        if (folder is not null)
+        {
+            try { Directory.CreateDirectory(folder); start = await StorageProvider.TryGetFolderFromPathAsync(folder); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = Path.GetFileName(suggestedPath),
+            SuggestedStartLocation = start,
+            DefaultExtension = Path.GetExtension(pattern),
+            FileTypeChoices = [new FilePickerFileType(filterName) { Patterns = [pattern] }],
+            ShowOverwritePrompt = true,
+        });
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<SaveChoice> AskSaveChangesAsync(string what)
+    {
+        int a = await QuestionWindow.AskAsync(this, "Unsaved changes", $"Save the changes to {what}?", ["Save", "Don't save", "Cancel"], 0);
+        return a switch { 0 => SaveChoice.Save, 1 => SaveChoice.Discard, _ => SaveChoice.Cancel };
+    }
+
+    public Task<string?> AskTextAsync(string title, string label, string initial) => QuestionWindow.AskTextAsync(this, title, label, initial);
+
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
+        => await QuestionWindow.AskAsync(this, title, message, [confirmText, "Cancel"], 1) == 0;
+
+    public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
+
+    public Task ReplaceAsync(ReplaceViewModel form) => new ReplaceWindow { DataContext = form }.ShowDialog(this);
+
+    public void ShowFolder(string file)
+    {
+        // The file itself marked in its folder; the folder alone when the file is gone.
+        if (File.Exists(file)) System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\"")?.Dispose();
+        else if (Path.GetDirectoryName(file) is { } folder && Directory.Exists(folder)) ShowInShell(folder);
+    }
+
+    private void OnExit(object? sender, RoutedEventArgs e) => Close();
+
+    private bool closeConfirmed;
+
+    /// <summary>Unsaved changes are asked about before the window closes.</summary>
+    protected override async void OnClosing(WindowClosingEventArgs e)
+    {
+        base.OnClosing(e);
+        Model?.Session.EndStroke();
+        Model?.Session.SaveBrush();
+        Model?.Session.CommitZone();
+        if (closeConfirmed || Model is not { } m || !m.Session.IsDirty) return;
+        e.Cancel = true;
+        if (await m.ConfirmDiscardAsync())
+        {
+            closeConfirmed = true;
+            Close();
+        }
+    }
+}

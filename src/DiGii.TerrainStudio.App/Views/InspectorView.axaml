@@ -1,0 +1,133 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.InspectorView"
+             x:DataType="vm:InspectorViewModel">
+  <DockPanel>
+    <!-- The model, large, at the bottom; the header folds it away. -->
+    <c:Section DockPanel.Dock="Bottom" Title="Preview" Note="{Binding SizeText}" IsExpanded="{Binding PreviewOpen}" Padding="0" IsVisible="{Binding HasPicture}">
+      <Border Height="226" Background="{DynamicResource StudioWellBrush}">
+        <Image Source="{Binding LargePicture}" Stretch="Uniform" MaxHeight="214" />
+      </Border>
+    </c:Section>
+
+    <TextBlock DockPanel.Dock="Top" Classes="muted" Text="{Binding Hint}" IsVisible="{Binding HasNothing}" HorizontalAlignment="Center" Margin="0,24,0,0" />
+
+    <ScrollViewer IsVisible="{Binding !HasNothing}">
+      <StackPanel>
+        <DockPanel Margin="8,8,8,9">
+          <Border DockPanel.Dock="Left" Width="58" Height="58" CornerRadius="3" Margin="0,0,9,0" ClipToBounds="True"
+                  Background="{DynamicResource StudioWellBrush}" IsVisible="{Binding ShowModel}">
+            <Image Source="{Binding Picture}" Stretch="Uniform" />
+          </Border>
+          <StackPanel Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Heading}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" TextTrimming="CharacterEllipsis" />
+            <DockPanel IsVisible="{Binding HasLayer}">
+              <TextBlock DockPanel.Dock="Left" Classes="muted" Text="Layer" Width="40" VerticalAlignment="Center" />
+              <ComboBox ItemsSource="{Binding LayerNames}" SelectedIndex="{Binding LayerIndex, Mode=TwoWay}" IsEnabled="{Binding CanEdit}" PlaceholderText="Several layers"
+                        HorizontalAlignment="Stretch" ToolTip.Tip="Pick another layer to move the selection there" />
+            </DockPanel>
+            <TextBlock Classes="muted" Text="{Binding ShortPath}" ToolTip.Tip="{Binding Path}" IsVisible="{Binding ShowModel}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DockPanel>
+
+        <Border IsVisible="{Binding IsLocked}" Background="#38332A" Padding="8,3" BorderBrush="#232323" BorderThickness="0,1,0,0">
+          <DockPanel>
+            <c:Glyph DockPanel.Dock="Left" Size="12" Data="{x:Static c:Icons.Lock}" Foreground="{DynamicResource StudioWarnBrush}" Margin="0,0,7,0" />
+            <Button DockPanel.Dock="Right" Content="Unlock" Command="{Binding UnlockCommand}" />
+            <TextBlock Text="{Binding LockedText}" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+
+        <c:Section Title="Transform" IsVisible="{Binding HasObject}">
+          <StackPanel>
+            <c:PropertyRow Label="Position">
+              <UniformGrid Columns="3" ColumnSpacing="4">
+                <c:NumberField Prefix="X" PrefixBrush="{DynamicResource StudioAxisXBrush}" Text="{Binding PosX, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Metres east of the left edge" />
+                <c:NumberField Prefix="Y" PrefixBrush="{DynamicResource StudioAxisYBrush}" Text="{Binding PosY, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Metres north of the bottom edge" />
+                <c:NumberField Prefix="Z" PrefixBrush="{DynamicResource StudioAxisZBrush}" Text="{Binding PosZ, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Height above the ground, as Terrain Builder counts it" />
+              </UniformGrid>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Rotation">
+              <UniformGrid Columns="3" ColumnSpacing="4">
+                <c:NumberField Prefix="H" Text="{Binding HeadingValue, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Heading, clockwise from north" />
+                <c:NumberField Prefix="P" Text="{Binding PitchValue, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Pitch, front up or down" />
+                <c:NumberField Prefix="R" Text="{Binding RollValue, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="Roll, leaning to the side" />
+              </UniformGrid>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Scale">
+              <c:NumberField Text="{Binding ScaleValue, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="1 is the model's own size" />
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Selection" Note="{Binding GroupNote}" IsVisible="{Binding HasGroup}">
+          <StackPanel>
+          <ItemsControl ItemsSource="{Binding Group}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:InspectorRow">
+                <DockPanel Height="20" Margin="20,0,22,0">
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+                  <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <UniformGrid Columns="2" ColumnSpacing="4" Margin="20,6,22,2">
+            <Button Classes="fill" Content="Replace…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="Another model in their place (Ctrl+H)" />
+            <Button Classes="fill" Content="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps them as a group you can place again, on any terrain" />
+          </UniformGrid>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Placement" IsVisible="{Binding CanEdit}">
+          <StackPanel>
+            <c:PropertyRow Label="On the ground">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <CheckBox IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="Keep the height above the ground while moving" />
+                <TextBlock Classes="muted" Text="{Binding HeightNote}" VerticalAlignment="Center" />
+              </StackPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Follow slope">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <CheckBox IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Tilt with the ground while moving" />
+                <TextBlock Classes="muted" Text="for rocks, not for houses" VerticalAlignment="Center" />
+              </StackPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Now">
+              <UniformGrid Columns="3" ColumnSpacing="4">
+                <Button Classes="fill" Content="To ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Height 0 above the ground" />
+                <Button Classes="fill" Content="Upright" Command="{Binding UprightCommand}" ToolTip.Tip="Pitch and roll 0" />
+                <Button Classes="fill" Content="Tilt" Command="{Binding TiltCommand}" ToolTip.Tip="Tilt with the ground here" />
+              </UniformGrid>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Model" IsVisible="{Binding ShowModel}">
+          <StackPanel>
+            <c:PropertyRow Label="Type"><TextBlock Text="{Binding TypeText}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="Placed">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Select all" Command="{Binding SelectAllCommand}" MinHeight="20" />
+                <TextBlock Text="{Binding PlacedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Replace">
+              <Button Classes="fill" Content="Pick another model…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="It takes this one's place, turn and size (Ctrl+H)" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="Template"><TextBlock Text="{Binding TemplateText}" ToolTip.Tip="{Binding TemplateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="In Terrain Builder" Note="{Binding Coordinates}" IsExpanded="False" IsVisible="{Binding HasObject}">
+          <StackPanel>
+            <c:PropertyRow Label="Easting"><SelectableTextBlock Text="{Binding EastingText}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="Northing"><SelectableTextBlock Text="{Binding NorthingText}" VerticalAlignment="Center" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

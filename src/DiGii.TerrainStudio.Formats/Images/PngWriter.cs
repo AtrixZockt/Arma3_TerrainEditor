@@ -1,0 +1,100 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+
+namespace DiGii.TerrainStudio.Formats.Images;
+
+/// <summary>Writes PNG files (8-bit RGBA, 16-bit grey) with no dependency beyond the base library.</summary>
+public static class PngWriter
+{
+    /// <summary>
+    /// Writes BGRA pixels (as Direct3D reads them back), rows top to bottom. Alpha is written as opaque unless
+    /// <paramref name="keepAlpha"/> (a scene picture's alpha is whatever the last draw left; a thumbnail's is real).
+    /// </summary>
+    public static void WriteBgra(string path, ReadOnlySpan<byte> bgra, int width, int height, bool keepAlpha = false)
+    {
+        var raw = new byte[(width * 4 + 1) * height];
+        for (int y = 0; y < height; y++)
+        {
+            int dst = y * (width * 4 + 1);
+            raw[dst++] = 0; // filter: none
+            var row = bgra.Slice(y * width * 4, width * 4);
+            for (int x = 0; x < width; x++)
+            {
+                raw[dst++] = row[x * 4 + 2];
+                raw[dst++] = row[x * 4 + 1];
+                raw[dst++] = row[x * 4];
+                raw[dst++] = keepAlpha ? row[x * 4 + 3] : (byte)255;
+            }
+        }
+
+        Write(path, raw, width, height, bitDepth: 8, colorType: 6);
+    }
+
+    /// <summary>Writes 16-bit greyscale, rows top to bottom: the usual heightmap image.</summary>
+    public static void WriteGray16(string path, ReadOnlySpan<ushort> values, int width, int height)
+    {
+        var raw = new byte[(width * 2 + 1) * height];
+        for (int y = 0; y < height; y++)
+        {
+            int dst = y * (width * 2 + 1) + 1; // filter byte stays 0
+            for (int x = 0; x < width; x++, dst += 2)
+                BinaryPrimitives.WriteUInt16BigEndian(raw.AsSpan(dst), values[y * width + x]);
+        }
+        Write(path, raw, width, height, bitDepth: 16, colorType: 0);
+    }
+
+    private static void Write(string path, byte[] raw, int width, int height, byte bitDepth, byte colorType)
+    {
+        using var file = File.Create(path);
+        file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+
+        var header = new byte[13];
+        BinaryPrimitives.WriteInt32BigEndian(header, width);
+        BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+        header[8] = bitDepth;
+        header[9] = colorType;
+        WriteChunk(file, "IHDR", header);
+
+        using var compressed = new MemoryStream();
+        using (var z = new ZLibStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
+            z.Write(raw);
+        WriteChunk(file, "IDAT", compressed.ToArray());
+        WriteChunk(file, "IEND", Array.Empty<byte>());
+    }
+
+    private static void WriteChunk(Stream s, string type, byte[] data)
+    {
+        Span<byte> len = stackalloc byte[4];
+        BinaryPrimitives.WriteInt32BigEndian(len, data.Length);
+        s.Write(len);
+        var typeBytes = System.Text.Encoding.ASCII.GetBytes(type);
+        s.Write(typeBytes);
+        s.Write(data);
+        uint crc = Crc(Crc(0xFFFFFFFFu, typeBytes), data) ^ 0xFFFFFFFFu;
+        Span<byte> c = stackalloc byte[4];
+        BinaryPrimitives.WriteUInt32BigEndian(c, crc);
+        s.Write(c);
+    }
+
+    private static readonly uint[] CrcTable = BuildCrcTable();
+
+    private static uint[] BuildCrcTable()
+    {
+        var t = new uint[256];
+        for (uint n = 0; n < 256; n++)
+        {
+            uint c = n;
+            for (int k = 0; k < 8; k++)
+                c = (c & 1) != 0 ? 0xEDB88320u ^ (c >> 1) : c >> 1;
+            t[n] = c;
+        }
+        return t;
+    }
+
+    private static uint Crc(uint crc, ReadOnlySpan<byte> data)
+    {
+        foreach (var b in data)
+            crc = CrcTable[(crc ^ b) & 0xFF] ^ (crc >> 8);
+        return crc;
+    }
+}

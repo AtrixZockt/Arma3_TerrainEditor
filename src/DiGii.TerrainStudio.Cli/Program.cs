@@ -1,0 +1,444 @@
+using System.Diagnostics;
+using System.Globalization;
+using DiGii.TerrainStudio.Formats;
+using DiGii.TerrainStudio.Formats.Layers;
+using DiGii.TerrainStudio.Formats.Models;
+using DiGii.TerrainStudio.Formats.Wrp;
+using DiGii.TerrainStudio.Formats.Images;
+using DiGii.TerrainStudio.Formats.Heightmaps;
+using DiGii.TerrainStudio.Formats.Project;
+using DiGii.TerrainStudio.Formats.TerrainBuilder;
+using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Rendering;
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+Console.OutputEncoding = System.Text.Encoding.UTF8;
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
+if (args.Length < 2)
+{
+    Console.WriteLine("""
+        DiGii Terrain Studio command line
+
+          dts wrp <file.wrp> [--pdrive P:\] [--models]   summary of a WRP (8WVR or OPRW)
+          dts tiles <data\layers folder>                  where the satellite tiles lie, from the tile RVMATs
+          dts heights <file>                              what a heightmap holds (ASC, XYZ, GeoTIFF, PNG, RAW, WRP)
+          dts tb <project.tv4p> [--pdrive P:\] [--save out.dtsproj] [--check]
+                                                         imports a Terrain Builder project (read only); --check
+                                                         compares Terrain Builder's placement formula with its exported WRP
+          dts new <Name> <out.dtsproj> [--heights file] [--size m] [--low m --high m] [--addon z\tag\addons\name]
+                                                         a new terrain project, flat or from a heightmap
+          dts render <file.wrp|.dtsproj|.tv4p> <out.png> [--pdrive P:\] [--size 1600x900]
+                     [--at x,z | --start] [--heading deg] [--pitch deg] [--distance m] [--grid]
+                     [--boxes] [--detail px]
+                                                         a view of the terrain in 3D, without the editor
+          dts models <file.wrp|.dtsproj|.tv4p> [--pdrive P:\] [--texture px]
+                                                         reads every model and texture of a terrain, reports problems
+          dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder> [--size 128] [--filter text] [--max n]
+                                                         thumbnails of the models as the asset browser shows them
+        """);
+    return 1;
+}
+
+var pdrive = new ProjectDrive(Option("--pdrive") ?? "P:\\");
+
+switch (args[0])
+{
+    case "wrp":
+    {
+        var sw = Stopwatch.StartNew();
+        var world = WrpImporter.Load(args[1]);
+        var h = world.Heights;
+        Console.WriteLine($"File         {args[1]}");
+        Console.WriteLine($"Format       {world.SourceFormat}   (read in {sw.ElapsedMilliseconds} ms)");
+        Console.WriteLine($"Size         {world.SizeMeters:0} m");
+        Console.WriteLine($"Height grid  {h.SamplesX} x {h.SamplesZ}, cell {h.CellSize:0.###} m, heights {h.MinHeight:0.00} .. {h.MaxHeight:0.00} m");
+        if (world.Surfaces is { } s)
+            Console.WriteLine($"Land grid    {s.CellsX} x {s.CellsZ}, cell {s.CellSize:0.###} m, {s.MaterialNames.Length - 1} materials, {s.CellsWithoutMaterial()} cells without material");
+        Console.WriteLine($"Objects      {world.Objects.Count:N0} using {world.Models.Count:N0} models");
+
+        foreach (var g in world.Objects.GroupBy(o => world.Models[o.ModelIndex].Category).OrderByDescending(g => g.Count()))
+            Console.WriteLine($"  {g.Key,-15} {g.Count(),9:N0}");
+
+        if (HasFlag("--models"))
+        {
+            sw.Restart();
+            ModelBoundsReader.ReadAll(world.Models, pdrive);
+            var missing = world.Models.Models.Where(m => !m.HasBounds).ToList();
+            Console.WriteLine($"Model boxes  read {world.Models.Count - missing.Count} of {world.Models.Count} from {pdrive.Root} in {sw.ElapsedMilliseconds} ms");
+            foreach (var m in missing.Take(15))
+                Console.WriteLine($"  missing    {m.Path}: {m.Problem}");
+        }
+
+        Console.WriteLine("Most used models:");
+        foreach (var g in world.Objects.GroupBy(o => o.ModelIndex).OrderByDescending(g => g.Count()).Take(12))
+        {
+            var m = world.Models[g.Key];
+            var size = m.HasBounds ? $"{(m.BoundsMax!.Value - m.BoundsMin!.Value):0.0}" : "";
+            Console.WriteLine($"  {g.Count(),8:N0}  {m.Path}  {size}");
+        }
+
+        var first = world.Objects.FirstOrDefault();
+        if (world.Objects.Count > 0)
+        {
+            var p = first.Position;
+            Console.WriteLine($"First object {world.Models[first.ModelIndex].Name} at {p.X:0.00} / {p.Z:0.00}, Y {p.Y:0.00}, ground {h.Sample(p.X, p.Z):0.00}");
+        }
+        return 0;
+    }
+    case "tiles":
+    {
+        var set = SatelliteTileScanner.Scan(args[1]);
+        if (set is null)
+        {
+            Console.WriteLine("No tile RVMATs (P_*.rvmat) with a satellite stage found.");
+            return 2;
+        }
+        Console.WriteLine($"Tiles        {set.Columns} x {set.Rows}, {set.MissingTiles()} missing");
+        Console.WriteLine($"Tile         {set.TileWorldSize:0.###} m wide, starts every {set.TileStep:0.###} m, used part inset {set.Inset:0.###} m");
+        Console.WriteLine($"Column 0     west edge at x = {set.FirstTileWest:0.###}");
+        Console.WriteLine($"Row 0        north edge at z = {set.FirstTileNorth:0.###}");
+        Console.WriteLine($"Tile [0,0]   {set.SatellitePaths[0, 0]}");
+        Console.WriteLine($"Tile [1,0]   {(set.Columns > 1 ? set.SatellitePaths[1, 0] : "-")}");
+        Console.WriteLine($"Tile [0,1]   {(set.Rows > 1 ? set.SatellitePaths[0, 1] : "-")}");
+        return 0;
+    }
+    case "models":
+    {
+        // Reads every model of a terrain with its textures, as the 3D view does, and reports what fails.
+        var world = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase)
+            ? ProjectFile.Load(args[1]).World
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase)
+                ? TbProjectImporter.Import(args[1], pdrive.IsAvailable ? pdrive : null).World
+                : WrpImporter.Load(args[1]);
+        var reader = new ModelAssetReader(pdrive);
+        ModelBoundsReader.ReadAll(world.Models, pdrive);
+        int maxTexture = int.Parse(Option("--texture") ?? "1024");
+        var uses = world.Objects.GroupBy(o => o.ModelIndex).ToDictionary(g => g.Key, g => g.Count());
+        var sw = Stopwatch.StartNew();
+        long vertexBytes = 0, textureBytes = 0, lod0Tris = 0;
+        int failed = 0, lodCount = 0, sectionCount = 0;
+        var textures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var formats = new Dictionary<string, int>();
+        var textureProblems = new List<string>();
+        var worst = new List<(string Name, int Tris, int Lods, int Uses)>();
+        for (int m = 0; m < world.Models.Count; m++)
+        {
+            var model = world.Models[m];
+            try
+            {
+                var mesh = reader.LoadMesh(model.Path);
+                vertexBytes += mesh.VertexBytes;
+                lodCount += mesh.Lods.Count;
+                sectionCount += mesh.Lods.Sum(l => l.Sections.Length);
+                int tris = mesh.Lods.Count > 0 ? mesh.Lods[0].Triangles : 0;
+                lod0Tris += tris;
+                worst.Add((model.Name, tris, mesh.Lods.Count, uses.GetValueOrDefault(m)));
+                if (mesh.Lods.Count == 0) Console.WriteLine($"  no visual LOD: {model.Path}");
+                else
+                {
+                    var plain = mesh.Lods[0].Sections.Where(x => x.Texture is null && x.Layers is null).ToList();
+                    int plainTris = plain.Sum(x => x.IndexCount / 3);
+                    if (plainTris > mesh.Lods[0].Triangles / 4)
+                        Console.WriteLine($"  untextured {plainTris * 100 / Math.Max(1, mesh.Lods[0].Triangles)}% ({uses.GetValueOrDefault(m)} placed): {model.Path}  {string.Join(", ", plain.Select(x => x.Material).Distinct())}");
+                }
+                if (model.HasBounds && mesh.Lods.Count > 0)
+                {
+                    // The drawn LODs must lie inside the header's box (which also holds the LODs not drawn).
+                    var outside = Vector3Max(System.Numerics.Vector3.Max(model.BoundsMin!.Value - mesh.BoundsMin, System.Numerics.Vector3.Zero),
+                        System.Numerics.Vector3.Max(mesh.BoundsMax - model.BoundsMax!.Value, System.Numerics.Vector3.Zero));
+                    if (outside > 0.05f) Console.WriteLine($"  drawn LODs reach {outside:0.00} m outside the model's box: {model.Path}");
+                }
+                foreach (var t in mesh.Textures)
+                {
+                    if (!textures.Add(t)) continue;
+                    try
+                    {
+                        var img = reader.LoadTexture(t, maxTexture);
+                        textureBytes += img.Bytes;
+                        formats[img.Format.ToString()] = formats.GetValueOrDefault(img.Format.ToString()) + 1;
+                    }
+                    catch (Exception e)
+                    {
+                        textureProblems.Add($"{t}: {e.Message}");
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Console.WriteLine($"  FAILED {model.Path}: {e.Message}");
+            }
+        }
+        Console.WriteLine($"Models       {world.Models.Count - failed} of {world.Models.Count} read in {sw.ElapsedMilliseconds} ms, {lodCount} visual LODs, {sectionCount} sections");
+        Console.WriteLine($"Meshes       {vertexBytes / 1048576.0:0.0} MB of vertices and indices, finest LODs {lod0Tris:N0} triangles in all");
+        Console.WriteLine($"Textures     {textures.Count - textureProblems.Count} of {textures.Count} read, {textureBytes / 1048576.0:0.0} MB at most {maxTexture} px: " +
+            string.Join(", ", formats.Select(f => $"{f.Value} {f.Key}")));
+        foreach (var p in textureProblems.Take(15)) Console.WriteLine("  texture problem: " + p);
+        if (textureProblems.Count > 15) Console.WriteLine($"  ... and {textureProblems.Count - 15} more");
+        Console.WriteLine("Heaviest finest LODs:");
+        foreach (var x in worst.OrderByDescending(x => x.Tris).Take(10))
+            Console.WriteLine($"  {x.Tris,8:N0} triangles  {x.Lods,2} LODs  {x.Uses,7:N0} placed  {x.Name}");
+        Console.WriteLine("Most placed:");
+        foreach (var x in worst.OrderByDescending(x => x.Uses).Take(8))
+            Console.WriteLine($"  {x.Uses,7:N0} placed  {x.Tris,8:N0} triangles  {x.Lods,2} LODs  {x.Name}");
+        return failed == 0 ? 0 : 2;
+
+        static float Vector3Max(System.Numerics.Vector3 a, System.Numerics.Vector3 b) => MathF.Max(MathF.Max(MathF.Max(a.X, a.Y), MathF.Max(a.Z, b.X)), MathF.Max(b.Y, b.Z));
+    }
+    case "thumbs":
+    {
+        // Thumbnails of models, as the asset browser shows them, and one sheet with all of them.
+        if (args.Length < 3) { Console.WriteLine("dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder>"); return 1; }
+        var src = args[1];
+        List<string> paths;
+        if (src.EndsWith(".p3d", StringComparison.OrdinalIgnoreCase)) paths = [src];
+        else if (src.EndsWith(".tml", StringComparison.OrdinalIgnoreCase)) paths = TmlFile.Load(src).Templates.Select(t => t.File).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        else
+        {
+            var w = src.EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? ProjectFile.Load(src).World
+                : src.EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TbProjectImporter.Import(src, pdrive.IsAvailable ? pdrive : null).World
+                : WrpImporter.Load(src);
+            paths = w.Models.Models.Select(m => m.Path).ToList();
+        }
+        if (Option("--filter") is { } filter) paths = paths.Where(p => p.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (Option("--max") is { } maxText) paths = paths.Take(int.Parse(maxText)).ToList();
+        int size = int.Parse(Option("--size") ?? "128");
+        Directory.CreateDirectory(args[2]);
+        using var gpu = GpuDevice.Create();
+        using var thumbs = new ThumbnailRenderer(gpu, new ModelAssetReader(pdrive), size);
+        var sw = Stopwatch.StartNew();
+        var done = new List<(string Name, byte[] Pixels)>();
+        int empty = 0, failedThumbs = 0;
+        foreach (var path in paths)
+        {
+            try
+            {
+                var px = thumbs.Render(path);
+                if (px is null) { empty++; continue; }
+                var name = Path.GetFileNameWithoutExtension(path);
+                PngWriter.WriteBgra(Path.Combine(args[2], name + ".png"), px, size, size, keepAlpha: true);
+                done.Add((name, px));
+            }
+            catch (Exception e) { failedThumbs++; Console.WriteLine($"  {path}: {e.Message}"); }
+        }
+        Console.WriteLine($"Thumbnails  {done.Count} of {paths.Count} in {sw.ElapsedMilliseconds} ms ({(done.Count > 0 ? sw.ElapsedMilliseconds / done.Count : 0)} ms each), {empty} with nothing visible, {failedThumbs} failed");
+        if (done.Count > 0)
+        {
+            // A sheet on the asset panel's grey, to judge them as the browser shows them.
+            int cols = Math.Min(done.Count, 10), rows = (done.Count + cols - 1) / cols;
+            int sheetW = cols * size, sheetH = rows * size;
+            var sheet = new byte[sheetW * sheetH * 4];
+            for (int i = 0; i < sheet.Length; i += 4) { sheet[i] = 0x2c; sheet[i + 1] = 0x28; sheet[i + 2] = 0x26; sheet[i + 3] = 255; }
+            for (int k = 0; k < done.Count; k++)
+            {
+                int ox = k % cols * size, oy = k / cols * size;
+                var px = done[k].Pixels;
+                for (int y = 0; y < size; y++)
+                    for (int x = 0; x < size; x++)
+                    {
+                        int si = (y * size + x) * 4, di = ((oy + y) * sheetW + ox + x) * 4;
+                        int a = px[si + 3];
+                        for (int c = 0; c < 3; c++) sheet[di + c] = (byte)((px[si + c] * a + sheet[di + c] * (255 - a)) / 255);
+                    }
+            }
+            var sheetPath = Path.Combine(args[2], "_sheet.png");
+            PngWriter.WriteBgra(sheetPath, sheet, sheetW, sheetH);
+            Console.WriteLine($"Sheet       {sheetPath} ({cols} x {rows})");
+        }
+        return 0;
+    }
+    case "model":
+    {
+        // One model: its visual LODs and what each section is drawn with.
+        var mesh = new ModelAssetReader(pdrive).LoadMesh(args[1]);
+        Console.WriteLine($"{mesh.Path}: {mesh.Lods.Count} visual LODs, box {mesh.BoundsMin} .. {mesh.BoundsMax}");
+        foreach (var lod in mesh.Lods)
+        {
+            Console.WriteLine($"  LOD {lod.Resolution,-6} {lod.Vertices.Length,7:N0} vertices {lod.Triangles,7:N0} triangles {lod.Sections.Length,3} sections");
+            if (lod != mesh.Lods[0] && !HasFlag("--all")) continue;
+            foreach (var sec in lod.Sections)
+            {
+                Console.WriteLine($"      {sec.IndexCount / 3,7:N0} tris  {(sec.Layers is not null ? "multi material" : sec.Texture ?? "(colour " + sec.Color + ")")}  {sec.Material}");
+                foreach (var st in sec.Layers ?? Array.Empty<MaterialStage>())
+                    Console.WriteLine($"                  uv{st.UvSet} x{st.Uv.X:0.##} {st.Texture ?? "(colour " + st.Color + ")"}");
+            }
+        }
+        return 0;
+    }
+    case "paa":
+    {
+        var sw = Stopwatch.StartNew();
+        var img = DiGii.TerrainStudio.Formats.Textures.PaaImage.Load(args[1]);
+        Console.WriteLine($"{img.Format} {img.Width} x {img.Height}, {img.Mips.Count} mips, first {img.Mips.FirstOrDefault()?.Length} bytes ({sw.ElapsedMilliseconds} ms)");
+        return 0;
+    }
+    case "heights":
+    {
+        var sw = Stopwatch.StartNew();
+        var r = HeightmapReader.Read(args[1]);
+        Console.WriteLine($"{r.Describe()}   (read in {sw.ElapsedMilliseconds} ms)");
+        if (r.SuggestMapframe() is { } m)
+            Console.WriteLine($"Mapframe     {m.GridSize} x {m.CellSize:0.###} m = {m.SizeMeters:0} m, texture layer {m.TextureLayerSize:0.##} m, {m.Tiles.Count} x {m.Tiles.Count} tiles, origin {m.Easting:0.##} / {m.Northing:0.##}");
+        return 0;
+    }
+
+    case "new":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts new <Name> <out.dtsproj> [--heights file] [--size m]"); return 1; }
+        string name = args[1];
+        HeightRaster? raster = Option("--heights") is { } hf ? HeightmapReader.Read(hf) : null;
+        var frame = raster?.SuggestMapframe() ?? Mapframe.Suggest(double.Parse(Option("--size") ?? "10240"));
+        foreach (var p in frame.Check()) Console.WriteLine((p.IsError ? "error: " : "warning: ") + p.Message);
+        if (frame.Check().Any(p => p.IsError)) return 1;
+        var options = new HeightFitOptions { Lowest = float.Parse(Option("--low") ?? "0"), Highest = float.Parse(Option("--high") ?? "500") };
+        var (heights, notes) = raster is null ? (HeightmapFitter.Flat(frame, 10), (IReadOnlyList<string>)["Flat at 10 m."]) : HeightmapFitter.Fit(raster, frame, options);
+        foreach (var n in notes) Console.WriteLine(n);
+        var addon = Option("--addon") ?? $@"z\yourtag\addons\{name.ToLowerInvariant()}";
+        var t = TerrainLoader.CreateNew(name, addon, frame, heights, Option("--pdrive"));
+        ProjectFile.Save(args[2], t.World, t.Drive?.Root);
+        Console.WriteLine($"Written      {args[2]}: {frame.SizeMeters:0} m, heights {heights.MinHeight:0.##} .. {heights.MaxHeight:0.##} m, {frame.Tiles.Count} x {frame.Tiles.Count} tiles");
+        return 0;
+    }
+
+    case "render":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts render <file.wrp|.dtsproj|.tv4p> <out.png>"); return 1; }
+        var sw = Stopwatch.StartNew();
+        var progress = new Progress<string>(m => Console.WriteLine("  " + m));
+        var loaded = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase)
+            ? TerrainLoader.OpenProject(args[1], progress)
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase)
+                ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"), progress)
+                : TerrainLoader.OpenWrp(args[1], Option("--pdrive"), progress);
+        foreach (var line in loaded.Log) Console.WriteLine(line);
+
+        var size = (Option("--size") ?? "1600x900").Split('x');
+        int w = int.Parse(size[0]), hgt = int.Parse(size[1]);
+        float s = loaded.World.SizeMeters;
+        var at = Option("--at")?.Split(',').Select(float.Parse).ToArray() ?? new[] { s / 2, s / 2 };
+        float heading = float.Parse(Option("--heading") ?? "20") * MathF.PI / 180;
+        float pitch = -float.Parse(Option("--pitch") ?? "45") * MathF.PI / 180;
+        float distance = float.Parse(Option("--distance") ?? (s * 0.95f).ToString());
+        var target = new System.Numerics.Vector3(at[0], loaded.World.Heights.Sample(at[0], at[1]), at[1]);
+
+        using var gpu = GpuDevice.Create();
+        Console.WriteLine($"GPU          {gpu.AdapterName} ({gpu.FeatureLevel})");
+        var upload = Stopwatch.StartNew();
+        var assets = loaded.Drive is { } drive && !HasFlag("--boxes") ? new ModelAssetReader(drive) : null;
+        using var scene = new TerrainScene(gpu, loaded.World, loaded.Satellite, assets);
+        using var renderer = new SceneRenderer(gpu);
+        using var target2 = RenderTarget.Create(gpu, w, hgt);
+        var camera = new Camera();
+        if (HasFlag("--start") && StartView.Apply(camera, loaded.World) is { } place) // the editor's first view
+            Console.WriteLine($"Start view   looks at X {place.X:0} Z {place.Z:0}");
+        else camera.LookAt(target, heading, pitch, distance);
+        var view = new ViewSettings { ShowGrid = HasFlag("--grid") };
+        if (Option("--detail") is { } detail) view.ModelDetail = float.Parse(detail);
+        if (Option("--gizmo") is { } gizmoMode)
+        {
+            // Handles on the ground in the middle of the picture, as the editor shows them on a selection.
+            var centreRay = camera.RayDirection(w / 2f, hgt / 2f, w, hgt);
+            var gizmoAt = loaded.World.Heights.Raycast(camera.Position, centreRay, 100_000f) ?? camera.Position + centreRay * 100;
+            view.Gizmo = new GizmoState
+            {
+                Mode = Enum.Parse<GizmoMode>(gizmoMode, ignoreCase: true),
+                Origin = gizmoAt,
+                Hot = Option("--hot") is { } hot ? Enum.Parse<GizmoHandle>(hot, ignoreCase: true) : GizmoHandle.None,
+            };
+        }
+        renderer.Render(target2, camera, scene, view);
+        Console.WriteLine($"Upload       terrain and first frame {upload.ElapsedMilliseconds} ms");
+        if (assets is not null)
+        {
+            // The first frame asked for the models it needs; load them all before the picture.
+            var models = Stopwatch.StartNew();
+            var cache = scene.Objects.Models;
+            cache.LoadWanted();
+            renderer.Render(target2, camera, scene, view);
+            cache.LoadWanted(); // LOD choice can ask for a few more once real sizes are known
+            Console.WriteLine($"Models       {cache.Loaded} loaded, {cache.FailedCount} failed in {models.ElapsedMilliseconds} ms, {cache.GpuBytes / 1048576.0:0} MB on the graphics card");
+            foreach (var p in cache.Problems.Take(10)) Console.WriteLine("  problem: " + p);
+        }
+        renderer.Render(target2, camera, scene, view);
+        var pixels = target2.ReadPixels(gpu);
+        Console.WriteLine($"Rendered     {w} x {hgt}, {renderer.LastTerrainChunks} terrain chunks, {scene.Objects.LastDrawn:N0} objects ({scene.Objects.LastBoxes:N0} as boxes), {renderer.LastModelTriangles:N0} model triangles, {scene.Objects.DrawCount} model draws");
+        var frames = Stopwatch.StartNew();
+        for (int i = 0; i < 20; i++) renderer.Render(target2, camera, scene, view);
+        target2.ReadPixels(gpu);
+        Console.WriteLine($"Frame time   {frames.ElapsedMilliseconds / 20.0:0.0} ms (average of 20, includes a read-back)");
+        foreach (var px in (Option("--pick") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            // What lies under a pixel of the picture: for checking what is drawn where.
+            var xy = px.Split(',').Select(float.Parse).ToArray();
+            var hit = ObjectPicker.Pick(loaded.World, camera.Position, camera.RayDirection(xy[0], xy[1], w, hgt), 5000);
+            Console.WriteLine(hit is { } hh
+                ? $"Pixel {px,-10} {loaded.World.Models[loaded.World.Objects[hh.Index].ModelIndex].Path} at {hh.Distance:0} m (object {hh.Index}, X {loaded.World.Objects[hh.Index].Position.X:0} Z {loaded.World.Objects[hh.Index].Position.Z:0})"
+                : $"Pixel {px,-10} no object");
+        }
+        PngWriter.WriteBgra(args[2], pixels, w, hgt);
+        Console.WriteLine($"Written      {args[2]} (total {sw.ElapsedMilliseconds} ms)");
+        return 0;
+    }
+    case "tb":
+    {
+        var sw = Stopwatch.StartNew();
+        var drive = Option("--pdrive") is { } root ? new ProjectDrive(root) : TerrainLoader.FindDrive(args[1]);
+        var (world, report) = TbProjectImporter.Import(args[1], drive);
+        foreach (var line in report.Log) Console.WriteLine(line);
+        var counts = world.CountByLayer();
+        Console.WriteLine("Layers:");
+        for (int i = 0; i < world.Layers.Count; i++)
+        {
+            var l = world.Layers[i];
+            Console.WriteLine($"  {counts[i],8:N0}  {l.Name}{(l.Visible ? "" : "  (hidden)")}{(l.Locked ? "  (locked)" : "")}");
+        }
+        Console.WriteLine($"Libraries:   {string.Join(", ", world.Libraries.Select(l => $"{l.Name} ({l.Templates.Count})"))}");
+        Console.WriteLine($"Models:      {world.Models.Count}");
+        if (HasFlag("--check") && report.ExportedWrp is not null)
+        {
+            // Same project without the WRP: every object by the formula, in the same order.
+            var (formula, _) = TbProjectImporter.Import(args[1], drive, useExportedWrp: false);
+            if (formula.Objects.Count != world.Objects.Count)
+            {
+                Console.WriteLine("Check skipped: the two imports differ in object count.");
+            }
+            else
+            {
+                var d = new double[world.Objects.Count];
+                bool upright(int i) => world.Objects[i].Transform.M22 / ObjectPicker.Scale(world.Objects[i].Transform) > 0.99999f;
+                for (int i = 0; i < d.Length; i++)
+                    d[i] = System.Numerics.Vector3.Distance(world.Objects[i].Position, formula.Objects[i].Position);
+                void Stats(string name, IEnumerable<int> which)
+                {
+                    var a = which.Select(i => d[i]).OrderBy(v => v).ToArray();
+                    if (a.Length == 0) return;
+                    Console.WriteLine($"  {name,-8} {a.Length,8:N0}: within 1 cm {a.Count(v => v <= 0.01) * 100.0 / a.Length:0.0} %, median {a[a.Length / 2] * 1000:0.0} mm, 99 % {a[(int)(a.Length * 0.99)] * 1000:0} mm, worst {a[^1]:0.00} m");
+                }
+                Console.WriteLine($"Formula against the exported WRP ({report.FromWrp:N0} objects paired):");
+                Stats("all", Enumerable.Range(0, d.Length));
+                Stats("upright", Enumerable.Range(0, d.Length).Where(upright));
+                Stats("tilted", Enumerable.Range(0, d.Length).Where(i => !upright(i)));
+            }
+        }
+        if (Option("--save") is { } save)
+        {
+            ProjectFile.Save(save, world, drive?.Root);
+            Console.WriteLine($"Saved {save} ({new FileInfo(save).Length / 1e6:0.0} MB)");
+        }
+        Console.WriteLine($"Total {sw.ElapsedMilliseconds} ms");
+        return 0;
+    }
+    default:
+        Console.WriteLine("Unknown command " + args[0]);
+        return 1;
+}
+
+string? Option(string name)
+{
+    int i = Array.IndexOf(args, name);
+    return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
+}
+
+bool HasFlag(string name) => args.Contains(name);

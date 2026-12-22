@@ -1,0 +1,61 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using DiGii.TerrainStudio.App.Controls;
+
+namespace DiGii.TerrainStudio.App.Views;
+
+/// <summary>Help › Keys and mouse: everything the scene understands, in two columns.</summary>
+public sealed class KeysWindow : Window
+{
+    private static readonly (string Title, (string Keys, string What)[] Rows)[] Left =
+    [
+        ("Camera", [("Right mouse", "look around"), ("Right mouse + W A S D", "fly; Q and E down and up"), ("Shift", "faster"), ("Middle mouse", "pan"), ("Wheel", "towards the cursor or back"), ("F", "frame the selection"), ("Home", "whole terrain")]),
+        ("Files", [("Ctrl+N", "new terrain"), ("Ctrl+O", "open"), ("Ctrl+S", "save"), ("Ctrl+Shift+S", "save as")]),
+        ("Zones", [("Click", "pick a zone, or set a corner while drawing"), ("Drag a corner", "move it"), ("Click an edge", "add a corner; drag it on"), ("Del", "remove the corner, else the zone"), ("Enter", "close the outline, or fill"), ("Backspace", "take the last corner back"), ("Esc", "cancel, then done")]),
+    ];
+    private static readonly (string Title, (string Keys, string What)[] Rows)[] Right =
+    [
+        ("Tools", [("Q", "select"), ("W", "move"), ("E", "rotate"), ("R", "scale"), ("B", "brush"), ("Z", "zones"), ("Esc", "back to select, then nothing selected")]),
+        ("Objects", [("Click", "select; Ctrl adds or takes out"), ("Drag", "select with a box"), ("Alt + drag a handle", "copy"), ("Ctrl + drag a handle", "snap, or not when snapping is on"), ("Ctrl+C, Ctrl+V", "copy, paste at the cursor"), ("Ctrl+D", "duplicate in place"), ("Ctrl+H", "replace with another model"), ("Del", "delete"), ("Ctrl+Z, Ctrl+Y", "undo, redo")]),
+        ("Brush", [("Drag", "paint"), ("Ctrl + drag", "erase the brush's models"), ("Shift + drag", "erase everything in the layer"), ("Ctrl + wheel, [ ]", "size")]),
+    ];
+
+    public KeysWindow()
+    {
+        Title = "Keys and mouse";
+        Width = 760;
+        SizeToContent = SizeToContent.Height;
+        CanResize = false;
+        ShowInTaskbar = false;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Bind(BackgroundProperty, this.GetResourceObservable("StudioPanelBrush"));
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,1,*") };
+        var line = new Border { Background = new SolidColorBrush(Color.Parse("#232323")) };
+        var right = Column(Right);
+        Grid.SetColumn(line, 1);
+        Grid.SetColumn(right, 2);
+        grid.Children.AddRange([Column(Left), line, right]);
+        Content = grid;
+        KeyDown += (_, e) => { if (e.Key is Key.Escape or Key.F1) { Close(); e.Handled = true; } };
+    }
+
+    private static StackPanel Column((string Title, (string Keys, string What)[] Rows)[] groups)
+    {
+        var column = new StackPanel();
+        foreach (var (title, rows) in groups)
+        {
+            var body = new StackPanel();
+            foreach (var (keys, what) in rows)
+                body.Children.Add(new PropertyRow
+                {
+                    Label = keys, LabelWidth = 140, Padding = new Thickness(20, 0, 0, 0),
+                    Content = new TextBlock { Text = what, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis },
+                });
+            column.Children.Add(new Section { Title = title, Content = body });
+        }
+        return column;
+    }
+}

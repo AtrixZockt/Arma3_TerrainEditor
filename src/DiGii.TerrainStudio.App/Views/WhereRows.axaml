@@ -1,0 +1,36 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.WhereRows"
+             x:DataType="vm:ScatterViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
+  </UserControl.Styles>
+  <StackPanel>
+    <c:PropertyRow Label="Slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+      <UniformGrid Columns="2" ColumnSpacing="4">
+        <c:NumberField Text="{Binding SlopeMin, Mode=TwoWay}" Unit="° to" />
+        <c:NumberField Text="{Binding SlopeMax, Mode=TwoWay}" Unit="°" />
+      </UniformGrid>
+    </c:PropertyRow>
+    <c:PropertyRow Label="Roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}" ToolTip.Tip="{Binding RoadsTip}" ToolTip.ShowOnDisabled="True">
+      <DockPanel>
+        <CheckBox IsChecked="{Binding AvoidRoads, Mode=TwoWay}" />
+        <c:NumberField Text="{Binding RoadClearance, Mode=TwoWay}" Unit="m away" IsEnabled="{Binding AvoidRoads}" />
+      </DockPanel>
+    </c:PropertyRow>
+    <c:PropertyRow Label="Solid objects" IsChanged="{Binding SolidChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="solid" ToolTip.Tip="Buildings, walls, rocks and the like">
+      <DockPanel>
+        <CheckBox IsChecked="{Binding AvoidObjects, Mode=TwoWay}" />
+        <c:NumberField Text="{Binding ObjectClearance, Mode=TwoWay}" Unit="m away" IsEnabled="{Binding AvoidObjects}" />
+      </DockPanel>
+    </c:PropertyRow>
+    <c:PropertyRow Label="Sea" IsChanged="{Binding SeaChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="sea" ToolTip.Tip="Lowest ground above sea level">
+      <DockPanel>
+        <CheckBox IsChecked="{Binding AvoidWater, Mode=TwoWay}" />
+        <c:NumberField Text="{Binding WaterClearance, Mode=TwoWay}" Unit="m above" IsEnabled="{Binding AvoidWater}" />
+      </DockPanel>
+    </c:PropertyRow>
+  </StackPanel>
+</UserControl>

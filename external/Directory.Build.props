@@ -1,0 +1,3 @@
+<Project>
+  <!-- Vendored third-party code: keep its own build settings, do not inherit the repo-wide ones. -->
+</Project>

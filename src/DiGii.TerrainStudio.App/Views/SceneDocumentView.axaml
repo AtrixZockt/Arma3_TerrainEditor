@@ -1,0 +1,100 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:s="using:DiGii.TerrainStudio.App.Services"
+             x:Class="DiGii.TerrainStudio.App.Views.SceneDocumentView"
+             x:DataType="vm:SceneDocumentViewModel">
+  <DockPanel>
+    <!-- Options of the tool in use on the left, what the view shows on the right. -->
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <Grid ColumnDefinitions="*,Auto">
+        <Panel ClipToBounds="True">
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
+            <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="Moved objects keep their height above the ground">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Moved objects lean with the slope: for rocks, not for houses">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Slope" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <TextBlock Classes="muted" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite." />
+            <TextBlock Classes="muted" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="Step while turning. Hold Ctrl to do the opposite." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsBrush}">
+            <ToggleButton IsChecked="{Binding BrushPaints, Mode=TwoWay}" ToolTip.Tip="Paint the brush's models">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Brush}" /><TextBlock Text="Paint" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding BrushErases, Mode=TwoWay}" ToolTip.Tip="Take out the brush's models, from every layer that is shown and not locked. Or hold Ctrl while painting.">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Text="Erase" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <TextBlock Classes="muted" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <c:NumberField Width="120" Text="{Binding Brush.Radius, Mode=TwoWay}" Slider="{Binding Brush.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+            <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <ComboBox Width="190" ItemsSource="{Binding Brush.Layers}" SelectedIndex="{Binding Brush.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The layer painted objects go into" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsZone}">
+            <ToggleButton IsChecked="{Binding ZoneEdits, Mode=TwoWay}" ToolTip.Tip="Pick a zone, drag its corners, click an edge to add one">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding ZoneDraws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Zone}" /><TextBlock Text="Draw zone" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding ZoneClears, Mode=TwoWay}" ToolTip.Tip="Draw an area that zones leave empty">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Clearing}" /><TextBlock Text="Draw clearing" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <Border Classes="vsep" Margin="4,0" />
+            <ToggleButton IsChecked="{Binding Session.RefillZones, Mode=TwoWay}" ToolTip.Tip="Fill the zone again after each change of its outline or settings">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="Refill as I edit" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+          </StackPanel>
+        </Panel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+          <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" ToolTip.Tip="Satellite picture"><c:Glyph Data="{x:Static c:Icons.Photo}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" ToolTip.Tip="Water"><c:Glyph Data="{x:Static c:Icons.Water}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" ToolTip.Tip="Grid"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Background="#9AB1C5" ClipToBounds="True">
+      <c:TerrainViewport x:Name="Viewport" Session="{Binding Session}" />
+      <c:BrushOverlay x:Name="Brush" />
+      <c:ZoneOverlay x:Name="Zones" />
+
+      <!-- The selection box while it is drawn. -->
+      <Canvas IsHitTestVisible="False">
+        <Border x:Name="Marquee" IsVisible="False" BorderBrush="{DynamicResource StudioEditBrush}" BorderThickness="1" Background="#1FFF9D3C" />
+      </Canvas>
+
+      <!-- The tools of the left mouse button. -->
+      <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="2" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
+        <Border.Styles>
+          <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
+        </Border.Styles>
+        <StackPanel Spacing="1">
+          <Button Classes="icon" Classes.active="{Binding ToolSelect}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Select}" ToolTip.Tip="Select (Q)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Select}" /></Button>
+          <Button Classes="icon" Classes.active="{Binding ToolMove}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Move}" ToolTip.Tip="Move (W)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Move}" /></Button>
+          <Button Classes="icon" Classes.active="{Binding ToolRotate}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Rotate}" ToolTip.Tip="Rotate (E)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Rotate}" /></Button>
+          <Button Classes="icon" Classes.active="{Binding ToolScale}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Scale}" ToolTip.Tip="Scale (R)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Scale}" /></Button>
+          <Button Classes="icon" Classes.active="{Binding ToolBrush}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Brush}" ToolTip.Tip="Object brush (B)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Brush}" /></Button>
+          <Button Classes="icon" Classes.active="{Binding ToolZone}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Zone}" ToolTip.Tip="Zones (Z)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Zone}" /></Button>
+        </StackPanel>
+      </Border>
+
+      <c:DirectionBall x:Name="Ball" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" IsVisible="{Binding Session.HasTerrainOrLoading}" />
+
+      <!-- Loading. -->
+      <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16,12,16,14" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}"
+              BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1" IsVisible="{Binding Session.IsLoading}" IsHitTestVisible="False">
+        <StackPanel Spacing="8" Width="320">
+          <TextBlock Classes="strong" Text="Opening terrain" />
+          <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="{DynamicResource StudioLineBrush}" Background="{DynamicResource StudioFieldBrush}" />
+          <TextBlock Text="{Binding Session.LoadingText}" Classes="muted" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

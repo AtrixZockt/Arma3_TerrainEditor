@@ -1,0 +1,588 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:DiGii.TerrainStudio.App.Controls">
+
+  <!-- Compact controls: 20 px fields, 22 px buttons, 14 px check boxes. -->
+
+  <FocusAdornerTemplate x:Key="StudioFocus">
+    <Border BorderThickness="1" BorderBrush="{DynamicResource StudioLineBrush}" CornerRadius="3" />
+  </FocusAdornerTemplate>
+
+  <ControlTheme x:Key="{x:Type Button}" TargetType="Button">
+    <Setter Property="Background" Value="{DynamicResource StudioButtonBrush}" />
+    <Setter Property="Foreground" Value="#E2E2E2" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="MinHeight" Value="22" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          BorderBrush="{TemplateBinding BorderBrush}"
+                          BorderThickness="{TemplateBinding BorderThickness}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          Padding="{TemplateBinding Padding}"
+                          RecognizesAccessKey="True"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource StudioButtonHoverBrush}" />
+    </Style>
+    <Style Selector="^:pressed">
+      <Setter Property="Background" Value="#414141" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Background" Value="{DynamicResource StudioButtonOffBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource StudioOffTextBrush}" />
+    </Style>
+
+    <!-- The one button a panel or window is about. -->
+    <Style Selector="^.primary">
+      <Setter Property="Background" Value="{DynamicResource StudioPrimaryBrush}" />
+      <Setter Property="Foreground" Value="White" />
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource StudioPrimaryHoverBrush}" /></Style>
+      <Style Selector="^:pressed"><Setter Property="Background" Value="#2A5F92" /></Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Background" Value="{DynamicResource StudioButtonOffBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource StudioOffTextBrush}" />
+      </Style>
+    </Style>
+
+    <!-- An icon on its own: no plate until the mouse is on it. -->
+    <Style Selector="^.icon">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StudioIconBrush}" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource StudioIconHoverBrush}" />
+        <Setter Property="Foreground" Value="#E6E6E6" />
+      </Style>
+      <Style Selector="^:pressed"><Setter Property="Background" Value="{DynamicResource StudioOnBrush}" /></Style>
+      <Style Selector="^:disabled">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="#5E5E5E" />
+      </Style>
+    </Style>
+    <!-- Fills its cell, for rows of equal buttons. -->
+    <Style Selector="^.fill">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="MinHeight" Value="20" />
+      <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <!-- Text that can be clicked: no plate until the mouse is on it. -->
+    <Style Selector="^.quiet">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" />
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="#3A3A3A" /></Style>
+    </Style>
+    <Style Selector="^.small">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+
+    <!-- A tool of the scene: blue while it is in use. -->
+    <Style Selector="^.active">
+      <Setter Property="Background" Value="{DynamicResource StudioToolBrush}" />
+      <Setter Property="Foreground" Value="White" />
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource StudioToolBrush}" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+    </Style>
+
+    <!-- The window's own buttons. -->
+    <Style Selector="^.window">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Style Selector="^:pointerover"><Setter Property="Background" Value="#333333" /></Style>
+      <Style Selector="^.close:pointerover">
+        <Setter Property="Background" Value="#C42B1C" />
+        <Setter Property="Foreground" Value="White" />
+      </Style>
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ToggleButton}" TargetType="ToggleButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioIconBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="MinWidth" Value="26" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter"
+                          Background="{TemplateBinding Background}"
+                          CornerRadius="{TemplateBinding CornerRadius}"
+                          Content="{TemplateBinding Content}"
+                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                          Padding="{TemplateBinding Padding}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource StudioIconHoverBrush}" />
+      <Setter Property="Foreground" Value="#E6E6E6" />
+    </Style>
+    <Style Selector="^:checked">
+      <Setter Property="Background" Value="{DynamicResource StudioOnBrush}" />
+      <Setter Property="Foreground" Value="#F4F4F4" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Foreground" Value="#5E5E5E" />
+    </Style>
+    <Style Selector="^.icon">
+      <Setter Property="Width" Value="26" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="Transparent">
+          <Border x:Name="PART_Plate" Width="14" Height="14" CornerRadius="2" BorderThickness="1" VerticalAlignment="Center"
+                  Background="{DynamicResource StudioFieldBrush}" BorderBrush="{DynamicResource StudioFieldEdgeBrush}">
+            <Panel>
+              <c:Glyph x:Name="PART_Tick" Data="{x:Static c:Icons.Check}" Size="12" Stroke="1.8" Foreground="#E6E6E6" IsVisible="False" />
+              <Border x:Name="PART_Part" Width="6" Height="2" Background="#E6E6E6" IsVisible="False" />
+            </Panel>
+          </Border>
+          <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}"
+                            IsVisible="{TemplateBinding Content, Converter={x:Static ObjectConverters.IsNotNull}}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_Plate">
+      <Setter Property="BorderBrush" Value="{DynamicResource StudioFieldHoverEdgeBrush}" />
+    </Style>
+    <Style Selector="^:checked /template/ c|Glyph#PART_Tick"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="^:indeterminate /template/ Border#PART_Part"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type RadioButton}" TargetType="RadioButton">
+    <Setter Property="Foreground" Value="{DynamicResource StudioTextBrush}" />
+    <Setter Property="Padding" Value="6,0,0,0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*" Background="Transparent">
+          <Border x:Name="PART_Plate" Width="14" Height="14" CornerRadius="7" BorderThickness="1" VerticalAlignment="Center"
+                  Background="{DynamicResource StudioFieldBrush}" BorderBrush="{DynamicResource StudioFieldEdgeBrush}">
+            <Ellipse x:Name="PART_Dot" Width="6" Height="6" Fill="#E6E6E6" IsVisible="False" />
+          </Border>
+          <ContentPresenter x:Name="PART_ContentPresenter" Grid.Column="1"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}"
+                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#PART_Plate">
+      <Setter Property="BorderBrush" Value="{DynamicResource StudioFieldHoverEdgeBrush}" />
+    </Style>
+    <Style Selector="^:checked /template/ Ellipse#PART_Dot"><Setter Property="IsVisible" Value="True" /></Style>
+  </ControlTheme>
+
+  <!-- Text -->
+  <ControlTheme x:Key="{x:Type TextBox}" TargetType="TextBox">
+    <Setter Property="Foreground" Value="{DynamicResource StudioFieldTextBrush}" />
+    <Setter Property="Background" Value="{DynamicResource StudioFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioFieldEdgeBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Padding" Value="5,0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="CaretBrush" Value="White" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource StudioPrimaryBrush}" />
+    <Setter Property="SelectionForegroundBrush" Value="White" />
+    <Setter Property="PlaceholderForeground" Value="#8F8F8F" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="ContextFlyout" Value="{DynamicResource DefaultTextBoxContextFlyout}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="PART_BorderElement"
+                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <ContentPresenter Content="{TemplateBinding InnerLeftContent}" VerticalContentAlignment="Center" />
+            <ScrollViewer x:Name="PART_ScrollViewer" Grid.Column="1" Margin="{TemplateBinding Padding}"
+                          HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                          VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}"
+                          BringIntoViewOnFocusChange="{TemplateBinding (ScrollViewer.BringIntoViewOnFocusChange)}">
+              <Panel>
+                <TextBlock x:Name="PART_Placeholder" Foreground="{TemplateBinding PlaceholderForeground}" Text="{TemplateBinding PlaceholderText}"
+                           TextTrimming="CharacterEllipsis" TextAlignment="{TemplateBinding TextAlignment}"
+                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                           IsVisible="{TemplateBinding Text, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+                <TextPresenter x:Name="PART_TextPresenter"
+                               Text="{TemplateBinding Text, Mode=TwoWay}"
+                               CaretBlinkInterval="{TemplateBinding CaretBlinkInterval}"
+                               CaretIndex="{TemplateBinding CaretIndex}"
+                               SelectionStart="{TemplateBinding SelectionStart}" SelectionEnd="{TemplateBinding SelectionEnd}"
+                               TextAlignment="{TemplateBinding TextAlignment}" TextWrapping="{TemplateBinding TextWrapping}"
+                               PasswordChar="{TemplateBinding PasswordChar}" RevealPassword="{TemplateBinding RevealPassword}"
+                               SelectionBrush="{TemplateBinding SelectionBrush}"
+                               SelectionForegroundBrush="{TemplateBinding SelectionForegroundBrush}"
+                               CaretBrush="{TemplateBinding CaretBrush}"
+                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+              </Panel>
+            </ScrollViewer>
+            <ContentPresenter Grid.Column="2" Content="{TemplateBinding InnerRightContent}" VerticalContentAlignment="Center" />
+          </Grid>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ ScrollViewer#PART_ScrollViewer"><Setter Property="Cursor" Value="IBeam" /></Style>
+    <Style Selector="^:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource StudioFieldHoverEdgeBrush}" /></Style>
+    <Style Selector="^:focus"><Setter Property="BorderBrush" Value="{DynamicResource StudioLineBrush}" /></Style>
+    <Style Selector="^:error"><Setter Property="BorderBrush" Value="{DynamicResource StudioErrorBrush}" /></Style>
+    <Style Selector="^:disabled"><Setter Property="Foreground" Value="{DynamicResource StudioOffTextBrush}" /></Style>
+
+    <!-- Search: round ends and a magnifying glass. -->
+    <Style Selector="^.search">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="5,0,8,0" />
+      <Setter Property="InnerLeftContent">
+        <Template>
+          <c:Glyph Data="{x:Static c:Icons.Search}" Size="12" Foreground="#8F8F8F" Margin="7,0,0,0" />
+        </Template>
+      </Setter>
+    </Style>
+    <Style Selector="^.bare">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:NumberField}" TargetType="c:NumberField">
+    <Setter Property="Height" Value="20" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Background" Value="{DynamicResource StudioFieldBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioFieldEdgeBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioFieldTextBrush}" />
+    <Setter Property="PrefixBrush" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="2">
+          <Panel>
+            <Border x:Name="PART_Fill" HorizontalAlignment="Left" Width="0" Background="{DynamicResource StudioFillBrush}" CornerRadius="1" />
+            <Grid ColumnDefinitions="Auto,*,Auto" Margin="5,0">
+              <TextBlock Text="{TemplateBinding Prefix}" Foreground="{TemplateBinding PrefixBrush}" FontWeight="SemiBold" Margin="0,0,5,0"
+                         VerticalAlignment="Center" IsVisible="{TemplateBinding Prefix, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBox x:Name="PART_Box" Classes="bare" Grid.Column="1" Foreground="{TemplateBinding Foreground}"
+                       TextAlignment="{TemplateBinding TextAlignment}" VerticalAlignment="Stretch" />
+              <TextBlock x:Name="PART_Unit" Grid.Column="2" Text="{TemplateBinding Unit}" Foreground="#8F8F8F" Margin="4,0,0,0"
+                         VerticalAlignment="Center" IsHitTestVisible="False"
+                         IsVisible="{TemplateBinding Unit, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            </Grid>
+          </Panel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:slider"><Setter Property="Cursor" Value="SizeWestEast" /></Style>
+    <Style Selector="^:pointerover"><Setter Property="BorderBrush" Value="{DynamicResource StudioFieldHoverEdgeBrush}" /></Style>
+    <Style Selector="^:editing"><Setter Property="BorderBrush" Value="{DynamicResource StudioLineBrush}" /></Style>
+    <Style Selector="^:editing /template/ Border#PART_Fill"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+  </ControlTheme>
+
+  <!-- Lists that drop down -->
+  <ControlTheme x:Key="{x:Type ComboBox}" TargetType="ComboBox">
+    <Setter Property="Background" Value="{DynamicResource StudioDropBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioDropEdgeBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioFieldTextBrush}" />
+    <Setter Property="PlaceholderForeground" Value="{DynamicResource StudioMutedBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Padding" Value="6,0,2,0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="MaxDropDownHeight" Value="420" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border x:Name="Background" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock x:Name="PlaceholderTextBlock" Margin="{TemplateBinding Padding}" Text="{TemplateBinding PlaceholderText}"
+                         Foreground="{TemplateBinding PlaceholderForeground}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                         IsVisible="{TemplateBinding SelectionBoxItem, Converter={x:Static ObjectConverters.IsNull}}" />
+              <ContentControl x:Name="ContentPresenter" Margin="{TemplateBinding Padding}" ClipToBounds="True"
+                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                              VerticalContentAlignment="Center" HorizontalContentAlignment="Stretch" />
+              <c:Glyph Grid.Column="1" Data="{x:Static c:Icons.Down}" Size="12" Foreground="#A8A8A8" Margin="2,0,4,0" />
+            </Grid>
+          </Border>
+          <Popup Name="PART_Popup" WindowManagerAddShadowHint="False" IsLightDismissEnabled="True" PlacementTarget="Background"
+                 IsOpen="{TemplateBinding IsDropDownOpen, Mode=TwoWay}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                 MinWidth="{Binding Bounds.Width, RelativeSource={RelativeSource TemplatedParent}}">
+            <Border Background="#2B2B2B" BorderBrush="#4A4A4A" BorderThickness="1" CornerRadius="2" Padding="0,2">
+              <ScrollViewer HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                            VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}">
+                <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+              </ScrollViewer>
+            </Border>
+          </Popup>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ ContentControl#ContentPresenter TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+    <Style Selector="^:pointerover"><Setter Property="Background" Value="#4C4C4C" /></Style>
+    <Style Selector="^:disabled"><Setter Property="Opacity" Value="0.45" /></Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ComboBoxItem}" TargetType="ComboBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource StudioFieldTextBrush}" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
+                          Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalContentAlignment="Center" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:selected"><Setter Property="Background" Value="#3A3A3A" /></Style>
+    <Style Selector="^:pointerover">
+      <Setter Property="Background" Value="{DynamicResource StudioSelectionBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ListBoxItem}" TargetType="ListBoxItem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter x:Name="PART_ContentPresenter" Background="{TemplateBinding Background}" CornerRadius="{TemplateBinding CornerRadius}"
+                          Padding="{TemplateBinding Padding}" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover"><Setter Property="Background" Value="{DynamicResource StudioHoverBrush}" /></Style>
+    <Style Selector="^:selected">
+      <Setter Property="Background" Value="{DynamicResource StudioSelectionBrush}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type ListBox}" TargetType="ListBox">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+          <ScrollViewer Name="PART_ScrollViewer" Focusable="False"
+                        HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
+                        VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
+            <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" Margin="{TemplateBinding Padding}" />
+          </ScrollViewer>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- Scrolling: a plain bar that takes its own room, without arrows. -->
+  <ControlTheme x:Key="StudioScrollThumb" TargetType="Thumb">
+    <Setter Property="Background" Value="#5A5A5A" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Background="Transparent" Padding="2"><Border Background="{TemplateBinding Background}" CornerRadius="3" /></Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover"><Setter Property="Background" Value="#6E6E6E" /></Style>
+    <Style Selector="^:pressed"><Setter Property="Background" Value="#7E7E7E" /></Style>
+  </ControlTheme>
+  <ControlTheme x:Key="StudioPageButton" TargetType="RepeatButton">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Template"><ControlTemplate><Border Background="Transparent" /></ControlTemplate></Setter>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type ScrollBar}" TargetType="ScrollBar">
+    <Setter Property="Background" Value="Transparent" />
+    <Style Selector="^:vertical">
+      <Setter Property="Width" Value="11" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Track Name="PART_Track" Orientation="Vertical" IsDirectionReversed="True" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}">
+              <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Theme="{StaticResource StudioPageButton}" /></Track.DecreaseButton>
+              <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Theme="{StaticResource StudioPageButton}" /></Track.IncreaseButton>
+              <Thumb Theme="{StaticResource StudioScrollThumb}" MinHeight="24" />
+            </Track>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="^:horizontal">
+      <Setter Property="Height" Value="11" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Track Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                   Value="{TemplateBinding Value, Mode=TwoWay}" ViewportSize="{TemplateBinding ViewportSize}" DeferThumbDrag="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}">
+              <Track.DecreaseButton><RepeatButton Name="PART_PageUpButton" Theme="{StaticResource StudioPageButton}" /></Track.DecreaseButton>
+              <Track.IncreaseButton><RepeatButton Name="PART_PageDownButton" Theme="{StaticResource StudioPageButton}" /></Track.IncreaseButton>
+              <Thumb Theme="{StaticResource StudioScrollThumb}" MinWidth="24" />
+            </Track>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+  </ControlTheme>
+  <ControlTheme x:Key="{x:Type ScrollViewer}" TargetType="ScrollViewer">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="AllowAutoHide" Value="False" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="*,Auto" RowDefinitions="*,Auto">
+          <ScrollContentPresenter Name="PART_ContentPresenter" Background="{TemplateBinding Background}"
+                                  Padding="{TemplateBinding Padding}"
+                                  HorizontalSnapPointsType="{TemplateBinding HorizontalSnapPointsType}"
+                                  VerticalSnapPointsType="{TemplateBinding VerticalSnapPointsType}"
+                                  HorizontalSnapPointsAlignment="{TemplateBinding HorizontalSnapPointsAlignment}"
+                                  VerticalSnapPointsAlignment="{TemplateBinding VerticalSnapPointsAlignment}"
+                                  ScrollViewer.IsScrollInertiaEnabled="{TemplateBinding IsScrollInertiaEnabled}">
+            <ScrollContentPresenter.GestureRecognizers>
+              <ScrollGestureRecognizer CanHorizontallyScroll="{Binding CanHorizontallyScroll, ElementName=PART_ContentPresenter}"
+                                       CanVerticallyScroll="{Binding CanVerticallyScroll, ElementName=PART_ContentPresenter}"
+                                       IsScrollInertiaEnabled="{Binding (ScrollViewer.IsScrollInertiaEnabled), ElementName=PART_ContentPresenter}" />
+            </ScrollContentPresenter.GestureRecognizers>
+          </ScrollContentPresenter>
+          <ScrollBar Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" />
+          <ScrollBar Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type Slider}" TargetType="Slider">
+    <Setter Property="Height" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="FocusAdorner" Value="{StaticResource StudioFocus}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel Background="Transparent">
+          <Border Height="2" CornerRadius="1" Background="#5A5A5A" VerticalAlignment="Center" />
+          <Track Name="PART_Track" Orientation="Horizontal" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
+                 Value="{TemplateBinding Value, Mode=TwoWay}">
+            <Track.DecreaseButton><RepeatButton Name="PART_DecreaseButton" Theme="{StaticResource StudioPageButton}" /></Track.DecreaseButton>
+            <Track.IncreaseButton><RepeatButton Name="PART_IncreaseButton" Theme="{StaticResource StudioPageButton}" /></Track.IncreaseButton>
+            <Thumb Name="thumb" Width="10" Height="10">
+              <Thumb.Template><ControlTemplate><Ellipse x:Name="Knob" Fill="#A8A8A8" /></ControlTemplate></Thumb.Template>
+            </Thumb>
+          </Track>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+
+  <!-- Panels: a label with its value, and foldable parts. -->
+  <ControlTheme x:Key="{x:Type c:PropertyRow}" TargetType="c:PropertyRow">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="20,0,4,0" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="Auto,*,18" Margin="{TemplateBinding Padding}" Background="Transparent">
+          <TextBlock x:Name="PART_Label" Text="{TemplateBinding Label}" Width="{TemplateBinding LabelWidth}" Foreground="{DynamicResource StudioLabelBrush}"
+                     TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Padding="0,0,4,0" />
+          <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalContentAlignment="Center" />
+          <Button x:Name="PART_Reset" Classes="icon small" Grid.Column="2" IsVisible="False" Focusable="False" ToolTip.Tip="Back to the saved value"
+                  Command="{TemplateBinding ResetCommand}" CommandParameter="{TemplateBinding ResetParameter}">
+            <c:Glyph Data="{x:Static c:Icons.Reset}" Size="12" />
+          </Button>
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:changed /template/ TextBlock#PART_Label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="^:changed /template/ Button#PART_Reset"><Setter Property="IsVisible" Value="True" /></Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type c:Section}" TargetType="c:Section">
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Padding" Value="0,3,0,5" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel>
+          <Border x:Name="PART_Header" Height="24" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1,0,1">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="4,0,2,0">
+              <c:Glyph x:Name="PART_Caret" Data="{x:Static c:Icons.Right}" Size="12" Foreground="#A8A8A8" Margin="0,0,5,0" />
+              <CheckBox x:Name="PART_Check" Grid.Column="1" IsVisible="False" Margin="0,0,5,0"
+                        IsChecked="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ToolTip.Tip="Use this layer" />
+              <c:Glyph Grid.Column="2" Data="{TemplateBinding Symbol}" Fill="{TemplateBinding SymbolBrush}" Size="14" Margin="0,0,5,0"
+                       IsVisible="{TemplateBinding Symbol, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <TextBlock Grid.Column="3" Text="{TemplateBinding Title}" FontWeight="SemiBold" Foreground="#E6E6E6" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="4" Text="{TemplateBinding Note}" Foreground="{DynamicResource StudioMutedBrush}" VerticalAlignment="Center" Margin="8,0,6,0" />
+              <Button Grid.Column="5" Classes="icon small" Focusable="False" Flyout="{TemplateBinding Menu}" IsVisible="{TemplateBinding Menu, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <c:Glyph Data="{x:Static c:Icons.MoreVertical}" Size="13" Stroke="2" />
+              </Button>
+            </Grid>
+          </Border>
+          <ContentPresenter x:Name="PART_Body" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Margin="{TemplateBinding Padding}" IsVisible="False" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^ /template/ Border#PART_Header:pointerover"><Setter Property="Background" Value="#404040" /></Style>
+    <Style Selector="^:expanded /template/ ContentPresenter#PART_Body"><Setter Property="IsVisible" Value="True" /></Style>
+    <Style Selector="^:expanded /template/ c|Glyph#PART_Caret"><Setter Property="Data" Value="{x:Static c:Icons.Down}" /></Style>
+    <Style Selector="^:check /template/ CheckBox#PART_Check"><Setter Property="IsVisible" Value="True" /></Style>
+  </ControlTheme>
+</ResourceDictionary>

@@ -1,0 +1,121 @@
+using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.Zones;
+
+namespace DiGii.TerrainStudio.World;
+
+/// <summary>Everything the editor holds about one terrain.</summary>
+public sealed class TerrainWorld
+{
+    public TerrainWorld(string name, HeightField heights)
+    {
+        Name = name;
+        Heights = heights;
+    }
+
+    public string Name { get; set; }
+
+    public HeightField Heights { get; }
+
+    public SurfaceGrid? Surfaces { get; set; }
+
+    public SatelliteTileSet? Satellite { get; set; }
+
+    /// <summary>The roads of the terrain's roads.shp, when it has one. Only read, never written.</summary>
+    public RoadNetwork? Roads { get; set; }
+
+    public ModelLibrary Models { get; } = new();
+
+    public List<WorldObject> Objects { get; } = new();
+
+    /// <summary>Object layers; every object's <see cref="WorldObject.Layer"/> indexes this list. Never empty.</summary>
+    public List<ObjectLayer> Layers { get; } = [new ObjectLayer(ObjectLayer.DefaultName)];
+
+    /// <summary>The template libraries the terrain uses, in the order Terrain Builder looks templates up.</summary>
+    public List<TemplateLibrary> Libraries { get; } = new();
+
+    /// <summary>
+    /// Outlined areas that are filled with objects. A zone in this list is never changed, only replaced by a
+    /// changed copy (<see cref="Editing.ChangeZones"/>), so undo can go back to it.
+    /// </summary>
+    public List<Zone> Zones { get; } = new();
+
+    /// <summary>An id for a new zone: above those of all zones and of all objects, so undo never finds it taken.</summary>
+    public int NewZoneId()
+    {
+        int id = 0;
+        foreach (var z in Zones) id = Math.Max(id, z.Id);
+        foreach (var o in Objects) id = Math.Max(id, o.Zone);
+        return id + 1;
+    }
+
+    /// <summary>Number of objects in each layer (deleted ones not counted).</summary>
+    public int[] CountByLayer()
+    {
+        var counts = new int[Layers.Count];
+        foreach (var o in Objects)
+            if (!o.Deleted && (uint)o.Layer < (uint)counts.Length) counts[o.Layer]++;
+        return counts;
+    }
+
+    /// <summary>Objects that are not deleted.</summary>
+    public int LiveObjectCount
+    {
+        get
+        {
+            int n = 0;
+            foreach (var o in Objects) if (!o.Deleted) n++;
+            return n;
+        }
+    }
+
+    /// <summary>
+    /// The terrain as it is now, for writing it on another thread while editing goes on. Heights, surfaces, models and
+    /// zones are shared: they are only added to or replaced, never changed. (Sculpting and painting will have to copy theirs here.)
+    /// </summary>
+    public TerrainWorld Snapshot()
+    {
+        var copy = new TerrainWorld(Name, Heights)
+        {
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder,
+        };
+        copy.Models.AddRange(Models);
+        copy.Objects.AddRange(Objects);
+        copy.Layers.Clear();
+        copy.Layers.AddRange(Layers.Select(l => l.Copy()));
+        copy.Libraries.AddRange(Libraries);
+        copy.Zones.AddRange(Zones);
+        return copy;
+    }
+
+    private int nextId = -1;
+
+    /// <summary>An id no object has had, for a new object (above every id in use, deleted ones included).</summary>
+    public int NewObjectId()
+    {
+        if (nextId < 0)
+        {
+            nextId = 1;
+            foreach (var o in Objects) nextId = Math.Max(nextId, o.Id + 1);
+        }
+        return nextId++;
+    }
+
+    /// <summary>Where the terrain came from (a WRP path, a project file), for display.</summary>
+    public string? SourcePath { get; set; }
+
+    /// <summary>Format of the source, e.g. "8WVR" or "OPRW v25".</summary>
+    public string? SourceFormat { get; set; }
+
+    public float SizeMeters => Heights.SizeX;
+
+    /// <summary>Size, texture layer, satellite and tile layout. Taken from the WRP when one was opened.</summary>
+    public Mapframe Mapframe { get; set; } = new();
+
+    /// <summary>The terrain's addon folder relative to the project drive, e.g. z\arm\addons\meravos.</summary>
+    public string? AddonPath { get; set; }
+
+    /// <summary>The folder with the satellite and mask tiles (data\layers), when the terrain has some.</summary>
+    public string? LayersFolder { get; set; }
+}

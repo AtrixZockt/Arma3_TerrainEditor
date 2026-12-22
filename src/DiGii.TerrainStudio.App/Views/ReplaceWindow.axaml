@@ -1,0 +1,59 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:v="using:DiGii.TerrainStudio.App.Views"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.ReplaceWindow"
+        x:DataType="vm:ReplaceViewModel"
+        Title="{Binding Title}" Width="860" Height="600" MinWidth="640" MinHeight="400" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="Border.picture"><Setter Property="Width" Value="56" /><Setter Property="Height" Value="56" /><Setter Property="CornerRadius" Value="3" /><Setter Property="ClipToBounds" Value="True" /><Setter Property="Background" Value="{DynamicResource StudioWellBrush}" /></Style>
+    <Style Selector="TextBlock.name"><Setter Property="FontSize" Value="13" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="{DynamicResource StudioStrongBrush}" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <!-- What stands there now, and what will. -->
+    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,44,*" Margin="12,10">
+      <DockPanel>
+        <Border DockPanel.Dock="Left" Classes="picture" Margin="0,0,10,0">
+          <Panel>
+            <c:Glyph Size="22" Data="{Binding OldSymbol.Shape}" Fill="#5E5E5E" IsVisible="{Binding OldPicture, Converter={x:Static ObjectConverters.IsNull}}" />
+            <Image Source="{Binding OldPicture}" Stretch="Uniform" />
+          </Panel>
+        </Border>
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <TextBlock Classes="name" Text="{Binding OldName}" />
+          <TextBlock Classes="muted" Text="{Binding OldNote}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DockPanel>
+      <c:Glyph Grid.Column="1" Size="18" Data="{x:Static c:Icons.ArrowRight}" Foreground="#8F8F8F" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      <DockPanel Grid.Column="2">
+        <Border DockPanel.Dock="Left" Classes="picture" Margin="0,0,10,0"><Image Source="{Binding NewPicture}" Stretch="Uniform" /></Border>
+        <StackPanel VerticalAlignment="Center" Spacing="3">
+          <TextBlock Classes="name" Text="{Binding NewName}" />
+          <TextBlock Classes="muted" Text="{Binding NewNote}" ToolTip.Tip="{Binding NewNote}" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DockPanel>
+    </Grid>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Content="Cancel" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button Classes="primary" Content="Replace" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding ReplaceCommand}" IsDefault="True" />
+        </StackPanel>
+        <CheckBox DockPanel.Dock="Left" Content="Keep the size" IsChecked="{Binding KeepSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Each object keeps its scale. Off: the size the template asks for, or the model's own." />
+        <TextBlock DockPanel.Dock="Left" Classes="muted" Text="Turn by" VerticalAlignment="Center" Margin="16,0,6,0" />
+        <c:NumberField DockPanel.Dock="Left" Width="70" Text="{Binding Turn, Mode=TwoWay}" Unit="°" VerticalAlignment="Center" ToolTip.Tip="Clockwise, each on its spot: for models that face another way than the old ones" />
+        <Panel Margin="16,0" VerticalAlignment="Center">
+          <TextBlock Classes="muted" Text="{Binding LeftText}" IsVisible="{Binding !HasProblem}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LeftText}" />
+          <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource StudioErrorBrush}" IsVisible="{Binding HasProblem}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Problem}" />
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <Border BorderBrush="#232323" BorderThickness="0,1,0,0">
+      <v:AssetsView x:Name="Picker" DataContext="{Binding Assets}" />
+    </Border>
+  </DockPanel>
+</Window>

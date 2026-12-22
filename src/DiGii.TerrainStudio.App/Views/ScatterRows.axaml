@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.ScatterRows"
+             x:DataType="vm:ScatterViewModel">
+  <StackPanel>
+    <c:PropertyRow Label="Random size" IsChanged="{Binding SizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
+      <UniformGrid Columns="2" ColumnSpacing="4">
+        <c:NumberField Text="{Binding ScaleMin, Mode=TwoWay}" Unit="to" ToolTip.Tip="Smallest, against the model's own size" />
+        <c:NumberField Text="{Binding ScaleMax, Mode=TwoWay}" ToolTip.Tip="Largest" />
+      </UniformGrid>
+    </c:PropertyRow>
+    <c:PropertyRow Label="Lean up to" IsChanged="{Binding LeanChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="lean">
+      <c:NumberField Text="{Binding Lean, Mode=TwoWay}" Slider="{Binding LeanSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="In any direction. Plants on Stratis and Altis lean 2 to 5 degrees." />
+    </c:PropertyRow>
+    <c:PropertyRow Label="Random turn" IsChanged="{Binding TurnChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="turn">
+      <CheckBox IsChecked="{Binding RandomTurn, Mode=TwoWay}" />
+    </c:PropertyRow>
+  </StackPanel>
+</UserControl>

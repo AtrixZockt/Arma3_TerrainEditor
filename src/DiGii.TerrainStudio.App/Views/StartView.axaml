@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.StartView"
+             x:DataType="vm:MainWindowViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.big"><Setter Property="MinHeight" Value="24" /><Setter Property="Padding" Value="12,0" /></Style>
+    <Style Selector="ListBox.terrains ListBoxItem TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" /></Style>
+    <Style Selector="ListBox.terrains ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBox.terrains ListBoxItem:selected TextBlock.muted"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
+    <Style Selector="TextBlock.column"><Setter Property="Foreground" Value="#B5B5B5" /><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <DockPanel Background="{DynamicResource StudioGapBrush}">
+    <Border DockPanel.Dock="Bottom" Classes="status">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Right" Text="{Binding Start.Version}" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ToolTip.Tip="The game's unpacked files: models and textures are read from here">
+          <Panel VerticalAlignment="Center">
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioGoodBrush}" IsVisible="{Binding Start.DriveFound}" />
+            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !Start.DriveFound}" />
+          </Panel>
+          <TextBlock Text="Project drive" FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" />
+          <TextBlock Text="{Binding Start.DriveText}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="3" Margin="3,0,3,3">
+      <DockPanel Background="{DynamicResource StudioPanelBrush}">
+        <DockPanel DockPanel.Dock="Top" Height="52" Margin="14,0">
+          <TextBlock DockPanel.Dock="Left" Text="Terrains" FontSize="18" LineHeight="24" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" VerticalAlignment="Center" Margin="0,0,20,0" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+            <Button Classes="big" Content="Back to the open terrain" Command="{Binding BackToTerrainCommand}" IsVisible="{Binding CanGoBack}" />
+            <Button Classes="big" Content="Import from Terrain Builder…" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="A .tv4p project. It is only read, never changed." />
+            <Button Classes="big" Content="Open…" Command="{Binding OpenCommand}" />
+            <Button Classes="big primary" Command="{Binding NewTerrainCommand}">
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="12" Stroke="1.8" Data="{x:Static c:Icons.Plus}" /><TextBlock Text="New terrain" VerticalAlignment="Center" /></StackPanel>
+            </Button>
+          </StackPanel>
+          <TextBox Classes="search" Width="240" HorizontalAlignment="Left" Text="{Binding Start.Search}" PlaceholderText="Search" />
+        </DockPanel>
+
+        <Border DockPanel.Dock="Top" Height="24" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="52,*,90,100,24,170,120" ColumnSpacing="10" Margin="8,0,14,0">
+            <TextBlock Grid.Column="1" Classes="column" Text="Name" />
+            <TextBlock Grid.Column="2" Classes="column" Text="Size" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="3" Classes="column" Text="Objects" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="5" Classes="column" Text="Kind" />
+            <TextBlock Grid.Column="6" Classes="column" Text="Opened" />
+          </Grid>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="Drop a .dtsproj, .wrp or .tv4p anywhere in this window to open it." Margin="14,12" />
+
+        <Panel>
+          <TextBlock Classes="muted" Text="Terrains you open or make are listed here." IsVisible="{Binding !Start.HasRecent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <ListBox x:Name="Terrains" Classes="terrains" ItemsSource="{Binding Start.Shown}" SelectedItem="{Binding Start.Selected, Mode=TwoWay}" IsVisible="{Binding Start.HasRecent}" DoubleTapped="OnOpenRow" KeyDown="OnListKey">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:RecentItem">
+                <Border Height="58" BorderBrush="#292929" BorderThickness="0,0,0,1" Background="Transparent">
+                  <Border.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Open" Click="OnOpenRow" />
+                      <MenuItem Header="Show folder" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ShowFolderCommand}" />
+                      <MenuItem Header="Take off this list" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ForgetCommand}" />
+                    </ContextMenu>
+                  </Border.ContextMenu>
+                  <Grid ColumnDefinitions="52,*,90,100,24,170,120" ColumnSpacing="10" Margin="8,0,14,0">
+                    <Border Width="48" Height="48" CornerRadius="2" Background="#263F52" ClipToBounds="True" HorizontalAlignment="Left">
+                      <Image Source="{Binding Map}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" LineHeight="18" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="muted" Text="{Binding Path}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Text="{Binding ObjectsText}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="5" Text="{Binding Kind}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="6" Text="{Binding OpenedText}" VerticalAlignment="Center" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+
+      <Border Grid.Column="1" Width="420" Background="{DynamicResource StudioPanelBrush}" IsVisible="{Binding Start.HasSelected}">
+        <ScrollViewer>
+          <StackPanel>
+            <c:MapPreview Width="420" Height="420" Source="{Binding Start.Selected.Map}" Meters="{Binding Start.Selected.Meters}" ShowScale="True" />
+            <DockPanel Margin="14,12,14,8">
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                <Button Classes="big" Content="Show folder" Command="{Binding Start.ShowFolderCommand}" />
+                <Button Classes="big primary" Padding="22,0" Content="Open" Command="{Binding Start.OpenRecentCommand}" />
+              </StackPanel>
+              <TextBlock Text="{Binding Start.Selected.Name}" FontSize="15" LineHeight="20" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <ItemsControl ItemsSource="{Binding Start.Selected.Facts}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:InspectorRow">
+                  <c:PropertyRow Label="{Binding Label}" LabelWidth="104" Padding="14,0,0,0">
+                    <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Value}" />
+                  </c:PropertyRow>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+</UserControl>

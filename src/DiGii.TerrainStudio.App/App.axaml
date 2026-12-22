@@ -1,0 +1,33 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:DiGii.TerrainStudio.App"
+             xmlns:dockTheme="using:Dock.Avalonia.Themes.Fluent"
+             x:Class="DiGii.TerrainStudio.App.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.DataTemplates>
+    <local:ViewLocator />
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://DiGiiTerrainStudio/Styles/Palette.axaml" />
+        <ResourceInclude Source="avares://DiGiiTerrainStudio/Styles/Controls.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#3A7AB6" RegionColor="#303030" AltHigh="#191919"
+                               ChromeLow="#2A2A2A" ChromeMediumLow="#303030" ChromeMedium="#3A3A3A" ChromeHigh="#4A4A4A"
+                               BaseHigh="#CDCDCD" BaseMediumHigh="#B9B9B9" BaseMedium="#9B9B9B" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <dockTheme:DockFluentTheme />
+    <StyleInclude Source="avares://DiGiiTerrainStudio/Styles/Studio.axaml" />
+    <StyleInclude Source="avares://DiGiiTerrainStudio/Styles/Docking.axaml" />
+  </Application.Styles>
+</Application>

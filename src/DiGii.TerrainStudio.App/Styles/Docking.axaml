@@ -1,0 +1,86 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        xmlns:dmc="using:Dock.Model.Controls"
+        xmlns:psp="using:Dock.Controls.ProportionalStackPanel"
+        x:DataType="dmc:IToolDock">
+
+  <!--
+    Panels as in the approved mockup: their tabs on top, also when there is only one, a blue line over the one in
+    front, 3 px of dark between panels. A panel is moved by its tab; the empty part of the strip moves the whole group.
+  -->
+  <Style Selector="ToolControl">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <DockPanel x:Name="PART_DockPanel" Background="Transparent" DockProperties.IsDropArea="True" DockProperties.IsDockTarget="True">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Height="24" Background="{DynamicResource StudioStripBrush}">
+            <ToolTabStrip x:Name="PART_TabStrip"
+                          ItemsSource="{Binding VisibleDockables}"
+                          SelectedItem="{Binding ActiveDockable, Mode=TwoWay}"
+                          IconTemplate="{TemplateBinding IconTemplate}"
+                          HeaderTemplate="{TemplateBinding HeaderTemplate}"
+                          ModifiedTemplate="{TemplateBinding ModifiedTemplate}"
+                          DockProperties.IsDropArea="True"
+                          DockProperties.DockAdornerHost="{Binding #PART_DockPanel}" />
+            <Button Grid.Column="1" Classes="icon small" Width="22" Height="22" Flyout="{DynamicResource ToolChromeControlContextMenu}" ToolTip.Tip="Float or hide this panel">
+              <c:Glyph Data="{x:Static c:Icons.MoreVertical}" Stroke="2" />
+            </Button>
+          </Grid>
+          <Border x:Name="PART_Border" Background="{DynamicResource StudioPanelBrush}" ClipToBounds="True">
+            <DockableControl DataContext="{Binding ActiveDockable}" TrackingMode="Visible">
+              <DeferredContentControl x:Name="PART_ContentPresenter" Content="{Binding}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                <DeferredContentControl.ContentTemplate>
+                  <ControlRecyclingDataTemplate Parent="{Binding #PART_ContentPresenter}" />
+                </DeferredContentControl.ContentTemplate>
+              </DeferredContentControl>
+            </DockableControl>
+          </Border>
+        </DockPanel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector="ToolTabStrip:singleitem /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="ToolTabStrip /template/ Border#PART_BorderFill">
+    <Setter Property="(DockProperties.IsDragArea)" Value="True" />
+  </Style>
+
+  <Style Selector="ToolTabStripItem, DocumentTabStripItem">
+    <Setter Property="Height" Value="24" />
+    <Setter Property="BorderThickness" Value="0,2,0,0" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="ToolTabStripItem /template/ DockableControl">
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,0,0,2" />
+  </Style>
+  <Style Selector="DocumentTabStripItem /template/ DockableControl">
+    <Setter Property="Margin" Value="0,0,0,2" />
+  </Style>
+  <Style Selector="ToolTabStripItem:pointerover">
+    <Setter Property="Foreground" Value="#D8D8D8" />
+  </Style>
+  <Style Selector="ToolTabStripItem:selected, DocumentTabStripItem:selected">
+    <Setter Property="Background" Value="{DynamicResource StudioPanelBrush}" />
+    <Setter Property="Foreground" Value="#ECECEC" />
+    <Setter Property="BorderThickness" Value="0,2,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StudioLineBrush}" />
+  </Style>
+  <Style Selector="DocumentTabStripItem /template/ ContentPresenter#PART_ClosePresenter">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="DocumentTabStrip">
+    <Setter Property="Background" Value="{DynamicResource StudioStripBrush}" />
+  </Style>
+
+  <Style Selector="psp|ProportionalStackPanelSplitter">
+    <Setter Property="Thickness" Value="3" />
+  </Style>
+
+  <!-- In a window of its own a panel keeps a title bar to move the window by. -->
+  <Style Selector="ToolChromeControl:floating /template/ Border#PART_Border">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+</Styles>

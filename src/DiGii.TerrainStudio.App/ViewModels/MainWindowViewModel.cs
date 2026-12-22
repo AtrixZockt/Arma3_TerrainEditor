@@ -1,0 +1,279 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using DiGii.TerrainStudio.App.Docking;
+using DiGii.TerrainStudio.App.Services;
+using DiGii.TerrainStudio.Formats.TerrainBuilder;
+using Dock.Model.Controls;
+
+namespace DiGii.TerrainStudio.App.ViewModels;
+
+/// <summary>What a key or the mouse does with the tool in use, for the status bar.</summary>
+public sealed record Hint(string Key, string What)
+{
+    public string Does => " " + What;
+}
+
+public sealed partial class MainWindowViewModel : ObservableObject
+{
+    private readonly IFileDialogs? dialogs;
+
+    public MainWindowViewModel(EditorSession session, IFileDialogs? dialogs = null)
+    {
+        Session = session;
+        this.dialogs = dialogs;
+        Factory = new StudioDockFactory(session);
+        layout = Factory.CreateLayout();
+        Factory.InitLayout(layout);
+        session.Dialogs = dialogs;
+        session.PrefabSaved += _ => Factory.ShowPanel("Assets");
+        session.BeforeReplacingTerrain = ConfirmDiscardAsync;
+        Start = new StartViewModel(session, dialogs);
+        Start.NewTerrain.Created += () => StartRequested = false;
+        session.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsLoading))
+            {
+                if (e.PropertyName == nameof(EditorSession.IsLoading) && session.IsLoading) StartRequested = false;
+                OnPropertyChanged(nameof(ShowStart));
+                OnPropertyChanged(nameof(ShowEditor));
+                OnPropertyChanged(nameof(CanGoBack));
+                SaveCommand.NotifyCanExecuteChanged();
+                SaveAsCommand.NotifyCanExecuteChanged();
+                CloseTerrainCommand.NotifyCanExecuteChanged();
+                ExportWrpCommand.NotifyCanExecuteChanged();
+                ImportObjectsCommand.NotifyCanExecuteChanged();
+                ImportZonesCommand.NotifyCanExecuteChanged();
+                ExportObjectsCommand.NotifyCanExecuteChanged();
+                ExportSelectedCommand.NotifyCanExecuteChanged();
+            }
+            if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
+            {
+                UndoCommand.NotifyCanExecuteChanged();
+                RedoCommand.NotifyCanExecuteChanged();
+            }
+            if (e.PropertyName == nameof(EditorSession.Tool))
+            {
+                OnPropertyChanged(nameof(Hints));
+                Factory.ShowPanelOf(session.Tool);
+            }
+            if (e.PropertyName == nameof(EditorSession.ZoneMode)) OnPropertyChanged(nameof(Hints));
+        };
+    }
+
+    /// <summary>
+    /// Before the open terrain is replaced or closed: with unsaved changes, asks whether to save them. False
+    /// when the user cancelled (or saving failed), so the terrain stays.
+    /// </summary>
+    public async Task<bool> ConfirmDiscardAsync()
+    {
+        if (!Session.IsDirty || Session.Terrain is null || dialogs is null) return true;
+        switch (await dialogs.AskSaveChangesAsync(Session.Terrain.World.Name))
+        {
+            case SaveChoice.Discard:
+                return true;
+            case SaveChoice.Save:
+                if (Session.ProjectPath is null)
+                {
+                    var suggested = Session.DefaultProjectFile(Session.Terrain.World.Name);
+                    var path = await dialogs.SaveFileAsync("Save terrain as", suggested, "Terrain Studio project", "*.dtsproj");
+                    return path is not null && await Session.SaveAsync(path);
+                }
+                return await Session.SaveAsync();
+            default:
+                return false;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUndo))]
+    private void Undo() => Session.Undo();
+    private bool CanUndo() => Session.CanUndo;
+
+    [RelayCommand(CanExecute = nameof(CanRedo))]
+    private void Redo() => Session.Redo();
+    private bool CanRedo() => Session.CanRedo;
+
+    [RelayCommand]
+    private void Copy() => Session.CopySelection();
+
+    [RelayCommand]
+    private void Paste() => Session.Paste();
+
+    [RelayCommand]
+    private void Duplicate() => Session.DuplicateSelection();
+
+    [RelayCommand]
+    private void Delete()
+    {
+        if (Session.IsZone) Session.ZoneDelete();
+        else Session.DeleteSelection();
+    }
+
+    [RelayCommand]
+    private void SelectNone() => Session.ClearSelection();
+
+    public EditorSession Session { get; }
+
+    public StartViewModel Start { get; }
+
+    /// <summary>The start page was asked for (File › Terrains) while a terrain is open.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowStart), nameof(ShowEditor), nameof(CanGoBack))]
+    private bool startRequested;
+
+    public bool ShowStart => StartRequested || (Session.Terrain is null && !Session.IsLoading);
+    public bool ShowEditor => !ShowStart;
+
+    /// <summary>The start page was opened over a terrain, which is still there to go back to.</summary>
+    public bool CanGoBack => ShowStart && Session.Terrain is not null;
+
+    /// <summary>The window that describes a new terrain; making it opens it.</summary>
+    [RelayCommand]
+    private async Task NewTerrain()
+    {
+        if (dialogs is not null) await dialogs.NewTerrainAsync(Start.NewTerrain);
+    }
+
+    [RelayCommand]
+    private void ShowTerrains() => StartRequested = true;
+
+    [RelayCommand]
+    private void BackToTerrain() => StartRequested = false;
+
+    [RelayCommand]
+    private async Task Open()
+    {
+        if (dialogs is null) return;
+        var path = await dialogs.OpenFileAsync("Open a terrain", "Terrain Studio project, Arma world or Terrain Builder project", ["*.dtsproj", "*.wrp", "*.tv4p"]);
+        if (path is not null) await Session.OpenAsync(path);
+    }
+
+    [RelayCommand]
+    private async Task ImportTerrainBuilder()
+    {
+        if (dialogs is null) return;
+        var path = await dialogs.OpenFileAsync("Import a Terrain Builder project", "Terrain Builder project (*.tv4p)", ["*.tv4p"]);
+        if (path is not null) await Session.OpenAsync(path);
+    }
+
+    private bool HasTerrain() => Session.Terrain is not null && !Session.IsLoading;
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task Save()
+    {
+        if (Session.ProjectPath is null) await SaveAs();
+        else await Session.SaveAsync();
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task SaveAs()
+    {
+        if (dialogs is null || Session.Terrain is null) return;
+        var suggested = Session.ProjectPath ?? Session.DefaultProjectFile(Session.Terrain.World.Name);
+        var path = await dialogs.SaveFileAsync("Save terrain as", suggested, "Terrain Studio project", "*.dtsproj");
+        if (path is not null) await Session.SaveAsync(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task CloseTerrain()
+    {
+        if (!await ConfirmDiscardAsync()) return;
+        Session.CloseTerrain();
+        StartRequested = false;
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task ExportWrp()
+    {
+        if (dialogs is null) return;
+        var path = await dialogs.SaveFileAsync("Export WRP", Session.DefaultWrpFile(), "Arma world", "*.wrp");
+        if (path is not null) await Session.ExportWrpAsync(path);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task ImportObjects(TbHeights heights)
+    {
+        if (dialogs is null) return;
+        var path = await dialogs.OpenFileAsync("Import objects", "Terrain Builder objects (*.txt)", ["*.txt"]);
+        if (path is not null) await Session.ImportObjectsAsync(path, heights);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private async Task ImportZones()
+    {
+        if (dialogs is null) return;
+        var path = await dialogs.OpenFileAsync("Import zones", "Shapefile with areas (*.shp)", ["*.shp"]);
+        if (path is null || !await Session.ImportZonesAsync(path)) return;
+        Session.Tool = EditTool.Zone;
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportObjects(TbHeights heights) => ExportText(false, heights);
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportSelected(TbHeights heights) => ExportText(true, heights);
+
+    private async Task ExportText(bool selectedOnly, TbHeights heights)
+    {
+        if (dialogs is null || Session.Terrain is not { } t) return;
+        if (selectedOnly && Session.Selection.Count == 0) { Session.Warn("Select the objects to export first."); return; }
+        var folder = Path.GetDirectoryName(Session.ProjectPath ?? Session.DefaultProjectFile(t.World.Name))!;
+        var suggested = Path.Combine(folder, (heights == TbHeights.AboveGround ? "relative_" : "absolute_") + t.World.Name.ToLowerInvariant() + (selectedOnly ? "_selection" : "") + ".txt");
+        var path = await dialogs.SaveFileAsync("Export objects", suggested, "Terrain Builder objects", "*.txt");
+        if (path is not null) await Session.ExportObjectsAsync(path, selectedOnly, heights);
+    }
+
+    public StudioDockFactory Factory { get; }
+
+    [ObservableProperty] private IRootDock layout;
+
+    private static readonly Hint[] SelectHints = [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "snap or not"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "snap or not"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] ScaleHints = [new("Drag", "scale"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];
+
+    private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
+    private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), new("Right mouse", "look, W A S D fly"), new("Esc", "cancel")];
+
+    /// <summary>What the mouse and the keys do with the tool in use.</summary>
+    public IReadOnlyList<Hint> Hints => Session.Tool switch
+    {
+        EditTool.Move => MoveHints,
+        EditTool.Rotate => RotateHints,
+        EditTool.Scale => ScaleHints,
+        EditTool.Brush => BrushHints,
+        EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
+        _ => SelectHints,
+    };
+
+    /// <summary>Brings a panel to the front (Window menu).</summary>
+    [RelayCommand]
+    private void ShowPanel(string id) => Factory.ShowPanel(id);
+
+    [RelayCommand]
+    private void ToGround() => Session.PutOnGround();
+    [RelayCommand]
+    private void Upright() => Session.StandUpright();
+    [RelayCommand]
+    private void Tilt() => Session.TiltWithGround();
+
+    [RelayCommand]
+    private Task Replace() => Session.AskReplaceAsync(Session.Selection.ToArray());
+    [RelayCommand]
+    private Task SavePrefab() => Session.SaveSelectionAsPrefabAsync();
+
+    [RelayCommand]
+    private void ViewWholeTerrain() => Session.ViewWholeTerrain();
+
+    [RelayCommand]
+    private void FrameSelection() => Session.FocusSelected();
+
+    /// <summary>Puts every panel back where the default layout has it.</summary>
+    [RelayCommand]
+    private void ResetLayout()
+    {
+        var fresh = Factory.CreateLayout();
+        Factory.InitLayout(fresh);
+        Layout = fresh;
+    }
+}

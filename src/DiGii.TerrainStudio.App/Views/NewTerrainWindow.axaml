@@ -1,0 +1,144 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.NewTerrainWindow"
+        x:DataType="vm:NewTerrainViewModel"
+        Title="New terrain" Width="980" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="104" /><Setter Property="Padding" Value="20,0,0,0" /></Style>
+    <Style Selector="Button.preset"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="MinHeight" Value="20" /><Setter Property="Padding" Value="0" /><Setter Property="Background" Value="#444444" /></Style>
+    <Style Selector="Button.preset:pointerover"><Setter Property="Background" Value="#525252" /></Style>
+    <Style Selector="Button.preset.on"><Setter Property="Background" Value="{DynamicResource StudioToolBrush}" /></Style>
+    <Style Selector="Button.browse"><Setter Property="DockPanel.Dock" Value="Right" /><Setter Property="MinHeight" Value="20" /><Setter Property="Margin" Value="3,0,0,0" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <!-- What does not fit together, or that all does; then the buttons. -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="14,10">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+          <Button Content="Cancel" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button Classes="primary" Content="Create terrain" MinHeight="24" Command="{Binding CreateCommand}" />
+        </StackPanel>
+        <Panel VerticalAlignment="Center" Margin="0,0,16,0">
+          <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding AllFine}">
+            <c:Glyph Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" />
+            <TextBlock Text="Everything fits together." VerticalAlignment="Center" />
+          </StackPanel>
+          <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:FormProblem">
+                <DockPanel Margin="0,1">
+                  <Panel DockPanel.Dock="Left" Margin="0,1,7,0" VerticalAlignment="Top">
+                    <c:Glyph Size="14" Data="{x:Static c:Icons.Error}" Foreground="{DynamicResource StudioErrorBrush}" IsVisible="{Binding IsError}" />
+                    <c:Glyph Size="14" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsWarning}" />
+                  </Panel>
+                  <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+                </DockPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,500">
+      <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+        <StackPanel>
+          <c:Section Title="Terrain">
+            <StackPanel>
+              <c:PropertyRow Label="Name"><TextBox x:Name="NameBox" Text="{Binding Name}" ToolTip.Tip="Also the world's class name: letters, digits and _" /></c:PropertyRow>
+              <c:PropertyRow Label="Terrain folder"><TextBox Text="{Binding AddonPath}" ToolTip.Tip="{Binding FolderText}" /></c:PropertyRow>
+              <c:PropertyRow Label="Project file">
+                <DockPanel>
+                  <Button Classes="browse" Content="Browse" Command="{Binding BrowseProjectFileCommand}" />
+                  <TextBox Text="{Binding ProjectFile}" ToolTip.Tip="{Binding ProjectFile}" />
+                </DockPanel>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="Heights" Note="ASC, XYZ, GeoTIFF, PNG, RAW, WRP">
+            <StackPanel>
+              <c:PropertyRow Label="Start from"><ComboBox ItemsSource="{x:Static vm:NewTerrainViewModel.Sources}" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" /></c:PropertyRow>
+              <c:PropertyRow Label="Height" IsVisible="{Binding IsFlat}"><c:NumberField Text="{Binding FlatInput, Mode=TwoWay}" Unit="m" ToolTip.Tip="Above the sea; below 0 is under water" /></c:PropertyRow>
+              <c:PropertyRow Label="File" IsVisible="{Binding HasFileSource}">
+                <DockPanel>
+                  <Button Classes="browse" Content="Browse" Command="{Binding BrowseHeightFileCommand}" />
+                  <TextBox Text="{Binding HeightFileName, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding HeightFile}" />
+                </DockPanel>
+              </c:PropertyRow>
+              <c:PropertyRow Label="" IsVisible="{Binding HeightFileInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Classes="muted" Text="{Binding HeightFileInfo}" TextWrapping="Wrap" Margin="0,3" />
+              </c:PropertyRow>
+              <c:PropertyRow Label="Black, white" IsVisible="{Binding NeedsRange}" ToolTip.Tip="A picture has no metres: the height of its black and of its white">
+                <UniformGrid Columns="2" ColumnSpacing="3">
+                  <c:NumberField Text="{Binding LowestInput, Mode=TwoWay}" Unit="m to" />
+                  <c:NumberField Text="{Binding HighestInput, Mode=TwoWay}" Unit="m" />
+                </UniformGrid>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="Size">
+            <StackPanel>
+              <c:PropertyRow Label="Terrain size"><c:NumberField Text="{Binding SizeInput, Mode=TwoWay}" Unit="m" ToolTip.Tip="Any size. Arma needs height grid × height cell, so the nearest such size is taken." /></c:PropertyRow>
+              <c:PropertyRow Label="Common, km">
+                <ItemsControl ItemsSource="{Binding Presets}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SizePreset">
+                      <Button Classes="preset" Classes.on="{Binding IsActive}" Content="{Binding Label}" ToolTip.Tip="{Binding Hint}"
+                              Command="{Binding $parent[ItemsControl].((vm:NewTerrainViewModel)DataContext).ApplyPresetCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </c:PropertyRow>
+              <c:PropertyRow Label="" IsVisible="{Binding SizeNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                <TextBlock Classes="muted" Text="{Binding SizeNote}" TextWrapping="Wrap" Margin="0,3" />
+              </c:PropertyRow>
+              <c:PropertyRow Label="Height grid">
+                <ComboBox ItemsSource="{Binding GridSizes}" SelectedItem="{Binding GridSize, Mode=TwoWay}" ToolTip.Tip="Heights along each side">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} × {0}'}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </c:PropertyRow>
+              <c:PropertyRow Label="Height cell"><c:NumberField Text="{Binding CellInput, Mode=TwoWay}" Unit="m" ToolTip.Tip="From one height to the next" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="Satellite and mask">
+            <StackPanel>
+              <c:PropertyRow Label="Resolution"><c:NumberField Text="{Binding ResolutionInput, Mode=TwoWay}" Unit="m per pixel" /></c:PropertyRow>
+              <c:PropertyRow Label="Tile size">
+                <ComboBox ItemsSource="{Binding TileSizes}" SelectedItem="{Binding TileSize, Mode=TwoWay}">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Int32"><TextBlock Text="{Binding StringFormat='{}{0} px'}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </c:PropertyRow>
+              <c:PropertyRow Label="Texture layer">
+                <ComboBox ItemsSource="{Binding LandRanges}" SelectedItem="{Binding LandRange, Mode=TwoWay}" ToolTip.Tip="Cells of ground textures: their size, and how many along each side">
+                  <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:LandRangeOption"><TextBlock Text="{Binding Label}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="Map position" Note="{Binding PositionNote}" IsExpanded="False">
+            <StackPanel>
+              <c:PropertyRow Label="Easting"><c:NumberField Text="{Binding EastingInput, Mode=TwoWay}" Unit="m" ToolTip.Tip="200000 is what Terrain Builder uses" /></c:PropertyRow>
+              <c:PropertyRow Label="Northing"><c:NumberField Text="{Binding NorthingInput, Mode=TwoWay}" Unit="m" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Grid.Column="1" Margin="14">
+        <c:MapPreview Width="472" Height="472" Source="{Binding Preview}" Meters="{Binding MapMeters}" TileMeters="{Binding TileMeters}" TileStepMeters="{Binding TileStepMeters}" />
+        <DockPanel Margin="0,8,0,0">
+          <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding ImageText}" />
+          <TextBlock Text="{Binding TilesText}" />
+        </DockPanel>
+      </StackPanel>
+    </Grid>
+  </DockPanel>
+</Window>

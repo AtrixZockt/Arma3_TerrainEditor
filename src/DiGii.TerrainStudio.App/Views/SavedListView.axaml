@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.SavedListView"
+             x:DataType="vm:SavedListViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.changed"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="White" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <TextBlock DockPanel.Dock="Left" Classes="muted" Text="{Binding Title}" Width="48" VerticalAlignment="Center" />
+    <Button DockPanel.Dock="Right" Classes="icon" Margin="2,0,0,0" ToolTip.Tip="Save as, go back, new, delete">
+      <c:Glyph Data="{x:Static c:Icons.More}" Stroke="2" />
+      <Button.Flyout>
+        <MenuFlyout Placement="BottomEdgeAlignedRight">
+          <MenuItem Header="Save as…" Command="{Binding SaveAsCommand}" IsEnabled="{Binding HasContent}" />
+          <MenuItem Header="{Binding RevertText}" Command="{Binding RevertCommand}" IsEnabled="{Binding CanRevert}" />
+          <Separator />
+          <MenuItem Header="{Binding NewText}" Command="{Binding NewCommand}" />
+          <MenuItem Header="Delete…" Command="{Binding DeleteSavedCommand}" IsEnabled="{Binding HasSavedName}" />
+        </MenuFlyout>
+      </Button.Flyout>
+    </Button>
+    <Button DockPanel.Dock="Right" x:Name="SaveButton" Content="Save" Margin="4,0,0,0" Command="{Binding SaveCommand}" IsEnabled="{Binding CanSave}" />
+    <ComboBox x:Name="SavedList" MinHeight="22" ItemsSource="{Binding Names}" SelectedItem="{Binding SavedName, Mode=TwoWay}" PlaceholderText="{Binding ShownName}">
+      <ComboBox.SelectionBoxItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <TextBlock Text="{Binding $parent[v:SavedListView].((vm:SavedListViewModel)DataContext).ShownName}"
+                     Classes.changed="{Binding $parent[v:SavedListView].((vm:SavedListViewModel)DataContext).IsChanged}" TextTrimming="CharacterEllipsis" />
+        </DataTemplate>
+      </ComboBox.SelectionBoxItemTemplate>
+    </ComboBox>
+  </DockPanel>
+</UserControl>

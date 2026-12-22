@@ -1,0 +1,171 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:dock="using:Dock.Avalonia.Controls"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        xmlns:v="using:DiGii.TerrainStudio.App.Views"
+        xmlns:tb="using:DiGii.TerrainStudio.Formats.TerrainBuilder"
+        xmlns:svc="using:DiGii.TerrainStudio.App.Services"
+        x:Class="DiGii.TerrainStudio.App.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding Session.Title}"
+        Width="1600" Height="940" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="28"
+        DragDrop.AllowDrop="True">
+
+  <!-- The window draws its own title bar (below), so Avalonia's is left empty. -->
+  <Window.WindowDecorationsTheme>
+    <ControlTheme TargetType="WindowDrawnDecorations">
+      <Setter Property="DefaultTitleBarHeight" Value="28" />
+      <Setter Property="Template">
+        <WindowDrawnDecorationsTemplate>
+          <WindowDrawnDecorationsContent />
+        </WindowDrawnDecorationsTemplate>
+      </Setter>
+    </ControlTheme>
+  </Window.WindowDecorationsTheme>
+
+  <DockPanel>
+    <!-- Title bar: logo, menus, the open terrain in the middle, the window's buttons. -->
+    <Panel x:Name="TitleBar" DockPanel.Dock="Top" Height="28" Background="{DynamicResource StudioGapBrush}" WindowDecorationProperties.ElementRole="TitleBar">
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowEditor}">
+        <TextBlock Classes="strong" Text="{Binding Session.DocumentName}" />
+        <TextBlock Classes="muted" Text="{Binding Session.DocumentPath}" />
+      </StackPanel>
+      <TextBlock Classes="muted" Text="DiGii Terrain Studio" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowStart}" />
+      <DockPanel LastChildFill="False">
+        <Path DockPanel.Dock="Left" Data="M2 19L8 10l4 5 3-4 7 8zM17 3.600a2.400 2.400 0 1 1-.01 0z" Fill="{DynamicResource StudioLogoBrush}" Width="17" Height="14"
+              Stretch="Uniform" Margin="8,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+        <Menu DockPanel.Dock="Left" WindowDecorationProperties.ElementRole="User">
+          <MenuItem Header="_File">
+            <MenuItem Header="_New terrain…" InputGesture="Ctrl+N" Command="{Binding NewTerrainCommand}" />
+            <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding OpenCommand}" ToolTip.Tip="A Terrain Studio project (.dtsproj), a WRP or a Terrain Builder project (.tv4p)" />
+            <MenuItem Header="Import from Terrain _Builder…" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="A .tv4p; it is only read, never changed" />
+            <MenuItem Header="_Terrains" Command="{Binding ShowTerrainsCommand}" IsVisible="{Binding ShowEditor}" ToolTip.Tip="The list of terrains you opened before; this one stays open" />
+            <Separator />
+            <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding SaveCommand}" />
+            <MenuItem Header="Save _as…" InputGesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+            <Separator />
+            <MenuItem Header="Export _WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
+            <Separator />
+            <MenuItem Header="_Close terrain" Command="{Binding CloseTerrainCommand}" />
+            <MenuItem Header="E_xit" Click="OnExit" />
+          </MenuItem>
+          <MenuItem Header="_Edit" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="{Binding Session.UndoText}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" />
+            <MenuItem Header="{Binding Session.RedoText}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+            <Separator />
+            <MenuItem Header="_Copy" InputGesture="Ctrl+C" Command="{Binding CopyCommand}" />
+            <MenuItem Header="_Paste at the cursor" InputGesture="Ctrl+V" Command="{Binding PasteCommand}" />
+            <MenuItem Header="_Duplicate" InputGesture="Ctrl+D" Command="{Binding DuplicateCommand}" ToolTip.Tip="A copy in the same place, selected; or hold Alt while you drag a handle" />
+            <MenuItem Header="De_lete" InputGesture="Delete" Command="{Binding DeleteCommand}" />
+            <Separator />
+            <MenuItem Header="Deselect" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
+          </MenuItem>
+          <MenuItem Header="_View" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="Satellite picture" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
+            <MenuItem Header="Objects" ToggleType="CheckBox" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" />
+            <MenuItem Header="Objects as models (off: boxes)" ToggleType="CheckBox" IsChecked="{Binding Session.ShowModels, Mode=TwoWay}" />
+            <MenuItem Header="Water" ToggleType="CheckBox" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" />
+            <MenuItem Header="Grid" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
+            <Separator />
+            <MenuItem Header="Frame the selection" InputGesture="F" Command="{Binding FrameSelectionCommand}" />
+            <MenuItem Header="Whole terrain" InputGesture="Home" Command="{Binding ViewWholeTerrainCommand}" />
+          </MenuItem>
+          <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" />
+            <MenuItem Header="Stand upright" Command="{Binding UprightCommand}" />
+            <MenuItem Header="Tilt with the slope" Command="{Binding TiltCommand}" />
+            <Separator />
+            <MenuItem Header="Replace…" InputGesture="Ctrl+H" Command="{Binding ReplaceCommand}" ToolTip.Tip="Another model in the place of the selected objects" />
+            <MenuItem Header="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps the selected objects as a group you can place again, on any terrain" />
+            <Separator />
+            <MenuItem Header="Import from a text file">
+              <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="Heights above sea level…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            </MenuItem>
+            <MenuItem Header="Import zones from a shapefile…" Command="{Binding ImportZonesCommand}" ToolTip.Tip="The areas of a .shp become zones, the holes in them clearings" />
+            <Separator />
+            <MenuItem Header="Export the selection as text">
+              <MenuItem Header="Heights above ground…" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="Heights above sea level…" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            </MenuItem>
+            <MenuItem Header="Export all objects as text">
+              <MenuItem Header="Heights above ground…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="Heights above sea level…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            </MenuItem>
+          </MenuItem>
+          <MenuItem Header="_Window" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="Hierarchy" Command="{Binding ShowPanelCommand}" CommandParameter="Hierarchy" />
+            <MenuItem Header="Inspector" Command="{Binding ShowPanelCommand}" CommandParameter="Inspector" />
+            <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
+            <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
+            <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
+            <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
+            <Separator />
+            <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
+          </MenuItem>
+          <MenuItem Header="_Help">
+            <MenuItem Header="Keys and mouse…" Click="OnKeys" InputGesture="F1" />
+            <MenuItem Header="Open the log file" Click="OnOpenLog" />
+          </MenuItem>
+        </Menu>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button Classes="icon window" Click="OnMinimise" WindowDecorationProperties.ElementRole="MinimizeButton"><c:Glyph Data="{x:Static c:Icons.Minimise}" /></Button>
+          <Button Classes="icon window" Click="OnMaximise" WindowDecorationProperties.ElementRole="MaximizeButton"><c:Glyph x:Name="MaximiseGlyph" Data="{x:Static c:Icons.Maximise}" /></Button>
+          <Button Classes="icon window close" Click="OnExit" WindowDecorationProperties.ElementRole="CloseButton"><c:Glyph Data="{x:Static c:Icons.WindowClose}" /></Button>
+        </StackPanel>
+      </DockPanel>
+    </Panel>
+
+    <!-- Toolbar: files left, the way into the game in the middle, undo right. -->
+    <Border DockPanel.Dock="Top" Height="34" Background="{DynamicResource StudioBarBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,0,0,1" Padding="6,0"
+            IsVisible="{Binding ShowEditor}">
+      <Panel>
+        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
+          <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="New terrain (Ctrl+N)"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
+          <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="Open (Ctrl+O)"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
+          <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
+        </StackPanel>
+        <Button HorizontalAlignment="Center" Height="26" Background="#444444" Command="{Binding ExportWrpCommand}" ToolTip.Tip="Write the world file pboProject packs. A file already there is backed up first.">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Export WRP" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
+          <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Session.UndoTip}"><c:Glyph Data="{x:Static c:Icons.Undo}" /></Button>
+          <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding Session.RedoTip}"><c:Glyph Data="{x:Static c:Icons.Redo}" /></Button>
+        </StackPanel>
+      </Panel>
+    </Border>
+
+    <!-- Status bar: what the mouse does with this tool, the last message, where the mouse is. -->
+    <Border DockPanel.Dock="Bottom" Classes="status" IsVisible="{Binding ShowEditor}">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <ItemsControl ItemsSource="{Binding Hints}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="14" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:Hint">
+              <TextBlock><Run Text="{Binding Key}" FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" /><Run Text="{Binding Does}" /></TextBlock>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Grid.Column="1" Text="{Binding Session.StatusText}" Classes.warn="{Binding Session.StatusIsWarning}" Classes.error="{Binding Session.StatusIsError}"
+                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="24,0,0,0" ToolTip.Tip="{Binding Session.StatusText}" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+          <Border Classes="vsep" Margin="14,0,0,0" />
+          <TextBlock IsVisible="{Binding Session.CursorGrid, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="Grid " FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" /><Run Text="{Binding Session.CursorGrid}" /></TextBlock>
+          <TextBlock Text="{Binding Session.CursorText}" ToolTip.Tip="Metres east and north, as Terrain Builder and the game count them" />
+          <TextBlock Text="{Binding Session.CursorHeight}" ToolTip.Tip="Height above the sea" />
+          <TextBlock Text="{Binding Session.StatsText}" ToolTip.Tip="{Binding Session.StatsTip}" MinWidth="40" TextAlignment="Right" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid>
+      <!-- The dock stays alive behind the start page so the 3D view keeps its graphics device. -->
+      <dock:DockControl Layout="{Binding Layout}" InitializeLayout="False" InitializeFactory="True" Margin="3" IsVisible="{Binding ShowEditor}" />
+      <v:StartView DataContext="{Binding}" IsVisible="{Binding ShowStart}" />
+    </Grid>
+  </DockPanel>
+</Window>

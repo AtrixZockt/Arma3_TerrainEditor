@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DiGii.TerrainStudio.Formats</RootNamespace>
+    <Description>Readers and writers for Arma 3 and Terrain Builder files (WRP, PAA, P3D, RVMAT, layers.cfg, TML, object text files).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DiGii.TerrainStudio.Core\DiGii.TerrainStudio.Core.csproj" />
+    <ProjectReference Include="..\..\external\bis-file-formats\BIS.Core\BIS.Core.csproj" />
+    <ProjectReference Include="..\..\external\bis-file-formats\BIS.WRP\BIS.WRP.csproj" />
+    <ProjectReference Include="..\..\external\bis-file-formats\BIS.P3D\BIS.P3D.csproj" />
+    <ProjectReference Include="..\..\external\bis-file-formats\BIS.PAA\BIS.PAA.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BitMiracle.LibTiff.NET" Version="2.4.660" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DiGii.TerrainStudio.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DiGii.TerrainStudio</RootNamespace>
+    <Description>Engine-neutral terrain model of DiGii Terrain Studio: height field, surfaces, satellite tiles, objects.</Description>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,121 @@
+using DiGii.TerrainStudio.World;
+
+namespace DiGii.TerrainStudio.Editing;
+
+/// <summary>What an edit changed, so views update only that.</summary>
+/// <param name="Objects">Indices of the objects whose transform, layer or deleted state changed, or that were added.</param>
+/// <param name="Structure">Objects were added or deleted: counts change.</param>
+/// <param name="Layers">The layer list changed, or objects moved between layers.</param>
+/// <param name="Zones">The zones changed: outlines, what they are filled with, or which there are.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false)
+{
+    public static readonly ObjectChange None = new(Array.Empty<int>());
+}
+
+/// <summary>One step that can be undone. <see cref="Apply"/> and <see cref="Revert"/> alternate, starting with Apply.</summary>
+public interface IEdit
+{
+    /// <summary>For the Edit menu: "Undo Move 3 objects".</summary>
+    string Name { get; }
+
+    ObjectChange Apply(TerrainWorld world);
+
+    ObjectChange Revert(TerrainWorld world);
+}
+
+/// <summary>
+/// The undo and redo lists of one terrain, and whether it changed since it was saved. Edits are made through
+/// <see cref="Do"/>; a drag that already moved the objects while the mouse moved is recorded with
+/// <see cref="Record"/>.
+/// </summary>
+public sealed class EditHistory
+{
+    private readonly TerrainWorld world;
+    private readonly List<IEdit> undo = new();
+    private readonly List<IEdit> redo = new();
+    private int savedAt; // undo.Count when last saved; -1 when that state can no longer be reached
+
+    public EditHistory(TerrainWorld world, int limit = 500)
+    {
+        this.world = world;
+        Limit = limit;
+    }
+
+    /// <summary>Most steps kept; older ones are dropped.</summary>
+    public int Limit { get; }
+
+    /// <summary>
+    /// Before an edit, an undo or a redo: something still in progress (a brush stroke) records itself first, so
+    /// the steps stay in the order they happened.
+    /// </summary>
+    public event Action? Starting;
+
+    /// <summary>An edit was made, undone or redone. The change says what to refresh.</summary>
+    public event Action<ObjectChange>? Changed;
+
+    public bool CanUndo => undo.Count > 0;
+    public bool CanRedo => redo.Count > 0;
+    public string? UndoName => undo.Count > 0 ? undo[^1].Name : null;
+    public string? RedoName => redo.Count > 0 ? redo[^1].Name : null;
+
+    /// <summary>The terrain differs from what was last saved (or opened).</summary>
+    public bool IsDirty => savedAt != undo.Count;
+
+    public void Do(IEdit edit)
+    {
+        Starting?.Invoke();
+        var change = edit.Apply(world);
+        Push(edit);
+        Changed?.Invoke(change);
+    }
+
+    /// <summary>Adds an edit whose effect is already in the world (a finished drag).</summary>
+    public void Record(IEdit edit, ObjectChange change)
+    {
+        Push(edit);
+        Changed?.Invoke(change);
+    }
+
+    public bool Undo()
+    {
+        Starting?.Invoke();
+        if (undo.Count == 0) return false;
+        var edit = undo[^1];
+        undo.RemoveAt(undo.Count - 1);
+        redo.Add(edit);
+        // Not inside Changed?.Invoke(...): its argument is skipped when nobody listens.
+        var change = edit.Revert(world);
+        Changed?.Invoke(change);
+        return true;
+    }
+
+    public bool Redo()
+    {
+        Starting?.Invoke();
+        if (redo.Count == 0) return false;
+        var edit = redo[^1];
+        redo.RemoveAt(redo.Count - 1);
+        undo.Add(edit);
+        var change = edit.Apply(world);
+        Changed?.Invoke(change);
+        return true;
+    }
+
+    public void MarkSaved() => savedAt = undo.Count;
+
+    /// <summary>Something outside the history changed the terrain (a layer renamed): it differs from the saved file.</summary>
+    public void MarkChanged() => savedAt = -1;
+
+    private void Push(IEdit edit)
+    {
+        // A new step after undoing makes the undone steps unreachable, and with them perhaps the saved state.
+        if (redo.Count > 0 && savedAt > undo.Count) savedAt = -1;
+        redo.Clear();
+        undo.Add(edit);
+        if (undo.Count > Limit)
+        {
+            undo.RemoveAt(0);
+            savedAt = savedAt > 0 ? savedAt - 1 : -1;
+        }
+    }
+}

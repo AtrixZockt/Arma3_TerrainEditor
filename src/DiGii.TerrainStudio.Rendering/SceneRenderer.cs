@@ -1,0 +1,514 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Vortice.Direct3D;
+using Vortice.Direct3D11;
+using Vortice.DXGI;
+using Vortice.Mathematics;
+
+namespace DiGii.TerrainStudio.Rendering;
+
+/// <summary>What the viewport shows, set by the UI.</summary>
+public sealed class ViewSettings
+{
+    public bool ShowSatellite { get; set; } = true;
+    public bool ShowGrid { get; set; }
+    public bool ShowObjects { get; set; } = true;
+    public bool ShowWater { get; set; } = true;
+
+    /// <summary>Real models; off draws every object as its box (the first, cheapest view).</summary>
+    public bool ShowModels { get; set; } = true;
+
+    /// <summary>Size on screen (radius in pixels) from which an object gets its finest LOD; each halving steps one LOD down.</summary>
+    public float ModelDetail { get; set; } = 200f;
+
+    /// <summary>Objects smaller than this radius in pixels are not drawn.</summary>
+    public float MinObjectPixels { get; set; } = 1f;
+
+    /// <summary>Buildings are drawn up to this distance; plants and rocks to a share of it.</summary>
+    public float ObjectDrawDistance { get; set; } = 3000f;
+
+    public float SeaLevel { get; set; }
+
+    /// <summary>Direction towards the sun (Arma axes).</summary>
+    public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(-0.45f, 0.75f, -0.35f));
+
+    public Vector3 SkyColor { get; set; } = new(0.60f, 0.70f, 0.80f);
+
+    /// <summary>Haze per metre beyond <see cref="FogStart"/>; keeps a 10 km view clear but with depth.</summary>
+    public float FogDensity { get; set; } = 1f / 40000f;
+
+    /// <summary>Distance in metres where haze begins.</summary>
+    public float FogStart { get; set; } = 2000f;
+
+    /// <summary>Brush or cursor ring on the ground; radius 0 hides it.</summary>
+    /// <summary>Move, rotate or scale handles drawn over everything; null for none.</summary>
+    public GizmoState? Gizmo { get; set; }
+
+    public Vector3 CursorPosition { get; set; }
+    public float CursorRadius { get; set; }
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+internal struct FrameConstants
+{
+    public Matrix4x4 ViewProj;
+    public Vector3 CameraPos; public float Time;
+    public Vector3 SunDir; public float HeightCell;
+    public Vector2 HeightTexSize; public float TerrainSize; public float SeaLevel;
+    public Vector4 SatGrid;
+    public Vector4 SatInfo;
+    public Vector4 FogColor;
+    public Vector4 Cursor;
+    public Vector4 Options;
+}
+
+[StructLayout(LayoutKind.Sequential, Pack = 4)]
+internal unsafe struct SectionConstants
+{
+    public Vector4 Color;
+    public Vector4 Flags; // x textured, y alpha mode, z multi material
+    public fixed float StageColor[4 * 7];
+    public fixed float StageUv[4 * 7];
+    public fixed float StageOffset[4 * 7];
+}
+
+/// <summary>Draws a <see cref="TerrainScene"/> into a <see cref="RenderTarget"/>.</summary>
+public sealed class SceneRenderer : IDisposable
+{
+    private readonly GpuDevice gpu;
+    private readonly ShaderProgram terrainProgram, objectProgram, modelProgram, waterProgram;
+    private readonly ID3D11Buffer constants, sectionConstants;
+    private readonly ID3D11Buffer patchVertices, patchIndices;
+    private readonly (int Start, int Count)[] lodRanges;
+    private readonly ID3D11Buffer boxVertices, boxIndices, plantVertices, plantIndices;
+    private readonly int boxIndexCount, plantIndexCount;
+    private readonly ID3D11Buffer waterVertices;
+    private ID3D11Buffer? chunkInstances;
+    private int chunkCapacity;
+    private readonly ID3D11RasterizerState rasterNoCull;
+    private readonly ID3D11DepthStencilState depthWrite, depthRead;
+    private readonly ID3D11BlendState opaque, alphaBlend, alphaToCoverage;
+    private readonly ID3D11SamplerState linearClamp, satelliteSampler, modelSampler;
+    private GpuSection? lastSection;
+    private readonly GizmoRenderer gizmos;
+    private ID3D11Buffer? singleInstance, singleId;
+    private ID3D11ShaderResourceView? singleInstanceView;
+    private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+
+    public SceneRenderer(GpuDevice gpu)
+    {
+        this.gpu = gpu;
+        var d = gpu.Device;
+
+        terrainProgram = ShaderProgram.Create(d, "Terrain.hlsl", new[]
+        {
+            new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("CHUNK", 0, Format.R32G32_Float, 0, 1, InputClassification.PerInstanceData, 1),
+        });
+        objectProgram = ShaderProgram.Create(d, "Objects.hlsl", new[]
+        {
+            new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("INSTANCE", 0, Format.R32_UInt, 0, 1, InputClassification.PerInstanceData, 1),
+        });
+        modelProgram = ShaderProgram.Create(d, "Model.hlsl", new[]
+        {
+            new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("NORMAL", 0, Format.R32G32B32_Float, 12, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 24, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("TEXCOORD", 1, Format.R32G32_Float, 32, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("INSTANCE", 0, Format.R32_UInt, 0, 1, InputClassification.PerInstanceData, 1),
+        });
+        waterProgram = ShaderProgram.Create(d, "Water.hlsl", new[]
+        {
+            new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
+        });
+
+        constants = d.CreateBuffer((uint)Marshal.SizeOf<FrameConstants>(), BindFlags.ConstantBuffer);
+        sectionConstants = d.CreateBuffer((uint)Marshal.SizeOf<SectionConstants>(), BindFlags.ConstantBuffer);
+
+        patchVertices = d.CreateBuffer(Meshes.PatchVertices(), BindFlags.VertexBuffer);
+        patchIndices = d.CreateBuffer(Meshes.PatchIndices(out lodRanges), BindFlags.IndexBuffer);
+
+        var (bv, bi) = Meshes.Box();
+        boxVertices = d.CreateBuffer(bv, BindFlags.VertexBuffer);
+        boxIndices = d.CreateBuffer(bi, BindFlags.IndexBuffer);
+        boxIndexCount = bi.Length;
+        var (pv, pi) = Meshes.Plant();
+        plantVertices = d.CreateBuffer(pv, BindFlags.VertexBuffer);
+        plantIndices = d.CreateBuffer(pi, BindFlags.IndexBuffer);
+        plantIndexCount = pi.Length;
+
+        waterVertices = d.CreateBuffer(new float[18], BindFlags.VertexBuffer, ResourceUsage.Default);
+
+        rasterNoCull = d.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid) { DepthClipEnable = true, MultisampleEnable = true });
+        depthWrite = d.CreateDepthStencilState(DepthStencilDescription.DepthReverseZ);
+        depthRead = d.CreateDepthStencilState(DepthStencilDescription.DepthReadReverseZ);
+        opaque = d.CreateBlendState(BlendDescription.Opaque);
+        alphaBlend = d.CreateBlendState(BlendDescription.NonPremultiplied);
+        var a2c = BlendDescription.Opaque;
+        a2c.AlphaToCoverageEnable = true;
+        alphaToCoverage = d.CreateBlendState(a2c);
+        linearClamp = d.CreateSamplerState(SamplerDescription.LinearClamp);
+        satelliteSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Clamp, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
+        modelSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Wrap, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
+        gizmos = new GizmoRenderer(gpu);
+    }
+
+    /// <summary>Terrain chunks drawn in the last frame, for the statistics overlay.</summary>
+    public int LastTerrainChunks { get; private set; }
+
+    /// <summary>Model triangles drawn in the last frame.</summary>
+    public long LastModelTriangles { get; private set; }
+
+    public void Render(RenderTarget target, Camera camera, TerrainScene? scene, ViewSettings view)
+    {
+        var ctx = gpu.Context;
+        ctx.ClearState();
+        ctx.OMSetRenderTargets(target.ColorView, target.DepthView);
+        ctx.RSSetViewport(0, 0, target.Width, target.Height);
+        ctx.RSSetState(rasterNoCull);
+        var sky = view.SkyColor;
+        ctx.ClearRenderTargetView(target.ColorView, new Color4(sky.X, sky.Y, sky.Z, 1f));
+        ctx.ClearDepthStencilView(target.DepthView, DepthStencilClearFlags.Depth, 0f, 0); // reverse-Z: far is 0
+
+        if (scene is not null)
+        {
+            float aspect = (float)target.Width / target.Height;
+            var viewProj = camera.ViewProjection(aspect);
+            UpdateConstants(camera, scene, view, viewProj);
+            ctx.VSSetConstantBuffer(0, constants);
+            ctx.PSSetConstantBuffer(0, constants);
+            ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+
+            var frustum = new Frustum(viewProj);
+            DrawTerrain(scene, camera, frustum);
+            LastModelTriangles = 0;
+            var objects = scene.Objects;
+            bool drawObjects = view.ShowObjects && objects.InstanceView is not null;
+            if (drawObjects)
+            {
+                float pixelsPerMeter = target.Height * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f);
+                objects.Prepare(camera.Position, frustum, pixelsPerMeter, view);
+                DrawModels(objects, blended: false);
+                DrawBoxes(objects);
+            }
+            if (view.ShowWater && scene.World.Heights.MinHeight < view.SeaLevel)
+                DrawWater(scene, view);
+            if (drawObjects)
+                DrawModels(objects, blended: true);
+            if (view.Gizmo is { } gizmo)
+            {
+                ctx.VSSetConstantBuffer(0, constants);
+                ctx.PSSetConstantBuffer(0, constants);
+                gizmos.Draw(gizmo, camera, target.Height);
+            }
+        }
+
+        target.Resolve(ctx);
+    }
+
+    private void UpdateConstants(Camera camera, TerrainScene scene, ViewSettings view, Matrix4x4 viewProj)
+    {
+        var h = scene.World.Heights;
+        var tiles = scene.SatelliteTiles;
+        var c = new FrameConstants
+        {
+            ViewProj = viewProj,
+            CameraPos = camera.Position,
+            Time = (float)clock.Elapsed.TotalSeconds,
+            SunDir = Vector3.Normalize(view.SunDirection),
+            HeightCell = h.CellSize,
+            HeightTexSize = new Vector2(h.SamplesX, h.SamplesZ),
+            TerrainSize = h.SizeX,
+            SeaLevel = view.SeaLevel,
+            SatGrid = tiles is null ? default : new Vector4(tiles.FirstTileWest, tiles.FirstTileNorth, tiles.TileStep, tiles.TileWorldSize),
+            SatInfo = new Vector4(tiles?.Columns ?? 0, tiles?.Rows ?? 0, scene.HasSatellite && view.ShowSatellite ? 1 : 0, view.ShowGrid ? 1 : 0),
+            FogColor = new Vector4(view.SkyColor, view.FogDensity),
+            Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
+            Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
+        };
+        gpu.Context.UpdateSubresource(in c, constants);
+    }
+
+    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum)
+    {
+        var ctx = gpu.Context;
+        var h = scene.World.Heights;
+        float chunkWorld = TerrainScene.ChunkCells * h.CellSize;
+        float skirt = Math.Max(10f, h.CellSize * 4);
+
+        // Visible chunks, sorted into detail levels by distance.
+        var perLod = new List<Vector2>[lodRanges.Length];
+        for (int l = 0; l < perLod.Length; l++) perLod[l] = new List<Vector2>();
+        for (int r = 0; r < scene.ChunksZ; r++)
+        {
+            for (int c = 0; c < scene.ChunksX; c++)
+            {
+                int k = c + r * scene.ChunksX;
+                var min = new Vector3(c * chunkWorld, scene.ChunkMin[k] - skirt, r * chunkWorld);
+                var max = new Vector3((c + 1) * chunkWorld, scene.ChunkMax[k], (r + 1) * chunkWorld);
+                if (!frustum.Intersects(min, max)) continue;
+                var nearest = Vector3.Clamp(camera.Position, min, max);
+                float dist = Vector3.Distance(nearest, camera.Position);
+                int lod = 0;
+                float limit = chunkWorld * 1.25f;
+                while (lod < lodRanges.Length - 1 && dist > limit) { lod++; limit *= 2; }
+                perLod[lod].Add(new Vector2(c * TerrainScene.ChunkCells, r * TerrainScene.ChunkCells));
+            }
+        }
+
+        int total = perLod.Sum(l => l.Count);
+        LastTerrainChunks = total;
+        if (total == 0) return;
+        if (chunkInstances is null || chunkCapacity < total)
+        {
+            chunkInstances?.Dispose();
+            chunkCapacity = Math.Max(total, scene.ChunksX * scene.ChunksZ);
+            chunkInstances = gpu.Device.CreateBuffer((uint)(chunkCapacity * 8), BindFlags.VertexBuffer, ResourceUsage.Dynamic, CpuAccessFlags.Write);
+        }
+        var map = ctx.Map(chunkInstances, MapMode.WriteDiscard);
+        unsafe
+        {
+            var dst = new Span<Vector2>((void*)map.DataPointer, chunkCapacity);
+            int n = 0;
+            foreach (var list in perLod)
+                foreach (var v in list)
+                    dst[n++] = v;
+        }
+        ctx.Unmap(chunkInstances);
+
+        terrainProgram.Bind(ctx);
+        ctx.IASetVertexBuffers(0, new[] { patchVertices, chunkInstances }, new uint[] { 12, 8 }, new uint[] { 0, 0 });
+        ctx.IASetIndexBuffer(patchIndices, Format.R16_UInt, 0);
+        ctx.VSSetShaderResource(0, scene.HeightView);
+        ctx.PSSetShaderResource(0, scene.HeightView);
+        if (scene.SatelliteView is not null)
+        {
+            ctx.PSSetShaderResource(1, scene.SatelliteView);
+            ctx.PSSetShaderResource(2, scene.TileIndexView!);
+        }
+        ctx.VSSetSampler(0, linearClamp);
+        ctx.PSSetSampler(0, linearClamp);
+        ctx.PSSetSampler(1, satelliteSampler);
+        ctx.OMSetDepthStencilState(depthWrite);
+        ctx.OMSetBlendState(opaque);
+
+        uint first = 0;
+        for (int l = 0; l < perLod.Length; l++)
+        {
+            int count = perLod[l].Count;
+            if (count == 0) continue;
+            ctx.DrawIndexedInstanced((uint)lodRanges[l].Count, (uint)count, (uint)lodRanges[l].Start, 0, first);
+            first += (uint)count;
+        }
+    }
+
+    /// <summary>Real models: opaque and cut-out sections, or (after the water) the blended ones such as glass.</summary>
+    private void DrawModels(ObjectSet objects, bool blended)
+    {
+        if (objects.Draws.Count == 0 || objects.IdBuffer is null) return;
+        var currentBlend = BeginModels(objects.InstanceView!, blended);
+        foreach (var draw in objects.Draws)
+        {
+            var model = objects.Models.Get(draw.Model);
+            if (model is null || (blended && !model.HasBlend)) continue;
+            DrawModel(model, model.Lods[draw.Lod], objects.IdBuffer, draw.Count, draw.Start, blended, ref currentBlend);
+        }
+    }
+
+    private ID3D11BlendState BeginModels(ID3D11ShaderResourceView instances, bool blended)
+    {
+        var ctx = gpu.Context;
+        modelProgram.Bind(ctx);
+        ctx.VSSetShaderResource(0, instances);
+        ctx.VSSetConstantBuffer(1, sectionConstants);
+        ctx.PSSetConstantBuffer(1, sectionConstants);
+        ctx.PSSetSampler(0, modelSampler);
+        ctx.OMSetDepthStencilState(blended ? depthRead : depthWrite);
+        var blend = blended ? alphaBlend : opaque;
+        ctx.OMSetBlendState(blend);
+        lastSection = null;
+        return blend;
+    }
+
+    private void DrawModel(GpuModel model, GpuLod lod, ID3D11Buffer idBuffer, int count, int start, bool blended, ref ID3D11BlendState currentBlend)
+    {
+        var ctx = gpu.Context;
+        ctx.IASetVertexBuffers(0, new[] { model.Vertices, idBuffer }, new uint[] { (uint)Objects.MeshVertex.Size, 4 }, new uint[] { 0, 0 });
+        ctx.IASetIndexBuffer(model.Indices, Format.R32_UInt, 0);
+        foreach (var section in lod.Sections)
+        {
+            if ((section.Alpha == AlphaMode.Blend) != blended) continue;
+            if (!blended)
+            {
+                var wanted = section.Alpha == AlphaMode.Cutout ? alphaToCoverage : opaque;
+                if (wanted != currentBlend) { ctx.OMSetBlendState(wanted); currentBlend = wanted; }
+            }
+            SetSection(section);
+            ctx.DrawIndexedInstanced(section.IndexCount, (uint)count, section.FirstIndex, lod.BaseVertex, (uint)start);
+            LastModelTriangles += section.IndexCount / 3 * (long)count;
+        }
+    }
+
+    /// <summary>
+    /// Draws one model alone in its own axes, for thumbnails: its finest LOD on a transparent background,
+    /// no terrain, water or fog. The picture's colours are premultiplied by its alpha (edges are
+    /// blended with the transparent black background by the multisampling).
+    /// </summary>
+    internal void RenderModels(RenderTarget target, Camera camera, IReadOnlyList<GpuModel> models, Vector3 sunDirection)
+    {
+        var ctx = gpu.Context;
+        ctx.ClearState();
+        ctx.OMSetRenderTargets(target.ColorView, target.DepthView);
+        ctx.RSSetViewport(0, 0, target.Width, target.Height);
+        ctx.RSSetState(rasterNoCull);
+        ctx.ClearRenderTargetView(target.ColorView, new Color4(0f, 0f, 0f, 0f));
+        ctx.ClearDepthStencilView(target.DepthView, DepthStencilClearFlags.Depth, 0f, 0);
+
+        float aspect = (float)target.Width / target.Height;
+        var c = new FrameConstants
+        {
+            ViewProj = camera.ViewProjection(aspect),
+            CameraPos = camera.Position,
+            SunDir = Vector3.Normalize(sunDirection),
+            FogColor = Vector4.Zero, // density 0: no fog
+            Options = new Vector4(float.MaxValue, 0.35f, 0, float.MaxValue),
+        };
+        ctx.UpdateSubresource(in c, constants);
+        ctx.VSSetConstantBuffer(0, constants);
+        ctx.PSSetConstantBuffer(0, constants);
+        ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+
+        if (singleInstanceView is null)
+        {
+            var one = new ObjectInstance
+            {
+                Row0 = new Vector4(1, 0, 0, 0),
+                Row1 = new Vector4(0, 1, 0, 0),
+                Row2 = new Vector4(0, 0, 1, 0),
+            };
+            var desc = new BufferDescription((uint)ObjectInstance.Size, BindFlags.ShaderResource, ResourceUsage.Default,
+                CpuAccessFlags.None, ResourceOptionFlags.BufferStructured, ObjectInstance.Size);
+            singleInstance = gpu.Device.CreateBuffer(new[] { one }, desc);
+            singleInstanceView = gpu.Device.CreateShaderResourceView(singleInstance, new ShaderResourceViewDescription
+            {
+                Format = Format.Unknown,
+                ViewDimension = Vortice.Direct3D.ShaderResourceViewDimension.Buffer,
+                Buffer = new BufferShaderResourceView { FirstElement = 0, NumElements = 1 },
+            });
+            singleId = gpu.Device.CreateBuffer(new uint[] { 0 }, BindFlags.VertexBuffer, ResourceUsage.Immutable);
+        }
+
+        var blend = BeginModels(singleInstanceView, blended: false);
+        foreach (var model in models) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: false, ref blend);
+        if (models.Any(m => m.HasBlend))
+        {
+            blend = BeginModels(singleInstanceView, blended: true);
+            foreach (var model in models)
+                if (model.HasBlend) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: true, ref blend);
+        }
+        target.Resolve(ctx);
+    }
+
+    private unsafe void SetSection(GpuSection section)
+    {
+        if (lastSection is { } last && last.Texture == section.Texture && last.Color == section.Color && last.Alpha == section.Alpha && last.Layers == section.Layers)
+            return;
+        lastSection = section;
+        var ctx = gpu.Context;
+        var c = new SectionConstants
+        {
+            Color = section.Color,
+            Flags = new Vector4(section.Texture is null ? 0 : 1, (float)section.Alpha, section.Layers is null ? 0 : 1, 0),
+        };
+        if (section.Texture is not null) ctx.PSSetShaderResource(1, section.Texture);
+        if (section.Layers is { } layers)
+        {
+            for (int i = 0; i < layers.Length && i < 7; i++)
+            {
+                var st = layers[i];
+                Put(c.StageColor, i, st.Color);
+                Put(c.StageUv, i, st.Uv);
+                Put(c.StageOffset, i, st.Offset);
+                if (st.Texture is not null) ctx.PSSetShaderResource((uint)(2 + i), st.Texture);
+            }
+        }
+        ctx.UpdateSubresource(in c, sectionConstants);
+
+        static void Put(float* array, int i, Vector4 v)
+        {
+            array[i * 4] = v.X; array[i * 4 + 1] = v.Y; array[i * 4 + 2] = v.Z; array[i * 4 + 3] = v.W;
+        }
+    }
+
+    /// <summary>Objects whose model is not drawn (still loading, unreadable, or real models off): boxes and plant shapes.</summary>
+    private void DrawBoxes(ObjectSet objects)
+    {
+        if (objects.LastBoxes == 0 || objects.IdBuffer is null) return;
+        var ctx = gpu.Context;
+        objectProgram.Bind(ctx);
+        ctx.VSSetShaderResource(0, objects.InstanceView!);
+        ctx.OMSetDepthStencilState(depthWrite);
+        ctx.OMSetBlendState(opaque);
+        if (objects.PlantBoxCount > 0)
+        {
+            ctx.IASetVertexBuffers(0, new[] { plantVertices, objects.IdBuffer }, new uint[] { 24, 4 }, new uint[] { 0, 0 });
+            ctx.IASetIndexBuffer(plantIndices, Format.R16_UInt, 0);
+            ctx.DrawIndexedInstanced((uint)plantIndexCount, (uint)objects.PlantBoxCount, 0, 0, (uint)objects.PlantBoxStart);
+        }
+        if (objects.BoxCount > 0)
+        {
+            ctx.IASetVertexBuffers(0, new[] { boxVertices, objects.IdBuffer }, new uint[] { 24, 4 }, new uint[] { 0, 0 });
+            ctx.IASetIndexBuffer(boxIndices, Format.R16_UInt, 0);
+            ctx.DrawIndexedInstanced((uint)boxIndexCount, (uint)objects.BoxCount, 0, 0, (uint)objects.BoxStart);
+        }
+    }
+
+    private void DrawWater(TerrainScene scene, ViewSettings view)
+    {
+        var ctx = gpu.Context;
+        float s = scene.World.Heights.SizeX;
+        float a = -2 * s, b = 3 * s;
+        var quad = new float[] { a, 0, a, a, 0, b, b, 0, b, a, 0, a, b, 0, b, b, 0, a };
+        ctx.UpdateSubresource(quad, waterVertices);
+        waterProgram.Bind(ctx);
+        ctx.IASetVertexBuffers(0, new[] { waterVertices }, new uint[] { 12 }, new uint[] { 0 });
+        ctx.PSSetShaderResource(0, scene.HeightView);
+        ctx.PSSetSampler(0, linearClamp);
+        ctx.OMSetDepthStencilState(depthRead);
+        ctx.OMSetBlendState(alphaBlend);
+        ctx.Draw(6, 0);
+    }
+
+    public void Dispose()
+    {
+        gizmos.Dispose();
+        singleInstanceView?.Dispose();
+        singleInstance?.Dispose();
+        singleId?.Dispose();
+        chunkInstances?.Dispose();
+        modelSampler.Dispose();
+        satelliteSampler.Dispose();
+        linearClamp.Dispose();
+        alphaToCoverage.Dispose();
+        alphaBlend.Dispose();
+        opaque.Dispose();
+        depthRead.Dispose();
+        depthWrite.Dispose();
+        rasterNoCull.Dispose();
+        waterVertices.Dispose();
+        plantIndices.Dispose();
+        plantVertices.Dispose();
+        boxIndices.Dispose();
+        boxVertices.Dispose();
+        patchIndices.Dispose();
+        patchVertices.Dispose();
+        sectionConstants.Dispose();
+        constants.Dispose();
+        waterProgram.Dispose();
+        modelProgram.Dispose();
+        objectProgram.Dispose();
+        terrainProgram.Dispose();
+    }
+}

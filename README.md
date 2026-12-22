@@ -1,0 +1,218 @@
+# DiGii Terrain Studio
+
+A free, open-source terrain editor for Arma 3 that replaces Terrain Builder: shape the ground, paint
+surfaces, place objects and roads in a real 3D view, then build and test with Mikero's tools or HEMTT.
+
+**Status:** early development (milestone M2, objects, in progress). It makes a new terrain from a
+mapframe (flat, from a heightmap file or from a WRP's heights) and saves it as a project; it also opens
+exported WRPs, saved projects and Terrain Builder projects (`.tv4p`, with object layers and template
+libraries; the Terrain Builder files are only read). Terrains show in 3D with their satellite image and every object as its
+real model (read from the P3D files on the project drive, with textures and Arma's multi materials), in a
+freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
+selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
+and exported as a WRP for pboProject. Not there yet: shaping the ground, painting surfaces, roads, and the build button. See
+[docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
+
+## Building
+
+Needs Windows and the .NET 10 SDK.
+
+```
+dotnet build DiGii.TerrainStudio.slnx -c Release
+dotnet test --solution DiGii.TerrainStudio.slnx -c Release
+```
+
+## Running the editor
+
+```
+dotnet run --project src/DiGii.TerrainStudio.App -c Release -- "P:\z\yourtag\addons\yourmap\yourmap.wrp"
+```
+
+or start it without a file to get the list of your terrains, with New terrain, Open (a `.dtsproj` project or a WRP)
+and Import from Terrain Builder. A `.wrp` or `.dtsproj` can also be dropped on the window. File › Terrains goes back
+to the list; F1 shows all keys. The project drive is found from
+the WRP's path (the nearest folder above it that holds an `a3` folder), so a P: drive mounted from another
+folder works too. Model sizes come from the P3D files and the satellite image from the `.paa` tiles in
+`data\layers`.
+
+**The window.** Blue marks what is selected and the tool in use, orange what is being edited in the scene. A setting
+that differs from its saved or usual value is bold, with an arrow that brings the old value back. A slider lies in the
+number field itself: drag it, or click it to type. The tools stand at the left edge of the scene, their options in the
+strip above it, and the status bar says what mouse and keys do at the moment. Panels can be dragged to any edge, into
+tabs or out of the window; Window › Reset the layout puts them back.
+
+**Asset browser.** The Assets panel shows the models in use, or the templates of one library, as tiles with
+a picture of each model (the size slider at its far left makes it a list). The selected model's picture
+also heads the Inspector. Pictures are made in the background, after the models in view have loaded, and kept
+in `%LOCALAPPDATA%\DiGii Terrain Studio\cache\model-thumbs`; a model is drawn again only when its P3D changes.
+
+**Models.** Objects first show as boxes; their models then load in the background, the largest on screen
+first, and replace the boxes one by one (the status bar counts the ones still loading). Each model is drawn
+with the LOD that fits its size on screen. View › Objects as models switches back to boxes. Without a project drive
+(the WRP opened from somewhere else) objects stay boxes and the console says why. Not drawn yet: normal and
+specular maps, shadows, proxies, doors in other positions, the road surfaces from `roads.shp`.
+
+**New terrain.** The New terrain window (Ctrl+N) holds Terrain Builder's mapframe: terrain size, height grid and
+cell, texture layer, satellite resolution, tile size, easting and northing. Any size can be typed; Arma needs
+grid × cell, so the nearest such size is taken (7000 m becomes 7040 m, 1024 × 6.875 m) and the form says so.
+Changing the grid keeps the size, changing the cell changes it. Presets go from 5.12 to 30.72 km; those of
+Arma's own maps (Stratis, Livonia, Tanoa, Altis) copy that map's grid and texture layer. The
+tile layout is worked out as Terrain Builder and GameRealisticMap do it (Meravos: 22 x 22 tiles, step 480 px,
+overlap 32 px) and impossible combinations are refused with the reason. Heights come from flat ground, a
+heightmap file (ASC, XYZ, GeoTIFF, 8/16-bit PNG, RAW) or a WRP; a file that knows its spacing and origin
+(ASC, XYZ, GeoTIFF, WRP) sets the mapframe to match it, and images ask for the height of black and white.
+
+**Terrain Builder projects.** File › Import from Terrain Builder (or File › Open, or drop the
+`.tv4p` on the window) reads the project as it is: the mapframe, the heights from the project's own height
+cache, every object layer (`<project>.Layers\*.tv4l`, with its hidden and locked state) and the template
+libraries in the project's order. Objects are stored by template name in the layers; when the project's
+exported WRP is found (the mapframe's WRP export folder), each object takes its exact position and id from
+it, so nothing moves. Without the WRP the position is worked out from the template the way Terrain Builder
+does it (upright objects within 1 cm). Ground surfaces come from the exported WRP for now. The Hierarchy
+panel lists the layers, grouped by the start of their names, with an eye to hide each; the Assets panel can show each template library.
+Nothing is written into the Terrain Builder project: File › Save keeps the result as a Terrain Studio project.
+
+**Projects** (`.dtsproj`) are single SQLite files: settings, heights, surfaces, layers, template libraries,
+models and objects. The new
+terrain is saved where the form says (by default `<project drive>\DiGii Terrain Studio\<name>\`, outside the
+addon folder so the packer never picks it up); a WRP becomes a project with File › Save. Settings and the
+recent list live in `%LOCALAPPDATA%\DiGii Terrain Studio\settings.json`.
+
+The camera starts over the most built-up place of the terrain; Home shows the whole terrain.
+
+Camera, as in Unity: hold the right mouse button to look around and fly with W A S D or the arrow keys
+(Q and E down and up, Shift faster; the keys go by position, so they are the same on QWERTZ and AZERTY);
+the middle button pans, the wheel moves towards the cursor, F frames the selection.
+
+**Editing objects**, also as in Unity:
+
+- **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
+  empty ground draws a box that selects every object whose middle is inside it. Escape clears the selection.
+- **Tools:** Q select, W move, E rotate, R scale (keys by position, as for flying), B brush, Z zones. The same tools
+  stand at the left edge of the scene.
+- **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
+  object itself (it follows the ground under the mouse).
+- **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
+  about their middle. The centre cube scales; Arma scales all sides alike.
+- **Snapping** (the strip above the scene):
+  - "Ground" keeps each object's height above the ground while it moves;
+  - "Slope" leans it with the ground;
+  - "Move" and "Turn" set the steps, or none;
+  - holding Ctrl while dragging does the opposite of the snap setting.
+- **Copy:** Alt while dragging moves copies and leaves the originals. Ctrl+C and Ctrl+V paste at the mouse,
+  each copy as high above the ground as its original; Ctrl+D duplicates in place. Delete deletes.
+- **Undo:** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), 500 steps; a whole drag is one step.
+- **Inspector:** one object shows its position, rotation and scale as fields. X and Y are map metres
+  (Terrain Builder's X is shown below with the easting added). Z is the height of the model's zero point over
+  the ground, the value Terrain Builder writes. Type a value and press Enter. Buttons put objects on the
+  ground, upright, or along the slope. Several objects show what they are, with Delete.
+- **Layers** (right-click in the Hierarchy): new, rename, lock, delete (undoable), move the selection into a
+  layer, select all of a layer or of a model. Objects of a locked layer can be selected but not changed.
+
+**Placing models:** drag a model or template from the Assets panel into the scene. It stands on the ground
+under the mouse until it is dropped, in the layer last clicked in the Hierarchy.
+
+**Replacing models:** select objects and press Ctrl+H (or "Replace…" in the Inspector). To change every object of a
+model, right-click it in the Assets panel or in the Hierarchy; there it can be one layer only.
+
+- Pick the new model from the models in use or a template library. Ctrl+click picks several, which are mixed evenly.
+- Each new model stands where the old one's zero point was, with its turn, lean and size, in the same layer.
+  "Turn by" turns each on its spot, for models that face another way. Without "Keep the size" they get the template's.
+- Objects in hidden or locked layers stay as they are. One undo step takes everything back.
+- To put a model straight in for the selection, right-click it in the Assets panel.
+
+**Prefabs** are groups of objects kept under a name, for every terrain.
+
+- **Save:** select the objects, then Objects › Save as prefab (or the button in the Inspector).
+- **Place:** drag it from Assets › Prefabs into the scene. With "Ground" on, each object keeps its own height over the
+  ground, so a camp follows a slope; with it off, the group stays one piece as it was built.
+- What is placed are ordinary objects: changing the prefab later does not change them.
+- Each prefab is a `.dtsprefab` file in `%LOCALAPPDATA%\DiGii Terrain Studio\prefabs`. Right-click one to rename it,
+  delete it or show the file; files from other people can be put into that folder.
+
+**Object brush** (B) paints trees, bushes, stones or anything else from a mix of models.
+Its panel is a tab beside the Inspector, so the Assets stay in view to drag from.
+
+- **Mix:** drag models or templates from the Assets panel into the brush (or right-click one there), and set each
+  one's share with its slider. "Add from selection" takes in the models selected in the scene.
+- **Paint:** hold the left mouse button. The circle shows beforehand where each object will stand and how wide it is;
+  a click places exactly those. Painting over the same ground again only fills gaps. One stroke is one undo step,
+  Escape during a stroke takes it back.
+- **Erase:** with Ctrl the brush takes out the models of its mix, from every layer that is shown and not locked.
+  With Shift it takes out everything of the layer it paints into.
+- **Size:** Ctrl and the mouse wheel, or the two keys right of P.
+- **Density** is in objects per hectare (100 × 100 m). For comparison: about 40 in open woodland, 110 to 140 trees in
+  the forests of Stratis and Altis.
+- **Random turn, scale and lean** come on top of what a template asks for.
+- **Only where:** slope range, distance from roads (read from the terrain's `roads.shp` and `RoadsLib.cfg`, shown as
+  light strips around the brush), distance from what houses, walls, rocks and other solid objects cover, and height
+  above the sea. Limiting it to chosen surfaces comes with ground painting.
+- **Into:** painted objects go into the layer named above the scene.
+- **Saved brushes:** Save as… keeps a brush under a name, for every terrain. What you change afterwards is bold, the
+  name gets a `*`, and it goes into the saved brush only with Save. The menu beside it goes back to the saved values
+  or starts an empty brush. Picking another brush with unsaved changes asks first. The brush size is not part of a saved brush.
+
+**Zones** (Z) fill an outlined area with objects: a forest, an orchard, a field of stones.
+
+- **Draw zone** (above the scene, or the button in the Zone panel): click corner after corner; click the first one
+  again or press Enter to close the outline. The zone is filled at once by the recipe used last, at first a pine forest
+  with the densities measured in the forests of Altis. Backspace takes a corner back, Escape gives up.
+- **Edit corners:** drag a corner, click or drag an edge to add one, Delete removes the picked one. A click inside an
+  outline picks that zone; the Hierarchy lists all of them.
+- **Layers:** a zone is filled layer by layer, for example trees, then bushes, then stones. Each has its own models with
+  their shares, density (also at the edge), size, groups, rules for slope, roads, buildings, sea and distance from the
+  edge, and the object layer it fills. Drag models from the Assets panel onto a layer. The menu of a layer copies,
+  moves, renames or removes it; its checkbox switches it off.
+- **Refill as I edit** fills the zone again after each change, as one undo step. Zones of more than about 20,000 objects
+  wait for "Fill again" (or Enter in the scene).
+- **What is yours stays:** filling again replaces only what the zone placed. An object you moved by hand stays where
+  you put it; one you deleted comes back. "Release objects" turns all of them into ordinary objects.
+- **Draw clearing** outlines ground that all zones leave empty.
+- **Uneven edge** lets the edge wander inwards, so the straight outline does not show. The random seed decides where
+  things stand; Shuffle tries another.
+- **Recipes** are saved like brushes, for every terrain.
+- **From a shapefile:** Objects › Import zones from a shapefile takes its polygons as zones and their holes as
+  clearings, with or without Terrain Builder's easting. They stay empty until filled (right-click Zones in the
+  Hierarchy to fill all).
+
+**Export and import** (File menu):
+
+- **Export WRP** writes the 8WVR file pboProject packs. A file already there is copied to
+  `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first (the five newest are kept). The console lists what may
+  cause trouble: models not found, objects outside the terrain, ground without material.
+- **Import objects** reads a Terrain Builder object text file into a new layer named after the file, as one undo
+  step. Names are looked up in the template libraries, then among the models in use; unknown names are skipped
+  and listed. The file does not say whether its heights count from the ground or the sea, so the menu asks.
+- **Export objects** writes the same kind of file for the selection or for everything.
+
+Unsaved changes put a `*` in the title. What you change while a save is being written still counts as unsaved. Closing the terrain or the window, or opening another, asks whether to
+save them.
+The log is also written to `%LOCALAPPDATA%\DiGii Terrain Studio\log.txt`; model sizes are cached in
+`%LOCALAPPDATA%\DiGii Terrain Studio\cache` and read again only for P3D files that changed.
+
+## Command line
+
+```
+dts wrp <file.wrp> [--pdrive P:\] [--models]   summary of a WRP (8WVR or OPRW)
+dts tiles <data\layers folder>                  where the satellite tiles lie, from the tile RVMATs
+dts paa <file.paa>                              format, size and mip levels of a texture
+dts heights <file>                              what a heightmap holds and the mapframe it suggests
+dts new <Name> <out.dtsproj> [--heights file] [--size m] [--low m --high m] [--addon z\tag\addons\name]
+                                                a new terrain project, flat or from a heightmap
+dts tb <project.tv4p> [--pdrive P:\] [--save out.dtsproj] [--check]
+                                                imports a Terrain Builder project and lists its layers and libraries;
+                                                --check compares the worked-out positions with the exported WRP
+dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder> [--size 128] [--filter text] [--max n]
+                                                pictures of models as the asset browser shows them, and one sheet
+dts render <file.wrp|.dtsproj|.tv4p> <out.png> [--size 1600x900] [--at x,z | --start] [--heading deg] [--pitch deg] [--distance m] [--grid]
+           [--boxes] [--detail px] [--pick x,y;x,y]
+                                                a 3D view of the terrain as a picture, without the editor; waits for
+                                                the models in view; --pick names the object under a pixel
+dts models <file.wrp|.dtsproj> [--pdrive P:\]   reads every model and texture of a terrain and reports what fails
+dts model <game path of a .p3d> [--all]         the visual LODs of one model and what each part is drawn with
+```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Third-party code is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Arma 3 is a trademark of Bohemia Interactive a.s.; this project is not affiliated with or endorsed by Bohemia Interactive.

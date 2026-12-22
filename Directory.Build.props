@@ -1,0 +1,16 @@
+<Project>
+  <!-- Settings shared by every DiGii Terrain Studio project (src/ and tests/). external/ opts out. -->
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Product>DiGii Terrain Studio</Product>
+    <Authors>DiGii and contributors</Authors>
+    <Copyright>Copyright (c) 2026 DiGii and contributors</Copyright>
+    <Version>0.1.0</Version>
+    <NeutralLanguage>en</NeutralLanguage>
+    <!-- The vendored BIS libraries target netstandard and are not annotated for nullability. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,485 @@
+using System.Numerics;
+using CommunityToolkit.Mvvm.ComponentModel;
+using DiGii.TerrainStudio.Editing;
+using DiGii.TerrainStudio.Formats;
+using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.World;
+
+namespace DiGii.TerrainStudio.App.Services;
+
+/// <summary>The tool the left mouse button uses in the scene (keys Q, W, E, R as in Unity, B for the object brush, Z for zones).</summary>
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone }
+
+public enum SelectMode
+{
+    /// <summary>The new selection replaces the old one.</summary>
+    Replace,
+    /// <summary>Added to the selection (Shift).</summary>
+    Add,
+    /// <summary>Each one added if not selected, taken out if it was (Ctrl).</summary>
+    Toggle,
+}
+
+/// <summary>Selection, undo and the object edits: everything that changes the terrain's objects.</summary>
+public sealed partial class EditorSession
+{
+    private readonly List<int> selection = new();
+    private bool syncingSelection;
+    private List<(int Model, Matrix4x4 Transform, int Layer, float Height)> clipboard = new();
+    private Vector3 clipboardCentre;
+
+    /// <summary>The selected objects, the last one picked last (it is <see cref="SelectedObject"/>).</summary>
+    public IReadOnlyList<int> Selection => selection;
+
+    /// <summary>The selection changed (what is highlighted and where the gizmo stands).</summary>
+    public event Action? SelectionChanged;
+
+    /// <summary>Objects were moved, added, deleted or moved between layers, by an edit, undo or redo.</summary>
+    public event Action<ObjectChange>? ObjectsChanged;
+
+    /// <summary>Undo and redo of the open terrain.</summary>
+    public EditHistory? History { get; private set; }
+
+    /// <summary>Asked before the open terrain is replaced or closed; false keeps it (unsaved changes, cancelled).</summary>
+    public Func<Task<bool>>? BeforeReplacingTerrain { get; set; }
+
+    /// <summary>Questions and names for the panels (rename a layer, confirm a delete).</summary>
+    public IFileDialogs? Dialogs { get; set; }
+
+    [ObservableProperty] private EditTool tool = EditTool.Move;
+
+    /// <summary>Moved objects keep their height over the ground (Terrain Builder's behaviour).</summary>
+    [ObservableProperty] private bool standOnGround = true;
+
+    /// <summary>Moved objects lean with the slope where they land (rocks, not houses).</summary>
+    [ObservableProperty] private bool tiltWithSlope;
+
+    /// <summary>The rotate gizmo turns in steps of <see cref="RotationStep"/>; Ctrl does the other.</summary>
+    [ObservableProperty] private bool snapRotation = true;
+
+    /// <summary>The move gizmo moves in steps of <see cref="MoveStep"/>; Ctrl does the other.</summary>
+    [ObservableProperty] private bool snapMove;
+
+    /// <summary>The steps the snap menu offers.</summary>
+    public static IReadOnlyList<float> RotationSteps { get; } = [1f, 5f, 10f, 15f, 22.5f, 30f, 45f, 90f];
+    public static IReadOnlyList<float> MoveSteps { get; } = [0.1f, 0.25f, 0.5f, 1f, 2f, 5f, 10f];
+
+    [ObservableProperty] private float rotationStep = 15f;
+    [ObservableProperty] private float moveStep = 1f;
+
+    /// <summary>Where the mouse last pointed at the ground in the scene (for paste).</summary>
+    public Vector3? CursorGround { get; set; }
+
+    /// <summary>The move step as the tool options show it: free, or a step in metres (Ctrl does the other while dragging).</summary>
+    public static IReadOnlyList<string> MoveChoices { get; } = ["Free", .. MoveSteps.Select(m => $"{m:0.##} m")];
+    public static IReadOnlyList<string> TurnChoices { get; } = ["Free", .. RotationSteps.Select(r => $"{r:0.#}°")];
+
+    public int MoveChoice
+    {
+        get => SnapMove ? 1 + NearestStep(MoveSteps, MoveStep) : 0;
+        set
+        {
+            if (value < 0) return;
+            if (value > 0) MoveStep = MoveSteps[value - 1];
+            SnapMove = value > 0;
+            OnPropertyChanged();
+        }
+    }
+
+    public int TurnChoice
+    {
+        get => SnapRotation ? 1 + NearestStep(RotationSteps, RotationStep) : 0;
+        set
+        {
+            if (value < 0) return;
+            if (value > 0) RotationStep = RotationSteps[value - 1];
+            SnapRotation = value > 0;
+            OnPropertyChanged();
+        }
+    }
+
+    private static int NearestStep(IReadOnlyList<float> steps, float step) => Enumerable.Range(0, steps.Count).MinBy(i => Math.Abs(steps[i] - step));
+
+    partial void OnSnapRotationChanged(bool value) => OnPropertyChanged(nameof(TurnChoice));
+    partial void OnRotationStepChanged(float value) => OnPropertyChanged(nameof(TurnChoice));
+    partial void OnSnapMoveChanged(bool value) => OnPropertyChanged(nameof(MoveChoice));
+    partial void OnMoveStepChanged(float value) => OnPropertyChanged(nameof(MoveChoice));
+
+    partial void OnToolChanged(EditTool value)
+    {
+        EndStroke();
+        SaveBrush();
+        BrushErases = false;
+        LeaveZoneTool();
+        OnPropertyChanged(nameof(IsBrush));
+        OnPropertyChanged(nameof(IsZone));
+        OnPropertyChanged(nameof(IsTransformTool));
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(StatusIsWarning));
+        OnPropertyChanged(nameof(StatusIsError));
+        ViewChanged?.Invoke();
+    }
+
+    /// <summary>Selecting, moving, turning or scaling: the tools that work on objects already there.</summary>
+    public bool IsTransformTool => Tool is EditTool.Select or EditTool.Move or EditTool.Rotate or EditTool.Scale;
+
+    /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges;
+
+    public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
+    public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
+    public string UndoTip => UndoText + " (Ctrl+Z)";
+    public string RedoTip => RedoText + " (Ctrl+Y)";
+    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges;
+    public bool CanRedo => History?.CanRedo ?? false;
+
+    private void StartHistory(LoadedTerrain? terrain)
+    {
+        activeDrag = null;
+        History = terrain is null ? null : new EditHistory(terrain.World);
+        if (History is not null)
+        {
+            History.Starting += FinishPending;
+            History.Changed += OnHistoryChanged;
+        }
+        ForgetBrushTerrain();
+        ForgetZones();
+        activeLayer = null;
+        selection.Clear();
+        clipboard = new();
+        RaiseHistoryState();
+    }
+
+    private void OnHistoryChanged(ObjectChange change)
+    {
+        // Objects that are gone now (deleted, or an addition undone) leave the selection.
+        if (change.Structure && Terrain is { } t)
+        {
+            int before = selection.Count;
+            selection.RemoveAll(k => k >= t.World.Objects.Count || t.World.Objects[k].Deleted);
+            if (selection.Count != before) PublishSelection();
+        }
+        if (change.Structure && SelectedObject >= 0 && Terrain is { } now) SelectedModel = now.World.Objects[SelectedObject].ModelIndex;
+        ObjectsChanged?.Invoke(change);
+        ZonesChangedBy(change);
+        if (change.Structure || change.Layers) LayersChanged?.Invoke();
+        if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
+        RaiseHistoryState();
+        ViewChanged?.Invoke();
+    }
+
+    private void RaiseHistoryState()
+    {
+        OnPropertyChanged(nameof(IsDirty));
+        RaiseTitle();
+        OnPropertyChanged(nameof(UndoText));
+        OnPropertyChanged(nameof(RedoText));
+        OnPropertyChanged(nameof(UndoTip));
+        OnPropertyChanged(nameof(RedoTip));
+        OnPropertyChanged(nameof(CanUndo));
+        OnPropertyChanged(nameof(CanRedo));
+    }
+
+    // ---- Selection ----
+
+    /// <summary>Changes the selection. Deleted objects and hidden layers are never selected.</summary>
+    public void Select(IEnumerable<int> objects, SelectMode mode = SelectMode.Replace)
+    {
+        if (Terrain is not { } t) return;
+        var world = t.World;
+        var list = objects.Where(k => (uint)k < (uint)world.Objects.Count && !world.Objects[k].Deleted && IsLayerVisible(world, world.Objects[k].Layer)).ToList();
+        if (mode == SelectMode.Replace) selection.Clear();
+        var present = new HashSet<int>(selection);
+        foreach (int k in list)
+        {
+            if (mode == SelectMode.Toggle && present.Contains(k))
+            {
+                selection.Remove(k);
+                present.Remove(k);
+                continue;
+            }
+            if (present.Add(k)) selection.Add(k);
+            else if (mode != SelectMode.Toggle)
+            {
+                // Picked again: it becomes the last one (the inspector shows it).
+                selection.Remove(k);
+                selection.Add(k);
+            }
+        }
+        PublishSelection();
+    }
+
+    public void ClearSelection()
+    {
+        if (selection.Count == 0) return;
+        selection.Clear();
+        PublishSelection();
+    }
+
+    private static bool IsLayerVisible(TerrainWorld world, int layer) => (uint)layer >= (uint)world.Layers.Count || world.Layers[layer].Visible;
+
+    private void PublishSelection()
+    {
+        syncingSelection = true;
+        try { SelectedObject = selection.Count > 0 ? selection[^1] : -1; }
+        finally { syncingSelection = false; }
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectedObjectText));
+        OnPropertyChanged(nameof(Selection));
+        SelectionChanged?.Invoke();
+        ViewChanged?.Invoke();
+    }
+
+    /// <summary>Keeps the list in step when <see cref="SelectedObject"/> is set directly (a click, Escape).</summary>
+    private void SyncSelectionFrom(int value)
+    {
+        if (syncingSelection) return;
+        selection.Clear();
+        if (value >= 0) selection.Add(value);
+        OnPropertyChanged(nameof(Selection));
+        SelectionChanged?.Invoke();
+    }
+
+    /// <summary>An object that may be changed: there, not deleted, and its layer not locked.</summary>
+    public bool CanEdit(int index)
+    {
+        if (Terrain is not { } t || (uint)index >= (uint)t.World.Objects.Count) return false;
+        var o = t.World.Objects[index];
+        return !o.Deleted && !((uint)o.Layer < (uint)t.World.Layers.Count && t.World.Layers[o.Layer].Locked);
+    }
+
+    /// <summary>The selected objects that may be changed (locked layers left out).</summary>
+    public int[] EditableSelection() => selection.Where(CanEdit).ToArray();
+
+    /// <summary>Where the model's own zero point lies from its origin (zero if not known).</summary>
+    public Vector3 CenterOf(int index)
+    {
+        if (Terrain is not { } t) return Vector3.Zero;
+        return t.World.Models[t.World.Objects[index].ModelIndex].Center ?? Vector3.Zero;
+    }
+
+    /// <summary>The point the gizmo stands on: the zero point of one object, the middle of several.</summary>
+    public Vector3? SelectionPivot()
+    {
+        if (Terrain is not { } t || selection.Count == 0) return null;
+        var sum = Vector3.Zero;
+        foreach (int k in selection) sum += Placement.ZeroPoint(t.World.Objects[k].Transform, CenterOf(k));
+        return sum / selection.Count;
+    }
+
+    // ---- Edits ----
+
+    public void Undo()
+    {
+        if (History?.Undo() == true) Info("Undone: " + (History.RedoName ?? ""));
+    }
+
+    public void Redo()
+    {
+        if (History?.Redo() == true) Info("Redone: " + (History.UndoName ?? ""));
+    }
+
+    /// <summary>Records transforms that are already in the world (the end of a drag).</summary>
+    public void RecordTransforms(string name, int[] objects, Matrix4x4[] before, Matrix4x4[] after, IEdit? addedFirst = null)
+    {
+        if (History is null || Terrain is not { } t || objects.Length == 0) return;
+        var transform = new TransformObjects(name, objects, before, after);
+        transform.LeaveZones(t.World);
+        IEdit edit = transform;
+        if (addedFirst is not null) edit = new CompositeEdit(name, addedFirst, edit);
+        History.Record(edit, new ObjectChange(objects, Structure: addedFirst is not null, Zones: transform.LeftZones));
+    }
+
+    /// <summary>New transforms, as one undo step (the inspector's fields).</summary>
+    public void SetTransforms(string name, int[] objects, Matrix4x4[] after)
+    {
+        if (History is null || Terrain is not { } t || objects.Length == 0) return;
+        var before = objects.Select(k => t.World.Objects[k].Transform).ToArray();
+        History.Do(new TransformObjects(name, objects, before, after));
+    }
+
+    /// <summary>Puts the selected objects on the ground (height 0) where they stand.</summary>
+    public void PutOnGround() => EditEach("Put {0} on the ground", (m, c, w) => Placement.SetHeightAboveGround(m, c, 0, w.Heights));
+
+    /// <summary>Stands the selected objects upright again (pitch and roll 0).</summary>
+    public void StandUpright() => EditEach("Stand {0} upright", (m, c, _) =>
+    {
+        var a = ObjectRotation.Angles(m);
+        return Placement.WithRotation(m, c, a.Heading, 0, 0, a.Scale);
+    });
+
+    /// <summary>Tilts the selected objects with the ground under them.</summary>
+    public void TiltWithGround() => EditEach("Tilt {0} with the ground", (m, c, w) => Placement.TiltWithGround(m, c, w.Heights));
+
+    private void EditEach(string name, Func<Matrix4x4, Vector3, TerrainWorld, Matrix4x4> edit)
+    {
+        if (Terrain is not { } t) return;
+        var objects = EditableSelection();
+        if (objects.Length == 0) return;
+        SetTransforms(string.Format(name, objects.Length == 1 ? "object" : $"{objects.Length:N0} objects"), objects,
+            objects.Select(k => edit(t.World.Objects[k].Transform, CenterOf(k), t.World)).ToArray());
+    }
+
+    /// <summary>Tells the views that objects changed outside the history (a drag in progress).</summary>
+    public void PreviewChanged(IReadOnlyList<int> objects) => ObjectsChanged?.Invoke(new ObjectChange(objects));
+
+    public void DeleteSelection()
+    {
+        var objects = EditableSelection();
+        if (History is null || objects.Length == 0)
+        {
+            if (selection.Count > 0) Warn("The selected objects are in a locked layer.");
+            return;
+        }
+        History.Do(new DeleteObjects(objects));
+    }
+
+    /// <summary>
+    /// Copies of the selected objects in the same place, in the same layers, selected instead of them. Returns
+    /// the edit so a drag can include it in its own undo step (Alt+drag) instead of the history.
+    /// </summary>
+    public AddObjects? DuplicateSelection(bool record = true)
+    {
+        if (Terrain is not { } t) return null;
+        var objects = EditableSelection();
+        if (objects.Length == 0) return null;
+        var copies = objects.Select(k =>
+        {
+            var o = t.World.Objects[k];
+            return new WorldObject(t.World.NewObjectId(), o.ModelIndex, o.Transform, o.Layer);
+        }).ToArray();
+        var edit = new AddObjects(copies.Length == 1 ? "Duplicate object" : $"Duplicate {copies.Length:N0} objects", copies);
+        if (record)
+        {
+            History!.Do(edit);
+        }
+        else
+        {
+            var change = edit.Apply(t.World);
+            ObjectsChanged?.Invoke(change);
+            LayersChanged?.Invoke();
+        }
+        Select(Enumerable.Range(edit.First, edit.Count));
+        return edit;
+    }
+
+    public void CopySelection()
+    {
+        if (Terrain is not { } t || selection.Count == 0) return;
+        var world = t.World;
+        clipboard = selection.Select(k =>
+        {
+            var o = world.Objects[k];
+            var c = CenterOf(k);
+            return (o.ModelIndex, o.Transform, o.Layer, Placement.HeightAboveGround(o.Transform, c, world.Heights));
+        }).ToList();
+        clipboardCentre = SelectionPivot() ?? Vector3.Zero;
+        Info(clipboard.Count == 1 ? "Copied 1 object" : $"Copied {clipboard.Count:N0} objects");
+    }
+
+    public bool CanPaste => clipboard.Count > 0 && Terrain is not null;
+
+    /// <summary>Pastes the copied objects around the ground under the mouse, each as high over the ground as it was.</summary>
+    public void Paste()
+    {
+        if (Terrain is not { } t || History is null || clipboard.Count == 0) return;
+        var world = t.World;
+        var at = CursorGround ?? clipboardCentre + new Vector3(5, 0, 5);
+        var offset = new Vector3(at.X - clipboardCentre.X, 0, at.Z - clipboardCentre.Z);
+        var copies = clipboard.Select(c =>
+        {
+            var tr = c.Transform;
+            tr.Translation += offset;
+            var center = world.Models[c.Model].Center ?? Vector3.Zero;
+            if (StandOnGround) tr = Placement.SetHeightAboveGround(tr, center, c.Height, world.Heights);
+            int layer = (uint)c.Layer < (uint)world.Layers.Count && !world.Layers[c.Layer].Locked ? c.Layer : FirstOpenLayer(world);
+            return new WorldObject(world.NewObjectId(), c.Model, tr, layer);
+        }).ToArray();
+        var edit = new AddObjects(copies.Length == 1 ? "Paste object" : $"Paste {copies.Length:N0} objects", copies);
+        History.Do(edit);
+        Select(Enumerable.Range(edit.First, edit.Count));
+    }
+
+    private static int FirstOpenLayer(TerrainWorld world)
+    {
+        for (int l = 0; l < world.Layers.Count; l++)
+            if (!world.Layers[l].Locked) return l;
+        return 0;
+    }
+
+    /// <summary>Every object of a model (in one layer, or all layers), as the hierarchy's "Select all" does.</summary>
+    public void SelectAllOf(int model, int layer = -1)
+    {
+        if (Terrain is not { } t) return;
+        var objects = t.World.Objects;
+        var list = new List<int>();
+        for (int k = 0; k < objects.Count; k++)
+            if (objects[k].ModelIndex == model && (layer < 0 || objects[k].Layer == layer)) list.Add(k);
+        Select(list);
+    }
+
+    public void SelectLayer(int layer) => SelectLayers(new HashSet<int> { layer });
+
+    /// <summary>Every object of these layers.</summary>
+    public void SelectLayers(IReadOnlySet<int> layers)
+    {
+        if (Terrain is not { } t) return;
+        var objects = t.World.Objects;
+        var list = new List<int>();
+        for (int k = 0; k < objects.Count; k++)
+            if (layers.Contains(objects[k].Layer)) list.Add(k);
+        Select(list);
+    }
+
+    // ---- Layers ----
+
+    public void AddLayer(string name)
+    {
+        if (History is null) return;
+        History.Do(new AddLayer(new ObjectLayer(UniqueLayerName(name))));
+    }
+
+    public string UniqueLayerName(string name)
+    {
+        if (Terrain is not { } t) return name;
+        var names = new HashSet<string>(t.World.Layers.Select(l => l.Name), StringComparer.OrdinalIgnoreCase);
+        if (!names.Contains(name)) return name;
+        for (int i = 2; ; i++)
+            if (!names.Contains($"{name} {i}")) return $"{name} {i}";
+    }
+
+    public void RenameLayer(int layer, string name)
+    {
+        if (Terrain is not { } t || (uint)layer >= (uint)t.World.Layers.Count || string.IsNullOrWhiteSpace(name)) return;
+        t.World.Layers[layer].Name = name.Trim();
+        History?.MarkChanged();
+        RaiseHistoryState();
+        LayersChanged?.Invoke();
+    }
+
+    public void SetLayerLocked(int layer, bool locked)
+    {
+        if (Terrain is not { } t || (uint)layer >= (uint)t.World.Layers.Count) return;
+        t.World.Layers[layer].Locked = locked;
+        History?.MarkChanged();
+        RaiseHistoryState();
+        LayersChanged?.Invoke();
+        SelectionChanged?.Invoke(); // the gizmo shows only for objects that can be changed
+        ViewChanged?.Invoke();
+    }
+
+    public void DeleteLayer(int layer)
+    {
+        if (Terrain is not { } t || History is null || (uint)layer >= (uint)t.World.Layers.Count) return;
+        if (t.World.Layers.Count < 2) { Warn("A terrain keeps at least one layer."); return; }
+        History.Do(new DeleteLayer(t.World, layer));
+    }
+
+    public void MoveSelectionToLayer(int layer)
+    {
+        if (Terrain is not { } t || History is null || (uint)layer >= (uint)t.World.Layers.Count) return;
+        var objects = EditableSelection().Where(k => t.World.Objects[k].Layer != layer).ToArray();
+        if (objects.Length == 0) return;
+        History.Do(new MoveToLayer(t.World, objects, layer));
+    }
+}

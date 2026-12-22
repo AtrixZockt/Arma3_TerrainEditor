@@ -1,0 +1,136 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!--
+    The colours of the editor, as in the approved mockup. Panels are neutral grey. Blue marks what is selected, the
+    tool in use and the main button. Orange is only for what is being edited in the scene.
+  -->
+  <SolidColorBrush x:Key="StudioGapBrush" Color="#191919" />
+  <SolidColorBrush x:Key="StudioStripBrush" Color="#232323" />
+  <SolidColorBrush x:Key="StudioPanelBrush" Color="#303030" />
+  <SolidColorBrush x:Key="StudioBarBrush" Color="#2F2F2F" />
+  <SolidColorBrush x:Key="StudioHeaderBrush" Color="#3A3A3A" />
+  <SolidColorBrush x:Key="StudioHoverBrush" Color="#3A3A3A" />
+  <SolidColorBrush x:Key="StudioWellBrush" Color="#262626" />
+
+  <SolidColorBrush x:Key="StudioFieldBrush" Color="#232323" />
+  <SolidColorBrush x:Key="StudioFieldEdgeBrush" Color="#1B1B1B" />
+  <SolidColorBrush x:Key="StudioFieldHoverEdgeBrush" Color="#5A5A5A" />
+  <SolidColorBrush x:Key="StudioFieldTextBrush" Color="#DCDCDC" />
+  <SolidColorBrush x:Key="StudioFillBrush" Color="#3D5A75" />
+  <SolidColorBrush x:Key="StudioDropBrush" Color="#444444" />
+  <SolidColorBrush x:Key="StudioDropEdgeBrush" Color="#2A2A2A" />
+  <SolidColorBrush x:Key="StudioButtonBrush" Color="#4A4A4A" />
+  <SolidColorBrush x:Key="StudioButtonHoverBrush" Color="#565656" />
+  <SolidColorBrush x:Key="StudioButtonOffBrush" Color="#3A3A3A" />
+  <SolidColorBrush x:Key="StudioOnBrush" Color="#4C4C4C" />
+  <SolidColorBrush x:Key="StudioIconHoverBrush" Color="#434343" />
+
+  <SolidColorBrush x:Key="StudioTextBrush" Color="#CDCDCD" />
+  <SolidColorBrush x:Key="StudioStrongBrush" Color="#F0F0F0" />
+  <SolidColorBrush x:Key="StudioMutedBrush" Color="#9B9B9B" />
+  <SolidColorBrush x:Key="StudioLabelBrush" Color="#B9B9B9" />
+  <SolidColorBrush x:Key="StudioIconBrush" Color="#B5B5B5" />
+  <SolidColorBrush x:Key="StudioOffTextBrush" Color="#7C7C7C" />
+
+  <SolidColorBrush x:Key="StudioSelectionBrush" Color="#2C5A86" />
+  <SolidColorBrush x:Key="StudioToolBrush" Color="#2F6399" />
+  <SolidColorBrush x:Key="StudioPrimaryBrush" Color="#2F6BA3" />
+  <SolidColorBrush x:Key="StudioPrimaryHoverBrush" Color="#3A7AB6" />
+  <SolidColorBrush x:Key="StudioLineBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="StudioEditBrush" Color="#FF9D3C" />
+  <SolidColorBrush x:Key="StudioLogoBrush" Color="#E8923A" />
+  <SolidColorBrush x:Key="StudioGoodBrush" Color="#7CC27F" />
+  <SolidColorBrush x:Key="StudioWarnBrush" Color="#E8B45A" />
+  <SolidColorBrush x:Key="StudioErrorBrush" Color="#F0807A" />
+  <SolidColorBrush x:Key="StudioAxisXBrush" Color="#E8776F" />
+  <SolidColorBrush x:Key="StudioAxisYBrush" Color="#97CC64" />
+  <SolidColorBrush x:Key="StudioAxisZBrush" Color="#76A8F5" />
+
+  <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI, Open Sans, sans-serif</FontFamily>
+  <x:Double x:Key="ControlContentThemeFontSize">12</x:Double>
+  <CornerRadius x:Key="ControlCornerRadius">2</CornerRadius>
+  <CornerRadius x:Key="OverlayCornerRadius">3</CornerRadius>
+
+  <!-- Menus, lists that drop down, and tips, in Fluent's own names. -->
+  <x:Double x:Key="MenuBarHeight">28</x:Double>
+  <Thickness x:Key="MenuBarItemPadding">8,0</Thickness>
+  <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#2B2B2B" />
+  <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#4A4A4A" />
+  <Thickness x:Key="MenuFlyoutPresenterThemePadding">0,3</Thickness>
+  <Thickness x:Key="MenuFlyoutScrollerMargin">0</Thickness>
+  <x:Double x:Key="MenuFlyoutThemeMinHeight">20</x:Double>
+  <Thickness x:Key="MenuFlyoutItemThemePadding">10,3,12,3</Thickness>
+  <Thickness x:Key="MenuFlyoutItemThemePaddingNarrow">10,3,12,3</Thickness>
+  <x:Double x:Key="MenuFlyoutSeparatorThemeHeight">1</x:Double>
+  <Thickness x:Key="MenuFlyoutSeparatorThemePadding">0,3</Thickness>
+  <SolidColorBrush x:Key="MenuFlyoutItemForeground" Color="#DCDCDC" />
+  <SolidColorBrush x:Key="MenuFlyoutItemForegroundPointerOver" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="MenuFlyoutItemForegroundPressed" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="MenuFlyoutItemForegroundDisabled" Color="#747474" />
+  <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPointerOver" Color="#2C5A86" />
+  <SolidColorBrush x:Key="MenuFlyoutItemBackgroundPressed" Color="#2F6399" />
+  <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForeground" Color="#9B9B9B" />
+  <SolidColorBrush x:Key="MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver" Color="#C4D6E8" />
+  <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="#2B2B2B" />
+  <SolidColorBrush x:Key="FlyoutBorderThemeBrush" Color="#4A4A4A" />
+  <Thickness x:Key="FlyoutContentThemePadding">8</Thickness>
+
+  <SolidColorBrush x:Key="ToolTipBackground" Color="#1E1E1E" />
+  <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#4A4A4A" />
+  <SolidColorBrush x:Key="ToolTipForeground" Color="#DCDCDC" />
+  <Thickness x:Key="ToolTipBorderThemePadding">7,3,7,4</Thickness>
+  <x:Double x:Key="ToolTipContentThemeFontSize">12</x:Double>
+  <x:Double x:Key="ToolTipContentMaxWidth">340</x:Double>
+
+  <!-- The docking theme in the same colours. -->
+  <SolidColorBrush x:Key="DockThemeBackgroundBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockThemeControlBackgroundBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockThemeForegroundBrush" Color="#CDCDCD" />
+  <SolidColorBrush x:Key="DockThemeAccentBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockThemeBorderLowBrush" Color="#232323" />
+  <SolidColorBrush x:Key="DockApplicationAccentBrushLow" Color="#2C5A86" />
+  <SolidColorBrush x:Key="DockApplicationAccentBrushMed" Color="#2F6399" />
+  <SolidColorBrush x:Key="DockApplicationAccentBrushHigh" Color="#3A7AB6" />
+  <SolidColorBrush x:Key="DockSurfaceWorkbenchBrush" Color="#191919" />
+  <SolidColorBrush x:Key="DockSurfacePanelBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockSurfaceSidebarBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockSurfaceEditorBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockSurfaceHeaderBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockSurfaceHeaderActiveBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockDocumentTabStripBackgroundBrush" Color="#232323" />
+  <SolidColorBrush x:Key="DockTabBackgroundBrush" Color="#232323" />
+  <SolidColorBrush x:Key="DockTabActiveBackgroundBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockTabHoverBackgroundBrush" Color="#2B2B2B" />
+  <SolidColorBrush x:Key="DockTabActiveIndicatorBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockTabForegroundBrush" Color="#A3A3A3" />
+  <SolidColorBrush x:Key="DockTabActiveForegroundBrush" Color="#ECECEC" />
+  <SolidColorBrush x:Key="DockTabSelectedForegroundBrush" Color="#ECECEC" />
+  <SolidColorBrush x:Key="DockDocumentTabSelectedForegroundBrush" Color="#ECECEC" />
+  <SolidColorBrush x:Key="DockDocumentTabPointerOverForegroundBrush" Color="#ECECEC" />
+  <SolidColorBrush x:Key="DockTargetIndicatorBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockApplicationAccentBrushIndicator" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockSplitterIdleBrush" Color="#191919" />
+  <SolidColorBrush x:Key="DockSplitterHoverBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockSplitterDragBrush" Color="#4A90D0" />
+  <SolidColorBrush x:Key="DockSeparatorBrush" Color="#00000000" />
+  <SolidColorBrush x:Key="DockBorderSubtleBrush" Color="#00000000" />
+  <SolidColorBrush x:Key="DockBorderStrongBrush" Color="#4A4A4A" />
+  <SolidColorBrush x:Key="DockDocumentTabStripMaskBrush" Color="#00000000" />
+  <SolidColorBrush x:Key="DockWindowChromeBackgroundBrush" Color="#303030" />
+  <SolidColorBrush x:Key="DockWindowChromeTitleBarBackgroundBrush" Color="#191919" />
+  <SolidColorBrush x:Key="DockDocumentContentBorderBrush" Color="#00000000" />
+  <Thickness x:Key="DockDocumentContentBorderThickness">0</Thickness>
+  <x:Boolean x:Key="DockDocumentTabStripSeparatorVisible">False</x:Boolean>
+  <x:Double x:Key="DockDocumentTabStripSeparatorSize">0</x:Double>
+  <x:Double x:Key="DockToolChromeDividerThickness">0</x:Double>
+  <x:Double x:Key="DockDocumentTabItemMinWidth">0</x:Double>
+  <x:Double x:Key="DockDocumentTabItemMinHeight">24</x:Double>
+  <x:Double x:Key="DockToolTabItemMinHeight">24</x:Double>
+  <Thickness x:Key="DockDocumentTabItemPadding">12,0</Thickness>
+  <Thickness x:Key="DockToolTabItemPadding">12,0</Thickness>
+  <Thickness x:Key="DockToolTabItemSelectedPadding">12,0</Thickness>
+  <Thickness x:Key="DockTabContentMargin">0</Thickness>
+  <Thickness x:Key="DockHeaderContentPadding">0</Thickness>
+  <x:Double x:Key="DockTabContentSpacing">0</x:Double>
+</ResourceDictionary>

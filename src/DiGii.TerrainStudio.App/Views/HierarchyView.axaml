@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.HierarchyView"
+             x:DataType="vm:HierarchyViewModel">
+  <UserControl.Styles>
+    <!-- The eye and lock columns: a darker strip down the left side. -->
+    <Style Selector="Button.cell">
+      <Setter Property="Width" Value="20" />
+      <Setter Property="MinHeight" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="#2A2A2A" />
+      <Setter Property="Foreground" Value="#747474" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.cell:pointerover"><Setter Property="Background" Value="#2A2A2A" /><Setter Property="Foreground" Value="#E6E6E6" /></Style>
+    <Style Selector="ListBoxItem:selected Button.cell"><Setter Property="Background" Value="#285279" /><Setter Property="Foreground" Value="#C4D6E8" /></Style>
+    <Style Selector="c|Glyph.unlocked"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="ListBoxItem:pointerover c|Glyph.unlocked"><Setter Property="Opacity" Value="0.45" /></Style>
+    <Style Selector="c|Glyph.hidden"><Setter Property="Foreground" Value="#D0D0D0" /></Style>
+    <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#8F8F8F" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.count"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
+    <Style Selector="TextBlock.heading"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#E6E6E6" /></Style>
+    <Style Selector="TextBlock.off"><Setter Property="Foreground" Value="#8A8A8A" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <DockPanel>
+        <Button DockPanel.Dock="Left" Classes="icon" Command="{Binding NewLayerCommand}" Margin="0,0,4,0" ToolTip.Tip="New layer"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
+        <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search zones, layers, models" />
+      </DockPanel>
+    </Border>
+    <ListBox x:Name="List" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:HierarchyRow">
+          <DockPanel Background="Transparent" Height="20" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="800" DoubleTapped="OnRowDoubleTapped">
+            <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnEye">
+              <c:Glyph Size="12" Data="{Binding Eye}" Classes.hidden="{Binding !IsShown}" IsVisible="{Binding HasSwitches}" />
+            </Button>
+            <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnLock">
+              <c:Glyph Size="12" Data="{x:Static c:Icons.Lock}" Classes.unlocked="{Binding !IsLocked}" IsVisible="{Binding HasSwitches}" />
+            </Button>
+            <Border DockPanel.Dock="Left" Width="{Binding Indent}" />
+            <Border DockPanel.Dock="Left" Width="20" Background="Transparent" PointerPressed="OnCaret">
+              <c:Glyph Size="12" Data="{Binding Caret}" Foreground="#9B9B9B" IsVisible="{Binding HasCaret}" />
+            </Border>
+            <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" Margin="0,0,5,0" />
+            <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" Margin="8,0,8,0" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Name}" Classes.heading="{Binding IsHeading}" Classes.off="{Binding !IsShown}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </DockPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.ObjectBrushView"
+             x:DataType="vm:ObjectBrushViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Margin="8"><v:SavedListView DataContext="{Binding Saved}" /></Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <WrapPanel x:Name="Sections" Orientation="Horizontal">
+        <c:Section Title="Paint with" Note="{Binding Scatter.MixNote}"><v:MixView DataContext="{Binding Scatter}" /></c:Section>
+        <c:Section Title="Scatter">
+          <StackPanel DataContext="{Binding Scatter}">
+            <c:PropertyRow Label="Density" IsChanged="{Binding DensityChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="density">
+              <c:NumberField Text="{Binding Density, Mode=TwoWay}" Slider="{Binding DensitySlider, Mode=TwoWay}" Unit="/ ha" ToolTip.Tip="Objects on 100 × 100 m. On Stratis and Altis about 40 in open woodland, 110 to 140 trees in a forest." />
+            </c:PropertyRow>
+            <c:PropertyRow Label=""><TextBlock Classes="muted" Text="{Binding DensityHint}" VerticalAlignment="Center" /></c:PropertyRow>
+            <v:ScatterRows />
+          </StackPanel>
+        </c:Section>
+        <c:Section Title="Only where"><v:WhereRows DataContext="{Binding Scatter}" /></c:Section>
+      </WrapPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

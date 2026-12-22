@@ -1,0 +1,371 @@
+using System.IO.Compression;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using DiGii.TerrainStudio.Formats.TerrainBuilder;
+using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.World;
+using DiGii.TerrainStudio.Zones;
+using Microsoft.Data.Sqlite;
+
+namespace DiGii.TerrainStudio.Formats.Project;
+
+/// <summary>Settings of a project that are not terrain data, stored as JSON in the project file.</summary>
+public sealed record ProjectHeader
+{
+    public string Name { get; init; } = "";
+    public string? AddonPath { get; init; }
+    public string? LayersFolder { get; init; }
+    public string? ProjectDrive { get; init; }
+    public string? SourcePath { get; init; }
+    public string? SourceFormat { get; init; }
+    public Mapframe Mapframe { get; init; } = new();
+    public int SamplesX { get; init; }
+    public int SamplesZ { get; init; }
+    public float CellSize { get; init; }
+}
+
+/// <summary>
+/// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the height grid in
+/// compressed 256 x 256 tiles, the surface grid, the model list, the object layers, the template
+/// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
+/// Format 1 (no layers, no libraries) and 2 (no zones) still open.
+/// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
+/// </summary>
+public static class ProjectFile
+{
+    public const string Extension = ".dtsproj";
+    public const int FormatVersion = 3;
+    private const int ApplicationId = 0x44545331; // "DTS1"
+    private const int Tile = 256;
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static void Save(string path, TerrainWorld world, string? projectDrive)
+    {
+        path = Path.GetFullPath(path);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + ".saving";
+        if (File.Exists(temp)) File.Delete(temp);
+
+        using (var db = Open(temp, create: true))
+        {
+            Exec(db, $"PRAGMA application_id = {ApplicationId}; PRAGMA user_version = {FormatVersion}; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;");
+            Exec(db, """
+                CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE height_tiles(tx INTEGER NOT NULL, tz INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(tx, tz)) WITHOUT ROWID;
+                CREATE TABLE surface(id INTEGER PRIMARY KEY, cells_x INTEGER NOT NULL, cells_z INTEGER NOT NULL, cell_size REAL NOT NULL, names TEXT NOT NULL, data BLOB NOT NULL);
+                CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
+                CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
+                CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL);
+                CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE objects(object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL DEFAULT 0);
+                """);
+            using var tx = db.BeginTransaction();
+
+            var hf = world.Heights;
+            var header = new ProjectHeader
+            {
+                Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
+                SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
+                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize,
+            };
+            using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
+            {
+                void Meta(string k, string v) { cmd.Parameters[0].Value = k; cmd.Parameters[1].Value = v; cmd.ExecuteNonQuery(); }
+                Meta("format", "DiGii Terrain Studio project");
+                Meta("version", FormatVersion.ToString());
+                Meta("saved", DateTime.UtcNow.ToString("O"));
+                Meta("terrain", JsonSerializer.Serialize(header, Json));
+            }
+
+            using (var cmd = Command(db, tx, "INSERT INTO height_tiles(tx, tz, data) VALUES($x, $z, $d)", "$x", "$z", "$d"))
+            {
+                var tiles = new List<(int X, int Z)>();
+                for (int tz = 0; tz * Tile < hf.SamplesZ; tz++)
+                    for (int tx2 = 0; tx2 * Tile < hf.SamplesX; tx2++)
+                        tiles.Add((tx2, tz));
+                var blobs = new byte[tiles.Count][];
+                Parallel.For(0, tiles.Count, k => blobs[k] = PackTile(hf, tiles[k].X, tiles[k].Z));
+                for (int k = 0; k < tiles.Count; k++)
+                {
+                    cmd.Parameters[0].Value = tiles[k].X;
+                    cmd.Parameters[1].Value = tiles[k].Z;
+                    cmd.Parameters[2].Value = blobs[k];
+                    cmd.ExecuteNonQuery();
+                }
+            }
+
+            if (world.Surfaces is { } s)
+            {
+                using var cmd = Command(db, tx, "INSERT INTO surface(id, cells_x, cells_z, cell_size, names, data) VALUES(0, $x, $z, $c, $n, $d)", "$x", "$z", "$c", "$n", "$d");
+                cmd.Parameters[0].Value = s.CellsX;
+                cmd.Parameters[1].Value = s.CellsZ;
+                cmd.Parameters[2].Value = s.CellSize;
+                cmd.Parameters[3].Value = JsonSerializer.Serialize(s.MaterialNames);
+                cmd.Parameters[4].Value = Deflate(MemoryMarshal.AsBytes(s.MaterialIndex.AsSpan()));
+                cmd.ExecuteNonQuery();
+            }
+
+            using (var cmd = Command(db, tx, "INSERT INTO models(id, path) VALUES($i, $p)", "$i", "$p"))
+                for (int i = 0; i < world.Models.Count; i++)
+                {
+                    cmd.Parameters[0].Value = i;
+                    cmd.Parameters[1].Value = world.Models[i].Path;
+                    cmd.ExecuteNonQuery();
+                }
+
+            using (var cmd = Command(db, tx, "INSERT INTO layers(id, name, visible, locked, priority) VALUES($i, $n, $v, $l, $p)", "$i", "$n", "$v", "$l", "$p"))
+                for (int i = 0; i < world.Layers.Count; i++)
+                {
+                    var l = world.Layers[i];
+                    cmd.Parameters[0].Value = i;
+                    cmd.Parameters[1].Value = l.Name;
+                    cmd.Parameters[2].Value = l.Visible ? 1 : 0;
+                    cmd.Parameters[3].Value = l.Locked ? 1 : 0;
+                    cmd.Parameters[4].Value = l.Priority;
+                    cmd.ExecuteNonQuery();
+                }
+
+            using (var cmd = Command(db, tx, "INSERT INTO libraries(id, path, content) VALUES($i, $p, $c)", "$i", "$p", "$c"))
+                for (int i = 0; i < world.Libraries.Count; i++)
+                {
+                    var lib = world.Libraries[i];
+                    cmd.Parameters[0].Value = i;
+                    cmd.Parameters[1].Value = (object?)lib.Path ?? DBNull.Value;
+                    cmd.Parameters[2].Value = TmlFile.Write(lib);
+                    cmd.ExecuteNonQuery();
+                }
+
+            using (var cmd = Command(db, tx, "INSERT INTO zones(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c"))
+                for (int i = 0; i < world.Zones.Count; i++)
+                {
+                    cmd.Parameters[0].Value = i; // their order; the zone's own id is in the content
+                    cmd.Parameters[1].Value = MemoryMarshal.AsBytes(world.Zones[i].Points.AsSpan()).ToArray();
+                    cmd.Parameters[2].Value = JsonSerializer.Serialize(world.Zones[i], Json);
+                    cmd.ExecuteNonQuery();
+                }
+
+            using (var cmd = Command(db, tx, "INSERT INTO objects(object_id, model, transform, layer, zone) VALUES($i, $m, $t, $l, $z)", "$i", "$m", "$t", "$l", "$z"))
+            {
+                var buffer = new byte[48];
+                cmd.Parameters[2].Value = buffer;
+                foreach (var o in world.Objects)
+                {
+                    if (o.Deleted) continue; // kept only for undo
+                    WriteTransform(o.Transform, buffer);
+                    cmd.Parameters[0].Value = o.Id;
+                    cmd.Parameters[1].Value = o.ModelIndex;
+                    cmd.Parameters[3].Value = o.Layer;
+                    cmd.Parameters[4].Value = o.Zone;
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            tx.Commit();
+        }
+        File.Move(temp, path, overwrite: true);
+    }
+
+    /// <summary>Reads a project; the returned world has no model sizes or satellite yet (see TerrainLoader).</summary>
+    public static (TerrainWorld World, ProjectHeader Header) Load(string path)
+    {
+        using var db = Open(path, create: false);
+        int app = Convert.ToInt32(Scalar(db, "PRAGMA application_id"));
+        int version = Convert.ToInt32(Scalar(db, "PRAGMA user_version"));
+        if (app != ApplicationId)
+            throw new InvalidDataException($"{Path.GetFileName(path)} is not a Terrain Studio project.");
+        if (version > FormatVersion)
+            throw new InvalidDataException($"{Path.GetFileName(path)} was saved by a newer Terrain Studio (format {version}); update to open it.");
+
+        var json = (string?)Scalar(db, "SELECT value FROM meta WHERE key = 'terrain'") ?? throw new InvalidDataException("The project has no terrain settings.");
+        var header = JsonSerializer.Deserialize<ProjectHeader>(json, Json) ?? throw new InvalidDataException("The terrain settings cannot be read.");
+
+        var heights = new float[header.SamplesX * header.SamplesZ];
+        using (var cmd = new SqliteCommand("SELECT tx, tz, data FROM height_tiles", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+                UnpackTile(heights, header.SamplesX, header.SamplesZ, r.GetInt32(0), r.GetInt32(1), (byte[])r[2]);
+
+        var world = new TerrainWorld(header.Name, new HeightField(header.SamplesX, header.SamplesZ, header.CellSize, heights))
+        {
+            AddonPath = header.AddonPath,
+            LayersFolder = header.LayersFolder,
+            SourcePath = path,
+            SourceFormat = "Terrain Studio project",
+            Mapframe = header.Mapframe,
+        };
+
+        using (var cmd = new SqliteCommand("SELECT cells_x, cells_z, cell_size, names, data FROM surface WHERE id = 0", db))
+        using (var r = cmd.ExecuteReader())
+            if (r.Read())
+            {
+                int cx = r.GetInt32(0), cz = r.GetInt32(1);
+                var index = new ushort[cx * cz];
+                Inflate((byte[])r[4], MemoryMarshal.AsBytes(index.AsSpan()));
+                world.Surfaces = new SurfaceGrid(cx, cz, (float)r.GetDouble(2), index, JsonSerializer.Deserialize<string[]>(r.GetString(3)) ?? []);
+            }
+
+        using (var cmd = new SqliteCommand("SELECT path FROM models ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+                world.Models.GetOrAdd(r.GetString(0));
+
+        if (version >= 2)
+        {
+            using (var cmd = new SqliteCommand("SELECT name, visible, locked, priority FROM layers ORDER BY id", db))
+            using (var r = cmd.ExecuteReader())
+            {
+                var layers = new List<ObjectLayer>();
+                while (r.Read())
+                    layers.Add(new ObjectLayer(r.GetString(0)) { Visible = r.GetInt32(1) != 0, Locked = r.GetInt32(2) != 0, Priority = r.GetInt32(3) });
+                if (layers.Count > 0)
+                {
+                    world.Layers.Clear();
+                    world.Layers.AddRange(layers);
+                }
+            }
+            using (var cmd = new SqliteCommand("SELECT path, content FROM libraries ORDER BY id", db))
+            using (var r = cmd.ExecuteReader())
+                while (r.Read())
+                    world.Libraries.Add(LoadLibrary(r.IsDBNull(0) ? null : r.GetString(0), r.GetString(1)));
+        }
+
+        if (version >= 3)
+        {
+            using var cmd = new SqliteCommand("SELECT points, content FROM zones ORDER BY id", db);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var zone = JsonSerializer.Deserialize<Zone>(r.GetString(1), Json)!;
+                zone.Points = MemoryMarshal.Cast<byte, Vector2>((byte[])r[0]).ToArray();
+                zone.Recipe.Clamp();
+                foreach (var l in zone.Recipe.Layers) // so a layer that is renamed now stays the one meant
+                    l.Target = world.Layers.FirstOrDefault(o => string.Equals(o.Name, l.Into ?? l.Name, StringComparison.OrdinalIgnoreCase));
+                world.Zones.Add(zone);
+            }
+        }
+
+        int count = Convert.ToInt32(Scalar(db, "SELECT COUNT(*) FROM objects"));
+        world.Objects.Capacity = count;
+        string select = $"SELECT object_id, model, transform, {(version >= 2 ? "layer" : "0")}, {(version >= 3 ? "zone" : "0")} FROM objects ORDER BY rowid";
+        using (var cmd = new SqliteCommand(select, db))
+        using (var r = cmd.ExecuteReader())
+        {
+            var buffer = new byte[48];
+            int layers = world.Layers.Count;
+            while (r.Read())
+            {
+                r.GetBytes(2, 0, buffer, 0, 48);
+                int layer = r.GetInt32(3);
+                world.Objects.Add(new WorldObject(r.GetInt32(0), r.GetInt32(1), ReadTransform(buffer), (uint)layer < (uint)layers ? layer : 0) { Zone = r.GetInt32(4) });
+            }
+        }
+        return (world, header);
+    }
+
+    /// <summary>A library from its file when it is still there (it may have been edited in Terrain Builder), else from the copy in the project.</summary>
+    private static TemplateLibrary LoadLibrary(string? path, string content)
+    {
+        if (path is not null && File.Exists(path))
+        {
+            try { return TmlFile.Load(path); }
+            catch (Exception e) when (e is IOException or System.Xml.XmlException or FormatException) { }
+        }
+        var lib = TmlFile.Parse(System.Xml.Linq.XDocument.Parse(content));
+        lib.Path = path;
+        return lib;
+    }
+
+    private static SqliteConnection Open(string path, bool create)
+    {
+        if (!create && !File.Exists(path)) throw new FileNotFoundException("Project not found.", path);
+        var cs = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadOnly,
+            Pooling = false, // the file is moved right after saving
+        };
+        var db = new SqliteConnection(cs.ToString());
+        db.Open();
+        return db;
+    }
+
+    private static void Exec(SqliteConnection db, string sql)
+    {
+        using var cmd = new SqliteCommand(sql, db);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static object? Scalar(SqliteConnection db, string sql)
+    {
+        using var cmd = new SqliteCommand(sql, db);
+        return cmd.ExecuteScalar();
+    }
+
+    private static SqliteCommand Command(SqliteConnection db, SqliteTransaction tx, string sql, params string[] names)
+    {
+        var cmd = new SqliteCommand(sql, db, tx);
+        foreach (var n in names) cmd.Parameters.Add(new SqliteParameter(n, null));
+        cmd.Prepare();
+        return cmd;
+    }
+
+    private static void WriteTransform(in Matrix4x4 m, byte[] b)
+    {
+        Span<float> f = [m.M11, m.M12, m.M13, m.M21, m.M22, m.M23, m.M31, m.M32, m.M33, m.M41, m.M42, m.M43];
+        MemoryMarshal.AsBytes(f).CopyTo(b);
+    }
+
+    private static Matrix4x4 ReadTransform(byte[] b)
+    {
+        var f = MemoryMarshal.Cast<byte, float>(b.AsSpan(0, 48));
+        return new Matrix4x4(f[0], f[1], f[2], 0, f[3], f[4], f[5], 0, f[6], f[7], f[8], 0, f[9], f[10], f[11], 1);
+    }
+
+    /// <summary>A tile of heights, bytes regrouped by position in the float (compresses far better), then deflated.</summary>
+    private static byte[] PackTile(HeightField hf, int tx, int tz)
+    {
+        int w = Math.Min(Tile, hf.SamplesX - tx * Tile), h = Math.Min(Tile, hf.SamplesZ - tz * Tile);
+        var floats = new float[w * h];
+        var src = hf.Heights;
+        for (int j = 0; j < h; j++)
+            src.Slice((tz * Tile + j) * hf.SamplesX + tx * Tile, w).CopyTo(floats.AsSpan(j * w, w));
+        var raw = MemoryMarshal.AsBytes(floats.AsSpan());
+        var shuffled = new byte[raw.Length];
+        int n = floats.Length;
+        for (int k = 0; k < n; k++)
+            for (int b = 0; b < 4; b++)
+                shuffled[b * n + k] = raw[k * 4 + b];
+        return Deflate(shuffled);
+    }
+
+    private static void UnpackTile(float[] heights, int samplesX, int samplesZ, int tx, int tz, byte[] blob)
+    {
+        int w = Math.Min(Tile, samplesX - tx * Tile), h = Math.Min(Tile, samplesZ - tz * Tile);
+        int n = w * h;
+        var shuffled = new byte[n * 4];
+        Inflate(blob, shuffled);
+        var floats = new float[n];
+        var raw = MemoryMarshal.AsBytes(floats.AsSpan());
+        for (int k = 0; k < n; k++)
+            for (int b = 0; b < 4; b++)
+                raw[k * 4 + b] = shuffled[b * n + k];
+        for (int j = 0; j < h; j++)
+            floats.AsSpan(j * w, w).CopyTo(heights.AsSpan((tz * Tile + j) * samplesX + tx * Tile, w));
+    }
+
+    private static byte[] Deflate(ReadOnlySpan<byte> data)
+    {
+        using var ms = new MemoryStream();
+        using (var z = new ZLibStream(ms, CompressionLevel.Fastest, leaveOpen: true))
+            z.Write(data);
+        return ms.ToArray();
+    }
+
+    private static void Inflate(byte[] blob, Span<byte> into)
+    {
+        using var z = new ZLibStream(new MemoryStream(blob), CompressionMode.Decompress);
+        z.ReadExactly(into);
+    }
+}

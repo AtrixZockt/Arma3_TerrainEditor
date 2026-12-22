@@ -1,0 +1,130 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using DiGii.TerrainStudio.App.ViewModels;
+
+namespace DiGii.TerrainStudio.App.Views;
+
+public partial class HierarchyView : UserControl
+{
+    private HierarchyViewModel? shown;
+
+    public HierarchyView()
+    {
+        InitializeComponent();
+        List.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        List.AddHandler(ContextRequestedEvent, OnMenu);
+    }
+
+    private HierarchyViewModel? Model => DataContext as HierarchyViewModel;
+    private static HierarchyRow? RowOf(object? sender) => (sender as StyledElement)?.DataContext as HierarchyRow;
+
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (shown is not null) shown.BringIntoView -= Scroll;
+        shown = Model;
+        if (shown is not null) shown.BringIntoView += Scroll;
+    }
+
+    private void Scroll(HierarchyRow row) => List.ScrollIntoView(row);
+
+    private void OnEye(object? sender, RoutedEventArgs e) => Model?.ToggleShownCommand.Execute(RowOf(sender));
+    private void OnLock(object? sender, RoutedEventArgs e) => Model?.ToggleRowLockCommand.Execute(RowOf(sender));
+
+    private void OnCaret(object? sender, PointerPressedEventArgs e)
+    {
+        if (RowOf(sender) is not { HasCaret: true } row || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        Model?.ToggleOpenCommand.Execute(row);
+        e.Handled = true; // folding does not select
+    }
+
+    /// <summary>A double click folds a layer, shows a zone, and on a model selects every one of it in the layer.</summary>
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (RowOf(sender) is not { } row) return;
+        if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
+        else Model?.ToggleOpenCommand.Execute(row);
+    }
+
+    private void OnKey(object? sender, KeyEventArgs e)
+    {
+        if (Model is not { SelectedRow: { } row } m) return;
+        switch (e.Key)
+        {
+            case Key.Right when row is { HasCaret: true, IsOpen: false }:
+            case Key.Left when row is { HasCaret: true, IsOpen: true }:
+                m.ToggleOpenCommand.Execute(row);
+                break;
+            case Key.F2 when row.Node is { IsLayer: true } n:
+                m.RenameLayerCommand.Execute(n);
+                break;
+            case Key.F2 when row.Zone is not null:
+                m.RenameZoneCommand.Execute(row);
+                break;
+            case Key.Delete when row.Zone is not null:
+                m.DeleteZoneCommand.Execute(row);
+                break;
+            default:
+                return;
+        }
+        e.Handled = true;
+    }
+
+    /// <summary>The menu of the row under the mouse, with only what applies to it.</summary>
+    private void OnMenu(object? sender, ContextRequestedEventArgs e)
+    {
+        if (Model is not { } m || RowOf(e.Source) is not { } row) return;
+        var menu = new MenuFlyout();
+        MenuItem Add(string text, System.Windows.Input.ICommand command, object? parameter)
+        {
+            var item = new MenuItem { Header = text, Command = command, CommandParameter = parameter };
+            menu.Items.Add(item);
+            return item;
+        }
+        if (row.Zone is { } zone)
+        {
+            Add("Show it in the scene", m.FrameZoneCommand, row);
+            if (!zone.KeepClear)
+            {
+                Add(row.CountText == "0" ? "Fill" : "Fill again", m.FillZoneCommand, row);
+                if (row.CountText != "0") Add($"Select its {row.CountText} objects", m.SelectZoneObjectsCommand, row);
+            }
+            menu.Items.Add(new Separator());
+            Add("Rename…", m.RenameZoneCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(zone.KeepClear || row.CountText == "0" ? "Delete" : "Delete with its objects", m.DeleteZoneCommand, row).InputGesture = new KeyGesture(Key.Delete);
+        }
+        else if (row.Key == "zones")
+        {
+            Add("Fill all zones", m.FillAllZonesCommand, null);
+            Add("Draw a zone", m.DrawZoneCommand, null);
+        }
+        else if (row.CountText != "0") Add($"Select all {row.CountText}", m.SelectRowCommand, row);
+        if (row.Kind == HierarchyKind.Model)
+        {
+            Add("Select it in every layer", m.SelectAllEverywhereCommand, row.Node);
+            menu.Items.Add(new Separator());
+            Add($"Replace {(row.CountText == "1" ? "it" : "all " + row.CountText)} here\u2026", m.ReplaceHereCommand, row.Node);
+            Add("Replace it in every layer\u2026", m.ReplaceEverywhereCommand, row.Node);
+        }
+        if (row.Node is { IsLayer: true } layer)
+        {
+            Add("Move the selection into this layer", m.MoveSelectionHereCommand, layer);
+            menu.Items.Add(new Separator());
+            Add("Rename…", m.RenameLayerCommand, layer).InputGesture = new KeyGesture(Key.F2);
+            Add("Delete layer…", m.DeleteLayerCommand, layer);
+        }
+        if (row.HasSwitches)
+        {
+            menu.Items.Add(new Separator());
+            Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
+            Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
+            menu.Items.Add(new Separator());
+            Add("New layer…", m.NewLayerCommand, null);
+        }
+        menu.ShowAt(List, true);
+        e.Handled = true;
+    }
+}
