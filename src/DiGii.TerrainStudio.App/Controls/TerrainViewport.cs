@@ -273,8 +273,11 @@ public sealed partial class TerrainViewport : Control
             subscribed.ViewChanged -= RequestFrame;
             subscribed.FocusRequested -= OnFocusRequested;
             subscribed.WholeTerrainRequested -= ViewWholeTerrain;
+            subscribed.ObjectViewRequested -= OnObjectViewRequested;
+            subscribed.ShownFindingChanged -= OnFindingMoved;
             subscribed.SelectionChanged -= OnSelectionChanged;
             subscribed.ObjectsChanged -= OnObjectsChanged;
+            subscribed.ModelsArrived -= OnModelsArrived;
             subscribed.BrushChanged -= QueueBrush;
             subscribed.LayersChanged -= QueueBrush;
             subscribed.ZoneChanged -= OnZonesMoved;
@@ -287,8 +290,11 @@ public sealed partial class TerrainViewport : Control
             s.ViewChanged += RequestFrame;
             s.FocusRequested += OnFocusRequested;
             s.WholeTerrainRequested += ViewWholeTerrain;
+            s.ObjectViewRequested += OnObjectViewRequested;
+            s.ShownFindingChanged += OnFindingMoved;
             s.SelectionChanged += OnSelectionChanged;
             s.ObjectsChanged += OnObjectsChanged;
+            s.ModelsArrived += OnModelsArrived;
             s.BrushChanged += QueueBrush;
             s.LayersChanged += QueueBrush;
             s.ZoneChanged += OnZonesMoved;
@@ -334,6 +340,13 @@ public sealed partial class TerrainViewport : Control
         scene?.Objects.Update(change.Objects);
         if (change.Structure) UpdateHighlight();
         UpdateGizmo();
+        RequestFrame();
+    }
+
+    /// <summary>Files came to the project drive: what could not be drawn is tried again.</summary>
+    private void OnModelsArrived()
+    {
+        scene?.Objects.Models.Retry();
         RequestFrame();
     }
 
@@ -457,7 +470,7 @@ public sealed partial class TerrainViewport : Control
             problems = cache.Problems.ToArray();
             cache.Problems.Clear();
         }
-        foreach (var p in problems.Take(20)) s.Warn("Model not drawn: " + p);
+        foreach (var p in problems.Take(20)) s.Warn("Model " + p);
         if (problems.Length > 20) s.Warn($"... and {problems.Length - 20} more models or textures that could not be read.");
     }
 
@@ -489,6 +502,18 @@ public sealed partial class TerrainViewport : Control
         RequestFrame();
     }
 
+    private void OnObjectViewRequested(int target)
+    {
+        if (Session is not { Terrain: { } t } s) return;
+        ObjectView.LookAt(camera, t.World, s.Index, target);
+        OnFindingMoved();
+        RequestFrame();
+    }
+
+    /// <summary>What <see cref="CheckOverlay"/> draws lies elsewhere in the picture now.</summary>
+    public event Action? FindingMoved;
+    private void OnFindingMoved() => FindingMoved?.Invoke();
+
     public void RequestFrame()
     {
         if (initialized && !frameQueued && compositor is not null)
@@ -515,6 +540,7 @@ public sealed partial class TerrainViewport : Control
             cameraShown = view;
             CameraMoved?.Invoke();
             if (Session is { IsZone: true }) OnZonesMoved();
+            if (Session is { ShownFinding: not null }) OnFindingMoved();
         }
 
         visual.Size = new Vector2((float)Bounds.Width, (float)Bounds.Height);

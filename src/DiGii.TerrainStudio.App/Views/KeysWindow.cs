@@ -19,7 +19,7 @@ public sealed class KeysWindow : Window
     private static readonly (string Title, (string Keys, string What)[] Rows)[] Right =
     [
         ("Tools", [("Q", "select"), ("W", "move"), ("E", "rotate"), ("R", "scale"), ("B", "brush"), ("Z", "zones"), ("Esc", "back to select, then nothing selected")]),
-        ("Objects", [("Click", "select; Ctrl adds or takes out"), ("Drag", "select with a box"), ("Alt + drag a handle", "copy"), ("Ctrl + drag a handle", "snap, or not when snapping is on"), ("Ctrl+C, Ctrl+V", "copy, paste at the cursor"), ("Ctrl+D", "duplicate in place"), ("Ctrl+H", "replace with another model"), ("Del", "delete"), ("Ctrl+Z, Ctrl+Y", "undo, redo")]),
+        ("Objects", [("Click", "select; Ctrl adds or takes out"), ("Drag", "select with a box"), ("Alt + drag a handle", "copy"), ("Ctrl + drag a handle", "snap, or not when snapping is on"), ("Ctrl+C, Ctrl+V", "copy, paste at the cursor"), ("Ctrl+D", "duplicate in place"), ("Ctrl+H", "replace with another model"), ("Del", "delete"), ("F7", "check the terrain"), ("Ctrl+Z, Ctrl+Y", "undo, redo")]),
         ("Brush", [("Drag", "paint"), ("Ctrl + drag", "erase the brush's models"), ("Shift + drag", "erase everything in the layer"), ("Ctrl + wheel, [ ]", "size")]),
     ];
 

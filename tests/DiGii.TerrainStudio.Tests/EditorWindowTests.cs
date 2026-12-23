@@ -86,6 +86,18 @@ public sealed class FakeDialogs : IFileDialogs
     /// <summary>What a test does in the window that replaces objects.</summary>
     public Action<ReplaceViewModel>? OnReplace { get; set; }
     public Task ReplaceAsync(ReplaceViewModel form) { OnReplace?.Invoke(form); return Task.CompletedTask; }
+    /// <summary>What a test does in the windows with the compositions, the mods to add and the mods in use.</summary>
+    public Func<CompositionsViewModel, Task>? OnCompositions { get; set; }
+    public Task CompositionsAsync(CompositionsViewModel form) => OnCompositions?.Invoke(form) ?? Task.CompletedTask;
+    public Func<UnpackViewModel, Task>? OnUnpack { get; set; }
+    public Task UnpackAsync(UnpackViewModel form) => OnUnpack?.Invoke(form) ?? Task.CompletedTask;
+    public Func<UsedContentViewModel, Task>? OnUsedContent { get; set; }
+    public Task UsedContentAsync(UsedContentViewModel form) => OnUsedContent?.Invoke(form) ?? Task.CompletedTask;
+    public Task<string?> OpenFolderAsync(string title) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
+    public string? Copied { get; private set; }
+    public Task CopyTextAsync(string text) { Copied = text; return Task.CompletedTask; }
+    public string? PageOpened { get; private set; }
+    public void OpenPage(string address) => PageOpened = address;
     public string? FolderShown { get; private set; }
     public void ShowFolder(string file) => FolderShown = file;
 }

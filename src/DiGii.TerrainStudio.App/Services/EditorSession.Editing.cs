@@ -144,6 +144,7 @@ public sealed partial class EditorSession
         }
         ForgetBrushTerrain();
         ForgetZones();
+        ForgetChecks();
         activeLayer = null;
         selection.Clear();
         clipboard = new();

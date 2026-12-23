@@ -1,0 +1,134 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.UsedContentWindow"
+        x:DataType="vm:UsedContentViewModel"
+        Title="Mods and DLCs used" Width="980" Height="640" MinWidth="760" MinHeight="420" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.muted, ListBoxItem:selected TextBlock.warn"><Setter Property="Foreground" Value="#D6E4F1" /></Style>
+    <Style Selector="Border.head">
+      <Setter Property="Height" Value="23" /><Setter Property="Background" Value="{DynamicResource StudioHeaderBrush}" /><Setter Property="Padding" Value="12,0" />
+      <Setter Property="BorderBrush" Value="#232323" /><Setter Property="BorderThickness" Value="0,1" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Content="Close" MinHeight="24" Click="OnClose" IsCancel="True" />
+        <Button DockPanel.Dock="Left" MinHeight="24" Command="{Binding CopyModsCommand}" ToolTip.Tip="Their names with the Workshop pages, for the description of your terrain and its required items">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="Copy the list of mods" VerticalAlignment="Center" /></StackPanel>
+        </Button>
+        <TextBlock Classes="muted" Text="{Binding Copied}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <TextBlock DockPanel.Dock="Top" Classes="strong" Text="{Binding Summary}" FontSize="13" Margin="12,11" TextTrimming="CharacterEllipsis" />
+
+    <!-- What config.cpp has to require. It is only read. -->
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9" IsVisible="{Binding !IsBusy}">
+      <StackPanel Spacing="7">
+        <DockPanel>
+          <Panel DockPanel.Dock="Left" Margin="0,0,7,0">
+            <c:Glyph Size="14" Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding IsConfigFine}" />
+            <c:Glyph Size="14" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding HasConfigLine}" />
+          </Panel>
+          <Button DockPanel.Dock="Right" Classes="quiet" Content="Show config.cpp" Command="{Binding ShowConfigCommand}" IsVisible="{Binding HasConfig}" ToolTip.Tip="{Binding ConfigPath}" />
+          <TextBlock Text="{Binding ConfigText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <DockPanel IsVisible="{Binding HasConfigLine}">
+          <Button DockPanel.Dock="Right" MinHeight="24" Margin="6,0,0,0" VerticalAlignment="Top" Command="{Binding CopyLineCommand}" ToolTip.Tip="What config.cpp requires now, and what it lacks">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="Copy the line" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <TextBox x:Name="Line" Text="{Binding ConfigLine, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="76" FontFamily="Consolas, Cascadia Mono, monospace" Padding="7,5" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="*,320">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Height="22" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,1">
+          <Grid ColumnDefinitions="*,84,76,84,188" Margin="12,0,14,0">
+            <TextBlock Classes="muted" Text="Name" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="muted" Text="From" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="muted" Text="Objects" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="3" Classes="muted" Text="Models" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="4" Classes="muted" Text="State" VerticalAlignment="Center" Margin="16,0,0,0" />
+          </Grid>
+        </Border>
+        <Panel>
+          <ListBox x:Name="Table" Classes="table" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem" x:DataType="vm:UsedRow"><Setter Property="IsEnabled" Value="{Binding IsSource}" /></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:UsedRow">
+                <Panel Height="24" Background="Transparent">
+                  <TextBlock Classes="muted" Text="{Binding Name}" IsVisible="{Binding IsHeading}" VerticalAlignment="Bottom" Margin="12,0,0,3" />
+                  <Grid ColumnDefinitions="*,84,76,84,188" Margin="12,0,14,0" IsVisible="{Binding IsSource}">
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding KindText}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding ObjectsText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="3" Text="{Binding ModelsText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <TextBlock Grid.Column="4" Classes="muted" Classes.warn="{Binding IsGap}" Text="{Binding StateText}" VerticalAlignment="Center" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" />
+                  </Grid>
+                </Panel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel IsVisible="{Binding IsBusy}" Spacing="8" Width="280" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Classes="muted" Text="{Binding BusyText}" HorizontalAlignment="Center" />
+            <ProgressBar Height="4" MinHeight="4" Minimum="0" Maximum="100" Value="{Binding BusyPart}" />
+          </StackPanel>
+        </Panel>
+      </DockPanel>
+
+      <Border Grid.Column="1" BorderBrush="#232323" BorderThickness="1,1,0,0">
+        <DockPanel IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel DockPanel.Dock="Top" Margin="12,9,12,11" Spacing="2">
+            <TextBlock Text="{Binding Selected.Name}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding AboutText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AboutText}" />
+            <WrapPanel Margin="0,7,0,0" ItemSpacing="6" LineSpacing="6">
+              <Button MinHeight="24" IsVisible="{Binding HasPage}" Command="{Binding OpenPageCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.OpenPage}" /><TextBlock Text="Open in Workshop" VerticalAlignment="Center" /></StackPanel></Button>
+              <Button MinHeight="24" IsVisible="{Binding HasObjects}" Content="Select its objects" Command="{Binding SelectObjectsCommand}" ToolTip.Tip="Closes this window and selects them in the scene, to look at or to replace them" />
+            </WrapPanel>
+            <TextBlock Classes="warn" Text="{Binding LackText}" IsVisible="{Binding HasLack}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Button MinHeight="24" Margin="0,5,0,0" IsVisible="{Binding CanAdd}" Command="{Binding AddCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.AddToDrive}" /><TextBlock Text="Add to project drive…" VerticalAlignment="Center" /></StackPanel></Button>
+          </StackPanel>
+          <Border DockPanel.Dock="Top" Classes="head" IsVisible="{Binding HasAddons}"><TextBlock Classes="strong" Text="Addons for config.cpp" VerticalAlignment="Center" /></Border>
+          <ScrollViewer DockPanel.Dock="Top" MaxHeight="120" IsVisible="{Binding HasAddons}">
+            <ItemsControl ItemsSource="{Binding Addons}" Margin="0,4,0,6">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:UsedAddon">
+                  <DockPanel Height="21" Margin="12,0" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                    <Panel DockPanel.Dock="Left" Margin="0,0,7,0">
+                      <c:Glyph Size="13" Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding IsThere}" />
+                      <c:Glyph Size="13" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsMissing}" />
+                    </Panel>
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="unconfirmed" IsVisible="{Binding IsGuess}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock DockPanel.Dock="Top" Classes="warn" Text="{Binding AddonsNote}" TextWrapping="Wrap" Margin="12,0,12,8" IsVisible="{Binding AddonsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <Border DockPanel.Dock="Top" Classes="head"><TextBlock Classes="strong" Text="What is used of it" VerticalAlignment="Center" /></Border>
+          <ListBox ItemsSource="{Binding Files}" Padding="0,4">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:UsedModel">
+                <DockPanel Height="21" Margin="12,0" Background="Transparent" ToolTip.Tip="{Binding Path}">
+                  <TextBlock DockPanel.Dock="Left" Width="50" TextAlignment="Right" Classes="muted" Text="{Binding Count}" Margin="0,0,9,0" VerticalAlignment="Center" />
+                  <TextBlock DockPanel.Dock="Right" Classes="warn" Text="missing" IsVisible="{Binding !OnDrive}" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="Not on the project drive" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -56,11 +56,32 @@ public sealed class PrefabStore(string folder)
         return All.First(p => p.File == file);
     }
 
+    /// <summary>
+    /// Keeps prefabs made from compositions. One from the same composition is replaced, under the name it has now; a prefab
+    /// that only happens to have the same name stays, and the new one gets a number.
+    /// </summary>
+    public IReadOnlyList<StoredPrefab> Import(IEnumerable<Prefab> prefabs)
+    {
+        var names = All.Select(p => p.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var written = new List<string>();
+        foreach (var p in prefabs)
+        {
+            var old = All.FirstOrDefault(o => o.Prefab.SameOrigin(p) && !written.Contains(o.File, StringComparer.OrdinalIgnoreCase));
+            string name = old?.Name ?? p.Name;
+            for (int i = 2; old is null && !names.Add(name); i++) name = $"{p.Name} {i}";
+            var file = old?.File ?? FreeFile(name);
+            PrefabFile.Write(file, new Prefab { Name = name, Author = p.Author, WorkshopId = p.WorkshopId, Composition = p.Composition, Items = p.Items });
+            written.Add(file);
+        }
+        Reload();
+        return written.Select(f => All.First(p => string.Equals(p.File, f, StringComparison.OrdinalIgnoreCase))).ToList();
+    }
+
     /// <summary>Another name, and a file name to go with it.</summary>
     public StoredPrefab Rename(StoredPrefab old, string name)
     {
         var file = FreeFile(name, old.File);
-        PrefabFile.Write(file, new Prefab { Name = name.Trim(), Items = old.Prefab.Items });
+        PrefabFile.Write(file, new Prefab { Name = name.Trim(), Author = old.Prefab.Author, WorkshopId = old.Prefab.WorkshopId, Composition = old.Prefab.Composition, Items = old.Prefab.Items });
         if (!string.Equals(file, old.File, StringComparison.OrdinalIgnoreCase)) File.Delete(old.File); // it lives on under the new name
         Reload();
         return All.First(p => string.Equals(p.File, file, StringComparison.OrdinalIgnoreCase));

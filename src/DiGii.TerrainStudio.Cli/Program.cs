@@ -1,11 +1,16 @@
+using DiGii.TerrainStudio.Checks;
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using DiGii.TerrainStudio.Formats;
+using DiGii.TerrainStudio.Formats.Arma;
+using DiGii.TerrainStudio.Formats.Compositions;
 using DiGii.TerrainStudio.Formats.Layers;
 using DiGii.TerrainStudio.Formats.Models;
 using DiGii.TerrainStudio.Formats.Wrp;
 using DiGii.TerrainStudio.Formats.Images;
 using DiGii.TerrainStudio.Formats.Heightmaps;
+using DiGii.TerrainStudio.Formats.Prefabs;
 using DiGii.TerrainStudio.Formats.Project;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Terrain;
@@ -16,7 +21,7 @@ CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-if (args.Length < 2)
+if (args.Length < 2 && args is not ["compositions"])
 {
     Console.WriteLine("""
         DiGii Terrain Studio command line
@@ -37,6 +42,12 @@ if (args.Length < 2)
                                                          reads every model and texture of a terrain, reports problems
           dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder> [--size 128] [--filter text] [--max n]
                                                          thumbnails of the models as the asset browser shows them
+          dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20] [--pdrive P:\]
+                                                         what the editor's checks find
+          dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
+          dts compositions [--filter name|workshop number] [--save folder] [--pictures folder] [--pdrive P:\]
+                                                         the compositions of Arma's own editor on this computer (profiles and
+                                                         Workshop), what they need; --save writes them as prefabs
         """);
     return 1;
 }
@@ -135,6 +146,7 @@ switch (args[0])
                 int tris = mesh.Lods.Count > 0 ? mesh.Lods[0].Triangles : 0;
                 lod0Tris += tris;
                 worst.Add((model.Name, tris, mesh.Lods.Count, uses.GetValueOrDefault(m)));
+                foreach (var p in mesh.MissingParts) Console.WriteLine($"  part not on the drive: {p}, of {model.Path}");
                 if (mesh.Lods.Count == 0) Console.WriteLine($"  no visual LOD: {model.Path}");
                 else
                 {
@@ -186,6 +198,114 @@ switch (args[0])
         return failed == 0 ? 0 : 2;
 
         static float Vector3Max(System.Numerics.Vector3 a, System.Numerics.Vector3 b) => MathF.Max(MathF.Max(MathF.Max(a.X, a.Y), MathF.Max(a.Z, b.X)), MathF.Max(b.Y, b.Z));
+    }
+    case "check":
+    {
+        // What the editor's checks find: plants in buildings and on roads, doubles, gaps under houses ... Only reads.
+        if (args.Length < 2) { Console.WriteLine("dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20]"); return 1; }
+        var sw = Stopwatch.StartNew();
+        var root = Option("--pdrive"); // else the drive the file lies on, as in the editor: its roads are found by its path there
+        var opened = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], root)
+            : TerrainLoader.OpenWrp(args[1], root);
+        var world = opened.World;
+        if (opened.Drive is not { IsAvailable: true } drive) { Console.WriteLine("No project drive: the models cannot be read. Name it with --pdrive."); return 1; }
+        long loaded = sw.ElapsedMilliseconds;
+        sw.Restart();
+        var plans = new WallPlanReader(drive);
+        var found = new TerrainChecker(world, new ObjectIndex(world), m => plans.Read(world.Models[m])).Run();
+        Console.WriteLine($"{world.Name}: {world.LiveObjectCount:N0} objects, {world.Roads?.Roads.Count ?? 0} roads (opened in {loaded} ms, checked in {sw.ElapsedMilliseconds} ms)");
+        int max = int.Parse(Option("--max") ?? "8");
+        foreach (var kind in Enum.GetValues<CheckKind>())
+        {
+            if (Option("--kind") is { } only && !kind.ToString().Equals(only, StringComparison.OrdinalIgnoreCase)) continue;
+            var list = found.Where(f => f.Kind == kind).OrderByDescending(f => f.Amount).ToList();
+            Console.WriteLine($"{list.Count,6}  {Finding.LevelOf(kind),-8} {kind}");
+            foreach (var f in list.Take(max))
+            {
+                var o = world.Objects[f.Object];
+                Console.WriteLine($"          {world.Models[o.ModelIndex].Name,-34} {o.Transform.M41,7:0} {o.Transform.M43,7:0}  {(f.Amount > 0 ? $"{f.Amount:0.00} m" : ""),-8} {(f.Other >= 0 ? world.Models[world.Objects[f.Other].ModelIndex].Name : "")}  [{world.Layers[o.Layer].Name}]");
+            }
+        }
+        return found.Any(f => f.Level == CheckLevel.Error) ? 2 : 0;
+    }
+    case "compositions":
+    {
+        // The compositions of the game's editor on this computer, what they need, and those named by --filter as prefabs. Only reads the game's files.
+        var sw = Stopwatch.StartNew();
+        var libraries = ArmaFolders.SteamLibraries();
+        var items = ArmaFolders.WorkshopItems(libraries).ToList();
+        var problems = new List<string>();
+        var found = ArmaFolders.Profiles().SelectMany(p => CompositionFinder.InProfile(p, problems)).Concat(CompositionFinder.InWorkshop(items, problems))
+            .Where(f => Option("--filter") is not { } only || f.Composition.Name.Contains(only, StringComparison.OrdinalIgnoreCase) || f.WorkshopId.ToString() == only).ToList();
+        long read = sw.ElapsedMilliseconds;
+        sw.Restart();
+        var classes = GameClasses.Load(ArmaFolders.Game(libraries), items, Path.Combine(TerrainLoader.CacheFolder, "game-classes.bin"));
+        Console.WriteLine($"{found.Count} compositions read in {read} ms; {classes.Count:N0} classes of {classes.AddonFiles:N0} addons in {sw.ElapsedMilliseconds} ms ({classes.ReadAnew} read anew)");
+        foreach (var p in problems.Concat(classes.Problems)) Console.WriteLine("  problem: " + p);
+        var there = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var pictures = Option("--pictures");
+        var save = Option("--save");
+        using var gpu = pictures is null ? null : GpuDevice.Create();
+        using var drawer = gpu is null ? null : new ThumbnailRenderer(gpu, new ModelAssetReader(pdrive), int.Parse(Option("--size") ?? "512"));
+        var reports = found.Select(f => (Found: f, Report: new CompositionReport(f.Composition, classes, m => there.TryGetValue(m, out bool t) ? t : there[m] = pdrive.Exists(m)))).ToList();
+        var models = new ModelLibrary();
+        if (save is not null || pictures is not null)
+        {
+            foreach (var m in reports.SelectMany(r => r.Report.Models)) models.GetOrAdd(m);
+            ModelBoundsReader.ReadAll(models, pdrive);
+        }
+        Vector3? CenterOf(string m) => models.TryGetIndex(m, out int i) ? models[i].Center : null;
+        foreach (var (f, report) in reports)
+        {
+            Console.WriteLine($"{(f.Profile is { } own ? own.Name : f.WorkshopId.ToString()),-16} {f.Composition.Name,-44} {report.Usable,6:N0} of {f.Composition.Objects.Count,6:N0}  "
+                + string.Join(", ", Enum.GetValues<LeftOut>().Where(w => w != LeftOut.No && report.Count(w) > 0).Select(w => $"{report.Count(w)} {w}")) + $"  [{string.Join(", ", report.Needs.Select(n => $"{n.Name} {n.OnDrive}/{n.Objects}{(n.Installed ? "" : "!")}"))}]");
+            if (pictures is null && save is null) continue;
+            var prefab = report.ToPrefab(CenterOf, f.WorkshopId);
+            if (prefab.Items.Count == 0) continue;
+            var file = string.Concat(prefab.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
+            if (save is not null) PrefabFile.Write(Path.Combine(save, file + PrefabFile.Extension), prefab);
+            if (drawer is null) continue;
+            Directory.CreateDirectory(pictures!);
+            var flat = prefab.PlaceFlat(prefab.Items.Select(i => CenterOf(i.Model)!.Value).ToList());
+            if (drawer.Render(prefab.Items.Select((i, k) => (i.Model, flat[k])).ToList()) is { } px)
+                PngWriter.WriteBgra(Path.Combine(pictures!, file + ".png"), px, drawer.Size, drawer.Size, keepAlpha: true);
+        }
+        return 0;
+    }
+    case "used":
+    {
+        // Which mods and DLCs a terrain takes something from, and what its config.cpp has to require for them.
+        if (args.Length < 2) { Console.WriteLine("dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder] [--whole]"); return 1; }
+        var root = Option("--pdrive");
+        var opened = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], root)
+            : TerrainLoader.OpenWrp(args[1], root);
+        var world = opened.World;
+        var drive = opened.Drive ?? pdrive;
+        var libraries = ArmaFolders.SteamLibraries();
+        var classes = GameClasses.Load(ArmaFolders.Game(libraries), ArmaFolders.WorkshopItems(libraries), Path.Combine(TerrainLoader.CacheFolder, "game-classes.bin"));
+        var used = new UsedContent(world, classes, drive);
+        foreach (var s in used.Sources)
+        {
+            Console.WriteLine($"{s.Name,-32} {s.Models,5:N0} models {s.Objects,9:N0} objects {s.Files.Count(f => f.Kind == UseKind.Ground),4} ground {s.Files.Count(f => f.Kind == UseKind.Road),4} roads"
+                + (s.NotOnDrive > 0 ? $"  {s.NotOnDrive} not on the project drive" : "") + (s.IsCreatorDlc ? "  creator DLC" : s.Mod is { WorkshopId: > 0 } m ? "  " + ArmaFolders.WorkshopPage(m.WorkshopId) : ""));
+            if (!s.IsGame) Console.WriteLine("    " + (s.Addons.Count == 0 ? "addon unknown" : string.Join(", ", s.Addons)) + (s.Guessed ? "  (names of the files; it is encrypted)" : ""));
+        }
+        Console.WriteLine(used.ConfigFile is null ? "No config.cpp found." : $"{used.ConfigFile} requires {string.Join(", ", used.Required)}; missing: {(used.NotRequired.Count == 0 ? "nothing" : string.Join(", ", used.NotRequired))}");
+        if (Option("--unpack") is { } to)
+        {
+            var target = new ProjectDrive(to);
+            Directory.CreateDirectory(target.Root);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var plan = ModUnpacker.Plan(classes, used.Mods.SelectMany(s => s.Files).Select(f => f.Path), target, world.AddonPath);
+            Console.WriteLine($"planned in {watch.ElapsedMilliseconds} ms");
+            foreach (var m in plan) Console.WriteLine($"{m.Mod.Name,-32} {m.Needed.Count} addons, {m.NeededBytes / 1e6:N0} MB of {m.All.Count} addons, {m.AllBytes / 1e6:N0} MB");
+            var result = ModUnpacker.Unpack(plan.SelectMany(m => args.Contains("--whole") ? m.All : m.Needed).ToList(), target);
+            Console.WriteLine($"{result.Files:N0} files, {result.Bytes / 1e6:N0} MB in {watch.ElapsedMilliseconds} ms; {result.Kept} were there");
+            foreach (var p in result.Problems) Console.WriteLine("  problem: " + p);
+        }
+        return 0;
     }
     case "thumbs":
     {
@@ -254,6 +374,7 @@ switch (args[0])
         // One model: its visual LODs and what each section is drawn with.
         var mesh = new ModelAssetReader(pdrive).LoadMesh(args[1]);
         Console.WriteLine($"{mesh.Path}: {mesh.Lods.Count} visual LODs, box {mesh.BoundsMin} .. {mesh.BoundsMax}");
+        foreach (var p in mesh.MissingParts) Console.WriteLine($"  part not on the drive: {p}");
         foreach (var lod in mesh.Lods)
         {
             Console.WriteLine($"  LOD {lod.Resolution,-6} {lod.Vertices.Length,7:N0} vertices {lod.Triangles,7:N0} triangles {lod.Sections.Length,3} sections");

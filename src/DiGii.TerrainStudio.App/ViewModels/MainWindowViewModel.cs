@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ImportZonesCommand.NotifyCanExecuteChanged();
                 ExportObjectsCommand.NotifyCanExecuteChanged();
                 ExportSelectedCommand.NotifyCanExecuteChanged();
+                CheckCommand.NotifyCanExecuteChanged();
             }
             if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
             {
@@ -222,6 +223,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (path is not null) await Session.ExportObjectsAsync(path, selectedOnly, heights);
     }
 
+    /// <summary>Looks through the whole terrain for mistakes and shows what it found.</summary>
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task Check()
+    {
+        Factory.ShowPanel("Checks");
+        return Session.CheckAsync();
+    }
+
     public StudioDockFactory Factory { get; }
 
     [ObservableProperty] private IRootDock layout;
@@ -261,6 +270,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task Replace() => Session.AskReplaceAsync(Session.Selection.ToArray());
     [RelayCommand]
     private Task SavePrefab() => Session.SaveSelectionAsPrefabAsync();
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ImportCompositions() => Session.AskCompositionsAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ShowUsedContent() => Session.ShowUsedContentAsync();
 
     [RelayCommand]
     private void ViewWholeTerrain() => Session.ViewWholeTerrain();

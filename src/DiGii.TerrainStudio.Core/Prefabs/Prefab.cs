@@ -33,6 +33,19 @@ public sealed class Prefab
     public required string Name { get; set; }
     public List<PrefabItem> Items { get; init; } = new();
 
+    /// <summary>Who built it, when it came from an Arma 3 composition; otherwise null.</summary>
+    public string? Author { get; init; }
+
+    /// <summary>The number of the Workshop item it came from; null when it came from nowhere there.</summary>
+    public ulong? WorkshopId { get; init; }
+
+    /// <summary>What the composition it came from is called, whatever name the prefab has now; null for one made here.</summary>
+    public string? Composition { get; init; }
+
+    /// <summary>Both came from the same composition, so the newer can take the other's place.</summary>
+    public bool SameOrigin(Prefab other) => Composition is not null && other.Composition is not null
+        && (WorkshopId is not null || other.WorkshopId is not null ? WorkshopId == other.WorkshopId : Composition == other.Composition && Author == other.Author);
+
     /// <summary>The objects as they stand now. The group's middle is the middle of the ground they cover.</summary>
     public static Prefab From(TerrainWorld world, IReadOnlyCollection<int> objects, string name)
     {

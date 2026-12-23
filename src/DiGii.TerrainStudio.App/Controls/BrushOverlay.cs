@@ -72,7 +72,7 @@ public sealed class BrushOverlay : Control
     }
 
     /// <summary>Each piece of road as a strip of its real width, in steps of 10 m so it follows the ground.</summary>
-    private static void DrawRoads(DrawingContext context, List<(Vector2 A, Vector2 B, float Half)> pieces, HeightField heights, Camera camera, float w, float h)
+    internal static void DrawRoads(DrawingContext context, List<(Vector2 A, Vector2 B, float Half)> pieces, HeightField heights, Camera camera, float w, float h)
     {
         var strips = new StreamGeometry();
         using (var g = strips.Open())

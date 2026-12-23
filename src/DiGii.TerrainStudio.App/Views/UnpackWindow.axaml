@@ -1,0 +1,56 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.UnpackWindow"
+        x:DataType="vm:UnpackViewModel"
+        Title="Add mods to the project drive" Width="520" SizeToContent="Height" MinHeight="180" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+        <Button Content="{Binding CancelText}" MinHeight="24" Command="{Binding CancelCommand}" IsCancel="True" />
+        <Button Content="{Binding SkipText}" MinHeight="24" Command="{Binding SkipCommand}" IsVisible="{Binding CanSkip}" ToolTip.Tip="Only what can be used now becomes part of the prefabs" />
+        <Button x:Name="AddButton" Classes="primary" Content="{Binding AddText}" MinHeight="24" MinWidth="70" HorizontalContentAlignment="Center" Command="{Binding AddCommand}" IsDefault="True" />
+      </StackPanel>
+    </Border>
+
+    <StackPanel>
+      <TextBlock Margin="12,11,12,9" TextWrapping="Wrap" Text="Some models belong to mods that are not on your project drive. They have to lie there to be shown and packed. Files that are there already are not touched." />
+      <Border Height="22" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,1">
+        <Grid ColumnDefinitions="36,*,92,92" Margin="0,0,12,0">
+          <TextBlock Grid.Column="1" Classes="muted" Text="Mod" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="muted" Text="Needed" VerticalAlignment="Center" HorizontalAlignment="Right" />
+          <TextBlock Grid.Column="3" Classes="muted" Text="Whole mod" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+      </Border>
+      <ScrollViewer MaxHeight="220" MinHeight="48">
+        <ItemsControl ItemsSource="{Binding Rows}" IsEnabled="{Binding CanChoose}" Margin="0,3">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:UnpackRow">
+              <Grid ColumnDefinitions="36,*,92,92" Margin="0,0,12,0" Height="24" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding NeededText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                <TextBlock Grid.Column="3" Classes="muted" Text="{Binding WholeText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+      <Border BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9,12,10">
+        <StackPanel Spacing="7">
+          <StackPanel Orientation="Horizontal" Spacing="18" IsEnabled="{Binding CanChoose}">
+            <RadioButton GroupName="Much" Content="Only the needed files" IsChecked="{Binding OnlyNeeded, Mode=TwoWay}" ToolTip.Tip="The models with their textures, materials and parts. More can be added at any time." />
+            <RadioButton GroupName="Much" Content="The whole mods" IsChecked="{Binding Whole, Mode=TwoWay}" ToolTip.Tip="To look for other models of these mods as well" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding SumText}" TextTrimming="CharacterEllipsis" />
+          <TextBlock Classes="error" Text="There is not enough space on the drive." IsVisible="{Binding IsTooMuch}" />
+          <ProgressBar Height="4" MinHeight="4" Minimum="0" Maximum="100" Value="{Binding Progress}" IsVisible="{Binding IsBusy}" />
+          <ProgressBar Height="4" MinHeight="4" IsIndeterminate="True" IsVisible="{Binding IsLooking}" />
+          <TextBlock Classes="warn" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </DockPanel>
+</Window>

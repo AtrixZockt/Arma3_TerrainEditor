@@ -101,7 +101,8 @@ public sealed class ModelLibrary
         var p = path.ToLowerInvariant();
         if (p.Contains("\\tree\\") || p.Contains("\\trees\\") || Path.GetFileName(p).StartsWith("t_")) return ObjectCategory.Tree;
         if (p.Contains("\\bush\\") || p.Contains("\\shrub") || Path.GetFileName(p).StartsWith("b_")) return ObjectCategory.Bush;
-        if (p.Contains("\\rocks") || p.Contains("\\stone") || p.Contains("_stone_") || p.Contains("\\rock")) return ObjectCategory.Rock;
+        bool built = p.Contains("\\structures") || p.Contains("\\household"); // stone houses (\stone_big\i_stone_housebig) are no rocks
+        if (p.Contains("\\rocks") || !built && (p.Contains("\\stone") || p.Contains("_stone_") || p.Contains("\\rock"))) return ObjectCategory.Rock;
         if (p.Contains("\\walls") || p.Contains("\\wall_") || p.Contains("\\fences") || p.Contains("fence")) return ObjectCategory.Wall;
         if (p.Contains("\\roads") || p.Contains("\\runway") || p.Contains("\\bridge")) return ObjectCategory.Road;
         if (p.Contains("\\mil\\") || p.Contains("\\military") || p.Contains("hbarrier") || p.Contains("bagfence")) return ObjectCategory.Military;

@@ -10,6 +10,7 @@ public partial class SceneDocumentView : UserControl
         InitializeComponent();
         Viewport.MarqueeChanged += ShowMarquee;
         Brush.Viewport = Viewport;
+        Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
         Ball.Viewport = Viewport;
     }

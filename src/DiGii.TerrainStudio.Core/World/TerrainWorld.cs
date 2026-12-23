@@ -40,6 +40,9 @@ public sealed class TerrainWorld
     /// </summary>
     public List<Zone> Zones { get; } = new();
 
+    /// <summary>What the checks found and the owner of the terrain means to be so. Changed only by <see cref="Checks.IgnoreFindings"/>.</summary>
+    public HashSet<Checks.IgnoredFinding> IgnoredFindings { get; } = new();
+
     /// <summary>An id for a new zone: above those of all zones and of all objects, so undo never finds it taken.</summary>
     public int NewZoneId()
     {
@@ -86,6 +89,7 @@ public sealed class TerrainWorld
         copy.Layers.AddRange(Layers.Select(l => l.Copy()));
         copy.Libraries.AddRange(Libraries);
         copy.Zones.AddRange(Zones);
+        copy.IgnoredFindings.UnionWith(IgnoredFindings);
         return copy;
     }
 

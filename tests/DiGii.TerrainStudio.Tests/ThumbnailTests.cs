@@ -137,6 +137,38 @@ public class ThumbnailTests
     });
 
     [Fact]
+    public Task A_picture_that_lacks_parts_is_not_kept() => HeadlessUi.Run(async () =>
+    {
+        using var t = new TempFolder();
+        var drive = new ProjectDrive(t.File("P"));
+        Directory.CreateDirectory(Path.GetDirectoryName(drive.Resolve(@"a3\test\cube.p3d"))!);
+        File.WriteAllText(drive.Resolve(@"a3\test\cube.p3d"), "x");
+        var assets = new CubeAssets { Missing = [@"a3\test\door.p3d"] };
+        string problem = "";
+        async Task<bool> Ask(ModelThumbnails from)
+        {
+            from.Unavailable += m => problem = m;
+            from.Request([@"a3\test\cube.p3d"], drive);
+            await HeadlessUi.Until(() => problem.Length > 0 || from.TryGet(@"a3\test\cube.p3d", out _));
+            return problem.Length == 0;
+        }
+        using (var first = new ModelThumbnails(t.File("cache"), _ => assets))
+        {
+            if (!await Ask(first)) Assert.Skip(problem);
+            Assert.NotNull(first.Large(@"a3\test\cube.p3d")); // there for now
+            assets.Missing = [];
+            first.ForgetPartial();
+            Assert.False(first.TryGet(@"a3\test\cube.p3d", out _));
+            assets.Missing = [@"a3\test\door.p3d"];
+            await Ask(first);
+            Assert.Equal(2, first.Rendered);
+        }
+        assets.Missing = [];
+        using (var second = new ModelThumbnails(t.File("cache"), _ => assets)) { await Ask(second); Assert.Equal(1, second.Rendered); }
+        using (var third = new ModelThumbnails(t.File("cache"), _ => assets)) { await Ask(third); Assert.Equal(0, third.Rendered); }
+    });
+
+    [Fact]
     public Task The_assets_panel_shows_model_pictures_and_the_inspector_the_selected_one() => HeadlessUi.Run(async () =>
     {
         if (!HasGpu()) { Assert.Skip("No Direct3D 11 device"); return; }

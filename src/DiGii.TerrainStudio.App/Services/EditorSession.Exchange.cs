@@ -12,7 +12,8 @@ namespace DiGii.TerrainStudio.App.Services;
 /// <summary>Objects in and out: WRP export, Terrain Builder text files, and assets dragged into the scene.</summary>
 public sealed partial class EditorSession
 {
-    private static string BoundsCache => Path.Combine(TerrainLoader.CacheFolder, "model-bounds.tsv");
+    /// <summary>Sizes of models read before. Beside the settings, so tests have their own.</summary>
+    internal string BoundsCache => Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "cache", "model-bounds.tsv");
 
     /// <summary>Where the terrain's WRP belongs: its addon folder on the project drive, else beside the project.</summary>
     public string DefaultWrpFile()

@@ -37,6 +37,7 @@
         <DockPanel>
           <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Classes="search" MinWidth="80" MaxWidth="260" Width="260" Text="{Binding Search}" PlaceholderText="{Binding SearchHint}" />
           <ComboBox DockPanel.Dock="Left" Width="112" Margin="6,0,0,0" ItemsSource="{Binding Types}" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}" IsVisible="{Binding HasTypes}" />
+          <Button DockPanel.Dock="Left" Content="Import compositions…" Margin="6,0,0,0" IsVisible="{Binding IsPrefabs}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
           <Slider DockPanel.Dock="Right" Width="86" Margin="6,0,6,0" Minimum="0" Maximum="100" Value="{Binding Zoom, Mode=TwoWay}" ToolTip.Tip="Size of the tiles; far left is a list" />
           <TextBlock DockPanel.Dock="Right" Classes="muted" Text="Size" VerticalAlignment="Center" />
           <TextBlock Classes="muted" Text="{Binding Summary}" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis" />

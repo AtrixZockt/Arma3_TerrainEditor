@@ -80,6 +80,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         if (!picker)
         {
             session.PrefabSaved += OnPrefabSaved;
+            session.ModelsArrived += Fill;
             session.Prefabs.Changed += OnPrefabs;
         }
         Rebuild();
@@ -94,6 +95,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         session.SelectionChanged -= OnSelection;
         if (IsPicker) return;
         session.PrefabSaved -= OnPrefabSaved;
+        session.ModelsArrived -= Fill;
         session.Prefabs.Changed -= OnPrefabs;
     }
 
@@ -146,6 +148,10 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     }
 
     [RelayCommand] private Task RenamePrefab(AssetItem? item) => item?.Prefab is { } p ? session.RenamePrefabAsync(p) : Task.CompletedTask;
+    [RelayCommand] private Task ImportCompositions() => session.AskCompositionsAsync();
+
+    /// <summary>The prefabs are shown: compositions can be added to them.</summary>
+    public bool IsPrefabs => Source is { IsPrefabs: true };
     [RelayCommand] private Task DeletePrefab(AssetItem? item) => item?.Prefab is { } p ? session.DeletePrefabAsync(p) : Task.CompletedTask;
     [RelayCommand] private void ShowPrefabFile(AssetItem? item) { if (item?.Prefab is { } p) session.Dialogs?.ShowFolder(p.File); }
 
@@ -255,7 +261,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     public string SearchHint => Source is { IsPrefabs: true } ? "Search prefabs" : Source?.Library is { } l ? "Search " + l.Name : "Search models";
 
     /// <summary>Why the list is empty.</summary>
-    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? "No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab." : Source is { IsPrefabs: true } ? "No prefab matches." : "No model matches.";
+    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? "No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab, or import compositions." : Source is { IsPrefabs: true } ? "No prefab matches." : "No model matches.";
 
     [ObservableProperty] private int sourceIndex;
     [ObservableProperty] private string search = "";
@@ -267,6 +273,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     partial void OnSourceIndexChanged(int value)
     {
         OnPropertyChanged(nameof(SearchHint));
+        OnPropertyChanged(nameof(IsPrefabs));
         if (value < 0) return; // while the list is made anew
         if (Source is { IsPrefabs: true }) session.Prefabs.Reload(); // files put there by hand; the list fills with that
         else Fill();

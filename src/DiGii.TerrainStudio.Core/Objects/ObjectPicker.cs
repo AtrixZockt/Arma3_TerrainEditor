@@ -7,7 +7,8 @@ namespace DiGii.TerrainStudio.Objects;
 public static class ObjectPicker
 {
     /// <summary>Index into <see cref="TerrainWorld.Objects"/> and distance along the ray, or null. Deleted objects and hidden layers are skipped.</summary>
-    public static (int Index, float Distance)? Pick(TerrainWorld world, Vector3 origin, Vector3 direction, float maxDistance)
+    /// <param name="among">Only these objects, when it is known which can be in the way; null for all.</param>
+    public static (int Index, float Distance)? Pick(TerrainWorld world, Vector3 origin, Vector3 direction, float maxDistance, IReadOnlyList<int>? among = null)
     {
         direction = Vector3.Normalize(direction);
         var objects = world.Objects;
@@ -16,8 +17,9 @@ public static class ObjectPicker
         float bestT = maxDistance;
         var hidden = world.Layers.Select(l => !l.Visible).ToArray();
 
-        for (int k = 0; k < objects.Count; k++)
+        for (int i = 0, n = among?.Count ?? objects.Count; i < n; i++)
         {
+            int k = among is null ? i : among[i];
             var o = objects[k];
             if (o.Deleted || ((uint)o.Layer < (uint)hidden.Length && hidden[o.Layer])) continue;
             var m = models[o.ModelIndex];

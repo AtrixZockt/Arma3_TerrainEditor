@@ -50,7 +50,7 @@ in `%LOCALAPPDATA%\DiGii Terrain Studio\cache\model-thumbs`; a model is drawn ag
 first, and replace the boxes one by one (the status bar counts the ones still loading). Each model is drawn
 with the LOD that fits its size on screen. View › Objects as models switches back to boxes. Without a project drive
 (the WRP opened from somewhere else) objects stay boxes and the console says why. Not drawn yet: normal and
-specular maps, shadows, proxies, doors in other positions, the road surfaces from `roads.shp`.
+specular maps, shadows, doors in other positions, the road surfaces from `roads.shp`.
 
 **New terrain.** The New terrain window (Ctrl+N) holds Terrain Builder's mapframe: terrain size, height grid and
 cell, texture layer, satellite resolution, tile size, easting and northing. Any size can be typed; Arma needs
@@ -130,6 +130,28 @@ model, right-click it in the Assets panel or in the Hierarchy; there it can be o
 - Each prefab is a `.dtsprefab` file in `%LOCALAPPDATA%\DiGii Terrain Studio\prefabs`. Right-click one to rename it,
   delete it or show the file; files from other people can be put into that folder.
 
+**Compositions** from Arma 3's own editor become prefabs with Objects › Import compositions (also in Assets › Prefabs).
+
+- The list holds those of your Arma 3 profiles and of your Workshop subscriptions; "Add folder" adds others.
+- Each shows its author, how many of its objects can be used, the mods it is made with, and a picture. Left out are
+  vehicles, weapons, units, invisible objects, and objects whose mod is missing or encrypted.
+- Tick what you want and import. A composition imported again replaces its prefab, never one of your own.
+- Workshop compositions are other people's work: ask before you release a terrain with them.
+
+**Mods on the project drive:** models have to lie on the project drive to be shown and packed.
+
+- When a composition needs models of an installed mod, importing asks whether to add them. "Add to project drive" beside a
+  mod does the same, also for a terrain that is open (Objects › Mods and DLCs used).
+- "Only the needed files" takes the models with their textures, materials and parts; "The whole mods" takes everything.
+- Files that are on the drive already are never changed. Encrypted DLCs (`.ebo`) cannot be unpacked.
+
+**Mods and DLCs used** (Objects menu) lists where everything on the terrain comes from: objects, ground and road textures.
+
+- For each mod and DLC: how many objects and models, what is missing on the project drive, and the addons `config.cpp` has to
+  require. "Copy the line" gives the finished `requiredAddons[]` line; `config.cpp` itself is only read.
+- "Copy the list of mods" gives their names with the Workshop pages, for your terrain's description and required items.
+- The addon names of an encrypted DLC cannot be read; the file names are shown instead and marked as unconfirmed.
+
 **Object brush** (B) paints trees, bushes, stones or anything else from a mix of models.
 Its panel is a tab beside the Inspector, so the Assets stay in view to drag from.
 
@@ -151,6 +173,17 @@ Its panel is a tab beside the Inspector, so the Assets stay in view to drag from
 - **Saved brushes:** Save as… keeps a brush under a name, for every terrain. What you change afterwards is bold, the
   name gets a `*`, and it goes into the saved brush only with Save. The menu beside it goes back to the saved values
   or starts an empty brush. Picking another brush with unsaved changes asks first. The brush size is not part of a saved brush.
+
+**Checks** (F7, or Check in the toolbar) look through the whole terrain for what is likely a mistake: missing models,
+objects outside the terrain, twice in one spot, plants in buildings, things on roads, in the air, under the ground or the
+sea, and gaps under buildings.
+
+- **Click a finding** and the camera goes there, with the object selected. The road it stands on, or the box of what is
+  buried, is drawn over the scene. The arrow keys go through the list; Ctrl and Shift pick several.
+- **The buttons** above the list fix it (delete, replace, move off the road, put on the ground, lower), as one undo step, and
+  the next finding comes up. What stands in a building does not move with it.
+- **Ignore** is for what you meant that way: it goes to the list "Ignored", is saved with the project and not reported again.
+- After the first check the list follows your edits by itself. Roads are known when the terrain has its `roads.shp`.
 
 **Zones** (Z) fill an outlined area with objects: a forest, an orchard, a field of stones.
 
@@ -210,6 +243,16 @@ dts render <file.wrp|.dtsproj|.tv4p> <out.png> [--size 1600x900] [--at x,z | --s
                                                 the models in view; --pick names the object under a pixel
 dts models <file.wrp|.dtsproj> [--pdrive P:\]   reads every model and texture of a terrain and reports what fails
 dts model <game path of a .p3d> [--all]         the visual LODs of one model and what each part is drawn with
+dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20] [--pdrive P:\]
+                                                looks for mistakes: missing models, objects outside the terrain, doubles,
+                                                plants in buildings, things on roads, gaps under buildings, objects in the
+                                                air, under the sea or under the ground; exit code 2 when there are errors
+dts compositions [--filter name|workshop number] [--save folder] [--pictures folder] [--size px] [--pdrive P:\]
+                                                the Arma 3 compositions of your profiles and the Workshop, how much of each
+                                                can stand on a terrain and which mods it needs; --save makes prefabs of them
+dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
+                                                the mods and DLCs a terrain uses and what its config.cpp has to require;
+                                                --unpack puts the files that are missing on the project drive into a folder
 ```
 
 ## Licence

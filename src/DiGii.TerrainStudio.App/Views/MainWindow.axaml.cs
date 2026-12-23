@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using DiGii.TerrainStudio.App.Controls;
@@ -51,6 +52,7 @@ public partial class MainWindow : Window, IFileDialogs
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
+        if (e.Key == Key.F7 && Model is { ShowEditor: true } editor && editor.CheckCommand.CanExecute(null)) { editor.CheckCommand.Execute(null); e.Handled = true; return; }
         if (Model is not { } m || e.KeyModifiers is not (KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift))) return;
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         bool inText = FocusManager?.GetFocusedElement() is TextBox;
@@ -140,6 +142,31 @@ public partial class MainWindow : Window, IFileDialogs
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
     public Task ReplaceAsync(ReplaceViewModel form) => new ReplaceWindow { DataContext = form }.ShowDialog(this);
+
+    public Task CompositionsAsync(CompositionsViewModel form) => new CompositionsWindow { DataContext = form }.ShowDialog(this);
+
+    public Task UsedContentAsync(UsedContentViewModel form) => new UsedContentWindow { DataContext = form }.ShowDialog(this);
+
+    /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>
+    private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible) ?? this;
+
+    public Task UnpackAsync(UnpackViewModel form) => new UnpackWindow { DataContext = form }.ShowDialog(Front);
+
+    public async Task<string?> OpenFolderAsync(string title)
+    {
+        var folders = await Front.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false });
+        return folders.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    public async Task CopyTextAsync(string text)
+    {
+        if (Front.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
+    }
+
+    public void OpenPage(string address)
+    {
+        if (Uri.TryCreate(address, UriKind.Absolute, out var page) && page.Scheme == Uri.UriSchemeHttps) ShowInShell(page.AbsoluteUri);
+    }
 
     public void ShowFolder(string file)
     {

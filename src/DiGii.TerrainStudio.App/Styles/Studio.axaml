@@ -48,6 +48,11 @@
     <Setter Property="TextElement.FontSize" Value="11.5" />
   </Style>
 
+  <!-- A list with headings above it: the scroll bar lies over the margin its rows leave, so both keep the same columns. -->
+  <Style Selector="ListBox.table /template/ ScrollViewer /template/ ScrollContentPresenter#PART_ContentPresenter">
+    <Setter Property="Grid.ColumnSpan" Value="2" />
+  </Style>
+
   <!-- Buttons that sit side by side as one. -->
   <Style Selector="StackPanel.joined">
     <Setter Property="Orientation" Value="Horizontal" />

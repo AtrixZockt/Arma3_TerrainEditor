@@ -115,6 +115,9 @@ public sealed class ModelMesh
 
     public IReadOnlyList<MeshLod> Lods { get; }
 
+    /// <summary>Models that are parts of this one and could not be read: their files are not on the project drive.</summary>
+    public IReadOnlyList<string> MissingParts { get; init; } = [];
+
     public Vector3 BoundsMin { get; }
     public Vector3 BoundsMax { get; }
 

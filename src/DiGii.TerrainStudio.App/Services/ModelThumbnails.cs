@@ -28,6 +28,7 @@ public sealed class ModelThumbnails : IDisposable
     private readonly object sync = new();
     private readonly LinkedList<string> queue = new();
     private readonly HashSet<string> queued = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> partial = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Bitmap?> done = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
     private readonly Thread worker;
@@ -180,7 +181,7 @@ public sealed class ModelThumbnails : IDisposable
     {
         var file = new FileInfo(PrefabFile.Is(path) ? path : current.Resolve(path));
         if (!file.Exists) return null;
-        var key = Key($"{path.ToLowerInvariant()}|{file.Length}|{file.LastWriteTimeUtc.Ticks}|{ThumbnailRenderer.Version}|{Size}");
+        var key = Key($"{path.ToLowerInvariant()}|{file.Length}|{file.LastWriteTimeUtc.Ticks}|{(PrefabFile.Is(path) ? ThumbnailRenderer.GroupVersion : ThumbnailRenderer.Version)}|{Size}");
         var png = Path.Combine(folder, key + ".png");
         var none = Path.Combine(folder, key + ".none");
         if (File.Exists(none)) return null;
@@ -190,9 +191,15 @@ public sealed class ModelThumbnails : IDisposable
             var pixels = PrefabFile.Is(path) ? RenderPrefab(r, path, current) : r.Render(path);
             Directory.CreateDirectory(folder);
             Rendered++;
+            if (r.IsPartial)
+            {
+                // Good for now, but the missing models may come: not taken from the cache next time.
+                png = Path.Combine(folder, key + ".part.png");
+                lock (sync) partial.Add(path);
+            }
             if (pixels is null)
             {
-                File.WriteAllBytes(none, []);
+                if (!r.IsPartial) File.WriteAllBytes(none, []);
                 return null;
             }
             var tmp = png + ".tmp";
@@ -226,6 +233,20 @@ public sealed class ModelThumbnails : IDisposable
         {
             done.Remove(path);
             files.Remove(path);
+        }
+    }
+
+    /// <summary>Files came to the project drive: pictures in which something was missing are made anew when asked for.</summary>
+    public void ForgetPartial()
+    {
+        lock (sync)
+        {
+            foreach (var path in partial)
+            {
+                done.Remove(path);
+                files.Remove(path);
+            }
+            partial.Clear();
         }
     }
 

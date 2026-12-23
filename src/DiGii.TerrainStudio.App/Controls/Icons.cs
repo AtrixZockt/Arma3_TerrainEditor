@@ -28,8 +28,16 @@ public static class Icons
     public static Geometry Erase { get; } = Geometry.Parse("M6 13.500l-3.500-3.500L9 3.500 13 7.500l-6 6zM6 6.500l4 4M6 13.500h7.500");
     public static Geometry Auto { get; } = Geometry.Parse("M9 1.500L3.500 9H8l-1 5.500L12.500 7H8z");
     public static Geometry Down { get; } = Geometry.Parse("M4 6l4 4 4-4");
+    public static Geometry Up { get; } = Geometry.Parse("M4 10l4-4 4 4");
+    public static Geometry Person { get; } = Geometry.Parse("M8 2.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 13.500c0-2.800 2-4.500 5-4.500s5 1.700 5 4.500");
+    public static Geometry Cloud { get; } = Geometry.Parse("M4.500 12.500a2.750 2.750 0 0 1-.3-5.480 4 4 0 0 1 7.700.9 2.350 2.350 0 0 1-.4 4.580z");
+    public static Geometry Layers { get; } = Geometry.Parse("M8 2.500l5.500 2.750L8 8 2.500 5.250zM2.500 8L8 10.750 13.500 8M2.500 10.750L8 13.500l5.500-2.750");
+    public static Geometry OpenPage { get; } = Geometry.Parse("M9 3h4v4M13 3L7.500 8.500M11 9.500V13H3V5h3.500");
+    public static Geometry AddToDrive { get; } = Geometry.Parse("M8 2.500v7M5 6.500l3 3 3-3M2.500 11v2.500h11V11");
+    public static Geometry Copy { get; } = Geometry.Parse("M6 6h7.500v7.500H6zM10 6V2.500H2.500V10H6");
     public static Geometry Right { get; } = Geometry.Parse("M6 4l4 4-4 4");
     public static Geometry Eye { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM8 6.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z");
+    public static Geometry List { get; } = Geometry.Parse("M2.500 4h1M6 4h7.500M2.500 8h1M6 8h7.500M2.500 12h1M6 12h7.500");
     public static Geometry Lock { get; } = Geometry.Parse("M4 7.500h8v6H4zM5.500 7.500V5a2.500 2.500 0 0 1 5 0v2.500");
     public static Geometry Undo { get; } = Geometry.Parse("M6 3L2.5 6.5 6 10M3 6.5h6.5a3.5 3.5 0 0 1 0 7H7");
     public static Geometry Redo { get; } = Geometry.Parse("M10 3l3.5 3.5L10 10M13 6.5H6.5a3.5 3.5 0 0 0 0 7H9");

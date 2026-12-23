@@ -20,15 +20,4 @@ public sealed class ProjectDrive
     public string Resolve(string gamePath) => Path.Combine(Root, gamePath.Replace('/', '\\').TrimStart('\\'));
 
     public bool Exists(string gamePath) => File.Exists(Resolve(gamePath));
-
-    /// <summary>
-    /// The game path of a file on the drive, or null if it is not under <see cref="Root"/>.
-    /// Also accepts the same folder reached through another route (e.g. E:\PDrive mapped as P:).
-    /// </summary>
-    public string? ToGamePath(string filePath)
-    {
-        var full = Path.GetFullPath(filePath);
-        var root = Path.GetFullPath(Root);
-        return full.StartsWith(root, StringComparison.OrdinalIgnoreCase) ? full[root.Length..] : null;
-    }
 }

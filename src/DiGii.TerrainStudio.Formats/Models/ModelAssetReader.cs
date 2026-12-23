@@ -21,8 +21,8 @@ public sealed partial class ModelAssetReader : IModelAssets
     /// <summary>Pixel shader id of Arma's multi material in binarized models.</summary>
     private const uint MultiShader = 103;
 
-    /// <summary>Section flag of faces that are not drawn until something shows them (seen on the wires of fences that have no texture or material at all).</summary>
-    private const uint HiddenSection = 0x10000000;
+    /// <summary>Section flag of the faces that only mark where parts go: set on all of them and on nothing else in 582 models of the game and CUP Terrains.</summary>
+    private const uint MarkSection = 0x10000000;
 
     /// <summary>Stages of a multi material the view uses: layers 0 to 3, mask, macro map, ambient shadow map.</summary>
     private static readonly int[] MultiStages = { 0, 1, 2, 3, 4, 9, 10 };
@@ -34,6 +34,14 @@ public sealed partial class ModelAssetReader : IModelAssets
     public ModelAssetReader(ProjectDrive drive) => this.drive = drive;
 
     public ModelMesh LoadMesh(string modelPath)
+    {
+        var missing = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lods = WithParts(ReadModel(modelPath), new Dictionary<string, WholePart?>(StringComparer.OrdinalIgnoreCase), missing, 0);
+        return new ModelMesh(modelPath, lods) { MissingParts = [.. missing] };
+    }
+
+    /// <summary>A model as its file has it: its own faces, and where which parts go.</summary>
+    private RawModel ReadModel(string modelPath)
     {
         var file = drive.Resolve(modelPath);
         if (!File.Exists(file)) throw new FileNotFoundException("not found on " + drive.Root, file);
@@ -48,8 +56,8 @@ public sealed partial class ModelAssetReader : IModelAssets
         {
             throw new InvalidDataException("unreadable P3D: " + e.Message, e);
         }
-        if (p3d.ODOL is { } odol) return FromOdol(modelPath, odol);
-        if (p3d.MLOD is { } mlod) return FromMlod(modelPath, mlod);
+        if (p3d.ODOL is { } odol) return FromOdol(odol);
+        if (p3d.MLOD is { } mlod) return FromMlod(mlod);
         throw new InvalidDataException("neither a binarized nor an editable P3D");
     }
 
@@ -90,15 +98,20 @@ public sealed partial class ModelAssetReader : IModelAssets
         return new TextureImage(format, levels[first].Width, levels[first].Height, mips);
     }
 
-    private static ModelMesh FromOdol(string path, BIS.P3D.ODOL.ODOL odol)
+    private static RawModel FromOdol(BIS.P3D.ODOL.ODOL odol)
     {
         bool shortFaces = odol.Version < 69;
-        var lods = new List<MeshLod>();
-        foreach (var lod in odol.Lods.Where(l => l.Resolution < FirstSpecialLod).OrderBy(l => l.Resolution))
+        var lods = new List<(MeshLod, IReadOnlyList<Part>)>();
+        foreach (var (lod, number) in odol.Lods.Select((l, i) => (l, i)).Where(l => l.l.Resolution < FirstSpecialLod).OrderBy(l => l.l.Resolution))
         {
+            var parts = PartsOf(odol, number);
             int n = lod.Vertices?.Count ?? 0;
             var faces = lod.Polygons?.Faces;
-            if (n == 0 || faces is null || faces.Length == 0) continue;
+            if (n == 0 || faces is null || faces.Length == 0)
+            {
+                if (parts.Count > 0) lods.Add((new MeshLod(lod.Resolution, [], [], []), parts));
+                continue;
+            }
 
             var uv = lod.UvSets is { Length: > 0 } sets ? sets[0].GetUV() : Array.Empty<Vector2>();
             var uv1 = lod.UvSets is { Length: > 1 } sets1 ? sets1[1].GetUV() : uv;
@@ -128,43 +141,45 @@ public sealed partial class ModelAssetReader : IModelAssets
                 for (int f = face; f < faces.Length && offsets[f] < s.FaceUpperIndex; f++)
                     AddFace(indices, faces[f].VertexIndices, n);
                 if (indices.Count == start) continue;
-                string? texture = s.TextureIndex >= 0 && s.TextureIndex < lod.Textures.Length ? lod.Textures[s.TextureIndex] : null;
-                var material = s.MaterialIndex >= 0 && s.MaterialIndex < lod.Materials.Length ? lod.Materials[s.MaterialIndex] : null;
-                if (string.IsNullOrWhiteSpace(texture) && material is null && string.IsNullOrWhiteSpace(s.Material) && (s.Special & HiddenSection) != 0)
+                if ((s.Special & MarkSection) != 0)
                 {
-                    indices.RemoveRange(start, indices.Count - start); // hidden by default (parts shown only when damaged)
+                    indices.RemoveRange(start, indices.Count - start);
                     continue;
                 }
+                string? texture = s.TextureIndex >= 0 && s.TextureIndex < lod.Textures.Length ? lod.Textures[s.TextureIndex] : null;
+                var material = s.MaterialIndex >= 0 && s.MaterialIndex < lod.Materials.Length ? lod.Materials[s.MaterialIndex] : null;
                 // Super and tree shaders can keep the colour texture in the material's first stage instead of on the faces.
                 if (string.IsNullOrWhiteSpace(texture) && material is { } mm && mm.PixelShader != MultiShader
                     && mm.StageTextures.Length > 0 && !string.IsNullOrWhiteSpace(mm.StageTextures[0].Texture))
                     texture = mm.StageTextures[0].Texture;
                 AddSection(sections, start, indices.Count - start, texture, material?.MaterialName ?? s.Material, Layers(material));
             }
-            if (sections.Count == 0)
+            if (sections.Count == 0 && lod.Sections is not { Length: > 0 })
             {
                 // No sections (very old models): one untextured run.
                 foreach (var f in faces) AddFace(indices, f.VertexIndices, n);
                 if (indices.Count > 0) sections.Add(new MeshSection(0, indices.Count, null, Untextured));
             }
-            if (indices.Count > 0)
-                lods.Add(new MeshLod(lod.Resolution, vertices, indices.ToArray(), sections.ToArray()));
+            if (indices.Count > 0 || parts.Count > 0)
+                lods.Add((new MeshLod(lod.Resolution, vertices, indices.ToArray(), sections.ToArray()), parts));
         }
-        return new ModelMesh(path, lods);
+        var c = odol.ModelInfo.BoundingCenter;
+        return new RawModel(lods, new Vector3(c.X, c.Y, c.Z));
     }
 
-    private static ModelMesh FromMlod(string path, BIS.P3D.MLOD.MLOD mlod)
+    private static RawModel FromMlod(BIS.P3D.MLOD.MLOD mlod)
     {
-        var lods = new List<MeshLod>();
+        var lods = new List<(MeshLod, IReadOnlyList<Part>)>();
         foreach (var lod in mlod.Lods.Where(l => l.Resolution < FirstSpecialLod).OrderBy(l => l.Resolution))
         {
             if (lod.Faces is null || lod.Faces.Length == 0) continue;
+            var (parts, marks) = PartsOf(lod);
             var vertices = new List<MeshVertex>();
             var lookup = new Dictionary<(int, int, float, float), uint>();
             var indices = new List<uint>();
             var sections = new List<MeshSection>();
             var corner = new int[4];
-            foreach (var group in lod.Faces.GroupBy(f => f.Texture ?? "", StringComparer.OrdinalIgnoreCase))
+            foreach (var group in lod.Faces.Where((_, i) => !marks.Contains(i)).GroupBy(f => f.Texture ?? "", StringComparer.OrdinalIgnoreCase))
             {
                 int start = indices.Count;
                 foreach (var f in group)
@@ -190,10 +205,10 @@ public sealed partial class ModelAssetReader : IModelAssets
                 if (indices.Count > start)
                     AddSection(sections, start, indices.Count - start, group.Key.Length == 0 ? null : group.Key, group.First().Material);
             }
-            if (indices.Count > 0)
-                lods.Add(new MeshLod(lod.Resolution, vertices.ToArray(), indices.ToArray(), sections.ToArray()));
+            if (indices.Count > 0 || parts.Count > 0)
+                lods.Add((new MeshLod(lod.Resolution, vertices.ToArray(), indices.ToArray(), sections.ToArray()), parts));
         }
-        return new ModelMesh(path, lods);
+        return new RawModel(lods, Vector3.Zero);
     }
 
     /// <summary>A triangle or quad as triangles; faces pointing at missing vertices are left out.</summary>

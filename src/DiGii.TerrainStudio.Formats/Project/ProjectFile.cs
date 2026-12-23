@@ -30,13 +30,13 @@ public sealed record ProjectHeader
 /// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the height grid in
 /// compressed 256 x 256 tiles, the surface grid, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
-/// Format 1 (no layers, no libraries) and 2 (no zones) still open.
+/// Format 1 (no layers, no libraries), 2 (no zones) and 3 (no ignored findings) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 3;
+    public const int FormatVersion = 4;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -60,6 +60,7 @@ public static class ProjectFile
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
                 CREATE TABLE objects(object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL DEFAULT 0);
                 """);
             using var tx = db.BeginTransaction();
@@ -144,6 +145,14 @@ public static class ProjectFile
                     cmd.Parameters[0].Value = i; // their order; the zone's own id is in the content
                     cmd.Parameters[1].Value = MemoryMarshal.AsBytes(world.Zones[i].Points.AsSpan()).ToArray();
                     cmd.Parameters[2].Value = JsonSerializer.Serialize(world.Zones[i], Json);
+                    cmd.ExecuteNonQuery();
+                }
+
+            using (var cmd = Command(db, tx, "INSERT INTO ignored(object_id, kind) VALUES($i, $k)", "$i", "$k"))
+                foreach (var f in world.IgnoredFindings)
+                {
+                    cmd.Parameters[0].Value = f.ObjectId;
+                    cmd.Parameters[1].Value = f.Kind.ToString();
                     cmd.ExecuteNonQuery();
                 }
 
@@ -244,6 +253,14 @@ public static class ProjectFile
                     l.Target = world.Layers.FirstOrDefault(o => string.Equals(o.Name, l.Into ?? l.Name, StringComparison.OrdinalIgnoreCase));
                 world.Zones.Add(zone);
             }
+        }
+
+        if (version >= 4)
+        {
+            using var cmd = new SqliteCommand("SELECT object_id, kind FROM ignored", db);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+                if (Enum.TryParse<Checks.CheckKind>(r.GetString(1), out var kind)) world.IgnoredFindings.Add(new(r.GetInt32(0), kind));
         }
 
         int count = Convert.ToInt32(Scalar(db, "SELECT COUNT(*) FROM objects"));

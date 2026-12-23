@@ -88,9 +88,11 @@ public class ModelReaderTests
         var wall = reader.LoadMesh(@"a3\structures_f\walls\city_8m_f.p3d");
         Assert.Contains(wall.Lods[0].Sections, s => s.Texture == @"a3\structures_f\walls\data\city_walls_accessories_co.paa");
 
-        // The wire fence's wires have neither texture nor material and are hidden: no grey section is left.
+        // The mark of a part has neither texture nor material here: no grey section is left. The part itself, the wire, is there.
         var fence = reader.LoadMesh(@"a3\structures_f\walls\new_wiredfence_10m_f.p3d");
         Assert.All(fence.Lods[0].Sections, s => Assert.True(s.Texture is not null || s.Layers is not null));
+        Assert.Contains(fence.Lods[0].Sections, s => s.HasAlpha);
+        Assert.Empty(fence.MissingParts);
 
         // Textures: larger mip levels than asked for are left out.
         var stone = ModelAssetReader.ReadTexture(Path.Combine(Drive, @"a3\rocks_f\data\stone_small_co.paa"), 1024);
@@ -108,12 +110,13 @@ public class ModelRenderingTests
     {
         public static readonly Vector4[] LodColors = { new(1, 0, 0, 1), new(0, 1, 0, 1), new(0, 0, 1, 1) };
         public int MeshReads;
+        public string[] Missing = [];
 
         public ModelMesh LoadMesh(string modelPath)
         {
             Interlocked.Increment(ref MeshReads);
             if (modelPath.Contains("broken")) throw new InvalidDataException("unreadable P3D: test");
-            return new ModelMesh(modelPath, LodColors.Select((c, i) => Cube(2f, c, i + 1)).ToList());
+            return new ModelMesh(modelPath, LodColors.Select((c, i) => Cube(2f, c, i + 1)).ToList()) { MissingParts = Missing };
         }
 
         public TextureImage LoadTexture(string texturePath, int maxSize) => throw new FileNotFoundException(texturePath);
@@ -237,6 +240,36 @@ public class ModelRenderingTests
         Assert.Equal(1, scene.Objects.Models.FailedCount);
         Assert.Equal(1, scene.Objects.LastBoxes);
         Assert.Contains(scene.Objects.Models.Problems, p => p.Contains("broken.p3d") && p.Contains("unreadable"));
+    }
+
+    [Fact]
+    public void A_model_without_its_parts_is_drawn_and_loaded_again_when_files_came()
+    {
+        using var gpu = Gpu();
+        if (gpu is null) { Assert.Skip("No Direct3D 11 device"); return; }
+
+        var (world, _) = World(@"a3\test\cube.p3d");
+        var assets = new CubeAssets { Missing = [@"a3\test\door.p3d"] };
+        using var scene = new TerrainScene(gpu, world, null, assets);
+        using var renderer = new SceneRenderer(gpu);
+        using var target = RenderTarget.Create(gpu, 320, 180);
+        var camera = new Camera();
+        camera.LookAt(new Vector3(1280, 2, 1280), 0.3f, -0.3f, 15);
+        var view = new ViewSettings();
+        void Frame() { renderer.Render(target, camera, scene, view); scene.Objects.Models.LoadWanted(); renderer.Render(target, camera, scene, view); }
+
+        Frame();
+        Assert.Equal((0, 0, 1), (scene.Objects.LastBoxes, scene.Objects.Models.FailedCount, scene.Objects.Models.Loaded));
+        Assert.Contains(scene.Objects.Models.Problems, p => p.Contains("cube.p3d lacks parts") && p.Contains("door.p3d"));
+        long bytes = scene.Objects.Models.GpuBytes;
+
+        assets.Missing = [];
+        scene.Objects.Models.Retry();
+        Frame();
+        Assert.Equal((0, 1, 2, bytes), (scene.Objects.LastBoxes, scene.Objects.Models.Loaded, assets.MeshReads, scene.Objects.Models.GpuBytes));
+        scene.Objects.Models.Retry(); // whole now: nothing to do again
+        Frame();
+        Assert.Equal(2, assets.MeshReads);
     }
 
     [Fact]

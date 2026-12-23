@@ -27,6 +27,23 @@ public interface IFileDialogs
     /// <summary>The window that asks what to replace objects with; done when it is closed.</summary>
     Task ReplaceAsync(ViewModels.ReplaceViewModel form);
 
+    /// <summary>A folder, or null when cancelled.</summary>
+    Task<string?> OpenFolderAsync(string title);
+
+    /// <summary>The window with the compositions to import; done when it is closed.</summary>
+    Task CompositionsAsync(ViewModels.CompositionsViewModel form);
+
+    /// <summary>The window that asks how much of the mods to put on the project drive, and does it.</summary>
+    Task UnpackAsync(ViewModels.UnpackViewModel form);
+
+    /// <summary>The window with the mods and DLCs the terrain uses.</summary>
+    Task UsedContentAsync(ViewModels.UsedContentViewModel form);
+
+    Task CopyTextAsync(string text);
+
+    /// <summary>Opens a web page in the browser.</summary>
+    void OpenPage(string address);
+
     /// <summary>Shows a file in the Windows Explorer.</summary>
     void ShowFolder(string file);
 }

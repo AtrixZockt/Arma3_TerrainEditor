@@ -10,7 +10,7 @@ namespace DiGii.TerrainStudio.App.Docking;
 
 /// <summary>
 /// The default layout, as in the approved mockup: hierarchy on the left,
-/// scene in the middle, assets and console below it, inspector on the right. Every panel can be
+/// scene in the middle, assets, checks and console below it, inspector on the right. Every panel can be
 /// dragged to another edge, tabbed with another, or floated into its own window. The object brush and the zone
 /// are tabs beside the inspector, so the assets stay in view to drag models from; moved to the bottom it lies in three columns.
 /// </summary>
@@ -27,9 +27,10 @@ public sealed class StudioDockFactory : Factory
         var brush = new ObjectBrushViewModel(session);
         var zone = new ZoneViewModel(session);
         var assets = new AssetsViewModel(session);
+        var checks = new ChecksViewModel(session);
         var console = new ConsoleViewModel(session);
         var scene = new SceneDocumentViewModel(session, brush);
-        panels = [hierarchy, inspector, brush, zone, assets, console];
+        panels = [hierarchy, inspector, brush, zone, assets, checks, console];
         (inspectorPanel, brushPanel, zonePanel) = (inspector, brush, zone);
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
@@ -58,7 +59,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 252 / 850.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Bottom,
-            VisibleDockables = CreateList<IDockable>(assets, console),
+            VisibleDockables = CreateList<IDockable>(assets, checks, console),
             ActiveDockable = assets,
         };
         var documents = new DocumentDock
@@ -100,7 +101,13 @@ public sealed class StudioDockFactory : Factory
         if (panels.FirstOrDefault(p => p.Id == id) is not { } panel) return;
         SetActiveDockable(panel);
         if (panel.Owner is IDock dock) SetFocusedDockable(dock, panel);
+        // All kinds of findings fit in the strip below the scene, unless it was moved elsewhere or made higher already.
+        if (id == "Checks" && panel.Owner is ToolDock { Id: "Bottom", Owner: ProportionalDock { Id: "Centre" } centre } bottom && !(bottom.Proportion >= ChecksHeight)
+            && centre.VisibleDockables?.Where(d => d != bottom && d is not IProportionalDockSplitter).ToList() is [var above])
+            (bottom.Proportion, above.Proportion) = (ChecksHeight, 1 - ChecksHeight);
     }
+
+    private const double ChecksHeight = 316 / 850.0;
 
     /// <summary>
     /// Brings the panel of the brush or the zone to the front with its tool. With another tool the inspector comes

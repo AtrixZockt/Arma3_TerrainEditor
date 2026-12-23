@@ -11,7 +11,10 @@ namespace DiGii.TerrainStudio.Rendering;
 public sealed class ThumbnailRenderer : IDisposable
 {
     /// <summary>Bump when thumbnails would come out differently, so cached pictures are made again.</summary>
-    public const int Version = 1;
+    public const int Version = 2;
+
+    /// <summary>The same for pictures of groups.</summary>
+    public const int GroupVersion = 3;
 
     /// <summary>Textures are dropped after this many models, so a long library does not fill the graphics card.</summary>
     private const int ModelsPerTextureCache = 48;
@@ -20,6 +23,9 @@ public sealed class ThumbnailRenderer : IDisposable
     // left side, 22 degrees down. The light comes from above the viewer's left, a little from behind.
     private const float Heading = 145f * MathF.PI / 180f;
     private const float Down = 22f * MathF.PI / 180f;
+
+    // A camp is wide and low: from 22 degrees it is a thin strip. The flatter a group is, the steeper it is looked at.
+    private const float DownOnFlat = 42f * MathF.PI / 180f;
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.43f, 1.0f, 0.79f));
 
     private readonly GpuDevice gpu;
@@ -46,6 +52,9 @@ public sealed class ThumbnailRenderer : IDisposable
     /// <summary>Width and height of the pictures, in pixels.</summary>
     public int Size { get; }
 
+    /// <summary>Something was missing in the last picture: a model of the group, or a part of a model.</summary>
+    public bool IsPartial { get; private set; }
+
     /// <summary>
     /// The picture of a model: BGRA, straight (not premultiplied) alpha, rows top to bottom, <see cref="Size"/>
     /// square. Null when the model has nothing visible (helpers, road parts). Throws with a readable message
@@ -53,7 +62,9 @@ public sealed class ThumbnailRenderer : IDisposable
     /// </summary>
     public byte[]? Render(string modelPath)
     {
-        return Draw([(assets.LoadMesh(modelPath), Matrix4x4.Identity)]);
+        var mesh = assets.LoadMesh(modelPath);
+        IsPartial = mesh.MissingParts.Count > 0;
+        return Draw([(mesh, Matrix4x4.Identity)]);
     }
 
     /// <summary>
@@ -74,12 +85,13 @@ public sealed class ThumbnailRenderer : IDisposable
             }
             if (mesh is not null) parts.Add((mesh, transform));
         }
-        return Draw(parts);
+        IsPartial = meshes.Values.Any(m => m is null || m.MissingParts.Count > 0);
+        return Draw(parts, group: true);
     }
 
     private const int MostVertices = 1_500_000;
 
-    private byte[]? Draw(IReadOnlyList<(ModelMesh Mesh, Matrix4x4 Transform)> parts)
+    private byte[]? Draw(IReadOnlyList<(ModelMesh Mesh, Matrix4x4 Transform)> parts, bool group = false)
     {
         var min = new Vector3(float.MaxValue);
         var max = new Vector3(float.MinValue);
@@ -100,7 +112,9 @@ public sealed class ThumbnailRenderer : IDisposable
             }
             if (models.Count == 0) return null;
 
-            renderer.RenderModels(target, Frame(min, max), models, Sun);
+            var size = max - min;
+            float flat = 1 - Math.Clamp(size.Y / MathF.Max(MathF.Max(size.X, size.Z), 0.01f) / 0.5f, 0, 1);
+            renderer.RenderModels(target, Frame(min, max, group ? Down + (DownOnFlat - Down) * flat : Down), models, Sun);
             var pixels = target.ReadPixels(gpu);
             Unpremultiply(pixels);
             return pixels;
@@ -134,9 +148,9 @@ public sealed class ThumbnailRenderer : IDisposable
     /// the field of view, with a small margin. Seen in perspective, the near end of a long box looks larger
     /// than the far end, so the box is then moved to the middle of the picture and the distance found again.
     /// </summary>
-    public static Camera Frame(Vector3 min, Vector3 max)
+    public static Camera Frame(Vector3 min, Vector3 max, float down = Down)
     {
-        var camera = new Camera { FieldOfView = 30f * MathF.PI / 180f, Yaw = Heading, Pitch = -Down };
+        var camera = new Camera { FieldOfView = 30f * MathF.PI / 180f, Yaw = Heading, Pitch = -down };
         var f = camera.Forward;
         var r = camera.Right;
         var u = camera.Up;
@@ -173,7 +187,7 @@ public sealed class ThumbnailRenderer : IDisposable
             target += r * ((lo + hi) * 0.5f * shift) + u * ((bottom + top) * 0.5f * shift);
         }
         camera.Near = MathF.Max(0.01f, distance * 0.02f);
-        camera.LookAt(target, Heading, -Down, distance);
+        camera.LookAt(target, Heading, -down, distance);
         return camera;
     }
 

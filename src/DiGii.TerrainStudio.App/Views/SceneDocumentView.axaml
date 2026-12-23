@@ -61,6 +61,7 @@
 
     <Grid Background="#9AB1C5" ClipToBounds="True">
       <c:TerrainViewport x:Name="Viewport" Session="{Binding Session}" />
+      <c:CheckOverlay x:Name="Checks" />
       <c:BrushOverlay x:Name="Brush" />
       <c:ZoneOverlay x:Name="Zones" />
 

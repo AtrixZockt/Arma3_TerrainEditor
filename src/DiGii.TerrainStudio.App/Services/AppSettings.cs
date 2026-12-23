@@ -46,6 +46,9 @@ public sealed class AppSettings
     /// <summary>What zones are filled with, saved under names; they serve every terrain. The first start has one to begin with.</summary>
     public List<ZoneRecipe> Recipes { get; set; } = [ZoneRecipe.PineForest()];
 
+    /// <summary>Folders with compositions besides those of the profiles and the Workshop.</summary>
+    public List<string> CompositionFolders { get; set; } = new();
+
     /// <summary>A zone is filled again after each change of its outline or settings.</summary>
     public bool RefillZones { get; set; } = true;
 

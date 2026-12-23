@@ -81,6 +81,10 @@
             <Separator />
             <MenuItem Header="Replace…" InputGesture="Ctrl+H" Command="{Binding ReplaceCommand}" ToolTip.Tip="Another model in the place of the selected objects" />
             <MenuItem Header="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps the selected objects as a group you can place again, on any terrain" />
+            <MenuItem Header="Import compositions…" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
+            <Separator />
+            <MenuItem Header="Mods and DLCs used…" Command="{Binding ShowUsedContentCommand}" ToolTip.Tip="What players need besides the terrain, and what config.cpp has to require" />
+            <MenuItem Header="Check the terrain" InputGesture="F7" Command="{Binding CheckCommand}" ToolTip.Tip="Missing models, doubles, things in buildings, on roads, in the air and under the ground" />
             <Separator />
             <MenuItem Header="Import from a text file">
               <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
@@ -103,6 +107,7 @@
             <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
             <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
+            <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
             <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
             <Separator />
             <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
@@ -129,9 +134,14 @@
           <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="Open (Ctrl+O)"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
           <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
         </StackPanel>
-        <Button HorizontalAlignment="Center" Height="26" Background="#444444" Command="{Binding ExportWrpCommand}" ToolTip.Tip="Write the world file pboProject packs. A file already there is backed up first.">
-          <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Export WRP" VerticalAlignment="Center" /></StackPanel>
-        </Button>
+        <StackPanel Classes="joined" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="Look for missing models, doubles, things in buildings, on roads, in the air and under the ground (F7)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Tick}" /><TextBlock Text="Check" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <Button Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding ExportWrpCommand}" ToolTip.Tip="Write the world file pboProject packs. A file already there is backed up first.">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Export WRP" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+        </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
           <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Session.UndoTip}"><c:Glyph Data="{x:Static c:Icons.Undo}" /></Button>
           <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding Session.RedoTip}"><c:Glyph Data="{x:Static c:Icons.Redo}" /></Button>

@@ -74,6 +74,7 @@ public sealed class ModelCache : IDisposable
     private readonly GpuModel?[] ready;
     private readonly int[] state;
     private readonly float[] wanted;
+    private readonly bool[] partial; // drawn, but parts of it were not on the drive
     private readonly Dictionary<string, Lazy<ID3D11ShaderResourceView?>> textures = new(StringComparer.OrdinalIgnoreCase);
     private readonly object sync = new();
     private readonly SemaphoreSlim work = new(0);
@@ -95,6 +96,7 @@ public sealed class ModelCache : IDisposable
         ready = new GpuModel?[capacity];
         state = new int[capacity];
         wanted = new float[capacity];
+        partial = new bool[capacity];
         workers = assets is null ? Array.Empty<Thread>() : Enumerable.Range(0, threads).Select(i => new Thread(Work)
         {
             IsBackground = true,
@@ -150,6 +152,34 @@ public sealed class ModelCache : IDisposable
 
     /// <summary>A model that failed to load is drawn as its box; one with nothing visible is not drawn.</summary>
     internal bool DrawsAsBox(int model) => Volatile.Read(ref state[model]) is Idle or Loading or Failed;
+
+    /// <summary>
+    /// Files were added to the project drive: models and textures that could not be loaded, and models that lack parts, are loaded again
+    /// once the view asks for them. Called on the render thread, like <see cref="Want"/>.
+    /// </summary>
+    public void Retry()
+    {
+        lock (textures)
+            foreach (var key in textures.Where(t => t.Value.IsValueCreated && t.Value.Value is null).Select(t => t.Key).ToList()) textures.Remove(key);
+        for (int m = 0; m < state.Length; m++)
+        {
+            int now = Volatile.Read(ref state[m]);
+            if (now == Failed) Interlocked.Decrement(ref failed);
+            else if (now is Ready or Empty && partial[m])
+            {
+                Interlocked.Decrement(ref loaded);
+                if (ready[m] is { } old)
+                {
+                    Volatile.Write(ref ready[m], null);
+                    Interlocked.Add(ref meshBytes, -old.Bytes);
+                    old.Dispose();
+                }
+            }
+            else continue;
+            wanted[m] = 0;
+            Volatile.Write(ref state[m], Idle);
+        }
+    }
 
     /// <summary>Loads every model asked for so far and waits for it (for pictures from the command line).</summary>
     public void LoadWanted()
@@ -213,6 +243,8 @@ public sealed class ModelCache : IDisposable
                 return;
             }
             Interlocked.Add(ref meshBytes, model?.Bytes ?? 0);
+            partial[m] = mesh.MissingParts.Count > 0;
+            if (partial[m]) lock (Problems) Problems.Add($"{info.Path} lacks parts that are not on the project drive: {string.Join(", ", mesh.MissingParts.Take(4))}{(mesh.MissingParts.Count > 4 ? $" and {mesh.MissingParts.Count - 4} more" : "")}");
             Volatile.Write(ref ready[m], model);
             Volatile.Write(ref state[m], model is null ? Empty : Ready);
             Interlocked.Increment(ref loaded);
