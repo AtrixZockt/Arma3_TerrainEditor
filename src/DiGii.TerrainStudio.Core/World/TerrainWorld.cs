@@ -38,7 +38,11 @@ public sealed class TerrainWorld
     /// <summary>What the project file kept of the mask, until <see cref="Mask"/> is put together from it and the tiles.</summary>
     public SavedMask? SavedMask { get; set; }
 
+    /// <summary>The satellite and mask tiles on the project drive; null when the terrain has none yet.</summary>
     public SatelliteTileSet? Satellite { get; set; }
+
+    /// <summary>The satellite picture since it was changed here; null as long as the tiles are all there is.</summary>
+    public NewSatellite? NewSatellite { get; set; }
 
     /// <summary>The roads of the terrain's roads.shp, when it has one. Only read, never written.</summary>
     public RoadNetwork? Roads { get; set; }
@@ -111,7 +115,7 @@ public sealed class TerrainWorld
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
-            SavedMask = SavedMask, Game = Game, Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
+            SavedMask = SavedMask, Game = Game, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };
         copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);

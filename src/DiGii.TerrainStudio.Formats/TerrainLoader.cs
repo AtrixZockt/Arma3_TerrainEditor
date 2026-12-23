@@ -4,6 +4,7 @@ using DiGii.TerrainStudio.Formats.Models;
 using DiGii.TerrainStudio.Formats.Project;
 using DiGii.TerrainStudio.Formats.Config;
 using DiGii.TerrainStudio.Formats.Roads;
+using DiGii.TerrainStudio.Formats.Satellite;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Formats.Textures;
 using DiGii.TerrainStudio.Formats.Wrp;
@@ -102,7 +103,7 @@ public static class TerrainLoader
         if (drive is null || !drive.IsAvailable)
         {
             log.Add("Project drive not found: objects are shown as 1 m boxes and without satellite image. Set it in Settings.");
-            return new LoadedTerrain(world, null, null, log);
+            return new LoadedTerrain(world, WithNew(world, null, null, log, progress), null, log);
         }
         log.Add("Project drive " + drive.Root);
 
@@ -159,7 +160,17 @@ public static class TerrainLoader
                     log.Add($"  ... and {problems.Count - 10} more");
             }
         }
-        return new LoadedTerrain(world, satellite, drive, log);
+        return new LoadedTerrain(world, WithNew(world, satellite, drive, log, progress), drive, log);
+    }
+
+    /// <summary>The satellite picture with what the project has of it and the tiles do not hold yet.</summary>
+    private static SatelliteTextures? WithNew(TerrainWorld world, SatelliteTextures? tiles, ProjectDrive? drive, List<string> log, IProgress<string>? progress)
+    {
+        if (world.NewSatellite is not { Sheet: not null } made) return tiles;
+        var sw = Stopwatch.StartNew();
+        made.Textures = SatelliteMaker.Textures(world, made, null, drive, tiles, [], progress);
+        log.Add($"Satellite: the new picture of this project, not yet written into the tiles ({sw.ElapsedMilliseconds} ms)");
+        return made.Textures;
     }
 
     /// <summary>A folder as the game names it: relative to the project drive, e.g. z\arm\addons\Meravos.</summary>

@@ -40,14 +40,14 @@ public static partial class RoadShapes
     public static RoadNetwork Read(string shapePath, double easting, double northing)
     {
         var types = ReadTypes(Path.ChangeExtension(shapePath, ".dbf"));
-        var widths = ReadWidths(Path.Combine(Path.GetDirectoryName(shapePath)!, "RoadsLib.cfg"));
+        var (widths, textures) = ReadLibrary(Path.Combine(Path.GetDirectoryName(shapePath)!, "RoadsLib.cfg"));
         var roads = new List<RoadLine>();
         foreach (var part in ShapeFile.Lines(shapePath))
         {
             int type = part.Record < types.Count ? types[part.Record] : 0;
             roads.Add(new RoadLine(part.OnMap(easting, northing), widths.GetValueOrDefault(type, DefaultWidth), type));
         }
-        return new RoadNetwork(roads, shapePath);
+        return new RoadNetwork(roads, shapePath) { Textures = textures };
     }
 
     /// <summary>The ID column, row by row (0 where it is empty or missing).</summary>
@@ -71,15 +71,18 @@ public static partial class RoadShapes
         return ids;
     }
 
-    private static Dictionary<int, float> ReadWidths(string path)
+    private static (Dictionary<int, float> Widths, Dictionary<int, string> Textures) ReadLibrary(string path)
     {
         var widths = new Dictionary<int, float>();
-        if (!File.Exists(path)) return widths;
+        var textures = new Dictionary<int, string>();
+        if (!File.Exists(path)) return (widths, textures);
         foreach (var top in ConfigParser.ParseFile(path).Classes)
             foreach (var road in top.Classes)
-                if (road.Name.StartsWith("Road", StringComparison.OrdinalIgnoreCase) && int.TryParse(road.Name.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out int type)
-                    && road.GetNumber("width") is > 0 and var width)
-                    widths[type] = (float)width;
-        return widths;
+            {
+                if (!road.Name.StartsWith("Road", StringComparison.OrdinalIgnoreCase) || !int.TryParse(road.Name.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out int type)) continue;
+                if (road.GetNumber("width") is > 0 and var width) widths[type] = (float)width;
+                if (road.GetString("mainStrTex") is { Length: > 0 } texture) textures[type] = texture.TrimStart('\\');
+            }
+        return (widths, textures);
     }
 }

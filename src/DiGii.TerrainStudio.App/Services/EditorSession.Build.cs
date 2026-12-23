@@ -328,7 +328,7 @@ public sealed partial class EditorSession
 
             if (!o.WriteTiles) run[BuildStepKind.Tiles].State = BuildStepState.Skipped;
             else if (!await Step(BuildStepKind.Tiles, _ => WriteTilesAsync(t, run, Fail))) return false;
-            if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, "The ground tiles were left as they are", "What was painted since they were written is not in them."));
+            if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, "The ground tiles were left as they are", t.World.NewSatellite?.Sheet is not null ? "The new satellite picture is not in them." : "What was painted since they were written is not in them."));
 
             if (!await Step(BuildStepKind.World, _ => WriteWorldAsync(t, run, tools, folder, Fail))) return false;
             if (!await Step(BuildStepKind.Files, _ => WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
@@ -376,9 +376,9 @@ public sealed partial class EditorSession
         if (OwnLayersFolder is not { } folder || await PlanLayersAsync(folder, everything: false) is not { } plan)
             return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, "The ground could not be compared with its tiles", "The Console panel says why."));
         if (plan.Nothing) { t.World.Surfaces = plan.Grid; return true; }
-        bool there = Directory.Exists(folder);
+        bool had = Directory.Exists(folder) && t.World.Surfaces is not null && t.World.Satellite is not null;
         if (!await WriteLayersAsync(t, plan)) return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, "The ground tiles could not be written", "The Console panel says why."));
-        run.Messages.Add(new(BuildLevel.Good, $"Ground written: {Files(plan)}", there && !plan.MakesSatellite ? "Only what you painted since the last time. The old ones were copied first." : "The terrain had none yet."));
+        run.Messages.Add(new(BuildLevel.Good, $"Ground written: {Files(plan)}", !had ? "The terrain had none yet." : (plan.NewPicture is not null ? "They have the new satellite picture." : "Only what you painted since the last time.") + " The old ones were copied first."));
         return true;
     }
 

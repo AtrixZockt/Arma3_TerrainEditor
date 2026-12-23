@@ -117,6 +117,8 @@ public sealed class FakeDialogs : IFileDialogs
     public Task UsedContentAsync(UsedContentViewModel form) => OnUsedContent?.Invoke(form) ?? Task.CompletedTask;
     public Func<TerrainSettingsViewModel, Task>? OnTerrainSettings { get; set; }
     public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => OnTerrainSettings?.Invoke(form) ?? Task.CompletedTask;
+    public Func<SatelliteViewModel, Task>? OnSatellite { get; set; }
+    public Task SatelliteAsync(SatelliteViewModel form) => OnSatellite?.Invoke(form) ?? Task.CompletedTask;
     public Task<string?> OpenFolderAsync(string title) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     public string? Copied { get; private set; }
     public Task CopyTextAsync(string text) { Copied = text; return Task.CompletedTask; }

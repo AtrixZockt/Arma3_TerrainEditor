@@ -63,7 +63,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 NewHeightLayerCommand.NotifyCanExecuteChanged();
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
-                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, SatelliteCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
@@ -286,6 +286,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void GroundMode() => Session.Tool = EditTool.Ground;
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task AddSurface() => Session.AskSurfaceAsync(edit: false);
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task Satellite() => Session.AskSatelliteAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportSatellite() => Session.AskExportSatelliteAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ImportMask() => Session.AskImportMaskAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]

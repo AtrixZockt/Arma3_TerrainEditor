@@ -1,6 +1,7 @@
 using System.Globalization;
 using DiGii.TerrainStudio.Formats;
 using DiGii.TerrainStudio.Formats.Layers;
+using DiGii.TerrainStudio.Formats.Satellite;
 using DiGii.TerrainStudio.Formats.Textures;
 using DiGii.TerrainStudio.Terrain;
 
@@ -18,7 +19,7 @@ public sealed partial class EditorSession
 
     /// <summary>A ground nobody touched is as its tiles show it.</summary>
     private bool IsGroundAsItsTiles(LoadedTerrain t) =>
-        t.World.Surfaces is not null && t.World.SavedMask is null && (Mask is not { } m || m.FromTiles && !m.ColouredBlocks.Any() && !m.Surfaces.Any(s => s.Own));
+        t.World.Surfaces is not null && t.World.SavedMask is null && t.World.NewSatellite?.Sheet is null && (Mask is not { } m || m.FromTiles && !m.ColouredBlocks.Any() && !m.Surfaces.Any(s => s.Own));
 
     /// <summary>
     /// Before a WRP is written: when the ground is not what the terrain's tiles show, offers to write those that differ.
@@ -40,7 +41,7 @@ public sealed partial class EditorSession
             t.World.Surfaces = plan.Grid;
             return true;
         }
-        var text = (t.World.Surfaces is null || plan.MakesSatellite ? "The ground of this terrain has no tiles yet, and without them it has no texture in the game." : "The ground was changed since its tiles were generated.")
+        var text = (t.World.Surfaces is null || plan.MakesSatellite ? "The ground of this terrain has no tiles yet, and without them it has no texture in the game." : plan.NewPicture is not null ? "The terrain has a new satellite picture, which its tiles do not hold yet." : "The ground was changed since its tiles were generated.")
             + $"\n\nWrite {Files(plan)} into {folder}?"
             + (plan.MakesSatellite ? "\n\nThe terrain has no satellite picture yet. One is made from the colours of the surfaces." : "")
             + (Directory.Exists(folder) && !plan.MakesSatellite ? "\n\nFiles that are replaced are copied first." : "");
@@ -102,11 +103,15 @@ public sealed partial class EditorSession
             var progress = new Progress<string>(m => LoadingText = m);
             var known = t.Satellite;
             bool own = IsOwnFolder(plan.Folder);
+            // Undo goes back to the picture the tiles hold now, which this writes over.
+            var steps = own && plan.NewPicture is not null ? SatelliteSteps() : [];
+            var (colours, picture, kept) = (SatelliteColours, plan.NewPicture, (PixelSheet?)null);
             var (report, satellite, tiles) = await Task.Run(() =>
             {
+                if (steps.Count > 0) kept = SatelliteMaker.OnDisk(plan.WrittenFrom, plan.Shown, t.Drive, colours, picture!.Blocks, progress);
                 var r = LayerWriter.Write(plan, progress);
                 if (!own) return (r, known, null);
-                if (known is not null) return (r, SatelliteTextureLoader.Refresh(known, plan.SatelliteWritten, t.Drive!), null);
+                if (known is not null && t.World.Satellite is not null) return (r, SatelliteTextureLoader.Refresh(known, plan.SatelliteWritten, t.Drive!), null);
                 var set = SatelliteTileScanner.Scan(plan.Folder);
                 return (r, set is null ? null : SatelliteTextureLoader.Load(set, t.Drive!).Textures, set);
             });
@@ -125,7 +130,7 @@ public sealed partial class EditorSession
                 mask.ShowAs(plan.Shown);
                 mask.FromTiles = false; // the tiles hold what was painted too; what was imported is kept in the project now
             }
-            t.Satellite = satellite;
+            SatelliteWritten(t, satellite, kept, steps);
             SatelliteChanged?.Invoke();
             SurfacesLoaded?.Invoke();
             SurfacesChanged?.Invoke();

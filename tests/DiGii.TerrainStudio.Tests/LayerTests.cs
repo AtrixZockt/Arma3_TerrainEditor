@@ -342,8 +342,12 @@ public class MeravosLayerTests
         var plan = LayerWriter.Plan(loaded.World, mask, loaded.Drive!, t.Path, new LayerOptions(), cancel: stop);
         Assert.Same(loaded.World.Surfaces, plan.Grid);
         LayerWriter.Write(plan, cancel: stop);
-        Assert.Equal(Directory.GetFiles(layers).Select(Path.GetFileName).Order(), Directory.GetFiles(t.Path).Select(Path.GetFileName).Order());
-        foreach (var f in Directory.GetFiles(layers, "P_*.rvmat")) Assert.Equal(File.ReadAllText(f), File.ReadAllText(t.File(Path.GetFileName(f))));
+        // Tiles the editor wrote since leave materials behind that the WRP names no more; all others have to be the same.
+        var (there, made) = (Directory.GetFiles(layers).Select(f => Path.GetFileName(f)).ToHashSet(), Directory.GetFiles(t.Path).Select(f => Path.GetFileName(f)).ToHashSet());
+        var named = loaded.World.Surfaces!.MaterialNames.Select(n => Path.GetFileName(n ?? "")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.Empty(made.Except(there));
+        Assert.All(there.Except(made), f => Assert.True(f.EndsWith(".rvmat") && !named.Contains(f), f));
+        foreach (var f in Directory.GetFiles(layers, "P_*.rvmat").Where(f => made.Contains(Path.GetFileName(f)))) Assert.Equal(File.ReadAllText(f), File.ReadAllText(t.File(Path.GetFileName(f))));
         Parallel.ForEach(Directory.GetFiles(layers, "?_*.png").Where((_, i) => i % 4 == 0), f =>
         {
             var (_, _, a) = PngReader.ReadRgba(new MemoryStream(File.ReadAllBytes(f)));

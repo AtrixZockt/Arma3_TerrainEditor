@@ -183,6 +183,7 @@ public partial class MainWindow : Window, IFileDialogs
 
     public Task UsedContentAsync(UsedContentViewModel form) => new UsedContentWindow { DataContext = form }.ShowDialog(this);
 
+    public Task SatelliteAsync(SatelliteViewModel form) => new SatelliteWindow { DataContext = form }.ShowDialog(this);
     public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => new TerrainSettingsWindow { DataContext = form }.ShowDialog(this);
 
     /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>

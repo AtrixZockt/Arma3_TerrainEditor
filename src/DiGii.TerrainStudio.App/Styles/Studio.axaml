@@ -69,4 +69,8 @@
     <Setter Property="Orientation" Value="Horizontal" />
     <Setter Property="Spacing" Value="1" />
   </Style>
+  <!-- One of several choices in a row; the one in force is blue. -->
+  <Style Selector="Button.seg"><Setter Property="Background" Value="#444444" /><Setter Property="MinHeight" Value="22" /><Setter Property="CornerRadius" Value="0" /></Style>
+  <Style Selector="Button.seg:pointerover"><Setter Property="Background" Value="#525252" /></Style>
+  <Style Selector="Button.seg.on"><Setter Property="Background" Value="{DynamicResource StudioToolBrush}" /><Setter Property="Foreground" Value="White" /></Style>
 </Styles>

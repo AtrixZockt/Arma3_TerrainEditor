@@ -11,8 +11,9 @@ real model (read from the P3D files on the project drive, with textures and Arma
 freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
 selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
 and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
+The satellite picture comes from a file or is made from the ground.
 The Build panel packs the terrain with pboProject or HEMTT and starts Arma 3 on it.
-Not there yet: importing a satellite picture, roads and place names. See
+Not there yet: drawing roads and place names. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
 ## Building
@@ -143,6 +144,17 @@ back. They work in the scene and on the map.
   with the painted colour in the satellite picture. Files that are replaced are copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first. Terrain Builder is not needed for it, and knows nothing of it: its next
   "Generate layers" writes its own mask over them.
+
+**Satellite picture** (Terrain › Satellite picture…): the old picture is left of the line in the preview, the new one right; drag the line.
+
+- **From a file:** PNG, TIFF or GeoTIFF, JPG, BMP. It lies over the whole terrain, where the file's coordinates say (GeoTIFF, or a world
+  file such as `.tfw` beside it) or where you put it. What it does not cover stays as it is, and its edge blends in.
+- **Colours:** aerial photos are mostly too bright for Arma. "Like" gives the land the colours of Livonia, Tanoa or Malden and only
+  darkens the sea; brightness, contrast and saturation come on top.
+- **From the ground:** made from the painted surfaces, light on the slopes, the roads and the depth of the sea. No photo is needed.
+- **Into the game:** the tiles are written with the next pack or Export WRP, and those replaced are copied first. Until then the
+  project keeps the picture. Ctrl+Z takes it back, also after the tiles were written; they are then written again.
+- **To work on it elsewhere:** Terrain › Export satellite picture… saves it as one PNG, which can be imported again.
 
 **Editing objects:**
 

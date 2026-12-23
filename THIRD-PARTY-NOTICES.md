@@ -14,7 +14,7 @@ Parts of the Direct3D 11 composition interop follow the GpuInterop sample of Ava
 ## NuGet packages
 
 Avalonia, Dock.Avalonia (Wiesław Šoltés), Vortice.Windows, CommunityToolkit.Mvvm, BCnEncoder.Net,
-Microsoft.Data.Sqlite (.NET Foundation): MIT License.
+Microsoft.Data.Sqlite (.NET Foundation), SkiaSharp (Microsoft): MIT License. Skia itself (Google): New BSD License.
 SQLitePCLRaw (Eric Sink, SourceGear): Apache License 2.0. SQLite itself: public domain.
-LibTiff.NET (Bit Miracle), used to read GeoTIFF heightmaps: New BSD License.
+LibTiff.NET (Bit Miracle), used to read GeoTIFF heightmaps and TIFF pictures: New BSD License.
 The Inter font (bundled by Avalonia.Fonts.Inter): SIL Open Font License 1.1.

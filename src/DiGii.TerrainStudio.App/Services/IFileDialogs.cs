@@ -51,6 +51,9 @@ public interface IFileDialogs
     /// <summary>The window with what the game wants to know about the terrain; it writes config.cpp and the files beside it.</summary>
     Task TerrainSettingsAsync(ViewModels.TerrainSettingsViewModel form);
 
+    /// <summary>The window that imports a satellite picture or makes one; what came of it is in its Result.</summary>
+    Task SatelliteAsync(ViewModels.SatelliteViewModel form);
+
     Task CopyTextAsync(string text);
 
     /// <summary>Opens a web page in the browser.</summary>

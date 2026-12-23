@@ -67,6 +67,9 @@ public sealed class AppSettings
     /// <summary>The surface brushes and what the views show while the ground is painted.</summary>
     public SurfaceSettings Paint { get; set; } = new();
 
+    /// <summary>How the satellite picture was last made from the ground.</summary>
+    public SatelliteSettings Satellite { get; set; } = new();
+
     /// <summary>How terrains are packed, and how the game is started on them.</summary>
     public BuildSettings Build { get; set; } = new();
 
@@ -91,6 +94,7 @@ public sealed class AppSettings
                     s.Sculpt.Clamp();
                     (s.Paint ??= new()).Clamp();
                     (s.Build ??= new()).Clamp();
+                    (s.Satellite ??= new()).Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     return s;

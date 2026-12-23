@@ -104,6 +104,41 @@ public sealed class SurfaceMask
         }
     }
 
+    /// <summary>What <see cref="SetShown"/> needs when a new satellite picture shows what is painted now, in the part of the terrain it takes.</summary>
+    public Dictionary<int, byte[]?> ShowingPainted(Func<int, int, bool> takes)
+    {
+        var made = new Dictionary<int, byte[]?>();
+        foreach (int block in imported.Keys.Union(shown.Keys).ToList())
+        {
+            var a = AreaOfBlock(block);
+            var old = shown.GetValueOrDefault(block);
+            var now = new byte[Block * Block];
+            Array.Fill(now, SavedMask.Nothing);
+            bool any = false, other = false;
+            for (int y = a.Y0; y <= a.Y1; y++)
+                for (int x = a.X0; x <= a.X1; x++)
+                {
+                    int i = x % Block + y % Block * Block;
+                    byte was = old?[i] ?? SavedMask.Nothing, s = !takes(x, y) ? was : this[x, y] is var p && p != Imported(x, y) ? p : SavedMask.Nothing;
+                    now[i] = s;
+                    any |= s != SavedMask.Nothing;
+                    other |= s != was;
+                }
+            if (other) made[block] = any ? now : null;
+        }
+        return made;
+    }
+
+    /// <summary>What the satellite picture shows in some blocks, to go back to it.</summary>
+    public Dictionary<int, byte[]?> ShownIn(IEnumerable<int> blocks) => blocks.ToDictionary(b => b, b => shown.GetValueOrDefault(b));
+
+    public void SetShown(IReadOnlyDictionary<int, byte[]?> blocks)
+    {
+        foreach (var (block, now) in blocks)
+            if (now is null) shown.Remove(block);
+            else shown[block] = now;
+    }
+
     /// <summary>Takes over what the satellite tiles show from the copy they were written from; painting may have gone on here.</summary>
     public void ShowAs(SurfaceMask written)
     {

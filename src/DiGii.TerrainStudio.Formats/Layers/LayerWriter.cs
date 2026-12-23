@@ -43,6 +43,9 @@ public sealed class LayerPlan
     internal SurfaceMask Mask { get; init; } = null!;
     internal LayerOptions Options { get; init; } = null!;
 
+    /// <summary>The terrain the tiles are made from.</summary>
+    public TerrainWorld WrittenFrom => World;
+
     /// <summary>The mask the tiles were made from, which knows after <see cref="Written"/> what the satellite picture shows.</summary>
     public SurfaceMask Shown => Mask;
 
@@ -62,7 +65,10 @@ public sealed class LayerPlan
     public IEnumerable<(int Column, int Row)> SatelliteWritten => Tiles.Where(t => t.WriteSatellite).Select(t => (t.C, t.R));
 
     /// <summary>The satellite picture has to be made up from the colours of the surfaces, for the terrain has none.</summary>
-    public bool MakesSatellite => World.Satellite is null;
+    public bool MakesSatellite => World.Satellite is null && NewPicture is null;
+
+    /// <summary>A satellite picture made or imported here goes into the tiles.</summary>
+    public PixelSheet? NewPicture => World.NewSatellite?.Sheet;
     public bool Nothing => Changed + Materials.Count + Gone.Count == 0;
 }
 
@@ -139,6 +145,10 @@ public static partial class LayerWriter
             throw new InvalidOperationException(string.Create(Inv, $"A ground cell of {cellMetres:0.###} m is {cellPx:0.###} pixels of the mask and a tile {cells:0.###} cells; both have to be whole numbers."));
         int cell = (int)Math.Round(cellPx), perTile = (int)Math.Round(cells);
 
+        var sheet = world.NewSatellite?.Sheet;
+        if (sheet is not null && sheet.Width != mask.Size)
+            throw new InvalidOperationException($"The new satellite picture has {sheet.Width} pixels a side, the terrain's tiles {mask.Size}. Make it again.");
+
         // What the tiles show that are there.
         var there = ownFolder is null ? [] : Existing(ownFolder);
         var has = new byte[]?[n * n];
@@ -178,7 +188,8 @@ public static partial class LayerWriter
                 tile.WriteMask = true;
             }
             var satellite = Path.Combine(folder, $"S_{tile.Id}_lco");
-            tile.WriteSatellite = all || !File.Exists(satellite + ".paa") && !File.Exists(satellite + ".png");
+            tile.WriteSatellite = all || !File.Exists(satellite + ".paa") && !File.Exists(satellite + ".png")
+                || sheet?.Touches(tile.C * layout.StepPx - half, tile.R * layout.StepPx - half, size, size) == true;
             tiles[t] = tile;
 
             // Whether the tile that is there shows other ground than it should. In the overlap only ground that has changed counts:
@@ -312,10 +323,7 @@ public static partial class LayerWriter
                 }
                 if (tile.WriteSatellite)
                 {
-                    var picture = ReadSatellite(world, drive, tile.C, tile.R, size);
-                    if (picture is null) Interlocked.Increment(ref plain);
-                    var rgba = picture ?? Plain(mask, tile, options.Colours);
-                    if (picture is not null && tile.Colour) Colour(mask, tile, rgba, options.Colours);
+                    var rgba = SatelliteTile(world, plan.NewPicture, mask, drive, mask.Tiles, tile.C, tile.R, options.Colours, tile.Colour, () => Interlocked.Increment(ref plain))!;
                     Save($"S_{tile.Id}_lco.png", f => PngWriter.WriteRgb(f, size, size, (y, row) =>
                     {
                         for (int x = 0; x < size; x++) rgba.AsSpan((x + y * size) * 4, 3).CopyTo(row.AsSpan(x * 3));
@@ -462,6 +470,30 @@ public static partial class LayerWriter
         var paa = PaaImage.Load(file + ".paa");
         if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException("not DXT1 or DXT5");
         return (paa.Width, paa.Height, BlockColours.Decode(paa.Mips[0], paa.Width, paa.Height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3));
+    }
+
+    /// <summary>
+    /// A satellite tile as it should be: the one there is, or the colours of the surfaces, with the new picture over it.
+    /// Null when neither says anything about it.
+    /// </summary>
+    /// <param name="colour">Gives what was painted since the colour of its surface.</param>
+    /// <param name="missing">Called when it had to be made from the colours of the surfaces.</param>
+    internal static byte[]? SatelliteTile(TerrainWorld world, PixelSheet? sheet, SurfaceMask? mask, ProjectDrive? drive, TileLayout l, int c, int r, IReadOnlyList<Vector3?> colours, bool colour = false, Action? missing = null)
+    {
+        int size = l.TileSizePx, x0 = c * l.StepPx - l.OverlapPx / 2, y0 = r * l.StepPx - l.OverlapPx / 2;
+        var tile = new Tile { C = c, R = r };
+        bool whole = sheet?.Covers(x0, y0, size, size) == true;
+        var picture = whole ? new byte[size * size * 4] : drive is null ? null : ReadSatellite(world, drive, c, r, size);
+        bool made = picture is null; // from the surfaces as they are painted
+        if (made)
+        {
+            if (mask is null) return null;
+            missing?.Invoke();
+            picture = Plain(mask, tile, colours);
+        }
+        sheet?.Lay(x0, y0, size, size, picture!);
+        if (colour && mask is not null && (!made || sheet is not null)) Colour(mask, tile, picture!, colours);
+        return picture;
     }
 
     private static byte[]? ReadSatellite(TerrainWorld world, ProjectDrive drive, int c, int r, int size)
@@ -643,7 +675,7 @@ public static partial class LayerWriter
         return rgba;
     }
 
-    private static float Noise(float x, float y)
+    internal static float Noise(float x, float y)
     {
         int i = (int)MathF.Floor(x), j = (int)MathF.Floor(y);
         float u = x - i, v = y - j;

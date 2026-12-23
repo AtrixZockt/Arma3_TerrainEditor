@@ -109,6 +109,9 @@
               <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
             </MenuItem>
             <Separator />
+            <MenuItem Header="Satellite picture…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
+            <MenuItem Header="Export satellite picture…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece, to work on in another program and import again" />
+            <Separator />
             <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
             <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
             <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />

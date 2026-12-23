@@ -36,13 +36,13 @@ public sealed record ProjectHeader
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask) and 7 (nothing written into the satellite tiles) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles) and 8 (no new satellite picture) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 8;
+    public const int FormatVersion = 9;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -67,6 +67,8 @@ public static class ProjectFile
                 CREATE TABLE mask(id INTEGER PRIMARY KEY, content TEXT NOT NULL, data BLOB);
                 CREATE TABLE mask_painted(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
                 CREATE TABLE mask_shown(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
+                CREATE TABLE satellite(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
+                CREATE TABLE satellite_blocks(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
                 CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
@@ -158,6 +160,24 @@ public static class ProjectFile
                         cmd.Parameters[1].Value = Deflate(data);
                         cmd.ExecuteNonQuery();
                     }
+                }
+            }
+
+            // A satellite picture made here, until the terrain's tiles hold it.
+            if (world.NewSatellite is { Sheet: { } sheet } picture)
+            {
+                var l = picture.Tiles;
+                using (var cmd = Command(db, tx, "INSERT INTO satellite(id, content) VALUES(0, $c)", "$c"))
+                {
+                    cmd.Parameters[0].Value = JsonSerializer.Serialize(new PictureHeader(sheet.Width, picture.Resolution, l.TileSizePx, l.OverlapPx, l.StepPx, l.Count), Json);
+                    cmd.ExecuteNonQuery();
+                }
+                using var blocks = Command(db, tx, "INSERT INTO satellite_blocks(block, data) VALUES($b, $d)", "$b", "$d");
+                foreach (int block in sheet.Blocks.Order())
+                {
+                    blocks.Parameters[0].Value = block;
+                    blocks.Parameters[1].Value = sheet.Packed(block);
+                    blocks.ExecuteNonQuery();
                 }
             }
 
@@ -273,6 +293,7 @@ public static class ProjectFile
             }
 
         if (version >= 7) world.SavedMask = LoadMask(db, version >= 8);
+        if (version >= 9) world.NewSatellite = LoadPicture(db);
 
         using (var cmd = new SqliteCommand("SELECT path FROM models ORDER BY id", db))
         using (var r = cmd.ExecuteReader())
@@ -338,6 +359,19 @@ public static class ProjectFile
             }
         }
         return (world, header);
+    }
+
+    private sealed record PictureHeader(int Size, float Resolution, int TileSize, int Overlap, int Step, int Tiles);
+
+    private static NewSatellite? LoadPicture(SqliteConnection db)
+    {
+        if ((string?)Scalar(db, "SELECT content FROM satellite WHERE id = 0") is not { } content) return null;
+        var head = JsonSerializer.Deserialize<PictureHeader>(content, Json)!;
+        var sheet = new PixelSheet(head.Size, head.Size);
+        using var cmd = new SqliteCommand("SELECT block, data FROM satellite_blocks", db);
+        using var r = cmd.ExecuteReader();
+        while (r.Read()) sheet.PutPacked(r.GetInt32(0), (byte[])r[1]);
+        return new NewSatellite(sheet, new TileLayout(head.TileSize, head.Overlap, head.Step, head.Tiles, 0), head.Resolution, null);
     }
 
     private sealed record MaskHeader(int Size, float Resolution, int TileSize, int Overlap, int Step, int Tiles, string? Source, IReadOnlyList<GroundSurface> Surfaces, IReadOnlyDictionary<string, string>? ShownFiles = null);

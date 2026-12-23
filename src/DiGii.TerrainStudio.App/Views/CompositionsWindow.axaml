@@ -17,9 +17,6 @@
       <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /><Setter Property="MinHeight" Value="20" />
       <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" /><Setter Property="Foreground" Value="#B5B5B5" />
     </Style>
-    <Style Selector="Button.seg"><Setter Property="Background" Value="#444444" /><Setter Property="MinHeight" Value="22" /><Setter Property="CornerRadius" Value="0" /></Style>
-    <Style Selector="Button.seg:pointerover"><Setter Property="Background" Value="#525252" /></Style>
-    <Style Selector="Button.seg.on"><Setter Property="Background" Value="{DynamicResource StudioToolBrush}" /><Setter Property="Foreground" Value="White" /></Style>
     <Style Selector="Border.head">
       <Setter Property="Height" Value="23" /><Setter Property="Background" Value="{DynamicResource StudioHeaderBrush}" /><Setter Property="Padding" Value="12,0" />
       <Setter Property="BorderBrush" Value="#232323" /><Setter Property="BorderThickness" Value="0,1" />

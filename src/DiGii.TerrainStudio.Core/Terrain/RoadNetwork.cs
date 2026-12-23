@@ -9,7 +9,7 @@ public sealed record RoadLine(Vector2[] Points, float Width, int Type);
 public sealed class RoadNetwork
 {
     private const float Cell = 32;
-    private readonly List<(Vector2 A, Vector2 B, float Half)> segments = new();
+    private readonly List<(Vector2 A, Vector2 B, float Half, int Type)> segments = new();
     private readonly Dictionary<(int, int), List<int>> cells = new();
 
     public RoadNetwork(IReadOnlyList<RoadLine> roads, string? sourcePath = null)
@@ -21,7 +21,7 @@ public sealed class RoadNetwork
             {
                 var (a, b, half) = (r.Points[i - 1], r.Points[i], r.Width / 2);
                 int index = segments.Count;
-                segments.Add((a, b, half));
+                segments.Add((a, b, half, r.Type));
                 var lo = Vector2.Min(a, b) - new Vector2(half);
                 var hi = Vector2.Max(a, b) + new Vector2(half);
                 for (int cz = CellOf(lo.Y); cz <= CellOf(hi.Y); cz++)
@@ -34,6 +34,9 @@ public sealed class RoadNetwork
     }
 
     public IReadOnlyList<RoadLine> Roads { get; }
+
+    /// <summary>The picture on the roads of each type, where it is known.</summary>
+    public IReadOnlyDictionary<int, string> Textures { get; init; } = new Dictionary<int, string>();
 
     /// <summary>The shapefile the roads were read from.</summary>
     public string? SourcePath { get; }
@@ -48,7 +51,7 @@ public sealed class RoadNetwork
                 if (!cells.TryGetValue((cx, cz), out var list)) continue;
                 foreach (int i in list)
                 {
-                    var (a, b, half) = segments[i];
+                    var (a, b, half, _) = segments[i];
                     float reach = half + clearance;
                     if (DistanceSquared(p, a, b) < reach * reach) return true;
                 }
@@ -66,8 +69,18 @@ public sealed class RoadNetwork
             for (int cx = CellOf(x - reach); cx <= CellOf(x + reach); cx++)
                 if (cells.TryGetValue((cx, cz), out var list))
                     foreach (int i in list)
-                        if (seen.Add(i) && DistanceSquared(p, segments[i].A, segments[i].B) <= (reach + segments[i].Half) * (reach + segments[i].Half)) found.Add(segments[i]);
+                        if (seen.Add(i) && DistanceSquared(p, segments[i].A, segments[i].B) <= (reach + segments[i].Half) * (reach + segments[i].Half)) found.Add((segments[i].A, segments[i].B, segments[i].Half));
         return found;
+    }
+
+    /// <summary>The straight pieces of road that may touch a rectangle, the lowest type last, which is drawn on top.</summary>
+    public List<(Vector2 A, Vector2 B, float Half, int Type)> In(float west, float south, float east, float north)
+    {
+        var seen = new SortedSet<int>();
+        for (int cz = CellOf(south); cz <= CellOf(north); cz++)
+            for (int cx = CellOf(west); cx <= CellOf(east); cx++)
+                if (cells.TryGetValue((cx, cz), out var list)) seen.UnionWith(list);
+        return [.. seen.Select(i => segments[i]).OrderByDescending(s => s.Type)];
     }
 
     private static int CellOf(float v) => (int)MathF.Floor(v / Cell);

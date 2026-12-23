@@ -166,6 +166,7 @@ public sealed partial class EditorSession
         ForgetLibraries();
         ForgetSculpt();
         ForgetGround();
+        satelliteFile = null;
         activeLayer = null;
         selection.Clear();
         clipboard = new();
@@ -187,6 +188,7 @@ public sealed partial class EditorSession
         LibrariesChangedBy(change);
         HeightsChangedBy(change);
         SurfacesChangedBy(change);
+        SatelliteChangedBy(change);
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
         RaiseHistoryState();

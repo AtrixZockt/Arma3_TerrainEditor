@@ -9,7 +9,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Zones">The zones changed: outlines, what they are filled with, or which there are.</param>
 /// <param name="Libraries">The template libraries changed.</param>
 /// <param name="Ground">The height samples that changed, and with them the height layers; null when none did.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null)
+/// <param name="Satellite">The terrain has another satellite picture.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }
@@ -60,6 +61,9 @@ public sealed class EditHistory
 
     /// <summary>The step that Undo would take back.</summary>
     public IEdit? Last => undo.Count > 0 ? undo[^1] : null;
+
+    /// <summary>All steps that can be undone or redone.</summary>
+    public IEnumerable<IEdit> Edits => undo.Concat(redo);
 
     public string? UndoName => undo.Count > 0 ? undo[^1].Name : null;
     public string? RedoName => redo.Count > 0 ? redo[^1].Name : null;
