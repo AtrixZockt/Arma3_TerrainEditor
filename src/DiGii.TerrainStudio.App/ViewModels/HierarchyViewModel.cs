@@ -9,6 +9,7 @@ using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.Zones;
 using Dock.Model.Mvvm.Controls;
 
@@ -69,7 +70,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Group, Layer, Model, Zone }
+public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights }
 
 /// <summary>
 /// A row as the hierarchy shows it. Layers whose names begin alike (City_chora, City_kalamia) stand under one
@@ -90,6 +91,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     /// <summary>The zone or clearing the row stands for.</summary>
     public Zone? Zone { get; set; }
 
+    /// <summary>The height layer the row stands for; null for the imported heights below them all.</summary>
+    public HeightLayer? Heights { get; set; }
+
     [ObservableProperty] private string name = "";
     [ObservableProperty] private string? tip;
     [ObservableProperty] private string countText = "";
@@ -98,7 +102,11 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Caret))] private bool isOpen;
 
     /// <summary>The eye and lock columns are for layers and their headings.</summary>
-    public bool HasSwitches => Kind is HierarchyKind.Group or HierarchyKind.Layer || Kind == HierarchyKind.Section && Key == "layers";
+    public bool HasSwitches => Kind is HierarchyKind.Group or HierarchyKind.Layer || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key != ImportedKey;
+    internal const string ImportedKey = "heights imported";
+
+    /// <summary>The imported heights cannot be painted on: a lock that does not open.</summary>
+    public bool ShowsLock => HasSwitches || Key == ImportedKey;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Eye))] private bool isShown = true;
     [ObservableProperty] private bool isLocked;
 
@@ -106,7 +114,7 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     public Avalonia.Media.Geometry? Eye => IsShown ? Icons.Eye : Icons.EyeOff;
 }
 
-/// <summary>What is on the terrain: its zones, its object layers, and the models in each.</summary>
+/// <summary>What is on the terrain: its zones, its object layers, and the models in each; while the ground is shaped also its height layers.</summary>
 public sealed partial class HierarchyViewModel : Tool
 {
     private readonly EditorSession session;
@@ -122,6 +130,11 @@ public sealed partial class HierarchyViewModel : Tool
         session.ObjectsChanged += change =>
         {
             if (change.Structure || change.Layers || change.Zones) ScheduleRebuild();
+        };
+        session.HeightLayersChanged += () =>
+        {
+            byHeights = session.IsSculpt;
+            if (session.IsSculpt && !rebuildPosted) BuildRows();
         };
         session.ZoneChanged += () =>
         {
@@ -236,6 +249,9 @@ public sealed partial class HierarchyViewModel : Tool
     private HierarchyNode? openedForSelection;
     private HierarchyRow? selectedRow;
     private bool byZone; // the zone tool is in use: its zone is the row marked
+    private bool byHeights; // the ground is being shaped: so is the height layer
+    private bool zonesOpenInTerrain; // folded in the Terrain mode until opened there
+    private bool IsClosed(string key) => key == "zones" && session.IsSculpt ? !zonesOpenInTerrain : closed.Contains(key);
     private List<(Zone Zone, int Count)> zones = new();
 
     public HierarchyRow? SelectedRow
@@ -244,6 +260,12 @@ public sealed partial class HierarchyViewModel : Tool
         set
         {
             if (!SetProperty(ref selectedRow, value) || value is null) return;
+            if (value.Kind == HierarchyKind.Heights)
+            {
+                byHeights = true;
+                if (value.Heights is { } h) session.SelectHeightLayer(h.Id);
+                return;
+            }
             if (value.Zone is { } zone)
             {
                 session.Tool = EditTool.Zone;
@@ -252,7 +274,7 @@ public sealed partial class HierarchyViewModel : Tool
                 return;
             }
             if (value.Node is not { } n) return;
-            byZone = false;
+            byZone = byHeights = false;
             if (n.IsLayer) openedForSelection = null;
             Selected = n;
         }
@@ -263,7 +285,8 @@ public sealed partial class HierarchyViewModel : Tool
 
     private void ShowSelectedRow()
     {
-        var row = byZone && session.SelectedZone is { } zone ? Rows.FirstOrDefault(r => r.Zone?.Id == zone.Id)
+        var row = byHeights && session.IsSculpt ? Rows.FirstOrDefault(r => r.Heights is { } h && h.Id == session.ActiveHeightLayer?.Id)
+            : byZone && session.SelectedZone is { } zone ? Rows.FirstOrDefault(r => r.Zone?.Id == zone.Id)
             : selected is null ? null : Rows.FirstOrDefault(r => r.Node == selected);
         if (row == selectedRow) return;
         selectedRow = row;
@@ -301,6 +324,7 @@ public sealed partial class HierarchyViewModel : Tool
             n.IsExpanded = !n.IsExpanded;
             if (openedForSelection == n) openedForSelection = null;
         }
+        else if (row.Key == "zones" && session.IsSculpt) zonesOpenInTerrain = !zonesOpenInTerrain;
         else if (!closed.Remove(row.Key)) closed.Add(row.Key);
         BuildRows();
     }
@@ -311,6 +335,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         if (row is null) return;
         bool show = !row.IsShown;
+        if (row.Heights is { } h) { session.SetHeightLayerVisible(h.Id, show); return; }
         foreach (var n in row.Layers) n.Visible = show;
         BuildRows();
     }
@@ -320,6 +345,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         if (row is null) return;
         bool locked = !row.IsLocked;
+        if (row.Heights is { } h) { session.SetHeightLayerLocked(h.Id, locked); return; }
         foreach (var n in row.Layers) if (n.Locked != locked) session.SetLayerLocked(n.LayerIndex, locked);
     }
 
@@ -329,6 +355,42 @@ public sealed partial class HierarchyViewModel : Tool
     {
         if (row?.Node is { } n) SelectAllIn(n);
         else if (row is not null) session.SelectLayers(row.Layers.Select(l => l.LayerIndex).ToHashSet());
+    }
+
+    // ---- The menu of height layers ----
+
+    [RelayCommand]
+    private Task NewHeightLayer() => session.AskNewHeightLayerAsync();
+    [RelayCommand]
+    private Task ImportHeights() => session.AskImportHeightsAsync();
+
+    [RelayCommand]
+    private async Task RenameHeights(HierarchyRow? row)
+    {
+        if (row?.Heights is not { } h || session.Dialogs is not { } d) return;
+        var name = await d.AskTextAsync("Rename height layer", "Name of the layer", h.Name);
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim() != h.Name) session.RenameHeightLayer(h.Id, name);
+    }
+
+    [RelayCommand]
+    private void HeightsUp(HierarchyRow? row) { if (row?.Heights is { } h) session.MoveHeightLayer(h.Id, 1); }
+    [RelayCommand]
+    private void HeightsDown(HierarchyRow? row) { if (row?.Heights is { } h) session.MoveHeightLayer(h.Id, -1); }
+    [RelayCommand(CanExecute = nameof(CanMergeHeights))]
+    private void MergeHeights(HierarchyRow? row) { if (row?.Heights is { } h) session.MergeHeightLayer(h.Id); }
+    private bool CanMergeHeights(HierarchyRow? row) => row?.Heights is { } h && session.MergeProblem(h) is null;
+    [RelayCommand]
+    private void DeleteHeights(HierarchyRow? row) { if (row?.Heights is { } h) session.DeleteHeightLayer(h.Id); }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, object> changed = new();
+
+    /// <summary>How much ground a height layer changes, "1.1 ha"; counted once for each state of it.</summary>
+    private string AreaOf(HeightLayer layer)
+    {
+        int samples = (int)changed.GetValue(layer.Tiles, _ => layer.CountSamples());
+        float cell = session.Terrain!.World.Heights.CellSize;
+        double hectares = samples * (double)cell * cell / 10_000;
+        return samples == 0 ? "" : hectares < 0.1 ? "< 0.1 ha" : hectares < 1000 ? hectares.ToString("0.0", Inv) + " ha" : (hectares / 100).ToString("0.0", Inv) + " km²";
     }
 
     // ---- The menu of zones ----
@@ -387,11 +449,34 @@ public sealed partial class HierarchyViewModel : Tool
         bool searching = Search.Trim().Length > 0;
         bool Hit(string name) => name.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase);
 
+        if (session.IsSculpt && session.Terrain is not null)
+        {
+            var layers = session.HeightLayers;
+            var head = Row("heights", HierarchyKind.Section, 0);
+            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Height layers", layers.Count == 0 ? "" : layers.Count.ToString(Inv), MapSymbol.Stack, true, searching || !IsClosed("heights"));
+            list.Add(head);
+            if (head.IsOpen)
+            {
+                foreach (var l in layers.Reverse().Where(l => !searching || Hit(l.Name)))
+                {
+                    var r = Row("heights " + l.Id, HierarchyKind.Heights, 1);
+                    (r.Heights, r.Name, r.CountText, r.Symbol, r.IsShown, r.IsLocked) = (l, l.Name, AreaOf(l), MapSymbol.Heights, l.Visible, l.Locked);
+                    list.Add(r);
+                }
+                if (!searching)
+                {
+                    var r = Row(HierarchyRow.ImportedKey, HierarchyKind.Heights, 1);
+                    (r.Name, r.Symbol, r.IsLocked, r.Tip) = ("Imported heights", MapSymbol.Stack, true, session.Terrain.World.HeightSource);
+                    list.Add(r);
+                }
+            }
+        }
+
         var listed = zones.Where(z => !searching || Hit(z.Zone.Name)).ToList();
         if (listed.Count > 0)
         {
             var head = Row("zones", HierarchyKind.Section, 0);
-            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Zones", zones.Count.ToString("N0", Inv), MapSymbol.Zone, true, searching || !closed.Contains("zones"));
+            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Zones", zones.Count.ToString("N0", Inv), MapSymbol.Zone, true, searching || !IsClosed("zones"));
             list.Add(head);
             if (head.IsOpen)
                 foreach (var (z, count) in listed)
@@ -499,6 +584,12 @@ public sealed partial class HierarchyViewModel : Tool
     private void OnSession(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(EditorSession.Terrain)) Rebuild();
+        else if (e.PropertyName == nameof(EditorSession.IsSculpt))
+        {
+            byHeights = session.IsSculpt;
+            zonesOpenInTerrain = false;
+            BuildRows();
+        }
         else if (e.PropertyName == nameof(EditorSession.IsZone))
         {
             byZone = session.IsZone && session.SelectedZone is not null;

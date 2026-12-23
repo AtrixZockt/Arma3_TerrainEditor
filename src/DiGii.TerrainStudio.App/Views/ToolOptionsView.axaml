@@ -60,5 +60,17 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="Refill as I edit" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSculpt}">
+      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="Raise the ground; Ctrl lowers it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="Raise" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Lowers, Mode=TwoWay}" ToolTip.Tip="Lower the ground; Ctrl raises it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Text="Lower" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <TextBlock Classes="muted" Text="{Binding Sculpt.RadiusLabel}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <c:NumberField Width="120" Text="{Binding Sculpt.Radius, Mode=TwoWay}" Slider="{Binding Sculpt.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+      <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the changes" />
+    </StackPanel>
   </Panel>
 </UserControl>

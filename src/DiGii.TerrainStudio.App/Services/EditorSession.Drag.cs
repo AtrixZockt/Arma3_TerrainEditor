@@ -64,6 +64,8 @@ public sealed partial class EditorSession
         if (activeDrag is { } drag) EndDrag(drag);
         EndStroke();
         CommitZone();
+        EndSculpt();
+        CommitHeights();
     }
 
     /// <summary>

@@ -2,12 +2,13 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Avalonia.Input;
 using DiGii.TerrainStudio.App.Services;
+using DiGii.TerrainStudio.Editing;
 
 namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// The keys of the 3D view, laid out as in the Eden editor: W A S D fly, Q and the key left of X go up and down, the
-/// number row picks the tool. All by position. What is printed on them differs (' \ and Z on an American keyboard are Ä # and Y
+/// number row picks the tool, T switches between objects and the terrain. All by position. What is printed on them differs (' \ and Z on an American keyboard are Ä # and Y
 /// on a German one), so the program asks Windows how they are called.
 /// </summary>
 public static class SceneKeys
@@ -34,6 +35,20 @@ public static class SceneKeys
         _ => null,
     };
 
+    /// <summary>In the Terrain mode the same keys pick the height brush.</summary>
+    public static HeightTool? HeightToolFor(PhysicalKey key) => key switch
+    {
+        PhysicalKey.Digit1 => HeightTool.Raise,
+        PhysicalKey.Digit2 => HeightTool.Smooth,
+        PhysicalKey.Digit3 => HeightTool.Flatten,
+        PhysicalKey.Digit4 => HeightTool.Ramp,
+        PhysicalKey.Digit5 => HeightTool.Roughen,
+        PhysicalKey.Digit6 => HeightTool.Erode,
+        PhysicalKey.Digit7 => HeightTool.Terrace,
+        PhysicalKey.Digit8 => HeightTool.Restore,
+        _ => null,
+    };
+
     /// <summary>A letter that moves the camera.</summary>
     public static bool IsFlyLetter(PhysicalKey key) => key is PhysicalKey.W or PhysicalKey.A or PhysicalKey.S or PhysicalKey.D or Up or Down;
 
@@ -47,7 +62,7 @@ public static class SceneKeys
     {
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return false;
         if (IsFlyLetter(e.PhysicalKey) || e.PhysicalKey is VerticalMode or SurfaceSnapping) return true;
-        return e.KeyModifiers == KeyModifiers.None && (ToolFor(e.PhysicalKey) is not null || e.Key is Key.F or Key.M);
+        return e.KeyModifiers == KeyModifiers.None && (HeightToolFor(e.PhysicalKey) is not null || e.Key is Key.F or Key.M or Key.T);
     }
 
     private static string NameOf(int scanCode, string otherwise)

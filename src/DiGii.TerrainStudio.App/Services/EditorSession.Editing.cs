@@ -7,8 +7,11 @@ using DiGii.TerrainStudio.World;
 
 namespace DiGii.TerrainStudio.App.Services;
 
-/// <summary>The tool the left mouse button uses in the scene (keys 1 to 6, see <see cref="Controls.SceneKeys"/>).</summary>
-public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone }
+/// <summary>
+/// The tool the left mouse button uses in the scene (keys 1 to 6, see <see cref="Controls.SceneKeys"/>). Sculpt is the Terrain
+/// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>.
+/// </summary>
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Sculpt }
 
 public enum SelectMode
 {
@@ -111,14 +114,17 @@ public sealed partial class EditorSession
     partial void OnSnapMoveChanged(bool value) => OnPropertyChanged(nameof(MoveChoice));
     partial void OnMoveStepChanged(float value) => OnPropertyChanged(nameof(MoveChoice));
 
-    partial void OnToolChanged(EditTool value)
+    partial void OnToolChanged(EditTool oldValue, EditTool newValue)
     {
+        if (oldValue != EditTool.Sculpt) objectsTool = oldValue;
+        LeaveSculpt();
         EndStroke();
         SaveBrush();
         BrushErases = false;
         LeaveZoneTool();
         OnPropertyChanged(nameof(IsBrush));
         OnPropertyChanged(nameof(IsZone));
+        OnPropertyChanged(nameof(IsSculpt));
         OnPropertyChanged(nameof(IsTransformTool));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(StatusIsWarning));
@@ -130,13 +136,13 @@ public sealed partial class EditorSession
     public bool IsTransformTool => Tool is EditTool.Select or EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
-    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges;
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges || HasHeightChanges;
 
     public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
     public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
     public string UndoTip => UndoText + " (Ctrl+Z)";
     public string RedoTip => RedoText + " (Ctrl+Y)";
-    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges;
+    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges || HasHeightChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
@@ -153,6 +159,7 @@ public sealed partial class EditorSession
         ForgetChecks();
         ForgetSurfaces();
         ForgetLibraries();
+        ForgetSculpt();
         activeLayer = null;
         selection.Clear();
         clipboard = new();
@@ -172,6 +179,7 @@ public sealed partial class EditorSession
         ObjectsChanged?.Invoke(change);
         ZonesChangedBy(change);
         LibrariesChangedBy(change);
+        HeightsChangedBy(change);
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
         RaiseHistoryState();

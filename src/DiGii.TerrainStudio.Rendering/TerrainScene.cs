@@ -68,6 +68,17 @@ public sealed class TerrainScene : IDisposable
         ComputeChunkBounds(0, 0, ChunksX - 1, ChunksZ - 1);
     }
 
+    /// <summary>Uploads the heights of an area only: quick enough for every step of a brush.</summary>
+    public void UpdateHeights(GridArea area)
+    {
+        if (area.IsEmpty) return;
+        var h = World.Heights;
+        var box = new Vortice.Mathematics.Box(area.X0, area.Z0, 0, area.X1 + 1, area.Z1 + 1, 1);
+        gpu.Context.UpdateSubresource(h.Heights[(area.X0 + area.Z0 * h.SamplesX)..], HeightTexture, 0, (uint)(h.SamplesX * sizeof(float)), 0, box);
+        // The samples between two chunks belong to both.
+        ComputeChunkBounds(Math.Max(0, area.X0 - 1) / ChunkCells, Math.Max(0, area.Z0 - 1) / ChunkCells, Math.Min(ChunksX - 1, area.X1 / ChunkCells), Math.Min(ChunksZ - 1, area.Z1 / ChunkCells));
+    }
+
     private void ComputeChunkBounds(int c0, int r0, int c1, int r1)
     {
         var h = World.Heights;

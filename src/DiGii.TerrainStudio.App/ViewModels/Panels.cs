@@ -20,10 +20,11 @@ public abstract partial class ToolDocumentViewModel : Document
     public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
     public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SceneKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
 
-    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, string name)
+    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, string name)
     {
         Session = session;
         Brush = brush;
+        Sculpt = sculpt;
         Id = name;
         Title = name;
         CanClose = false;
@@ -50,6 +51,9 @@ public abstract partial class ToolDocumentViewModel : Document
 
     /// <summary>The brush's panel: its radius and layer are also in the scene's tool options.</summary>
     public ObjectBrushViewModel Brush { get; }
+
+    /// <summary>The Terrain panel: the height brushes, their size and layer.</summary>
+    public SculptViewModel Sculpt { get; }
 
     public bool ToolSelect => Session.Tool == EditTool.Select;
     public bool ToolMove => Session.Tool == EditTool.Move;
@@ -78,12 +82,12 @@ public abstract partial class ToolDocumentViewModel : Document
 }
 
 /// <summary>The terrain in 3D.</summary>
-public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush) : ToolDocumentViewModel(session, brush, "Scene");
+public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt) : ToolDocumentViewModel(session, brush, sculpt, "Scene");
 
 /// <summary>The terrain from above.</summary>
 public sealed class MapDocumentViewModel : ToolDocumentViewModel
 {
-    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush) : base(session, brush, "Map")
+    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt) : base(session, brush, sculpt, "Map")
     {
         session.Map.PropertyChanged += (_, e) =>
         {

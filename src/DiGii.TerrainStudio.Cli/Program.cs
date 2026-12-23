@@ -503,6 +503,8 @@ switch (args[0])
         float distance = float.Parse(Option("--distance") ?? (s * 0.95f).ToString());
         var target = new System.Numerics.Vector3(at[0], loaded.World.Heights.Sample(at[0], at[1]), at[1]);
 
+        if (Option("--sculpt") is { } strokes) Sculpt(loaded.World, strokes);
+
         using var gpu = GpuDevice.Create();
         Console.WriteLine($"GPU          {gpu.AdapterName} ({gpu.FeatureLevel})");
         var upload = Stopwatch.StartNew();
@@ -515,6 +517,12 @@ switch (args[0])
             Console.WriteLine($"Start view   looks at X {place.X:0} Z {place.Z:0}");
         else camera.LookAt(target, heading, pitch, distance);
         var view = new ViewSettings { ShowGrid = HasFlag("--grid") };
+        if (Option("--contours") is { } contours) view.ContourStep = float.Parse(contours);
+        if (Option("--ground") is { } groundBy)
+        {
+            view.Ground = Enum.Parse<GroundColour>(groundBy, ignoreCase: true);
+            view.GroundStops = view.Ground == GroundColour.Slope ? GroundStop.Slopes : GroundStop.Heights(loaded.World.Heights.MinHeight, loaded.World.Heights.MaxHeight);
+        }
         if (Option("--detail") is { } detail) view.ModelDetail = float.Parse(detail);
         if (Option("--gizmo") is { } gizmoMode)
         {
@@ -548,6 +556,59 @@ switch (args[0])
         for (int i = 0; i < 20; i++) renderer.Render(target2, camera, scene, view);
         target2.ReadPixels(gpu);
         Console.WriteLine($"Frame time   {frames.ElapsedMilliseconds / 20.0:0.0} ms (average of 20, includes a read-back)");
+        if (Option("--more") is { } moreFile)
+        {
+            // More pictures of the same terrain without loading it again: name | x,z heading pitch distance | none, height or slope | contours | strokes
+            foreach (var job in File.ReadAllLines(moreFile).Where(l => l.Contains('|')).Select(l => l.Split('|', StringSplitOptions.TrimEntries)))
+            {
+                var c = job[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(v => v.Split(',')).Select(float.Parse).ToArray();
+                camera.LookAt(new(c[0], loaded.World.Heights.Sample(c[0], c[1]), c[1]), c[2] * MathF.PI / 180, -c[3] * MathF.PI / 180, c[4]);
+                view.Ground = job[2] == "none" ? default : Enum.Parse<GroundColour>(job[2], ignoreCase: true);
+                view.GroundStops = view.Ground == GroundColour.Slope ? GroundStop.Slopes : GroundStop.Heights(loaded.World.Heights.MinHeight, loaded.World.Heights.MaxHeight);
+                view.ContourStep = float.Parse(job[3]);
+                var moved = Enumerable.Empty<int>();
+                Action? back = null;
+                if (job[4].Length > 0)
+                {
+                    var edits = Sculpt(loaded.World, job[4]);
+                    moved = edits.SelectMany(e => e.Change.Objects).ToHashSet();
+                    back = () => { for (int k = edits.Count - 1; k >= 0; k--) edits[k].Revert(loaded.World); loaded.World.HeightLayers.Clear(); };
+                }
+                Draw();
+                PngWriter.WriteBgra(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, job[0] + ".png"), target2.ReadPixels(gpu), w, hgt);
+                Console.WriteLine($"Written      {job[0]}.png");
+                foreach (var ring in job.Skip(5).Where(r => r.Length > 0)) Ring(ring);
+                if (back is not null) { back(); Draw(); }
+
+                void Draw()
+                {
+                    scene.UpdateHeights();
+                    scene.Objects.Update(moved);
+                    renderer.Render(target2, camera, scene, view);
+                    scene.Objects.Models.LoadWanted();
+                    renderer.Render(target2, camera, scene, view);
+                    scene.Objects.Models.LoadWanted();
+                    renderer.Render(target2, camera, scene, view);
+                }
+            }
+        }
+        foreach (var ring in (Option("--ring") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)) Ring(ring);
+
+        void Ring(string ring)
+        {
+            // Where a circle on the ground (x,z,radius) lies in the picture, as an SVG path.
+            var c = ring.Split(',').Select(float.Parse).ToArray();
+            var m = camera.ViewProjection(w / (float)hgt);
+            var path = Enumerable.Range(0, 96).Select(k =>
+            {
+                float turn = k * MathF.Tau / 96, x = c[0] + MathF.Cos(turn) * c[2], z = c[1] + MathF.Sin(turn) * c[2];
+                var p = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(x, loaded.World.Heights.SurfaceHeight(x, z), z, 1), m);
+                return $"{(p.X / p.W + 1) / 2 * w:0} {(1 - p.Y / p.W) / 2 * hgt:0}";
+            });
+            var hf = loaded.World.Heights;
+            float now = hf.SurfaceHeight(c[0], c[1]), slope = MathF.Acos(hf.Normal(c[0], c[1]).Y) * 180 / MathF.PI;
+            Console.WriteLine($"Ring {ring} {now:0.0} m, slope {slope:0.0} M{string.Join("L", path)}Z");
+        }
         foreach (var px in (Option("--pick") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             // What lies under a pixel of the picture: for checking what is drawn where.
@@ -622,3 +683,37 @@ string? Option(string name)
 }
 
 bool HasFlag(string name) => args.Contains(name);
+
+// "flatten 4200,6100 r=60 soft=0.4 h=50 t=3; ramp 4200,6100 4400,6150 r=8": strokes of the height brushes, for pictures and tries.
+List<DiGii.TerrainStudio.Editing.ChangeHeights> Sculpt(DiGii.TerrainStudio.World.TerrainWorld world, string strokes)
+{
+    var edits = new List<DiGii.TerrainStudio.Editing.ChangeHeights>();
+    world.HeightLayers.Add(new HeightLayer { Id = 1, Name = "By hand" });
+    var index = new ObjectIndex(world);
+    var protection = new DiGii.TerrainStudio.Editing.HeightProtection { Buildings = !HasFlag("--unprotected"), Roads = !HasFlag("--unprotected") };
+    foreach (var line in strokes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float Get(string key, float otherwise) => parts.FirstOrDefault(p => p.StartsWith(key + "=")) is { } p ? float.Parse(p[(key.Length + 1)..]) : otherwise;
+        var path = parts.Skip(1).Where(p => p.Contains(',')).Select(p => p.Split(',')).Select(p => new Vector2(float.Parse(p[0]), float.Parse(p[1]))).ToArray();
+        var brush = new DiGii.TerrainStudio.Editing.HeightBrush
+        {
+            Tool = Enum.Parse<DiGii.TerrainStudio.Editing.HeightTool>(parts[0], ignoreCase: true), Radius = Get("r", 40), SoftEdge = Get("soft", 0.7f), Strength = Get("s", 0.5f),
+            Speed = Get("speed", 5), Lower = parts.Contains("lower"), Limit = Get("limit", 0), Step = Get("step", 3), BumpSize = Get("bump", 40), Height = parts.Any(p => p.StartsWith("h=")) ? Get("h", 0) : null,
+        };
+        var took = Stopwatch.StartNew();
+        var stroke = new DiGii.TerrainStudio.Editing.HeightStroke(world, index, brush, 0, protection);
+        stroke.Begin(path[0]);
+        int frames = Math.Max(1, (int)(Get("t", 2) * 60));
+        for (int f = 1; f <= frames; f++)
+        {
+            float at = (path.Length - 1) * f / (float)frames;
+            int k = Math.Clamp((int)at, 0, Math.Max(0, path.Length - 2));
+            stroke.Move(path.Length > 1 ? Vector2.Lerp(path[k], path[k + 1], at - k) : path[0], 1 / 60.0);
+        }
+        var edit = stroke.Finish();
+        Console.WriteLine($"Sculpted     {edit?.Name ?? "nothing"}, {edit?.Change.Objects.Count ?? 0} objects went along ({took.ElapsedMilliseconds} ms for {frames} steps)");
+        if (edit is not null) edits.Add(edit);
+    }
+    return edits;
+}

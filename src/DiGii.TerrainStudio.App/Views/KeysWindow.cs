@@ -16,12 +16,13 @@ public sealed class KeysWindow : Window
         ("Map", [("Right mouse", "shift it"), ("Wheel", "zoom at the cursor"), (SceneKeys.FlyNames, "shift it too"), (SceneKeys.UpDownNames, "further away and closer"), ("Double-click", "go there in the scene")]),
         ("Files", [("Ctrl+N", "new terrain"), ("Ctrl+O", "open"), ("Ctrl+S", "save"), ("Ctrl+Shift+S", "save as")]),
         ("Zones", [("Click", "pick a zone, or set a corner"), ("Drag a corner", "move it"), ("Click an edge", "add a corner; drag it on"), ("Del", "remove the corner, else the zone"), ("Enter", "close the outline, or fill"), ("Backspace", "take the last corner back"), ("Esc", "cancel, then done")]),
+        ("Brush", [("Drag", "paint"), ("Ctrl + drag", "erase the brush's models"), ("Shift + drag", "erase everything in the layer"), ("Ctrl + wheel, [ ]", "size")]),
     ];
     private static readonly (string Title, (string Keys, string What)[] Rows)[] Right =
     [
-        ("Tools", [("1", "select"), ("2", "move"), ("3", "rotate"), ("4", "scale"), ("5", "brush"), ("6", "zones"), ("Esc", "back to select, then nothing selected")]),
+        ("Tools", [("1", "select"), ("2", "move"), ("3", "rotate"), ("4", "scale"), ("5", "brush"), ("6", "zones"), ("T", "terrain, and back to objects"), ("Esc", "back to select, then nothing selected")]),
         ("Objects", [("Click", "select; Ctrl adds or takes out"), ("Drag", "select with a box"), ("Alt + drag a handle", "copy"), ("Ctrl + drag", "in steps, or free when steps are set"), ("Shift + drag", "without snapping"), (SceneKeys.VerticalModeName, "vertical mode: terrain or sea level"), (SceneKeys.SurfaceSnappingName, "surface snapping on or off"), ("Ctrl while placing", "the other vertical mode"), ("Ctrl+C, Ctrl+V", "copy, paste at the cursor"), ("Ctrl+D", "duplicate in place"), ("Ctrl+H", "replace with another model"), ("Del", "delete"), ("F7", "check the terrain"), ("Ctrl+Z, Ctrl+Y", "undo, redo")]),
-        ("Brush", [("Drag", "paint"), ("Ctrl + drag", "erase the brush's models"), ("Shift + drag", "erase everything in the layer"), ("Ctrl + wheel, [ ]", "size")]),
+        ("Terrain", [("1, 2, 3, 4", "raise, smooth, flatten, ramp"), ("5, 6, 7, 8", "roughen, erode, terraces, restore"), ("Drag", "shape the ground"), ("Ctrl + drag", "lower instead of raise"), ("Ctrl + click", "with flatten: pick the height"), ("Shift + drag", "smooth"), ("Ctrl + wheel, [ ]", "size")]),
     ];
 
     public KeysWindow()

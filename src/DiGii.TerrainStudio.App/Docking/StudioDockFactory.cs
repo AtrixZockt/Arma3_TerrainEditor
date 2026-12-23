@@ -11,7 +11,7 @@ namespace DiGii.TerrainStudio.App.Docking;
 /// <summary>
 /// The default layout, as in the approved mockup: hierarchy on the left,
 /// scene and map as tabs in the middle, assets, checks and console below it, inspector on the right. Every panel can be
-/// dragged to another edge, tabbed with another, or floated into its own window. The object brush and the zone
+/// dragged to another edge, tabbed with another, or floated into its own window. The object brush, the zone and the terrain
 /// are tabs beside the inspector, so the assets stay in view to drag models from; moved to the bottom it lies in three columns.
 /// </summary>
 public sealed class StudioDockFactory : Factory
@@ -30,14 +30,15 @@ public sealed class StudioDockFactory : Factory
         var inspector = new InspectorViewModel(session);
         var brush = new ObjectBrushViewModel(session);
         var zone = new ZoneViewModel(session);
+        var sculpt = new SculptViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var console = new ConsoleViewModel(session);
-        var scene = new SceneDocumentViewModel(session, brush);
-        var map = new MapDocumentViewModel(session, brush);
+        var scene = new SceneDocumentViewModel(session, brush, sculpt);
+        var map = new MapDocumentViewModel(session, brush, sculpt);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, assets, checks, console];
-        (inspectorPanel, brushPanel, zonePanel) = (inspector, brush, zone);
+        panels = [hierarchy, inspector, brush, zone, sculpt, assets, checks, console];
+        (inspectorPanel, brushPanel, zonePanel, sculptPanel) = (inspector, brush, zone, sculpt);
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
 
@@ -56,7 +57,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 348 / 1594.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Right,
-            VisibleDockables = CreateList<IDockable>(inspector, brush, zone),
+            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt),
             ActiveDockable = inspector,
         };
         var bottom = new ToolDock
@@ -98,7 +99,7 @@ public sealed class StudioDockFactory : Factory
         return root;
     }
 
-    private IDockable? inspectorPanel, brushPanel, zonePanel;
+    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel;
     private IDockable[] panels = [];
     private IDockable[] views = []; // by ViewKind
 
@@ -123,14 +124,14 @@ public sealed class StudioDockFactory : Factory
     private const double ChecksHeight = 316 / 850.0;
 
     /// <summary>
-    /// Brings the panel of the brush or the zone to the front with its tool. With another tool the inspector comes
+    /// Brings the panel of the brush, the zone or the terrain to the front with its tool. With another tool the inspector comes
     /// back in its place, if they share one.
     /// </summary>
     public void ShowPanelOf(EditTool tool)
     {
-        var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, _ => null };
+        var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, EditTool.Sculpt => sculptPanel, _ => null };
         if (wanted is not null) SetActiveDockable(wanted);
-        else if (inspectorPanel?.Owner is IDock dock && (dock.ActiveDockable == brushPanel || dock.ActiveDockable == zonePanel)) SetActiveDockable(inspectorPanel);
+        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel)) SetActiveDockable(inspectorPanel);
     }
 
     public override void InitLayout(IDockable layout)

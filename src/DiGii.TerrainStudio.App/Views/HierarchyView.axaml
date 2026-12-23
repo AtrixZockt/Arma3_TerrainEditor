@@ -41,7 +41,7 @@
               <c:Glyph Size="12" Data="{Binding Eye}" Classes.hidden="{Binding !IsShown}" IsVisible="{Binding HasSwitches}" />
             </Button>
             <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnLock">
-              <c:Glyph Size="12" Data="{x:Static c:Icons.Lock}" Classes.unlocked="{Binding !IsLocked}" IsVisible="{Binding HasSwitches}" />
+              <c:Glyph Size="12" Data="{x:Static c:Icons.Lock}" Classes.unlocked="{Binding !IsLocked}" IsVisible="{Binding ShowsLock}" />
             </Button>
             <Border DockPanel.Dock="Left" Width="{Binding Indent}" />
             <Border DockPanel.Dock="Left" Width="20" Background="Transparent" PointerPressed="OnCaret">

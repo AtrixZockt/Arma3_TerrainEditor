@@ -140,6 +140,7 @@
                           VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
       </ControlTemplate>
     </Setter>
+    <Style Selector="^.fill"><Setter Property="Background" Value="#4A4A4A" /></Style>
     <Style Selector="^:pointerover">
       <Setter Property="Background" Value="{DynamicResource StudioIconHoverBrush}" />
       <Setter Property="Foreground" Value="#E6E6E6" />

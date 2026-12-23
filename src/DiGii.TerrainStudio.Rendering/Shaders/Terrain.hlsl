@@ -77,8 +77,10 @@ float Contours(float h, float gradient, float step)
     float w = max(fwidth(g), 1e-6);
     float near_ = abs(frac(g - 0.5) - 0.5) / w;
     float strong = abs(frac(g / 5 - 0.5) - 0.5) * 5 / w;
-    float crowded = saturate((0.45 - w) * 5); // steep ground far out: lines would run into each other
-    float a = max((1 - saturate(near_ - 0.15)) * 0.42 * crowded, (1 - saturate(strong - 0.45)) * 0.75 * saturate((2.2 - w) * 2));
+    // Steep ground far out: lines would run into each other. In perspective they stop earlier, for there it is most of the picture.
+    float crowded = Map.x > 0 ? saturate((0.45 - w) * 5) : saturate((0.2 - w) * 9);
+    float bundled = Map.x > 0 ? saturate((2.2 - w) * 2) : saturate((0.7 - w) * 3);
+    float a = max((1 - saturate(near_ - 0.15)) * 0.42 * crowded, (1 - saturate(strong - 0.45)) * 0.75 * bundled);
     return a * smoothstep(0.0006, 0.003, gradient);
 }
 

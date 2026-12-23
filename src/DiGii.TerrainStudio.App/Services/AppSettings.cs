@@ -61,6 +61,9 @@ public sealed class AppSettings
     /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
     public bool KeepCameraHeight { get; set; } = true;
 
+    /// <summary>The height brushes.</summary>
+    public SculptSettings Sculpt { get; set; } = new();
+
     /// <summary>What the map shows.</summary>
     public MapOptions Map { get; set; } = new();
 
@@ -76,6 +79,7 @@ public sealed class AppSettings
                 {
                     s.FilePath = path;
                     s.Brush.Clamp();
+                    s.Sculpt.Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     return s;

@@ -31,6 +31,7 @@
       <c:CheckOverlay x:Name="Checks" />
       <c:BrushOverlay x:Name="Brush" />
       <c:ZoneOverlay x:Name="Zones" />
+      <c:SculptOverlay x:Name="Sculpting" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

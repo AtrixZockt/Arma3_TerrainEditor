@@ -1,0 +1,143 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.SculptView"
+             x:DataType="vm:SculptViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
+      <c:Section Title="{Binding ToolName}">
+        <StackPanel>
+          <c:PropertyRow Label="Speed" IsVisible="{Binding HasSpeed}" IsChanged="{Binding SpeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="speed">
+            <c:NumberField x:Name="SpeedField" Text="{Binding Speed, Mode=TwoWay}" Slider="{Binding SpeedSlider, Mode=TwoWay}" Unit="m/s" ToolTip.Tip="How fast the ground moves in the middle of the brush" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Bumps every" IsVisible="{Binding IsRoughen}" IsChanged="{Binding BumpSizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="bumps">
+            <c:NumberField Text="{Binding BumpSize, Mode=TwoWay}" Slider="{Binding BumpSizeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From one hump to the next" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Step height" IsVisible="{Binding IsTerrace}" IsChanged="{Binding StepChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="step">
+            <c:NumberField Text="{Binding Step, Mode=TwoWay}" Slider="{Binding StepSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From one terrace to the next" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="To height" IsVisible="{Binding IsFlatten}" IsChanged="{Binding HeightChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="height">
+            <ComboBox ItemsSource="{x:Static vm:SculptViewModel.HeightChoices}" SelectedIndex="{Binding HeightChoice, Mode=TwoWay}" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="" IsVisible="{Binding IsFlatten}">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+              <c:NumberField x:Name="HeightField" Text="{Binding Height, Mode=TwoWay}" Unit="m" />
+              <ToggleButton Grid.Column="1" Classes="fill" Content="Pick from the ground" IsChecked="{Binding Picking, Mode=TwoWay}" ToolTip.Tip="Then click a place in the scene. Or hold Ctrl and click at any time." />
+            </Grid>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Move ground" IsVisible="{Binding IsFlatten}" IsChanged="{Binding WayChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="way">
+            <ComboBox ItemsSource="{x:Static vm:SculptViewModel.Ways}" SelectedIndex="{Binding Way, Mode=TwoWay}" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="From, to" IsVisible="{Binding IsRamp}" ToolTip.Tip="The heights of both ends. Other ones can be typed until the next step.">
+            <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding HasRamp}">
+              <c:NumberField x:Name="RampFromField" Text="{Binding RampFrom, Mode=TwoWay}" Unit="m" />
+              <c:NumberField x:Name="RampToField" Text="{Binding RampTo, Mode=TwoWay}" Unit="m" />
+            </UniformGrid>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Slope" IsVisible="{Binding IsRamp}"><TextBlock Text="{Binding RampText}" VerticalAlignment="Center" /></c:PropertyRow>
+          <c:PropertyRow Label="Strength" IsVisible="{Binding HasStrength}" IsChanged="{Binding StrengthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="strength">
+            <c:NumberField Text="{Binding Strength, Mode=TwoWay}" Slider="{Binding StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How quickly the brush gets there" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Soft edge" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge">
+            <c:NumberField Text="{Binding Edge, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the brush fades out; it begins at the dashed ring" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="At most" IsVisible="{Binding IsRaise}" IsChanged="{Binding LimitChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="limit" ToolTip.Tip="Going over a place again in the same stroke does not add more than this">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding Limited, Mode=TwoWay}" />
+              <Panel>
+                <c:NumberField Text="{Binding Limit, Mode=TwoWay}" Unit="m in one stroke" IsVisible="{Binding Limited}" />
+                <TextBlock Classes="muted" Text="no limit" IsVisible="{Binding !Limited}" VerticalAlignment="Center" />
+              </Panel>
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Random seed" IsVisible="{Binding HasSeed}" IsChanged="{Binding SeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="seed">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <c:NumberField Text="{Binding Seed, Mode=TwoWay}" ToolTip.Tip="The same number always gives the same bumps" />
+              <Button Classes="fill" Content="Shuffle" Command="{Binding ShuffleCommand}" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Leave as it is">
+        <StackPanel>
+          <c:PropertyRow Label="Under buildings" IsChanged="{Binding BuildingsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="buildings">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding KeepBuildings, Mode=TwoWay}" />
+              <c:NumberField Text="{Binding BuildingMargin, Mode=TwoWay}" Unit="m around" IsEnabled="{Binding KeepBuildings}" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Under roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}" ToolTip.Tip="{Binding RoadsTip}" ToolTip.ShowOnDisabled="True">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding KeepRoads, Mode=TwoWay}" />
+              <c:NumberField Text="{Binding RoadMargin, Mode=TwoWay}" Unit="m around" IsEnabled="{Binding KeepRoads}" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Water line" IsChanged="{Binding ShoreChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="shore">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding KeepShore, Mode=TwoWay}" />
+              <TextBlock Classes="muted" Text="land stays land, sea stays sea" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Objects on it">
+        <c:PropertyRow Label="Move along" IsChanged="{Binding FollowChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="follow">
+          <DockPanel>
+            <CheckBox IsChecked="{Binding ObjectsFollow, Mode=TwoWay}" />
+            <TextBlock Classes="muted" Text="up and down with the ground" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+        </c:PropertyRow>
+      </c:Section>
+
+      <c:Section Title="Height layer" Note="{Binding LayerNote}" Symbol="{Binding Source={x:Static c:MapSymbol.Heights}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Heights}, Path=Colour}">
+        <StackPanel>
+          <c:PropertyRow Label="Name"><c:NumberField x:Name="LayerNameField" Text="{Binding LayerName, Mode=TwoWay}" IsEnabled="{Binding HasLayer}" /></c:PropertyRow>
+          <c:PropertyRow Label="Strength" IsChanged="{Binding LayerStrengthChanged}" ResetCommand="{Binding ResetLayerStrengthCommand}">
+            <c:NumberField x:Name="LayerStrengthField" Text="{Binding LayerStrength, Mode=TwoWay}" Slider="{Binding LayerStrengthSlider, Mode=TwoWay}" Unit="%" IsEnabled="{Binding CanChangeLayer}" ToolTip.Tip="How much of the whole layer counts" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button Classes="fill" Content="New layer" Command="{Binding NewLayerCommand}" ToolTip.Tip="An empty layer above this one, for the brushes to work on" />
+              <Button Classes="fill" Content="Merge down" Command="{Binding MergeCommand}" IsEnabled="{Binding CanMerge}" ToolTip.Tip="{Binding MergeTip}" ToolTip.ShowOnDisabled="True" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Imported heights" Symbol="{Binding Source={x:Static c:MapSymbol.Stack}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Stack}, Path=Colour}">
+        <StackPanel>
+          <c:PropertyRow Label="From"><TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceText}" /></c:PropertyRow>
+          <c:PropertyRow Label="">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button Classes="fill" Content="Import again…" Command="{Binding ImportCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
+              <Button Classes="fill" Content="Export…" ToolTip.Tip="The ground as it is now, with every layer that is shown">
+                <Button.Flyout>
+                  <MenuFlyout Placement="BottomEdgeAlignedRight">
+                    <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportCommand}" CommandParameter="asc" />
+                    <MenuItem Header="GeoTIFF…" Command="{Binding ExportCommand}" CommandParameter="tif" />
+                    <MenuItem Header="16-bit PNG…" Command="{Binding ExportCommand}" CommandParameter="png" />
+                    <MenuItem Header="XYZ…" Command="{Binding ExportCommand}" CommandParameter="xyz" />
+                  </MenuFlyout>
+                </Button.Flyout>
+              </Button>
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Under the cursor">
+        <StackPanel>
+          <c:PropertyRow Label="Height"><TextBlock Text="{Binding CursorHeight}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          <c:PropertyRow Label="Slope"><TextBlock Text="{Binding CursorSlope}" VerticalAlignment="Center" /></c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+    </WrapPanel>
+  </ScrollViewer>
+</UserControl>

@@ -52,6 +52,8 @@ public sealed class HeightField
         set => heights[i + j * SamplesX] = value;
     }
 
+    public HeightField Copy() => new(SamplesX, SamplesZ, CellSize, (float[])heights.Clone());
+
     public void RecomputeRange()
     {
         float min = float.MaxValue, max = float.MinValue;
@@ -62,6 +64,17 @@ public sealed class HeightField
         }
         MinHeight = min;
         MaxHeight = max;
+    }
+
+    /// <summary>Widens <see cref="MinHeight"/> and <see cref="MaxHeight"/> to hold an area; quick enough for every step of a brush.</summary>
+    public void WidenRange(GridArea area)
+    {
+        for (int j = area.Z0; j <= area.Z1; j++)
+            foreach (float h in Heights.Slice(area.X0 + j * SamplesX, area.X1 - area.X0 + 1))
+            {
+                if (h < MinHeight) MinHeight = h;
+                if (h > MaxHeight) MaxHeight = h;
+            }
     }
 
     /// <summary>Bilinear height at a world position; clamps outside the grid.</summary>
@@ -84,12 +97,13 @@ public sealed class HeightField
     {
         double fx = x / CellSize, fz = z / CellSize;
         int i = (int)Math.Floor(fx), j = (int)Math.Floor(fz);
-        double tx = fx - i, tz = fz - j;
-        double h00 = this[i, j], h10 = this[i + 1, j], h01 = this[i, j + 1], h11 = this[i + 1, j + 1];
-        return (float)(tx + tz <= 1
-            ? h00 + (h10 - h00) * tx + (h01 - h00) * tz
-            : h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz));
+        return InCell(fx - i, fz - j, this[i, j], this[i + 1, j], this[i, j + 1], this[i + 1, j + 1]);
     }
+
+    /// <summary>The surface's height in a cell with these corners (south-west, south-east, north-west, north-east), at a place from 0 to 1.</summary>
+    public static float InCell(double tx, double tz, double h00, double h10, double h01, double h11) => (float)(tx + tz <= 1
+        ? h00 + (h10 - h00) * tx + (h01 - h00) * tz
+        : h11 + (h01 - h11) * (1 - tx) + (h10 - h11) * (1 - tz));
 
     /// <summary>Surface normal at a world position, from central differences.</summary>
     public Vector3 Normal(float x, float z)

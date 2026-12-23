@@ -24,22 +24,24 @@ public sealed record ProjectHeader
     public int SamplesX { get; init; }
     public int SamplesZ { get; init; }
     public float CellSize { get; init; }
+    public string? HeightSource { get; init; }
 
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
 }
 
 /// <summary>
-/// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the height grid in
-/// compressed 256 x 256 tiles, the surface grid, the model list, the object layers, the template
+/// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the imported heights in
+/// compressed 256 x 256 tiles, the height layers over them, the surface grid, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
-/// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings) and 4 (libraries only as in their files) still open.
+/// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
+/// and 5 (no height layers) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 5;
+    public const int FormatVersion = 6;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -58,6 +60,8 @@ public static class ProjectFile
             Exec(db, """
                 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 CREATE TABLE height_tiles(tx INTEGER NOT NULL, tz INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(tx, tz)) WITHOUT ROWID;
+                CREATE TABLE height_layers(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
+                CREATE TABLE height_layer_tiles(layer INTEGER NOT NULL, tile INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(layer, tile)) WITHOUT ROWID;
                 CREATE TABLE surface(id INTEGER PRIMARY KEY, cells_x INTEGER NOT NULL, cells_z INTEGER NOT NULL, cell_size REAL NOT NULL, names TEXT NOT NULL, data BLOB NOT NULL);
                 CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
@@ -73,7 +77,7 @@ public static class ProjectFile
             {
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
-                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize,
+                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -91,7 +95,7 @@ public static class ProjectFile
                     for (int tx2 = 0; tx2 * Tile < hf.SamplesX; tx2++)
                         tiles.Add((tx2, tz));
                 var blobs = new byte[tiles.Count][];
-                Parallel.For(0, tiles.Count, k => blobs[k] = PackTile(hf, tiles[k].X, tiles[k].Z));
+                Parallel.For(0, tiles.Count, k => blobs[k] = PackTile(world.BaseHeights is { } b ? b : hf.Heights, hf.SamplesX, hf.SamplesZ, tiles[k].X, tiles[k].Z));
                 for (int k = 0; k < tiles.Count; k++)
                 {
                     cmd.Parameters[0].Value = tiles[k].X;
@@ -100,6 +104,26 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
             }
+
+            using (var layer = Command(db, tx, "INSERT INTO height_layers(id, content) VALUES($i, $c)", "$i", "$c"))
+            using (var cmd = Command(db, tx, "INSERT INTO height_layer_tiles(layer, tile, data) VALUES($l, $t, $d)", "$l", "$t", "$d"))
+                for (int i = 0; i < world.HeightLayers.Count; i++)
+                {
+                    var l = world.HeightLayers[i];
+                    layer.Parameters[0].Value = i; // their order, the lowest first; the layer's own id is in the content
+                    layer.Parameters[1].Value = JsonSerializer.Serialize(new HeightLayerHeader(l.Id, l.Name, l.Visible, l.Locked, l.Strength), Json);
+                    layer.ExecuteNonQuery();
+                    var parts = l.Tiles.ToArray();
+                    var blobs = new byte[parts.Length][];
+                    Parallel.For(0, parts.Length, k => blobs[k] = Pack([.. parts[k].Value.Keep, .. parts[k].Value.Add]));
+                    for (int k = 0; k < parts.Length; k++)
+                    {
+                        cmd.Parameters[0].Value = i;
+                        cmd.Parameters[1].Value = parts[k].Key;
+                        cmd.Parameters[2].Value = blobs[k];
+                        cmd.ExecuteNonQuery();
+                    }
+                }
 
             if (world.Surfaces is { } s)
             {
@@ -207,7 +231,10 @@ public static class ProjectFile
             SourcePath = path,
             SourceFormat = "Terrain Studio project",
             Mapframe = header.Mapframe,
+            HeightSource = header.HeightSource,
         };
+
+        if (version >= 6) LoadHeightLayers(db, world);
 
         using (var cmd = new SqliteCommand("SELECT cells_x, cells_z, cell_size, names, data FROM surface WHERE id = 0", db))
         using (var r = cmd.ExecuteReader())
@@ -283,6 +310,32 @@ public static class ProjectFile
             }
         }
         return (world, header);
+    }
+
+    private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength);
+
+    private static void LoadHeightLayers(SqliteConnection db, TerrainWorld world)
+    {
+        var heads = new List<(int Row, HeightLayerHeader Head)>();
+        using (var cmd = new SqliteCommand("SELECT id, content FROM height_layers ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read()) heads.Add((r.GetInt32(0), JsonSerializer.Deserialize<HeightLayerHeader>(r.GetString(1), Json)!));
+        if (heads.Count == 0) return;
+
+        var tiles = heads.ToDictionary(h => h.Row, _ => new Dictionary<int, HeightTile>());
+        using (var cmd = new SqliteCommand("SELECT layer, tile, data FROM height_layer_tiles", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                const int n = HeightTile.Size * HeightTile.Size;
+                var both = Unpack((byte[])r[2], 2 * n);
+                if (tiles.TryGetValue(r.GetInt32(0), out var of)) of[r.GetInt32(1)] = new HeightTile(both[..n], both[n..]);
+            }
+        foreach (var (row, h) in heads)
+            world.HeightLayers.Add(new HeightLayer { Id = h.Id, Name = h.Name, Visible = h.Visible, Locked = h.Locked, Strength = h.Strength, Tiles = tiles[row] });
+        world.BaseHeights = world.Heights.Heights.ToArray();
+        HeightLayers.Compose(world, GridArea.Whole(world.Heights));
+        world.Heights.RecomputeRange();
     }
 
     /// <summary>
@@ -363,14 +416,9 @@ public static class ProjectFile
         return new Matrix4x4(f[0], f[1], f[2], 0, f[3], f[4], f[5], 0, f[6], f[7], f[8], 0, f[9], f[10], f[11], 1);
     }
 
-    /// <summary>A tile of heights, bytes regrouped by position in the float (compresses far better), then deflated.</summary>
-    private static byte[] PackTile(HeightField hf, int tx, int tz)
+    /// <summary>Values for the file: bytes regrouped by their position in the float (compresses far better), then deflated.</summary>
+    private static byte[] Pack(float[] floats)
     {
-        int w = Math.Min(Tile, hf.SamplesX - tx * Tile), h = Math.Min(Tile, hf.SamplesZ - tz * Tile);
-        var floats = new float[w * h];
-        var src = hf.Heights;
-        for (int j = 0; j < h; j++)
-            src.Slice((tz * Tile + j) * hf.SamplesX + tx * Tile, w).CopyTo(floats.AsSpan(j * w, w));
         var raw = MemoryMarshal.AsBytes(floats.AsSpan());
         var shuffled = new byte[raw.Length];
         int n = floats.Length;
@@ -380,10 +428,8 @@ public static class ProjectFile
         return Deflate(shuffled);
     }
 
-    private static void UnpackTile(float[] heights, int samplesX, int samplesZ, int tx, int tz, byte[] blob)
+    private static float[] Unpack(byte[] blob, int n)
     {
-        int w = Math.Min(Tile, samplesX - tx * Tile), h = Math.Min(Tile, samplesZ - tz * Tile);
-        int n = w * h;
         var shuffled = new byte[n * 4];
         Inflate(blob, shuffled);
         var floats = new float[n];
@@ -391,6 +437,22 @@ public static class ProjectFile
         for (int k = 0; k < n; k++)
             for (int b = 0; b < 4; b++)
                 raw[k * 4 + b] = shuffled[b * n + k];
+        return floats;
+    }
+
+    private static byte[] PackTile(ReadOnlySpan<float> heights, int samplesX, int samplesZ, int tx, int tz)
+    {
+        int w = Math.Min(Tile, samplesX - tx * Tile), h = Math.Min(Tile, samplesZ - tz * Tile);
+        var floats = new float[w * h];
+        for (int j = 0; j < h; j++)
+            heights.Slice((tz * Tile + j) * samplesX + tx * Tile, w).CopyTo(floats.AsSpan(j * w, w));
+        return Pack(floats);
+    }
+
+    private static void UnpackTile(float[] heights, int samplesX, int samplesZ, int tx, int tz, byte[] blob)
+    {
+        int w = Math.Min(Tile, samplesX - tx * Tile), h = Math.Min(Tile, samplesZ - tz * Tile);
+        var floats = Unpack(blob, w * h);
         for (int j = 0; j < h; j++)
             floats.AsSpan(j * w, w).CopyTo(heights.AsSpan((tz * Tile + j) * samplesX + tx * Tile, w));
     }

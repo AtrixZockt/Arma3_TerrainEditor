@@ -223,6 +223,7 @@ public sealed class SharedScene
     /// <summary>Objects moved, appeared or went.</summary>
     private void OnObjectsChanged(ObjectChange change)
     {
+        if (change.Ground is { IsEmpty: false } ground) Scene?.UpdateHeights(ground);
         Scene?.Objects.Update(change.Objects);
         if (change.Structure) UpdateHighlight();
     }

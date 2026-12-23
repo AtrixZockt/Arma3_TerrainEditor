@@ -11,7 +11,8 @@
     <Border.Styles>
       <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
     </Border.Styles>
-    <StackPanel Spacing="1">
+    <Panel>
+    <StackPanel Spacing="1" IsVisible="{Binding !Session.IsSculpt}">
       <Button Classes="icon" Classes.active="{Binding ToolSelect}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Select}" ToolTip.Tip="Select (1)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Select}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolMove}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Move}" ToolTip.Tip="Move (2)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Move}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolRotate}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Rotate}" ToolTip.Tip="Rotate (3)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Rotate}" /></Button>
@@ -19,5 +20,15 @@
       <Button Classes="icon" Classes.active="{Binding ToolBrush}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Brush}" ToolTip.Tip="Object brush (5)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Brush}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolZone}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Zone}" ToolTip.Tip="Zones (6)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Zone}" /></Button>
     </StackPanel>
+    <ItemsControl x:Name="Heights" ItemsSource="{Binding Sculpt.Tools}" IsVisible="{Binding Session.IsSculpt}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:HeightToolItem">
+          <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Sculpt.PickCommand}" CommandParameter="{Binding Tool}"
+                  ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    </Panel>
   </Border>
 </UserControl>

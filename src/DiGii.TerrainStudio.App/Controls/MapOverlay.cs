@@ -20,7 +20,7 @@ public sealed class MapOverlay : Control
     private static readonly Typeface Plain = new("Segoe UI"), Bold = new("Segoe UI", FontStyle.Normal, FontWeight.SemiBold), Italic = new("Segoe UI", FontStyle.Italic);
     private static readonly IBrush Plate = Brush("#202020", 0.82), PlateText = Brush("#E6E6E6");
     private static readonly IBrush Cone = Brush("#5AA9EC", 0.34), Eye = Brush("#4A90D0");
-    private static readonly IPen EyeEdge = new ImmutablePen(Brushes.White, 1.8), Scale = new ImmutablePen(PlateText as IImmutableBrush, 1), Tick = new ImmutablePen(Brush("#E6E6E6", 0.8), 1);
+    private static readonly IPen EyeEdge = new ImmutablePen(Brushes.White, 1.8), Scale = new ImmutablePen(PlateText as IImmutableBrush, 1);
     private static readonly Geometry ConeShape = Geometry.Parse("M0 0L-24-46A52 52 0 0 1 24-46z");
     private static readonly IBrush Picked = Brush("#FF9D3C", 0.3);
     private static readonly IPen PickedEdge = new ImmutablePen(Brush("#FF9D3C"), 2);
@@ -82,7 +82,7 @@ public sealed class MapOverlay : Control
         DrawCamera(context, map, session.Shared.SceneCamera);
         if (o.Names) DrawNames(context, map, world, light);
         DrawScale(context, map);
-        if (light) DrawLegend(context, o.Ground, world);
+        if (light) Legend.Draw(context, Bounds.Size, o.Ground, world);
     }
 
     /// <summary>The part of the terrain on screen. A place is where it is on the map, whatever its height.</summary>
@@ -222,7 +222,7 @@ public sealed class MapOverlay : Control
         context.DrawEllipse(Eye, EyeEdge, at, 6, 6);
     }
 
-    // ---- Scale and legend ----
+    // ---- Scale ----
 
     /// <summary>The longest of 1, 2, 5, 10, 20, ... metres that fits in some pixels.</summary>
     internal static float BarFor(float metresPerPixel, float pixels)
@@ -244,44 +244,5 @@ public sealed class MapOverlay : Control
         context.DrawLine(Scale, new Point(x, y), new Point(end, y));
         context.DrawLine(Scale, new Point(x, y - 4), new Point(x, y));
         context.DrawLine(Scale, new Point(end, y - 4), new Point(end, y));
-    }
-
-    private void DrawLegend(DrawingContext context, GroundColour ground, TerrainWorld world)
-    {
-        const double bar = 132;
-        bool slope = ground == GroundColour.Slope;
-        var stops = TerrainViewport.StopsOf(ground, world);
-        float low = stops[0].Value, high = stops[^1].Value, span = Math.Max(1e-3f, high - low);
-        var labels = new List<(float Value, string Text)>();
-        if (slope)
-            foreach (int d in (ReadOnlySpan<int>)[0, 15, 30, 45, 60]) labels.Add((d, d + "°"));
-        else
-        {
-            // Both ends exactly, round heights between, and the sea by its name.
-            labels.Add((high, $"{high:0} m"));
-            labels.Add((low, low < 0 ? $"−{-low:0} m" : $"{low:0} m"));
-            float room = span * 15 / (float)bar;
-            if (low < -room && high > room) labels.Add((0, "Sea"));
-            float step = BarFor(span, 1);
-            step = span / step > 5 ? step : step / 2;
-            for (float h = MathF.Ceiling(low / step) * step; h < high; h += step)
-                if (labels.All(l => Math.Abs(l.Value - h) > room)) labels.Add((h, h < 0 ? $"−{-h:0}" : $"{h:0}"));
-        }
-        double wide = labels.Max(l => Text(l.Text, Plain, 11).Text.Width);
-        double width = 9 + 12 + 7 + wide + 9, height = bar + 18;
-        double left = Bounds.Width - 10 - width, top = Bounds.Height - 10 - height;
-        context.DrawRectangle(Plate, null, new RoundedRect(new Rect(left, top, width, height), 2));
-        var colours = new LinearGradientBrush { StartPoint = new RelativePoint(0, 1, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 0, RelativeUnit.Relative) };
-        foreach (var s in stops)
-            colours.GradientStops.Add(new GradientStop(Color.FromRgb((byte)(s.Colour.X * 255), (byte)(s.Colour.Y * 255), (byte)(s.Colour.Z * 255)), (s.Value - low) / span));
-        context.DrawRectangle(colours, null, new Rect(left + 9, top + 9, 12, bar));
-        foreach (var (value, label) in labels)
-        {
-            double y = top + 9 + bar * (1 - (value - low) / span);
-            var (text, _) = Text(label, Plain, 11);
-            text.SetForegroundBrush(PlateText);
-            context.DrawText(text, new Point(left + 28, Math.Clamp(y - text.Height / 2, top + 3, top + height - 3 - text.Height)));
-            context.DrawLine(Tick, new Point(left + 21, y), new Point(left + 24, y));
-        }
     }
 }

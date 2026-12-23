@@ -25,7 +25,11 @@ public sealed record LogEntry(DateTime Time, LogLevel Level, string Text)
 /// <summary>Everything the new-terrain form decided.</summary>
 public sealed record NewTerrainRequest(
     string Name, string AddonPath, string ProjectFile, Mapframe Frame,
-    HeightRaster? Heights, float FlatHeight, HeightFitOptions Fit);
+    HeightRaster? Heights, float FlatHeight, HeightFitOptions Fit)
+{
+    /// <summary>The name of the file the heights come from.</summary>
+    public string? HeightSource { get; init; }
+}
 
 /// <summary>
 /// Everything the panels share: the open terrain, the selection, view options and the log.
@@ -102,7 +106,7 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the status bar says: with the brush what it would place, with a zone what it holds, else the newest message.</summary>
     public string StatusText => ToolText ?? LastMessage;
-    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : null;
+    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsSculpt && SculptText.Length > 0 ? SculptText : null;
     public bool StatusIsWarning => ToolText is null && LastEntry?.IsWarning == true;
     public bool StatusIsError => ToolText is null && LastIsError;
     public bool LastIsError => LastEntry?.IsError == true;
@@ -263,6 +267,7 @@ public sealed partial class EditorSession : ObservableObject
             var loaded = await Task.Run(() => project ? TerrainLoader.OpenProject(path, progress)
                 : terrainBuilder ? TerrainLoader.ImportTerrainBuilder(path, drive, progress)
                 : TerrainLoader.OpenWrp(path, drive, progress));
+            if (!project) loaded.World.HeightSource ??= Path.GetFileName(path);
             Report(loaded.Log);
             if (terrainBuilder)
                 Info("Imported from Terrain Builder; the project was only read. File › Save keeps it as a Terrain Studio project.");
@@ -297,6 +302,7 @@ public sealed partial class EditorSession : ObservableObject
                 else
                     heights = HeightmapFitter.Flat(request.Frame, request.FlatHeight);
                 var t = TerrainLoader.CreateNew(request.Name, request.AddonPath, request.Frame, heights, drive);
+                t.World.HeightSource = request.HeightSource;
                 ProjectFile.Save(request.ProjectFile, t.World, t.Drive?.Root ?? drive);
                 return (t with { ProjectPath = Path.GetFullPath(request.ProjectFile) }, fitNotes);
             });

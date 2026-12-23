@@ -15,7 +15,20 @@ public sealed class TerrainWorld
 
     public string Name { get; set; }
 
+    /// <summary>The ground as it is: the imported heights with all <see cref="HeightLayers"/> over them.</summary>
     public HeightField Heights { get; }
+
+    /// <summary>The heights without the layers; null as long as there never was a layer (then <see cref="Heights"/> are the imported ones).</summary>
+    public float[]? BaseHeights { get; set; }
+
+    /// <summary>The file the imported heights came from, by name only; null when that is not known.</summary>
+    public string? HeightSource { get; set; }
+
+    /// <summary>
+    /// What was changed on the ground, lowest first. A layer in this list is never changed, only replaced by a changed
+    /// copy (<see cref="Editing.ChangeHeights"/>), so undo can go back to it.
+    /// </summary>
+    public List<HeightLayer> HeightLayers { get; } = new();
 
     public SurfaceGrid? Surfaces { get; set; }
 
@@ -82,16 +95,18 @@ public sealed class TerrainWorld
     }
 
     /// <summary>
-    /// The terrain as it is now, for writing it on another thread while editing goes on. Heights, surfaces, models,
-    /// zones and libraries are shared: they are only added to or replaced, never changed. (Sculpting and painting will have to copy theirs here.)
+    /// The terrain as it is now, for writing it on another thread while editing goes on. Surfaces, models, zones and
+    /// libraries are shared: they are only added to or replaced, never changed. Heights are copied once they have layers,
+    /// for a brush writes into them. (Painting surfaces will have to copy them here too.)
     /// </summary>
     public TerrainWorld Snapshot()
     {
-        var copy = new TerrainWorld(Name, Heights)
+        var copy = new TerrainWorld(Name, BaseHeights is null ? Heights : Heights.Copy())
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
-            Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder,
+            Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
         };
+        copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);
         copy.Objects.AddRange(Objects);
         copy.Layers.Clear();

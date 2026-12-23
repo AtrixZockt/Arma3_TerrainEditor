@@ -12,6 +12,7 @@ public partial class SceneDocumentView : UserControl
         Brush.Viewport = Viewport;
         Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
+        Sculpting.Viewport = Viewport;
         Ball.Viewport = Viewport;
     }
 

@@ -13,6 +13,7 @@ public partial class MapDocumentView : UserControl
         Brush.Viewport = Viewport;
         Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
+        Sculpting.Viewport = Viewport;
     }
 
     private void OnCloser(object? sender, RoutedEventArgs e) => Viewport.ZoomMap(2);

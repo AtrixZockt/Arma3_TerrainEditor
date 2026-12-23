@@ -31,6 +31,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(Hints));
             OnPropertyChanged(nameof(SwitchViewText));
         };
+        session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
         Start = new StartViewModel(session, dialogs);
@@ -52,6 +53,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ExportObjectsCommand.NotifyCanExecuteChanged();
                 ExportSelectedCommand.NotifyCanExecuteChanged();
                 CheckCommand.NotifyCanExecuteChanged();
+                SwitchModeCommand.NotifyCanExecuteChanged();
+                ObjectsModeCommand.NotifyCanExecuteChanged();
+                TerrainModeCommand.NotifyCanExecuteChanged();
+                HeightToolCommand.NotifyCanExecuteChanged();
+                NewHeightLayerCommand.NotifyCanExecuteChanged();
+                ImportHeightsCommand.NotifyCanExecuteChanged();
+                ExportHeightsCommand.NotifyCanExecuteChanged();
             }
             if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
             {
@@ -61,6 +69,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             if (e.PropertyName == nameof(EditorSession.Tool))
             {
                 OnPropertyChanged(nameof(Hints));
+                OnPropertyChanged(nameof(SwitchModeText));
                 Factory.ShowPanelOf(session.Tool);
             }
             if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
@@ -229,6 +238,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (path is not null) await Session.ExportObjectsAsync(path, selectedOnly, heights);
     }
 
+    // ---- Shaping the ground ----
+
+    public string SwitchModeText => Session.IsSculpt ? "Back to objects" : "Shape the ground";
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void SwitchMode() => Session.SwitchMode();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void ObjectsMode() { if (Session.IsSculpt) Session.SwitchMode(); }
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void TerrainMode() => Session.Tool = EditTool.Sculpt;
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void HeightTool(Editing.HeightTool tool) => Session.SetHeightTool(tool);
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task NewHeightLayer() => Session.AskNewHeightLayerAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ImportHeights() => Session.AskImportHeightsAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportHeights(string kind) => Session.AskExportHeightsAsync(kind);
+
     /// <summary>Looks through the whole terrain for mistakes and shows what it found.</summary>
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task Check()
@@ -254,6 +282,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static readonly Hint[] MapHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), new("M", "back to the scene")];
     private static readonly Hint[] MapToolHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("M", "back to the scene")];
 
+    private Hint[] SculptHints()
+    {
+        var back = new Hint("T", "back to objects");
+        var tool = Session.Sculpt.Tool;
+        if (tool == Editing.HeightTool.Ramp) return [new("Drag", "from one end to the other"), new("Ctrl+wheel", "width"), new("Ctrl+Z", "undo"), back];
+        bool lower = Session.SculptLowers;
+        var hints = new List<Hint>
+        {
+            new("Drag", tool switch
+            {
+                Editing.HeightTool.Raise => lower ? "lower" : "raise", Editing.HeightTool.Smooth => "smooth", Editing.HeightTool.Flatten => "flatten",
+                Editing.HeightTool.Roughen => "roughen", Editing.HeightTool.Erode => "let it rain", Editing.HeightTool.Terrace => "cut terraces", _ => "back to the layers below",
+            }),
+        };
+        if (tool == Editing.HeightTool.Raise) hints.Add(new("Ctrl", lower ? "raise" : "lower"));
+        if (tool == Editing.HeightTool.Flatten) hints.Add(new("Ctrl+click", "pick the height"));
+        if (tool != Editing.HeightTool.Smooth) hints.Add(new("Shift", "smooth"));
+        return [.. hints, new("Ctrl+wheel", "size"), back];
+    }
+
     private bool OnMap => Session.Shared.Used == ViewKind.Map;
 
     /// <summary>The camera's keys are other ones on the map.</summary>
@@ -278,6 +326,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Rotate => RotateHints,
         EditTool.Scale => ScaleHints,
         EditTool.Brush => BrushHints,
+        EditTool.Sculpt => SculptHints(),
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

@@ -451,7 +451,10 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         var request = new NewTerrainRequest(
             Name.Trim(), AddonPath.Trim(), Path.GetFullPath(ProjectFile.Trim()), Frame,
             Source == HeightSourceKind.Flat ? null : raster, (float)FlatHeight,
-            new HeightFitOptions { Lowest = (float)Lowest, Highest = (float)Highest });
+            new HeightFitOptions { Lowest = (float)Lowest, Highest = (float)Highest })
+        {
+            HeightSource = Source == HeightSourceKind.Flat ? "flat ground" : Path.GetFileName(HeightFile),
+        };
         if (await session.CreateTerrainAsync(request))
             Created?.Invoke();
     }

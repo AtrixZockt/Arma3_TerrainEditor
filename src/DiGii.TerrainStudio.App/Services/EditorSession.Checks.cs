@@ -115,7 +115,22 @@ public sealed partial class EditorSession
     private void NoteForChecks(ObjectChange change)
     {
         if (!IsChecked && !IsChecking) return;
-        if (change.Objects.Count == 0)
+        if (IsSculpting)
+        {
+            // Told again for the whole stroke when it is done.
+        }
+        else if (change.Ground is { IsEmpty: false } ground && Terrain is { } t)
+        {
+            // What stands there and did not move with the ground may float or be buried now.
+            float cell = t.World.Heights.CellSize;
+            var (a, b) = (new System.Numerics.Vector2(ground.X0 - 1, ground.Z0 - 1) * cell, new System.Numerics.Vector2(ground.X1 + 1, ground.Z1 + 1) * cell);
+            for (int k = 0; k < t.World.Objects.Count; k++)
+            {
+                var at = t.World.Objects[k].Position;
+                if (at.X >= a.X && at.X <= b.X && at.Z >= a.Y && at.Z <= b.Y) changedSinceCheck.Add(k);
+            }
+        }
+        else if (change.Objects.Count == 0)
         {
             FindingsChanged?.Invoke(); // ignored, or no longer
             return;
@@ -124,7 +139,7 @@ public sealed partial class EditorSession
         if (checkTimer is null)
         {
             checkTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-            checkTimer.Tick += (_, _) => { if (activeDrag is null && !IsStroking) LookAgain(); };
+            checkTimer.Tick += (_, _) => { if (activeDrag is null && !IsStroking && !IsSculpting) LookAgain(); };
         }
         checkTimer.Stop();
         checkTimer.Start();

@@ -210,6 +210,9 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.EndStroke();
         Model?.Session.SaveBrush();
         Model?.Session.CommitZone();
+        Model?.Session.EndSculpt();
+        Model?.Session.CommitHeights();
+        Model?.Session.SaveSculpt();
         if (closeConfirmed || Model is not { } m || !m.Session.IsDirty) return;
         e.Cancel = true;
         if (await m.ConfirmDiscardAsync())

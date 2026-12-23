@@ -64,6 +64,12 @@ public partial class HierarchyView : UserControl
             case Key.F2 when row.Zone is not null:
                 m.RenameZoneCommand.Execute(row);
                 break;
+            case Key.F2 when row.Heights is not null:
+                m.RenameHeightsCommand.Execute(row);
+                break;
+            case Key.Delete when row.Heights is not null:
+                m.DeleteHeightsCommand.Execute(row);
+                break;
             case Key.Delete when row.Zone is not null:
                 m.DeleteZoneCommand.Execute(row);
                 break;
@@ -83,6 +89,27 @@ public partial class HierarchyView : UserControl
             var item = new MenuItem { Header = text, Command = command, CommandParameter = parameter };
             menu.Items.Add(item);
             return item;
+        }
+        if (row.Kind == HierarchyKind.Heights || row.Key == "heights")
+        {
+            if (row.Heights is not null)
+            {
+                Add("Move up", m.HeightsUpCommand, row);
+                Add("Move down", m.HeightsDownCommand, row);
+                Add("Merge with the layer below", m.MergeHeightsCommand, row);
+                menu.Items.Add(new Separator());
+                Add("Rename…", m.RenameHeightsCommand, row).InputGesture = new KeyGesture(Key.F2);
+                Add("Delete", m.DeleteHeightsCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+                Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
+                Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
+                menu.Items.Add(new Separator());
+            }
+            else if (row.Key == HierarchyRow.ImportedKey) Add("Import again…", m.ImportHeightsCommand, null);
+            Add("New height layer…", m.NewHeightLayerCommand, null);
+            menu.ShowAt(List, true);
+            e.Handled = true;
+            return;
         }
         if (row.Zone is { } zone)
         {

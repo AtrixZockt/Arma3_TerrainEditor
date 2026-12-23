@@ -62,6 +62,13 @@ public static class Icons
     public static Geometry Warning { get; } = Geometry.Parse("M8 2.500L14.500 13.500h-13zM8 6.500v3.500M8 11.800v.01");
     public static Geometry Info { get; } = Geometry.Parse("M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 7.300v3.700M8 5v.01");
     public static Geometry Error { get; } = Geometry.Parse("M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM5.800 5.800l4.400 4.400M10.200 5.800l-4.400 4.400");
+    public static Geometry Raise { get; } = Geometry.Parse("M1.500 13.500c3.200 0 3.600-5 6.500-5s3.300 5 6.500 5M8 6.300V1.800M6 3.700l2-2 2 2");
+    public static Geometry Smooth { get; } = Geometry.Parse("M1.500 5.500c1.700-3 3-3 4.300 0s2.700 3 4.400 0 2.700-3 4.300 0M1.500 11.500c4-1.600 9-1.600 13 0");
+    public static Geometry Flatten { get; } = Geometry.Parse("M1.500 9.500h13M4 13h8M8 1.800v5M6 4.900l2 2 2-2");
+    public static Geometry Ramp { get; } = Geometry.Parse("M1.500 13h13V4.500z");
+    public static Geometry Roughen { get; } = Geometry.Parse("M1.500 12.500l2.500-5 2 3 3-7 2 5.500 1.500-2.500 2 6");
+    public static Geometry Erode { get; } = Geometry.Parse("M4 1.800v2.400M8 1.800v2.400M12 1.800v2.400M1.500 7.500c3.300 0 3.300 6 6.500 6s3.200-6 6.500-6");
+    public static Geometry Terrace { get; } = Geometry.Parse("M1.500 13.500H5V10h3.500V6.500H12V3h2.500");
     public static Geometry Contours { get; } = Geometry.Parse("M8 2.500c3.500 0 6 2 6 5.300s-2.700 5.700-6 5.700-6-2-6-5.300 2.500-5.700 6-5.700zM8.300 5.300c1.700 0 2.900 1 2.900 2.500S9.800 10.500 8 10.500 5 9.400 5 7.900s1.500-2.600 3.300-2.600z");
     public static Geometry Shapes { get; } = Geometry.Parse("M2.500 3h5v4.500h-5zM9.500 9h4v4.500h-4zM11.500 2.500a2.200 2.200 0 1 1-.01 0zM5 10a1.900 1.900 0 1 1-.01 0z");
     public static Geometry Name { get; } = Geometry.Parse("M3.500 13L8 3l4.500 10M5.200 9.500h5.600");
@@ -85,6 +92,8 @@ public sealed record MapSymbol(Geometry Shape, IBrush Colour)
     public static MapSymbol Cross { get; } = new(Geometry.Parse("M7 2h2v3.500h3v2H9V14H7V7.500H4v-2h3z"), new ImmutableSolidColorBrush(Color.Parse("#bdbdbd")));
     public static MapSymbol Fuel { get; } = new(Geometry.Parse("M3 2.500h6.500v11H3zM10.500 5L13 7.200v5.300h-1.300V8l-1.200-1z"), new ImmutableSolidColorBrush(Color.Parse("#bdbdbd")));
     public static MapSymbol Layer { get; } = new(Geometry.Parse("M8 3l6 3-6 3-6-3zM2 8.800l6 3 6-3v1.600l-6 3-6-3z"), new ImmutableSolidColorBrush(Color.Parse("#a3a3a3")));
+    public static MapSymbol Heights { get; } = new(Geometry.Parse("M1 13.500L6 5l3 4.500L11 7l4 6.500z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
+    public static MapSymbol Stack { get; } = new(Geometry.Parse("M8 2.500l6 2.800-6 2.800-6-2.800zM2 8l6 2.800L14 8v1.800l-6 2.800-6-2.800z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Zone { get; } = new(Geometry.Parse("M3 5l6.500-2.500L13.500 8l-3 5L3 12z"), new ImmutableSolidColorBrush(Color.Parse("#ff9d3c")));
     public static MapSymbol Glade { get; } = new(Geometry.Parse("M8 3.500c3.600 0 6 2 6 4.500s-2.400 4.500-6 4.500S2 10.500 2 8s2.400-4.500 6-4.500zm0 1.500C5.400 5 3.500 6.300 3.500 8S5.400 11 8 11s4.500-1.300 4.500-3S10.600 5 8 5z"), new ImmutableSolidColorBrush(Color.Parse("#dcdcdc")));
 }

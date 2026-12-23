@@ -53,6 +53,17 @@
     <Setter Property="Grid.ColumnSpan" Value="2" />
   </Style>
 
+  <!-- What the left mouse button works on: objects or the terrain. -->
+  <Style Selector="Button.mode">
+    <Setter Property="Height" Value="26" />
+    <Setter Property="Padding" Value="8,0,11,0" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#B5B5B5" />
+    <Setter Property="Focusable" Value="False" />
+  </Style>
+  <Style Selector="Button.mode:pointerover"><Setter Property="Background" Value="#3B3B3B" /></Style>
+  <Style Selector="Button.mode.on"><Setter Property="Background" Value="#444444" /><Setter Property="Foreground" Value="#F0F0F0" /></Style>
+
   <!-- Buttons that sit side by side as one. -->
   <Style Selector="StackPanel.joined">
     <Setter Property="Orientation" Value="Horizontal" />

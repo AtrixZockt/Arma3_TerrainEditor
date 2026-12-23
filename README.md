@@ -3,14 +3,15 @@
 A free, open-source terrain editor for Arma 3 that replaces Terrain Builder: shape the ground, paint
 surfaces, place objects and roads in a real 3D view, then build and test with Mikero's tools or HEMTT.
 
-**Status:** early development (milestone M2, objects, in progress). It makes a new terrain from a
+**Status:** early development (milestone M3, terrain and ground, in progress). It makes a new terrain from a
 mapframe (flat, from a heightmap file or from a WRP's heights) and saves it as a project; it also opens
 exported WRPs, saved projects and Terrain Builder projects (`.tv4p`, with object layers and template
 libraries; the Terrain Builder files are only read). Terrains show in 3D with their satellite image and every object as its
 real model (read from the P3D files on the project drive, with textures and Arma's multi materials), in a
 freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
 selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
-and exported as a WRP for pboProject. Not there yet: shaping the ground, painting surfaces, roads, and the build button. See
+and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights.
+Not there yet: painting surfaces, roads, and the build button. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
 ## Building
@@ -110,6 +111,21 @@ dragged to an edge to see both at once. Every tool works on it as in the scene, 
 - **Ground:** the satellite picture, coloured by height, or coloured by slope, with a legend.
 - **On top, each with its own switch:** contour lines with their heights, objects (small ones as coloured shapes: buildings
   beige, plants green), roads from `roads.shp`, place names from `class Names` of the terrain's `config.cpp` (only read), grid.
+
+**Shaping the ground.** T, or Terrain at the left of the toolbar, swaps the tools for objects for eight brushes; T again goes
+back. They work in the scene and on the map.
+
+- **Brushes** (1 to 8): raise and lower, smooth, flatten, ramp, roughen, erode, terraces, restore. Hold the left mouse button;
+  a stroke is one undo step, Escape takes it back while it runs. Ctrl lowers instead of raising, Shift smooths, Ctrl + wheel
+  changes the size. With flatten, Ctrl + click takes the height of a place. A ramp is dragged from one end to the other; the
+  heights of its ends can be typed in the Terrain panel until the next step.
+- **What stays:** the ground under buildings and roads, unless switched off in the panel, and on request the water line. Other
+  objects go up and down with the ground.
+- **Height layers:** what the brushes do goes into a layer above the imported heights, which are never changed. The Hierarchy
+  lists the layers: hide, lock, rename, reorder, merge or delete them there. A layer's strength can be turned down.
+- **Files:** Import again… (or Terrain › Import heights) puts other heights below the layers and keeps their changes. Export
+  heights writes the ground as it is now as ASC, GeoTIFF, 16-bit PNG or XYZ.
+- **Colours:** Height and Slope above the scene colour the ground, with a legend.
 
 **Editing objects:**
 
