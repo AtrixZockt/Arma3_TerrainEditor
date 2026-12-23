@@ -21,12 +21,11 @@ namespace DiGii.TerrainStudio.App.Controls;
 /// <summary>
 /// The 3D view. Draws with Direct3D 11 into a texture the compositor shows directly, so normal
 /// Avalonia controls (toolbars, gizmo labels, docking previews) can sit on top of it.
-/// Camera as in Unity: hold the right mouse button to look and fly with W A S D, Q and E;
-/// middle button pans, the wheel moves towards the cursor, F frames the selection.
-/// Editing as in Unity too: Q W E R pick the tool, the handles move, turn and scale the selection,
-/// a drag on empty ground draws a selection box, Alt while dragging copies. B is the object brush: the left
-/// button paints, with Ctrl or Shift it erases, Ctrl and the wheel change its size. Z is for zones: outlines whose
-/// corners are set and dragged.
+/// Keys as in the Eden editor (<see cref="SceneKeys"/>): W A S D fly at any time, Q and the key left of X go up and down, the
+/// right mouse button looks around, the numbers pick the tool. The middle button pans, the wheel moves towards the cursor,
+/// F frames the selection. The handles move, turn and scale the selection, a drag on empty ground draws a selection
+/// box, Alt while dragging copies. The object brush paints with the left button, with Ctrl or Shift it erases, Ctrl and
+/// the wheel change its size. Zones are outlines whose corners are set and dragged.
 /// </summary>
 public sealed partial class TerrainViewport : Control
 {
@@ -51,7 +50,8 @@ public sealed partial class TerrainViewport : Control
     private readonly Camera camera = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private double lastFrameTime;
-    private readonly HashSet<PhysicalKey> keys = new();
+    private readonly HashSet<PhysicalKey> held = new(); // every key that is down
+    private readonly HashSet<PhysicalKey> keys = new(); // those of them that fly
     private bool fast;
     private bool looking, panning, leftDown;
     private Point lastPointer, pressPoint;
@@ -75,7 +75,7 @@ public sealed partial class TerrainViewport : Control
     private int modelFramePosted;
     private int reportedModels = -1;
 
-    /// <summary>For tests: the camera and the keys held now.</summary>
+    /// <summary>For tests: the camera and the keys that fly now.</summary>
     internal Camera Camera => camera;
     internal IReadOnlyCollection<PhysicalKey> HeldKeys => keys;
     internal GizmoState Gizmo => gizmo;
@@ -118,6 +118,7 @@ public sealed partial class TerrainViewport : Control
     /// <summary>Ctrl erases what the mix holds, Shift everything of the layer. A stroke keeps the mode it began with.</summary>
     private void SetBrushMode(bool ctrl, bool shift)
     {
+        shift &= keys.Count == 0; // it means faster while flying
         var mode = ctrl ? BrushMode.EraseMix : shift ? BrushMode.EraseLayer : Session?.BrushErases == true ? BrushMode.EraseMix : BrushMode.Paint;
         if (mode == BrushMode || dragKind == DragKind.Brush || looking) return;
         BrushMode = mode;
@@ -191,6 +192,8 @@ public sealed partial class TerrainViewport : Control
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnAttachedToVisualTree(e);
+        window = TopLevel.GetTopLevel(this) as Window;
+        if (window is not null) window.Deactivated += OnWindowLeft;
         Subscribe(Session);
         _ = InitializeAsync();
     }
@@ -198,6 +201,9 @@ public sealed partial class TerrainViewport : Control
     protected override async void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
+        if (window is not null) window.Deactivated -= OnWindowLeft;
+        window = null;
+        LetGoOfKeys();
         initialized = false;
         Subscribe(null);
         if (swapchain is not null) await swapchain.DisposeAsync();
@@ -581,22 +587,37 @@ public sealed partial class TerrainViewport : Control
     }
 
     /// <summary>Moves the camera for held keys; true while it keeps moving.</summary>
-    private bool Fly(float dt)
+    internal bool Fly(float dt)
     {
-        if (!looking || keys.Count == 0 || dt <= 0) return false;
+        if (keys.Count == 0 || dt <= 0) return false;
+        // As in Eden the camera stays at its height, or W with the view tilted down would run into the ground.
+        var forward = Session is { KeepCameraHeight: false } ? camera.Forward : Vector3.Cross(camera.Right, Vector3.UnitY);
         var move = Vector3.Zero;
         // By key position, so the same keys fly on QWERTZ and AZERTY keyboards.
-        if (keys.Contains(PhysicalKey.W) || keys.Contains(PhysicalKey.ArrowUp)) move += camera.Forward;
-        if (keys.Contains(PhysicalKey.S) || keys.Contains(PhysicalKey.ArrowDown)) move -= camera.Forward;
+        if (keys.Contains(PhysicalKey.W) || keys.Contains(PhysicalKey.ArrowUp)) move += forward;
+        if (keys.Contains(PhysicalKey.S) || keys.Contains(PhysicalKey.ArrowDown)) move -= forward;
         if (keys.Contains(PhysicalKey.D) || keys.Contains(PhysicalKey.ArrowRight)) move += camera.Right;
         if (keys.Contains(PhysicalKey.A) || keys.Contains(PhysicalKey.ArrowLeft)) move -= camera.Right;
-        if (keys.Contains(PhysicalKey.E)) move += Vector3.UnitY;
-        if (keys.Contains(PhysicalKey.Q)) move -= Vector3.UnitY;
-        if (move == Vector3.Zero) return false;
+        if (keys.Contains(SceneKeys.Up)) move += Vector3.UnitY;
+        if (keys.Contains(SceneKeys.Down)) move -= Vector3.UnitY;
+        if (move.LengthSquared() < 1e-6f) return false; // two that cancel each other out
         float speed = Speed() * (fast ? 4f : 1f);
         camera.Position += Vector3.Normalize(move) * speed * dt;
         KeepAboveGround();
+        PointAgain();
         return true;
+    }
+
+    /// <summary>The camera moved under a mouse that stands still: it points at something else now, and what it drags comes along.</summary>
+    private void PointAgain()
+    {
+        if (!pointerInside && !leftDown) return;
+        UpdateCursor(lastPointer);
+        if (looking || panning) return;
+        if (dragKind is DragKind.Handle or DragKind.Body) DragAgain();
+        else if (dragKind == DragKind.Brush) { if (Session?.CursorGround is { } at) Session.StrokeTo(at); }
+        else if (Session is { IsZone: true } zones) ZoneMoved(zones, lastPointer);
+        else if (!leftDown) UpdateHot(lastPointer);
     }
 
     /// <summary>Flying speed grows with height above the ground: slow among houses, fast over the island.</summary>
@@ -622,14 +643,11 @@ public sealed partial class TerrainViewport : Control
         lastPointer = pressPoint = p.Position;
         pressModifiers = e.KeyModifiers;
         if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)) altWithMouse = true;
-        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         if (p.Properties.IsRightButtonPressed)
         {
             looking = true;
             BrushMoved?.Invoke(); // hidden while flying
             e.Pointer.Capture(this);
-            lastFrameTime = clock.Elapsed.TotalSeconds;
-            RequestFrame(); // a key already held starts flying at once
         }
         else if (p.Properties.IsMiddleButtonPressed) { panning = true; e.Pointer.Capture(this); }
         else if (p.Properties.IsLeftButtonPressed && dragKind == DragKind.None)
@@ -801,13 +819,15 @@ public sealed partial class TerrainViewport : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        bool repeat = e.PhysicalKey != PhysicalKey.None && !held.Add(e.PhysicalKey);
+        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift;
         if (e.Key == Key.F && !looking && e.KeyModifiers == KeyModifiers.None) { Session?.FocusSelected(); e.Handled = true; return; }
         if (e.Key == Key.Home && !looking) { ViewWholeTerrain(); e.Handled = true; return; }
-        if (!looking && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift or KeyModifiers.Alt && Session is not null)
+        if (e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift or KeyModifiers.Alt && Session is not null)
         {
-            // Where the Eden editor has them, whatever is printed on the keys; they work during a drag too.
-            if (e.PhysicalKey == SnapKeys.VerticalMode) { Session.StandOnGround = !Session.StandOnGround; e.Handled = true; return; }
-            if (e.PhysicalKey == SnapKeys.SurfaceSnapping) { Session.SnapToSurfaces = !Session.SnapToSurfaces; e.Handled = true; return; }
+            // They work during a drag too. Held down they switch once, not over and over.
+            if (e.PhysicalKey == SceneKeys.VerticalMode) { if (!repeat) Session.StandOnGround = !Session.StandOnGround; e.Handled = true; return; }
+            if (e.PhysicalKey == SceneKeys.SurfaceSnapping) { if (!repeat) Session.SnapToSurfaces = !Session.SnapToSurfaces; e.Handled = true; return; }
         }
         DragWith(e.Key, down: true);
         if (e.Key == Key.Escape && Session is not null)
@@ -823,8 +843,6 @@ public sealed partial class TerrainViewport : Control
             return;
         }
         if (Session is { IsZone: true } zones && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && ZoneKey(zones, e)) { e.Handled = true; return; }
-        // By its letter, unlike the tools below: on a QWERTZ keyboard the place of Z holds the Y.
-        if (e.Key == Key.Z && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is not null) { Session.Tool = EditTool.Zone; e.Handled = true; return; }
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {
@@ -837,21 +855,33 @@ public sealed partial class TerrainViewport : Control
                 return;
             }
         }
-        // Tools by key position (Q W E R on any layout), as in Unity; while flying the same keys fly.
-        if (!looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { } s && ToolFor(e.PhysicalKey) is { } tool)
+        if (dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { } s && SceneKeys.ToolFor(e.PhysicalKey) is { } tool)
         {
             s.Tool = tool;
             e.Handled = true;
             return;
         }
-        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        if (e.PhysicalKey != PhysicalKey.None) keys.Add(e.PhysicalKey);
-        if (looking)
+        // Ctrl+S saves and Ctrl+D copies: neither flies, not even when Ctrl is let go first.
+        if (SceneKeys.IsFlyKey(e.PhysicalKey) && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
         {
-            lastFrameTime = clock.Elapsed.TotalSeconds;
-            RequestFrame();
+            if (!repeat)
+            {
+                if (keys.Count == 0) lastFrameTime = clock.Elapsed.TotalSeconds;
+                keys.Add(e.PhysicalKey);
+                if (Session is { IsBrush: true }) SetBrushMode(ctrl: false, fast);
+                RequestFrame();
+            }
             e.Handled = true;
         }
+    }
+
+    /// <summary>A key pressed while a panel had the keyboard. True when it is one of the scene's, which has the keyboard from then on.</summary>
+    internal bool TakeKey(KeyEventArgs e)
+    {
+        if (!SceneKeys.WorksAnywhere(e) || !IsEffectivelyVisible) return false;
+        Focus();
+        OnKeyDown(e);
+        return e.Handled;
     }
 
     protected override void OnKeyUp(KeyEventArgs e)
@@ -866,11 +896,12 @@ public sealed partial class TerrainViewport : Control
             Focus();
             e.Handled = true;
         }
-        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is not (Key.LeftShift or Key.RightShift);
+        held.Remove(e.PhysicalKey);
+        keys.Remove(e.PhysicalKey);
         DragWith(e.Key, down: false);
         if (Session is { IsBrush: true })
             SetBrushMode(e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is not (Key.LeftCtrl or Key.RightCtrl), e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is not (Key.LeftShift or Key.RightShift));
-        keys.Remove(e.PhysicalKey);
     }
 
     /// <summary>Ctrl and Shift change a drag at once, without the mouse having to move.</summary>
@@ -885,8 +916,19 @@ public sealed partial class TerrainViewport : Control
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
-        keys.Clear();
+        LetGoOfKeys();
         looking = panning = false;
+    }
+
+    private Window? window;
+    private void OnWindowLeft(object? sender, EventArgs e) => LetGoOfKeys();
+
+    /// <summary>Another window or a text field has the keyboard now, and letting go of a key will not be heard of here.</summary>
+    private void LetGoOfKeys()
+    {
+        held.Clear();
+        keys.Clear();
+        fast = false;
     }
 
     private void UpdateCursor(Point pos)
@@ -898,16 +940,6 @@ public sealed partial class TerrainViewport : Control
         Session.CursorGround = hit;
         Session.CursorRay = (camera.Position, dir);
     }
-
-    private static EditTool? ToolFor(PhysicalKey key) => key switch
-    {
-        PhysicalKey.Q => EditTool.Select,
-        PhysicalKey.W => EditTool.Move,
-        PhysicalKey.E => EditTool.Rotate,
-        PhysicalKey.R => EditTool.Scale,
-        PhysicalKey.B => EditTool.Brush,
-        _ => null,
-    };
 
     private static SelectMode ModeFor(KeyModifiers m) =>
         m.HasFlag(KeyModifiers.Control) ? SelectMode.Toggle : m.HasFlag(KeyModifiers.Shift) ? SelectMode.Add : SelectMode.Replace;
@@ -944,12 +976,12 @@ public sealed partial class TerrainViewport : Control
         if (s.Tool == EditTool.Move && PickAt(from) is int k && s.Selection.Contains(k) && s.CanEdit(k))
         {
             drag = s.BeginDrag(pressModifiers.HasFlag(KeyModifiers.Alt));
-            if (drag is not null && DragPoint(GizmoHandle.Centre, drag, from, free: false) is { } h)
+            if (drag is not null && DragPoint(GizmoHandle.Centre, drag, camera.Position, Ray(from), free: false) is { } h)
             {
                 dragKind = DragKind.Body;
                 dragHandle = GizmoHandle.Centre;
                 dragStart = h;
-                dragFrom = from;
+                dragFrom = (camera.Position, Ray(from));
                 dragBy = (s.SeaLevel, s.SnapToSurfaces);
                 gizmo.Hot = GizmoHandle.Centre;
                 return;
@@ -965,7 +997,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is not { } s) return;
         var d = s.BeginDrag(copy);
         if (d is null) return;
-        var start = DragPoint(handle, d, pos, free: false);
+        var start = DragPoint(handle, d, camera.Position, Ray(pos), free: false);
         if (start is null && handle is not (GizmoHandle.Ring or GizmoHandle.Uniform))
         {
             s.CancelDrag(d);
@@ -975,7 +1007,7 @@ public sealed partial class TerrainViewport : Control
         dragKind = DragKind.Handle;
         dragHandle = handle;
         dragStart = start ?? d.Pivot;
-        dragFrom = pos;
+        dragFrom = (camera.Position, Ray(pos));
         dragBy = (s.SeaLevel, s.SnapToSurfaces);
         dragAngle = PointerAngle(d.Pivot, pos);
         dragTurned = 0;
@@ -987,9 +1019,8 @@ public sealed partial class TerrainViewport : Control
     /// Where the pointer meets what a handle moves along: its axis, the level plane at the gizmo, or (dragging the object
     /// itself) the terrain and what stands on it.
     /// </summary>
-    private Vector3? DragPoint(GizmoHandle handle, TransformDrag d, Point pos, bool free)
+    private Vector3? DragPoint(GizmoHandle handle, TransformDrag d, Vector3 eye, Vector3 dir, bool free)
     {
-        var dir = Ray(pos);
         var origin = d.Pivot;
         if (handle == GizmoHandle.Centre && Session is { SeaLevel: true }) handle = GizmoHandle.Plane; // it stays at its height
         switch (handle)
@@ -1000,7 +1031,7 @@ public sealed partial class TerrainViewport : Control
             {
                 var axis = GizmoShape.Direction(handle);
                 // Closest point of the axis line to the pointer's ray.
-                var w = origin - camera.Position;
+                var w = origin - eye;
                 float b = Vector3.Dot(axis, dir), c = Vector3.Dot(axis, w), e = Vector3.Dot(dir, w);
                 float denom = 1 - b * b;
                 if (denom < 1e-4f) return null; // looking straight along the axis
@@ -1010,11 +1041,11 @@ public sealed partial class TerrainViewport : Control
             case GizmoHandle.Plane:
             {
                 if (MathF.Abs(dir.Y) < 1e-4f) return null;
-                float t = (origin.Y - camera.Position.Y) / dir.Y;
-                return t > 0 ? camera.Position + dir * t : null;
+                float t = (origin.Y - eye.Y) / dir.Y;
+                return t > 0 ? eye + dir * t : null;
             }
             case GizmoHandle.Centre:
-                return Session?.PlaceUnder(camera.Position, dir, d, free);
+                return Session?.PlaceUnder(eye, dir, d, free);
             default:
                 return null;
         }
@@ -1039,7 +1070,8 @@ public sealed partial class TerrainViewport : Control
         return MathF.Atan2((float)pos.X - c.X, c.Y - (float)pos.Y) * 180f / MathF.PI;
     }
 
-    private Point dragPointer, dragFrom;
+    private Point dragPointer;
+    private (Vector3 Eye, Vector3 Direction) dragFrom; // the pointer's ray when the drag began; the camera may fly on since
     private KeyModifiers dragModifiers;
     private (bool Sea, bool Surfaces) dragBy; // what the drag's start was measured on
 
@@ -1060,7 +1092,7 @@ public sealed partial class TerrainViewport : Control
         // Switched during the drag: its start counts on the same surface as where the pointer is now, or the object would jump.
         if (dragHandle == GizmoHandle.Centre && dragBy != (s.SeaLevel, s.SnapToSurfaces && !free))
         {
-            dragStart = DragPoint(dragHandle, drag, dragFrom, free) ?? dragStart;
+            dragStart = DragPoint(dragHandle, drag, dragFrom.Eye, dragFrom.Direction, free) ?? dragStart;
             dragBy = (s.SeaLevel, s.SnapToSurfaces && !free);
         }
         switch (dragHandle)
@@ -1071,7 +1103,7 @@ public sealed partial class TerrainViewport : Control
             case GizmoHandle.Plane:
             case GizmoHandle.Centre:
             {
-                var p = DragPoint(dragHandle, drag, pos, free);
+                var p = DragPoint(dragHandle, drag, camera.Position, Ray(pos), free);
                 if (p is null) return;
                 var delta = p.Value - dragStart;
                 bool body = dragHandle == GizmoHandle.Centre, vertical = dragHandle == GizmoHandle.AxisY;

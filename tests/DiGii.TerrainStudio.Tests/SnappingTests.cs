@@ -446,14 +446,18 @@ public class SnappingTests
         window.KeyReleaseQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.None);
         Assert.Equal(8, y.At(crate).Y, 3);
         window.KeyPressQwerty(PhysicalKey.Backslash, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Backslash, RawInputModifiers.None);
         Assert.False(s.SnapToSurfaces);
         Assert.Equal(5, y.At(crate).Y, 3);
         window.KeyPressQwerty(PhysicalKey.Backslash, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Backslash, RawInputModifiers.None);
         Assert.Equal(8, y.At(crate).Y, 3);
         window.KeyPressQwerty(PhysicalKey.Quote, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Quote, RawInputModifiers.None);
         Assert.True(s.SeaLevel);
         Assert.Equal(5, y.At(crate).Y, 3);
         window.KeyPressQwerty(PhysicalKey.Quote, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Quote, RawInputModifiers.None);
         window.MouseUp(On(new(200.1f, 8, 211)), MouseButton.Left);
         Assert.Equal(8, y.At(crate).Y, 3);
         Assert.True(s.StandOnGround);

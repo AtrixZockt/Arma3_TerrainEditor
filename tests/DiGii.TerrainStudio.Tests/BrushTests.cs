@@ -779,10 +779,10 @@ public class BrushEditingTests
             HeadlessUi.Pump(2);
         }
 
-        // B turns the brush on and brings its panel up; the preview follows the mouse.
+        // 5 turns the brush on and brings its panel up; the preview follows the mouse.
         var at = ToWindow(new Vector3(620, 10, 620));
         viewport.Focus();
-        Key(PhysicalKey.B);
+        Key(PhysicalKey.Digit5);
         Assert.Equal(EditTool.Brush, s.Tool);
         var panel = window.GetVisualDescendants().OfType<ObjectBrushView>().Single();
         Assert.True(panel.IsEffectivelyVisible && panel.Bounds.Width > 200, $"panel {panel.Bounds}");

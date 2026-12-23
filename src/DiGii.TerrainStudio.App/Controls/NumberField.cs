@@ -130,7 +130,8 @@ public sealed class NumberField : TemplatedControl
         if (e.Key == Key.Enter)
         {
             Commit();
-            box!.SelectAll();
+            // In the editor the keys fly the camera again; in a form the next value may follow.
+            if (TopLevel.GetTopLevel(this) is not Views.MainWindow editor || !editor.FocusScene()) box!.SelectAll();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && box!.Text != Text)

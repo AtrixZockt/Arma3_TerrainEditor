@@ -163,6 +163,19 @@ public sealed partial class EditorSession : ObservableObject
 
     partial void OnShowSatelliteChanged(bool value) { View.ShowSatellite = value; ViewChanged?.Invoke(); }
     partial void OnShowGridChanged(bool value) { View.ShowGrid = value; ViewChanged?.Invoke(); }
+
+    /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
+    public bool KeepCameraHeight
+    {
+        get => Settings.KeepCameraHeight;
+        set
+        {
+            if (Settings.KeepCameraHeight == value) return;
+            Settings.KeepCameraHeight = value;
+            Settings.Save();
+            OnPropertyChanged();
+        }
+    }
     partial void OnShowObjectsChanged(bool value) { View.ShowObjects = value; ViewChanged?.Invoke(); }
     partial void OnShowWaterChanged(bool value) { View.ShowWater = value; ViewChanged?.Invoke(); }
     partial void OnShowModelsChanged(bool value) { View.ShowModels = value; ViewChanged?.Invoke(); }

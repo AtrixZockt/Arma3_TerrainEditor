@@ -633,14 +633,14 @@ public class SceneEditingTests
         Assert.Equal(4, world.LiveObjectCount);
         s.Select([1]);
 
-        // E gives the rotate tool, Q the select tool without handles.
-        window.KeyPressQwerty(PhysicalKey.E, RawInputModifiers.None);
-        window.KeyReleaseQwerty(PhysicalKey.E, RawInputModifiers.None);
+        // 3 gives the rotate tool, 1 the select tool without handles.
+        window.KeyPressQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Digit3, RawInputModifiers.None);
         HeadlessUi.Pump(2);
         Assert.Equal(EditTool.Rotate, s.Tool);
         Assert.Equal(GizmoMode.Rotate, s.View.Gizmo?.Mode);
-        window.KeyPressQwerty(PhysicalKey.Q, RawInputModifiers.None);
-        window.KeyReleaseQwerty(PhysicalKey.Q, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Digit1, RawInputModifiers.None);
         HeadlessUi.Pump(2);
         Assert.Equal(EditTool.Select, s.Tool);
         Assert.Null(s.View.Gizmo);

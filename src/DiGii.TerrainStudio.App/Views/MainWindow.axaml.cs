@@ -4,6 +4,7 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.VisualTree;
 using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.App.ViewModels;
@@ -53,6 +54,7 @@ public partial class MainWindow : Window, IFileDialogs
     {
         if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
         if (e.Key == Key.F7 && Model is { ShowEditor: true } editor && editor.CheckCommand.CanExecute(null)) { editor.CheckCommand.Execute(null); e.Handled = true; return; }
+        if (!e.Handled && Model is { ShowEditor: true } && !IsTyping && Scene is { } scene && scene.TakeKey(e)) { e.Handled = true; return; }
         if (Model is not { } m || e.KeyModifiers is not (KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift))) return;
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
         bool inText = FocusManager?.GetFocusedElement() is TextBox;
@@ -78,6 +80,14 @@ public partial class MainWindow : Window, IFileDialogs
             e.Handled = true;
         }
     }
+
+    private TerrainViewport? Scene => this.GetVisualDescendants().OfType<TerrainViewport>().FirstOrDefault(v => v.IsEffectivelyVisible);
+
+    /// <summary>Letters belong to what has the keyboard: a text field, an open menu or an open list to choose from.</summary>
+    private bool IsTyping => FocusManager?.GetFocusedElement() is TextBox or MenuItem or ComboBoxItem or ComboBox { IsDropDownOpen: true };
+
+    /// <summary>Gives the keyboard back to the scene, after a value was typed in a panel.</summary>
+    internal bool FocusScene() => Model is { ShowEditor: true } && Scene is { } scene && scene.Focus();
 
     private static string? DroppedTerrain(DragEventArgs e) =>
         e.DataTransfer.TryGetFiles()?.Select(f => f.TryGetLocalPath())

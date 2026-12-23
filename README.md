@@ -80,18 +80,19 @@ recent list live in `%LOCALAPPDATA%\DiGii Terrain Studio\settings.json`.
 
 The camera starts over the most built-up place of the terrain; Home shows the whole terrain.
 
-Camera, as in Unity: hold the right mouse button to look around and fly with W A S D or the arrow keys
-(Q and E down and up, Shift faster; the keys go by position, so they are the same on QWERTZ and AZERTY);
-the middle button pans, the wheel moves towards the cursor, F frames the selection.
+Camera and tools have the keys of the Eden editor. W A S D (or the arrow keys) fly at any time, Q goes up and Z down (Y on a
+German keyboard), Shift is faster, and the right mouse button looks around. The camera keeps its height while it flies; View ›
+"Keep the height while flying" switches that off, and it flies where it looks. The middle button pans, the wheel moves
+towards the cursor, F frames the selection. The keys go by position, so they are the same on QWERTZ and AZERTY. They also
+work after a click in a panel, only not while you type in a text field; Enter in a field of the Inspector gives them back.
 
-**Editing objects**, also as in Unity:
+**Editing objects:**
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
   empty ground draws a box that selects every object whose middle is inside it. Escape clears the selection.
-- **Tools:** Q select, W move, E rotate, R scale (keys by position, as for flying), B brush, Z zones. The same tools
-  stand at the left edge of the scene.
+- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones. The same tools stand at the left edge of the scene.
 - **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
-  object itself (it follows the ground under the mouse).
+  object itself (it follows the ground under the mouse). You can fly on while you drag; the object comes along.
 - **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
   about their middle. The centre cube scales; Arma scales all sides alike.
 - **Snapping** (the strip above the scene, also in the Edit menu). The first two are the switches of the Eden editor, on
@@ -160,7 +161,7 @@ model, right-click it in the Assets panel or in the Hierarchy; there it can be o
 - "Copy the list of mods" gives their names with the Workshop pages, for your terrain's description and required items.
 - The addon names of an encrypted DLC cannot be read; the file names are shown instead and marked as unconfirmed.
 
-**Object brush** (B) paints trees, bushes, stones or anything else from a mix of models.
+**Object brush** (5) paints trees, bushes, stones or anything else from a mix of models.
 Its panel is a tab beside the Inspector, so the Assets stay in view to drag from.
 
 - **Mix:** drag models or templates from the Assets panel into the brush (or right-click one there), and set each
@@ -193,7 +194,7 @@ sea, and gaps under buildings.
 - **Ignore** is for what you meant that way: it goes to the list "Ignored", is saved with the project and not reported again.
 - After the first check the list follows your edits by itself. Roads are known when the terrain has its `roads.shp`.
 
-**Zones** (Z) fill an outlined area with objects: a forest, an orchard, a field of stones.
+**Zones** (6) fill an outlined area with objects: a forest, an orchard, a field of stones.
 
 - **Draw zone** (above the scene, or the button in the Zone panel): click corner after corner; click the first one
   again or press Enter to close the outline. The zone is filled at once by the recipe used last, at first a pine forest

@@ -58,6 +58,9 @@ public sealed class AppSettings
     /// <summary>Walls, fences and piers join end to end.</summary>
     public bool SnapEnds { get; set; } = true;
 
+    /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
+    public bool KeepCameraHeight { get; set; } = true;
+
     public static AppSettings Load(string? path = null)
     {
         path ??= System.IO.Path.Combine(Folder, "settings.json");

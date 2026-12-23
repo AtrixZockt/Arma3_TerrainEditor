@@ -7,7 +7,7 @@ using DiGii.TerrainStudio.World;
 
 namespace DiGii.TerrainStudio.App.Services;
 
-/// <summary>The tool the left mouse button uses in the scene (keys Q, W, E, R as in Unity, B for the object brush, Z for zones).</summary>
+/// <summary>The tool the left mouse button uses in the scene (keys 1 to 6, see <see cref="Controls.SceneKeys"/>).</summary>
 public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone }
 
 public enum SelectMode

@@ -484,9 +484,9 @@ public class ZoneEditingTests
             HeadlessUi.Pump(2);
         }
 
-        // Z turns the tool on; its panel offers to draw.
+        // 6 turns the tool on; its panel offers to draw.
         viewport.Focus();
-        Key(PhysicalKey.Z);
+        Key(PhysicalKey.Digit6);
         Assert.Equal(EditTool.Zone, s.Tool);
         var panel = window.GetVisualDescendants().OfType<ZoneView>().Single();
         Assert.True(panel.IsEffectivelyVisible && panel.Bounds.Width > 200, $"panel {panel.Bounds}");

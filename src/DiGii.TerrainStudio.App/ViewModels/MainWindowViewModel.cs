@@ -236,18 +236,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty] private IRootDock layout;
 
-    private static readonly Hint[] SelectHints = [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
-    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
-    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
-    private static readonly Hint[] ScaleHints = [new("Drag", "scale"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint Fly = new(SceneKeys.FlyNames, "fly"), Look = new("Right mouse", "look");
+    private static readonly Hint[] SelectHints = [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), new("F", "frame"), Fly, Look];
+    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
+    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
+    private static readonly Hint[] ScaleHints = [new("Drag", "scale"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
     private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];
 
     private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
-    private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), new("Right mouse", "look, W A S D fly"), new("Esc", "cancel")];
+    private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
 
-    public static string TerrainLevelText { get; } = $"Vertical mode: terrain level ({SnapKeys.VerticalModeName})";
-    public static string SeaLevelText { get; } = $"Vertical mode: sea level ({SnapKeys.VerticalModeName})";
-    public static string SurfacesText { get; } = $"Surface snapping ({SnapKeys.SurfaceSnappingName})";
+    public static string TerrainLevelText { get; } = $"Vertical mode: terrain level ({SceneKeys.VerticalModeName})";
+    public static string SeaLevelText { get; } = $"Vertical mode: sea level ({SceneKeys.VerticalModeName})";
+    public static string SurfacesText { get; } = $"Surface snapping ({SceneKeys.SurfaceSnappingName})";
 
     private Hint[] PlaceHints => [new("Release", "place it"), new("Ctrl", Session.StandOnGround ? "at sea level: exactly as it was built" : "at terrain level: follows the slope"), new("Shift", "no snapping"), new("Esc", "cancel")];
 
