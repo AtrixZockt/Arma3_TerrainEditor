@@ -52,6 +52,12 @@ public sealed class AppSettings
     /// <summary>A zone is filled again after each change of its outline or settings.</summary>
     public bool RefillZones { get; set; } = true;
 
+    /// <summary>Moved and placed objects stand on floors, roofs and piers, not only on the ground.</summary>
+    public bool SnapToSurfaces { get; set; } = true;
+
+    /// <summary>Walls, fences and piers join end to end.</summary>
+    public bool SnapEnds { get; set; } = true;
+
     public static AppSettings Load(string? path = null)
     {
         path ??= System.IO.Path.Combine(Folder, "settings.json");

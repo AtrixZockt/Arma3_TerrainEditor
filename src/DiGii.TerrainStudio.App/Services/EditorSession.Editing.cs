@@ -48,7 +48,10 @@ public sealed partial class EditorSession
 
     [ObservableProperty] private EditTool tool = EditTool.Move;
 
-    /// <summary>Moved objects keep their height over the ground (Terrain Builder's behaviour).</summary>
+    /// <summary>
+    /// Moved objects keep their height over the ground (Terrain Builder's behaviour); otherwise that over the sea. The Eden
+    /// editor's vertical mode.
+    /// </summary>
     [ObservableProperty] private bool standOnGround = true;
 
     /// <summary>Moved objects lean with the slope where they land (rocks, not houses).</summary>
@@ -69,6 +72,9 @@ public sealed partial class EditorSession
 
     /// <summary>Where the mouse last pointed at the ground in the scene (for paste).</summary>
     public Vector3? CursorGround { get; set; }
+
+    /// <summary>The line of sight through the mouse, for what it points at besides the ground.</summary>
+    public (Vector3 Origin, Vector3 Direction)? CursorRay { get; set; }
 
     /// <summary>The move step as the tool options show it: free, or a step in metres (Ctrl does the other while dragging).</summary>
     public static IReadOnlyList<string> MoveChoices { get; } = ["Free", .. MoveSteps.Select(m => $"{m:0.##} m")];
@@ -145,6 +151,7 @@ public sealed partial class EditorSession
         ForgetBrushTerrain();
         ForgetZones();
         ForgetChecks();
+        ForgetSurfaces();
         activeLayer = null;
         selection.Clear();
         clipboard = new();
@@ -299,9 +306,6 @@ public sealed partial class EditorSession
         History.Do(new TransformObjects(name, objects, before, after));
     }
 
-    /// <summary>Puts the selected objects on the ground (height 0) where they stand.</summary>
-    public void PutOnGround() => EditEach("Put {0} on the ground", (m, c, w) => Placement.SetHeightAboveGround(m, c, 0, w.Heights));
-
     /// <summary>Stands the selected objects upright again (pitch and roll 0).</summary>
     public void StandUpright() => EditEach("Stand {0} upright", (m, c, _) =>
     {
@@ -368,34 +372,63 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || selection.Count == 0) return;
         var world = t.World;
-        clipboard = selection.Select(k =>
+        var centre = SelectionPivot() ?? Vector3.Zero;
+        var objects = selection.ToArray();
+        // Heights count from what the objects stand on: a chair on a floor is copied with height 0.
+        Func<Vector3, float> under = p => world.Heights.SurfaceHeight(p.X, p.Z);
+        if (SnapToSurfaces && t.Drive is not null && objects.Length <= MostCopiedOnSurfaces)
         {
-            var o = world.Objects[k];
-            var c = CenterOf(k);
-            return (o.ModelIndex, o.Transform, o.Layer, Placement.HeightAboveGround(o.Transform, c, world.Heights));
-        }).ToList();
-        clipboardCentre = SelectionPivot() ?? Vector3.Zero;
+            var mover = SurfaceFinder.Mover.Of(world, objects);
+            under = p => Finder.Beneath(p.X, p.Z, p.Y + Sunk, mover);
+        }
+        WithSurfaces(() =>
+        {
+            clipboard = objects.Select(k =>
+            {
+                var o = world.Objects[k];
+                var zero = Placement.ZeroPoint(o.Transform, CenterOf(k));
+                return (o.ModelIndex, o.Transform, o.Layer, zero.Y - under(zero));
+            }).ToList();
+            clipboardCentre = centre with { Y = under(centre) };
+        });
         Info(clipboard.Count == 1 ? "Copied 1 object" : $"Copied {clipboard.Count:N0} objects");
     }
 
+    /// <summary>Of more objects than this the height over the ground is copied; looking under each could mean reading many models.</summary>
+    private const int MostCopiedOnSurfaces = 200;
+
     public bool CanPaste => clipboard.Count > 0 && Terrain is not null;
 
-    /// <summary>Pastes the copied objects around the ground under the mouse, each as high over the ground as it was.</summary>
+    /// <summary>
+    /// Pastes the copied objects around what the mouse points at: over the terrain each as high over what it stands on as it
+    /// was, over the sea the group in one piece.
+    /// </summary>
     public void Paste()
     {
         if (Terrain is not { } t || History is null || clipboard.Count == 0) return;
         var world = t.World;
-        var at = CursorGround ?? clipboardCentre + new Vector3(5, 0, 5);
-        var offset = new Vector3(at.X - clipboardCentre.X, 0, at.Z - clipboardCentre.Z);
-        var copies = clipboard.Select(c =>
+        WorldObject[] copies = [];
+        bool useSurfaces = SnapToSurfaces && t.Drive is not null && CursorRay is not null && clipboard.Count <= MostOnSurfaces;
+        WithSurfaces(() =>
         {
-            var tr = c.Transform;
-            tr.Translation += offset;
-            var center = world.Models[c.Model].Center ?? Vector3.Zero;
-            if (StandOnGround) tr = Placement.SetHeightAboveGround(tr, center, c.Height, world.Heights);
-            int layer = (uint)c.Layer < (uint)world.Layers.Count && !world.Layers[c.Layer].Locked ? c.Layer : FirstOpenLayer(world);
-            return new WorldObject(world.NewObjectId(), c.Model, tr, layer);
-        }).ToArray();
+            var at = (useSurfaces ? PlaceUnder(CursorRay!.Value.Origin, CursorRay.Value.Direction) : null) ?? CursorGround ?? clipboardCentre + new Vector3(5, 0, 5);
+            var offset = at - clipboardCentre;
+            copies = clipboard.Select(c =>
+            {
+                var tr = c.Transform;
+                tr.Translation += offset;
+                var center = world.Models[c.Model].Center ?? Vector3.Zero;
+                if (StandOnGround)
+                {
+                    var zero = Placement.ZeroPoint(tr, center);
+                    float under = useSurfaces ? Finder.Beneath(zero.X, zero.Z, at.Y + SurfaceFinder.StepUp, SurfaceFinder.Mover.None) : world.Heights.SurfaceHeight(zero.X, zero.Z);
+                    tr = Placement.WithZeroPoint(tr, center, zero with { Y = under + c.Height });
+                }
+                int layer = (uint)c.Layer < (uint)world.Layers.Count && !world.Layers[c.Layer].Locked ? c.Layer : FirstOpenLayer(world);
+                return new WorldObject(0, c.Model, tr, layer);
+            }).ToArray();
+        });
+        for (int i = 0; i < copies.Length; i++) copies[i].Id = world.NewObjectId();
         var edit = new AddObjects(copies.Length == 1 ? "Paste object" : $"Paste {copies.Length:N0} objects", copies);
         History.Do(edit);
         Select(Enumerable.Range(edit.First, edit.Count));

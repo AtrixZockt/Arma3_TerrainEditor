@@ -15,6 +15,10 @@ namespace DiGii.TerrainStudio.App.ViewModels;
 /// <summary>The 3D scene, shown as a document tab in the middle of the layout, with the options of the tool in use.</summary>
 public sealed partial class SceneDocumentViewModel : Document
 {
+    public static string TerrainLevelTip { get; } = $"Objects keep their height above the terrain; a prefab follows the slope. {Controls.SnapKeys.VerticalModeName} switches, or hold Ctrl while placing.";
+    public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SnapKeys.VerticalModeName} switches, or hold Ctrl while placing.";
+    public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SnapKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
+
     public SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush)
     {
         Session = session;

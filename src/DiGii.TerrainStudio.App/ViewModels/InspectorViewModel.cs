@@ -342,7 +342,7 @@ public sealed partial class InspectorViewModel : Tool
             float height = Placement.HeightAboveGround(t, session.CenterOf(k), world.Heights);
             posX = t.M41.ToString("0.00", Inv);
             posY = t.M43.ToString("0.00", Inv);
-            posZ = height.ToString("0.00", Inv);
+            posZ = (Math.Abs(height) < 0.005f ? 0 : height).ToString("0.00", Inv);
             heading = a.Heading.ToString("0.##", Inv);
             pitch = NoMinusZero(a.Pitch).ToString("0.##", Inv);
             roll = NoMinusZero(a.Roll).ToString("0.##", Inv);
@@ -350,7 +350,7 @@ public sealed partial class InspectorViewModel : Tool
             EastingText = (t.M41 + world.Mapframe.Easting).ToString("0.000", Inv);
             NorthingText = (t.M43 + world.Mapframe.Northing).ToString("0.000", Inv);
             Coordinates = EastingText + ", " + NorthingText;
-            HeightNote = Math.Abs(height) < 0.005f ? "0.00 m above it" : height > 0 ? $"{height:0.00} m above it" : $"{-height:0.00} m below it";
+            HeightNote = Math.Abs(height) < 0.005f ? "on the ground" : height > 0 ? $"{height:0.00} m above the ground" : $"{-height:0.00} m below the ground";
         }
         foreach (var name in new[] { nameof(PosX), nameof(PosY), nameof(PosZ), nameof(HeadingValue), nameof(PitchValue), nameof(RollValue),
                      nameof(ScaleValue), nameof(Coordinates), nameof(EastingText), nameof(NorthingText), nameof(HeightNote) })

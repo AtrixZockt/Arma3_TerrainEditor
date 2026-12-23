@@ -81,15 +81,20 @@ public sealed class Prefab
     /// height over the ground, so a camp follows a slope; otherwise the group stays as it was built, as one piece.
     /// </summary>
     /// <param name="centers">The zero point offset (<see cref="ModelInfo.Center"/>) of each item's model.</param>
-    public Matrix4x4[] Place(HeightField heights, IReadOnlyList<Vector3> centers, Vector2 at, bool onGround)
+    public Matrix4x4[] Place(HeightField heights, IReadOnlyList<Vector3> centers, Vector2 at, bool onGround) =>
+        Place((x, z) => heights.SurfaceHeight(x, z), heights.SurfaceHeight(at.X, at.Y), centers, at, onGround);
+
+    /// <summary>The same on anything: a roof, a pier.</summary>
+    /// <param name="under">The height of what is under a place on the map.</param>
+    /// <param name="middle">The height of what the group's middle stands on.</param>
+    public Matrix4x4[] Place(Func<float, float, float> under, float middle, IReadOnlyList<Vector3> centers, Vector2 at, bool onGround)
     {
-        float ground = heights.SurfaceHeight(at.X, at.Y);
         var placed = new Matrix4x4[Items.Count];
         for (int i = 0; i < placed.Length; i++)
         {
             var item = Items[i];
             var zero = new Vector3(at.X + item.X, 0, at.Y + item.Y);
-            zero.Y = onGround ? heights.SurfaceHeight(zero.X, zero.Z) + item.Height : ground + item.Rise;
+            zero.Y = onGround ? under(zero.X, zero.Z) + item.Height : middle + item.Rise;
             placed[i] = Stand(item, centers[i], zero);
         }
         return placed;

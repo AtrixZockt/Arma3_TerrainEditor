@@ -63,6 +63,11 @@
             <MenuItem Header="De_lete" InputGesture="Delete" Command="{Binding DeleteCommand}" />
             <Separator />
             <MenuItem Header="Deselect" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
+            <Separator />
+            <MenuItem Header="{x:Static vm:MainWindowViewModel.TerrainLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.TerrainLevelTip}" />
+            <MenuItem Header="{x:Static vm:MainWindowViewModel.SeaLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SeaLevelTip}" />
+            <MenuItem Header="{x:Static vm:MainWindowViewModel.SurfacesText}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SurfacesTip}" />
+            <MenuItem Header="Join ends of walls and fences" ToggleType="CheckBox" IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" />
           </MenuItem>
           <MenuItem Header="_View" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="Satellite picture" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
@@ -75,7 +80,7 @@
             <MenuItem Header="Whole terrain" InputGesture="Home" Command="{Binding ViewWholeTerrainCommand}" />
           </MenuItem>
           <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" />
+            <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Down to the ground, or with surface snapping to the floor, roof or pier beneath" />
             <MenuItem Header="Stand upright" Command="{Binding UprightCommand}" />
             <MenuItem Header="Tilt with the slope" Command="{Binding TiltCommand}" />
             <Separator />

@@ -137,7 +137,12 @@ public sealed partial class EditorSession
     // ---- An asset dragged from the Assets panel ----
 
     private AddObjects? placing;
+
+    /// <summary>Something from the Assets panel is held over the scene.</summary>
+    public bool IsPlacing => placing is not null;
     private int[] selectionBeforePlacing = [];
+    private SurfaceFinder.Mover? placingMover;
+    private Matrix4x4 placingUpright;
 
     /// <summary>The model path (and template) being dragged out of the Assets panel; null when none is.</summary>
     public (string Path, ObjectTemplate? Template)? DraggedAsset { get; set; }
@@ -166,7 +171,10 @@ public sealed partial class EditorSession
     }
 
     /// <summary>Shows what is dragged standing at a point on the ground (made at the first call, then moved).</summary>
-    public bool PlaceAt(Vector3 ground)
+    /// <param name="surface">The height of the floor, roof or pier the mouse points at; null for the ground.</param>
+    /// <param name="otherLevel">Ctrl: the other vertical mode than the one set.</param>
+    /// <param name="free">Shift: it holds on to nothing but the ground.</param>
+    public bool PlaceAt(Vector3 ground, float? surface = null, bool otherLevel = false, bool free = false)
     {
         if (Terrain is not { } t || History is null) return false;
         var world = t.World;
@@ -191,20 +199,28 @@ public sealed partial class EditorSession
             selectionBeforePlacing = selection.ToArray();
             placing = new AddObjects(name, objects);
             ObjectsChanged?.Invoke(placing.Apply(world));
-            Select(Enumerable.Range(placing.First, placing.Count));
+            var made = Enumerable.Range(placing.First, placing.Count).ToArray();
+            placingMover = SurfaceFinder.Mover.Of(world, made);
+            placingUpright = objects[0].Transform;
+            OnPropertyChanged(nameof(IsPlacing));
+            Select(made);
         }
 
         var placed = Enumerable.Range(placing.First, placing.Count).ToArray();
+        bool onGround = StandOnGround ^ otherLevel, useSurfaces = surface is not null && SnapToSurfaces && !free && placed.Length <= MostOnSurfaces;
+        float under = useSurfaces ? surface!.Value : world.Heights.SurfaceHeight(at.X, at.Y);
         if (DraggedPrefab is { } group)
         {
-            var transforms = group.Place(world.Heights, placed.Select(CenterOf).ToList(), at, StandOnGround);
+            Func<float, float, float> beneath = useSurfaces ? (x, z) => Finder.Beneath(x, z, under + SurfaceFinder.StepUp, placingMover!) : (x, z) => world.Heights.SurfaceHeight(x, z);
+            var transforms = group.Place(beneath, under, placed.Select(CenterOf).ToList(), at, onGround);
             for (int i = 0; i < placed.Length; i++) SetLive(placed[i], transforms[i]);
         }
         else
         {
             int k = placing.First;
-            var m = Placement.WithZeroPoint(world.Objects[k].Transform, CenterOf(k), ground with { Y = world.Heights.SurfaceHeight(at.X, at.Y) });
-            if (TiltWithSlope && StandOnGround) m = Placement.TiltWithGround(m, CenterOf(k), world.Heights);
+            var stands = ground with { Y = under };
+            var m = SnapEnds && !free && ContinueRow(k, placingUpright, stands, useSurfaces, onGround) is { } next ? next : Placement.WithZeroPoint(placingUpright, CenterOf(k), stands);
+            if (TiltWithSlope && onGround && under <= world.Heights.SurfaceHeight(at.X, at.Y) + 0.01f) m = Placement.TiltWithGround(m, CenterOf(k), world.Heights);
             SetLive(k, m);
         }
         PreviewChanged(placed);
@@ -227,6 +243,8 @@ public sealed partial class EditorSession
         if (placing is null || History is null || Terrain is not { } t) return;
         var edit = placing;
         placing = null;
+        placingMover = null;
+        OnPropertyChanged(nameof(IsPlacing));
         var placed = Enumerable.Range(edit.First, edit.Count).ToArray();
         History.Record(edit, new ObjectChange(placed, Structure: true));
         var world = t.World;
@@ -241,6 +259,8 @@ public sealed partial class EditorSession
         if (placing is null || Terrain is not { } t) return;
         var change = placing.Revert(t.World);
         placing = null;
+        placingMover = null;
+        OnPropertyChanged(nameof(IsPlacing));
         ObjectsChanged?.Invoke(change);
         Select(selectionBeforePlacing);
     }

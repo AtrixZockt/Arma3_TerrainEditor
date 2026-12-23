@@ -11,8 +11,18 @@
       <Grid ColumnDefinitions="*,Auto">
         <Panel ClipToBounds="True">
           <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
-            <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="Moved objects keep their height above the ground">
-              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
+            <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.TerrainLevelTip}">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Terrain level" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SeaLevelTip}">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Water}" /><TextBlock Text="Sea level" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <Border Classes="vsep" Margin="4,0" />
+            <ToggleButton IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SurfacesTip}">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Surfaces}" /><TextBlock Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
+            </ToggleButton>
+            <ToggleButton IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" ToolTip.Tip="Walls, fences, piers and rails join end to end, as they do on Arma's own maps. Hold Shift to keep them apart.">
+              <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Text="Ends" VerticalAlignment="Center" /></StackPanel>
             </ToggleButton>
             <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Moved objects lean with the slope: for rocks, not for houses">
               <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Slope" VerticalAlignment="Center" /></StackPanel>

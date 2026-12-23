@@ -94,13 +94,19 @@ the middle button pans, the wheel moves towards the cursor, F frames the selecti
   object itself (it follows the ground under the mouse).
 - **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
   about their middle. The centre cube scales; Arma scales all sides alike.
-- **Snapping** (the strip above the scene):
-  - "Ground" keeps each object's height above the ground while it moves;
-  - "Slope" leans it with the ground;
+- **Snapping** (the strip above the scene, also in the Edit menu). The first two are the switches of the Eden editor, on
+  the same keys, and they work in the middle of a drag:
+  - "Terrain level" / "Sea level" (vertical mode, key `'`, on a German keyboard `Ä`): objects keep their height over the
+    ground while they move, or their height over the sea;
+  - "Surfaces" (key `\`, on a German keyboard `#`): objects stand on floors, roofs, tables and piers too, not only on the
+    ground;
+  - "Ends": walls, fences and piers join end to end;
+  - "Slope" leans objects with the ground (only at terrain level);
   - "Move" and "Turn" set the steps, or none;
-  - holding Ctrl while dragging does the opposite of the snap setting.
+  - Ctrl while dragging does the opposite of the step setting, Shift lets go of surfaces and ends.
 - **Copy:** Alt while dragging moves copies and leaves the originals. Ctrl+C and Ctrl+V paste at the mouse,
-  each copy as high above the ground as its original; Ctrl+D duplicates in place. Delete deletes.
+  each copy as high above what it stands on as its original (at sea level the group stays one piece); Ctrl+D duplicates
+  in place. Delete deletes.
 - **Undo:** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), 500 steps; a whole drag is one step.
 - **Inspector:** one object shows its position, rotation and scale as fields. X and Y are map metres
   (Terrain Builder's X is shown below with the easting added). Z is the height of the model's zero point over
@@ -109,8 +115,9 @@ the middle button pans, the wheel moves towards the cursor, F frames the selecti
 - **Layers** (right-click in the Hierarchy): new, rename, lock, delete (undoable), move the selection into a
   layer, select all of a layer or of a model. Objects of a locked layer can be selected but not changed.
 
-**Placing models:** drag a model or template from the Assets panel into the scene. It stands on the ground
-under the mouse until it is dropped, in the layer last clicked in the Hierarchy.
+**Placing models:** drag a model or template from the Assets panel into the scene. It stands on the ground, or on the floor
+or roof, under the mouse until it is dropped, in the layer last clicked in the Hierarchy. A wall held near the end of
+another goes on in line with it. Shift places it freely.
 
 **Replacing models:** select objects and press Ctrl+H (or "Replace…" in the Inspector). To change every object of a
 model, right-click it in the Assets panel or in the Hierarchy; there it can be one layer only.
@@ -124,8 +131,9 @@ model, right-click it in the Assets panel or in the Hierarchy; there it can be o
 **Prefabs** are groups of objects kept under a name, for every terrain.
 
 - **Save:** select the objects, then Objects › Save as prefab (or the button in the Inspector).
-- **Place:** drag it from Assets › Prefabs into the scene. With "Ground" on, each object keeps its own height over the
-  ground, so a camp follows a slope; with it off, the group stays one piece as it was built.
+- **Place:** drag it from Assets › Prefabs into the scene. At terrain level each object keeps its own height over the
+  ground, so a camp follows a slope; at sea level the group stays one piece as it was built. Some compositions only look
+  right one way: hold Ctrl before dropping to see the other.
 - What is placed are ordinary objects: changing the prefab later does not change them.
 - Each prefab is a `.dtsprefab` file in `%LOCALAPPDATA%\DiGii Terrain Studio\prefabs`. Right-click one to rename it,
   delete it or show the file; files from other people can be put into that folder.

@@ -10,7 +10,7 @@ namespace DiGii.TerrainStudio.App.Services;
 /// </summary>
 public sealed class TransformDrag
 {
-    internal TransformDrag(int[] objects, Matrix4x4[] before, Vector3[] centers, float[] heights, Vector3 pivot, AddObjects? added, int[] previousSelection)
+    internal TransformDrag(int[] objects, Matrix4x4[] before, Vector3[] centers, float[] heights, Vector3 pivot, AddObjects? added, int[] previousSelection, SurfaceFinder.Mover mover)
     {
         Objects = objects;
         Before = before;
@@ -19,12 +19,20 @@ public sealed class TransformDrag
         Pivot = pivot;
         Added = added;
         PreviousSelection = previousSelection;
+        Mover = mover;
     }
 
     public int[] Objects { get; }
     internal Matrix4x4[] Before { get; }
     internal Vector3[] Centers { get; }
     internal float[] Heights { get; }
+
+    /// <summary>The dragged objects, which do not stand on each other while they are dragged.</summary>
+    internal SurfaceFinder.Mover Mover { get; }
+
+    /// <summary>Height over what each stood on (a floor, or the ground), and the height of that; null until it is known.</summary>
+    internal float[]? OverSurface { get; set; }
+    internal float[]? Under { get; set; }
 
     /// <summary>Where the gizmo stood when the drag started (turning and scaling happen about it).</summary>
     public Vector3 Pivot { get; }
@@ -91,7 +99,7 @@ public sealed partial class EditorSession
             sum += Placement.ZeroPoint(before[i], centers[i]);
         }
         var pivot = sum / objects.Length;
-        return activeDrag = new TransformDrag(objects, before, centers, heights, pivot, added, previous) { Origin = pivot };
+        return activeDrag = new TransformDrag(objects, before, centers, heights, pivot, added, previous, SurfaceFinder.Mover.Of(world, objects)) { Origin = pivot };
     }
 
     /// <summary>
@@ -99,30 +107,34 @@ public sealed partial class EditorSession
     /// (the up arrow) changes only their height; otherwise they keep their height over the ground when
     /// <see cref="StandOnGround"/> is on. <paramref name="invertSnap"/> is Ctrl: the opposite of <see cref="SnapMove"/>.
     /// </summary>
-    public void DragMove(TransformDrag drag, Vector3 delta, bool vertical, bool invertSnap = false)
+    /// <param name="on">The height of the surface the mouse points at, when it points at one.</param>
+    /// <param name="reach">How near, in metres, a surface or the end of a wall has to be to hold on to it; 0 for never.</param>
+    /// <param name="free">Shift: hold on to nothing but the ground.</param>
+    public void DragMove(TransformDrag drag, Vector3 delta, bool vertical, bool invertSnap = false, float? on = null, float reach = 0, bool free = false)
     {
-        if (Terrain is not { } t || drag.Ended) return;
+        if (Terrain is null || drag.Ended) return;
         if (SnapMove ^ invertSnap)
         {
             float step = Math.Max(MoveStep, 0.001f);
             delta = new Vector3(MathF.Round(delta.X / step) * step, MathF.Round(delta.Y / step) * step, MathF.Round(delta.Z / step) * step);
         }
-        if (vertical) delta = new Vector3(0, delta.Y, 0);
-        else delta.Y = StandOnGround ? 0 : delta.Y;
-        var world = t.World;
-        bool tilt = StandOnGround && TiltWithSlope && !vertical;
+        bool useSurfaces = SnapToSurfaces && !free && drag.Objects.Length <= MostOnSurfaces;
+        if (vertical)
+        {
+            delta = new Vector3(0, delta.Y, 0);
+            if (useSurfaces && reach > 0) delta.Y += SettleRise(drag, delta.Y, reach);
+        }
+        else
+        {
+            delta.Y = StandOnGround ? 0 : delta.Y;
+            if (SnapEnds && !free && reach > 0) delta += JoinEnds(drag, delta, reach);
+            useSurfaces &= StandOnGround && FindSupports(drag);
+        }
         for (int i = 0; i < drag.Objects.Length; i++)
         {
-            Matrix4x4 m;
-            if (vertical)
-            {
-                m = drag.Before[i];
-                m.M42 += delta.Y;
-            }
-            else
-            {
-                m = Placement.MoveBy(drag.Before[i], drag.Centers[i], delta, world.Heights, StandOnGround, tilt);
-            }
+            var m = drag.Before[i];
+            m.Translation += delta;
+            if (!vertical && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, on);
             SetLive(drag.Objects[i], m);
         }
         drag.Verb = "Move";
@@ -133,24 +145,20 @@ public sealed partial class EditorSession
     /// <summary>Turns the dragged objects about the gizmo by <paramref name="degrees"/> (clockwise from above), snapped to <see cref="RotationStep"/>.</summary>
     public void DragTurn(TransformDrag drag, float degrees, bool invertSnap = false)
     {
-        if (Terrain is not { } t || drag.Ended) return;
+        if (Terrain is null || drag.Ended) return;
         if (SnapRotation ^ invertSnap)
         {
             float step = Math.Max(RotationStep, 0.01f);
             degrees = MathF.Round(degrees / step) * step;
         }
-        var world = t.World;
         bool group = drag.Objects.Length > 1;
+        bool useSurfaces = group && StandOnGround && SnapToSurfaces && drag.Objects.Length <= MostOnSurfaces && FindSupports(drag);
         for (int i = 0; i < drag.Objects.Length; i++)
         {
             // One object turns about its own zero point, several about their middle.
             var pivot = group ? drag.Pivot : Placement.ZeroPoint(drag.Before[i], drag.Centers[i]);
             var m = Placement.TurnAbout(drag.Before[i], pivot, degrees);
-            if (group && StandOnGround)
-            {
-                if (TiltWithSlope) m = Placement.TiltWithGround(m, drag.Centers[i], world.Heights);
-                m = Placement.SetHeightAboveGround(m, drag.Centers[i], drag.Heights[i], world.Heights);
-            }
+            if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, null);
             SetLive(drag.Objects[i], m);
         }
         drag.Verb = "Rotate";
@@ -161,9 +169,9 @@ public sealed partial class EditorSession
     /// <summary>Scales the dragged objects about the gizmo (Arma scales all three axes alike).</summary>
     public void DragScale(TransformDrag drag, float factor)
     {
-        if (Terrain is not { } t || drag.Ended) return;
-        var world = t.World;
+        if (Terrain is null || drag.Ended) return;
         bool group = drag.Objects.Length > 1;
+        bool useSurfaces = group && StandOnGround && SnapToSurfaces && drag.Objects.Length <= MostOnSurfaces && FindSupports(drag);
         for (int i = 0; i < drag.Objects.Length; i++)
         {
             // Keeps every object between 5 % and 20 times its size, whatever it started at.
@@ -171,7 +179,7 @@ public sealed partial class EditorSession
             float f = (float)Math.Clamp(factor, 0.05 / Math.Max(scale, 1e-6), 20 / Math.Max(scale, 1e-6));
             var pivot = group ? drag.Pivot : Placement.ZeroPoint(drag.Before[i], drag.Centers[i]);
             var m = Placement.ScaleAbout(drag.Before[i], pivot, f);
-            if (group && StandOnGround) m = Placement.SetHeightAboveGround(m, drag.Centers[i], drag.Heights[i], world.Heights);
+            if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, false, null);
             SetLive(drag.Objects[i], m);
         }
         drag.Verb = "Scale";

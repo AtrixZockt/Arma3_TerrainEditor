@@ -1,3 +1,4 @@
+using DiGii.TerrainStudio.App.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DiGii.TerrainStudio.App.Docking;
@@ -57,7 +58,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(Hints));
                 Factory.ShowPanelOf(session.Tool);
             }
-            if (e.PropertyName == nameof(EditorSession.ZoneMode)) OnPropertyChanged(nameof(Hints));
+            if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
         };
     }
 
@@ -236,16 +237,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private IRootDock layout;
 
     private static readonly Hint[] SelectHints = [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
-    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "snap or not"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
-    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "snap or not"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
+    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
     private static readonly Hint[] ScaleHints = [new("Drag", "scale"), new("Alt", "copy"), new("F", "frame"), new("Right mouse", "look, W A S D fly")];
     private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];
 
     private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
     private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), new("Right mouse", "look, W A S D fly"), new("Esc", "cancel")];
 
-    /// <summary>What the mouse and the keys do with the tool in use.</summary>
-    public IReadOnlyList<Hint> Hints => Session.Tool switch
+    public static string TerrainLevelText { get; } = $"Vertical mode: terrain level ({SnapKeys.VerticalModeName})";
+    public static string SeaLevelText { get; } = $"Vertical mode: sea level ({SnapKeys.VerticalModeName})";
+    public static string SurfacesText { get; } = $"Surface snapping ({SnapKeys.SurfaceSnappingName})";
+
+    private Hint[] PlaceHints => [new("Release", "place it"), new("Ctrl", Session.StandOnGround ? "at sea level: exactly as it was built" : "at terrain level: follows the slope"), new("Shift", "no snapping"), new("Esc", "cancel")];
+
+    /// <summary>What the mouse and the keys do with the tool in use, or with what is being dragged into the scene.</summary>
+    public IReadOnlyList<Hint> Hints => Session.IsPlacing ? PlaceHints : Session.Tool switch
     {
         EditTool.Move => MoveHints,
         EditTool.Rotate => RotateHints,

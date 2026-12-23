@@ -20,6 +20,8 @@ public static class Icons
     public static Geometry Grid { get; } = Geometry.Parse("M2 2h12v12H2zM6 2v12M10 2v12M2 6h12M2 10h12");
     public static Geometry Hill { get; } = Geometry.Parse("M1.500 12.500L6 4.500l3 5 1.800-2.500 3.700 5.500z");
     public static Geometry Ground { get; } = Geometry.Parse("M2 5.500L8 2.500l6 3-6 3zM2 8.500l6 3 6-3M2 11l6 3 6-3");
+    public static Geometry Surfaces { get; } = Geometry.Parse("M5 2.500h6v5H5zM1.500 7.500h13M3.500 7.500v6M12.500 7.500v6");
+    public static Geometry Ends { get; } = Geometry.Parse("M1.500 5.500H7v5H1.500zM9 5.500h5.500v5H9zM8 2.500v11");
     public static Geometry Magnet { get; } = Geometry.Parse("M4 2.500v5.500a4 4 0 0 0 8 0V2.500H9.500V8a1.500 1.500 0 0 1-3 0V2.500zM4 5h2.500M9.500 5H12");
     public static Geometry Folder { get; } = Geometry.Parse("M2 4h4.500L8 5.500h6V13H2z");
     public static Geometry Prefab { get; } = Geometry.Parse("M2.5 2.5h4.500v4.500H2.500zM9 2.500h4.500v4.500H9zM2.500 9h4.500v4.500H2.500zM9 9h4.500v4.500H9z");

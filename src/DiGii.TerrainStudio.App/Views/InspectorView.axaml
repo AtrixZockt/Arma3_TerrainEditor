@@ -83,9 +83,9 @@
 
         <c:Section Title="Placement" IsVisible="{Binding CanEdit}">
           <StackPanel>
-            <c:PropertyRow Label="On the ground">
+            <c:PropertyRow Label="Terrain level">
               <StackPanel Orientation="Horizontal" Spacing="6">
-                <CheckBox IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="Keep the height above the ground while moving" />
+                <CheckBox IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="Vertical mode: keep the height above the terrain while moving. Off: above sea level." />
                 <TextBlock Classes="muted" Text="{Binding HeightNote}" VerticalAlignment="Center" />
               </StackPanel>
             </c:PropertyRow>
@@ -97,7 +97,7 @@
             </c:PropertyRow>
             <c:PropertyRow Label="Now">
               <UniformGrid Columns="3" ColumnSpacing="4">
-                <Button Classes="fill" Content="To ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Height 0 above the ground" />
+                <Button Classes="fill" Content="To ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Down to the ground, or with surface snapping to the floor, roof or pier beneath" />
                 <Button Classes="fill" Content="Upright" Command="{Binding UprightCommand}" ToolTip.Tip="Pitch and roll 0" />
                 <Button Classes="fill" Content="Tilt" Command="{Binding TiltCommand}" ToolTip.Tip="Tilt with the ground here" />
               </UniformGrid>

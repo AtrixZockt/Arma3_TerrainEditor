@@ -38,6 +38,7 @@ public sealed partial class EditorSession : ObservableObject
         Settings = settings ?? AppSettings.Load();
         ObjectsChanged += change => objectIndex?.Update(change.Objects);
         ObjectsChanged += NoteForChecks;
+        SelectionChanged += PrepareSurfaces;
         if (thumbnails is not null)
         {
             this.thumbnails = thumbnails;

@@ -147,31 +147,34 @@ public sealed partial class TerrainViewport : Control
     private void OnAssetOver(object? sender, DragEventArgs e)
     {
         if (Session is not { } s || s.DraggedAsset is null && s.DraggedPrefab is null) return; // a file: the window opens it
-        e.DragEffects = AssetOver(e.GetPosition(this)) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.DragEffects = AssetOver(e.GetPosition(this), e.KeyModifiers) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private void OnAssetDrop(object? sender, DragEventArgs e)
     {
         if (Session is not { } s || s.DraggedAsset is null && s.DraggedPrefab is null) return;
-        AssetDropped(e.GetPosition(this));
+        AssetDropped(e.GetPosition(this), e.KeyModifiers);
         e.Handled = true;
     }
 
-    internal bool AssetOver(Point pos)
+    /// <param name="modifiers">Ctrl places it by the other vertical mode, Shift on the bare ground without joining anything.</param>
+    internal bool AssetOver(Point pos, KeyModifiers modifiers = KeyModifiers.None)
     {
-        if (EditWorld is not { } world || Session is not { } s) return false;
-        if (world.Heights.Raycast(camera.Position, Ray(pos), 100_000f) is not { } ground)
+        if (EditWorld is null || Session is not { } s) return false;
+        bool free = modifiers.HasFlag(KeyModifiers.Shift);
+        if (s.PlaceUnder(camera.Position, Ray(pos), free: free) is not { } at)
         {
             s.CancelPlacing(); // over the sky
             return false;
         }
-        return s.PlaceAt(ground);
+        return s.PlaceAt(at, at.Y, otherLevel: modifiers.HasFlag(KeyModifiers.Control), free: free);
     }
 
-    internal void AssetDropped(Point pos)
+    internal void AssetDropped(Point pos, KeyModifiers modifiers = KeyModifiers.None)
     {
-        if (!AssetOver(pos)) return;
+        if (!AssetOver(pos, modifiers)) return;
+        for (int n = 0; n < 4 && Session!.SettleSurfaces(); n++) AssetOver(pos, modifiers); // quicker than the models could be read
         Session!.EndPlacing();
         Session.DraggedAsset = null;
         Session.DraggedPrefab = null;
@@ -282,6 +285,7 @@ public sealed partial class TerrainViewport : Control
             subscribed.LayersChanged -= QueueBrush;
             subscribed.ZoneChanged -= OnZonesMoved;
             subscribed.ZoneOutlineChanged -= OnZonesMoved;
+            subscribed.SnappingChanged -= DragAgain;
         }
         subscribed = s;
         if (s is not null)
@@ -299,6 +303,7 @@ public sealed partial class TerrainViewport : Control
             s.LayersChanged += QueueBrush;
             s.ZoneChanged += OnZonesMoved;
             s.ZoneOutlineChanged += OnZonesMoved;
+            s.SnappingChanged += DragAgain;
         }
     }
 
@@ -664,6 +669,7 @@ public sealed partial class TerrainViewport : Control
             {
                 case DragKind.Handle:
                 case DragKind.Body:
+                    for (int n = 0; n < 4 && Session is { } moving && moving.SettleSurfaces(); n++) DragAgain();
                     EndDragNow(cancel: false);
                     break;
                 case DragKind.Brush:
@@ -738,9 +744,8 @@ public sealed partial class TerrainViewport : Control
         lastPointer = pos;
         if (leftDown && !looking && !panning)
         {
-            var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
             if (dragKind == DragKind.None && Session is { IsTransformTool: true } && Point.Distance(pos, pressPoint) >= 4) StartLeftDrag(pressPoint);
-            if (dragKind is DragKind.Handle or DragKind.Body) ContinueDrag(pos, ctrl);
+            if (dragKind is DragKind.Handle or DragKind.Body) ContinueDrag(pos, e.KeyModifiers);
             else if (dragKind == DragKind.Box) MarqueeChanged?.Invoke(new Rect(pressPoint, pos).Normalize());
         }
         else if (!looking && !panning)
@@ -798,6 +803,13 @@ public sealed partial class TerrainViewport : Control
         base.OnKeyDown(e);
         if (e.Key == Key.F && !looking && e.KeyModifiers == KeyModifiers.None) { Session?.FocusSelected(); e.Handled = true; return; }
         if (e.Key == Key.Home && !looking) { ViewWholeTerrain(); e.Handled = true; return; }
+        if (!looking && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift or KeyModifiers.Alt && Session is not null)
+        {
+            // Where the Eden editor has them, whatever is printed on the keys; they work during a drag too.
+            if (e.PhysicalKey == SnapKeys.VerticalMode) { Session.StandOnGround = !Session.StandOnGround; e.Handled = true; return; }
+            if (e.PhysicalKey == SnapKeys.SurfaceSnapping) { Session.SnapToSurfaces = !Session.SnapToSurfaces; e.Handled = true; return; }
+        }
+        DragWith(e.Key, down: true);
         if (e.Key == Key.Escape && Session is not null)
         {
             if (dragKind is DragKind.Handle or DragKind.Body) EndDragNow(cancel: true);
@@ -855,9 +867,19 @@ public sealed partial class TerrainViewport : Control
             e.Handled = true;
         }
         fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        DragWith(e.Key, down: false);
         if (Session is { IsBrush: true })
             SetBrushMode(e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is not (Key.LeftCtrl or Key.RightCtrl), e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is not (Key.LeftShift or Key.RightShift));
         keys.Remove(e.PhysicalKey);
+    }
+
+    /// <summary>Ctrl and Shift change a drag at once, without the mouse having to move.</summary>
+    private void DragWith(Key key, bool down)
+    {
+        var modifier = key is Key.LeftCtrl or Key.RightCtrl ? KeyModifiers.Control : key is Key.LeftShift or Key.RightShift ? KeyModifiers.Shift : KeyModifiers.None;
+        if (modifier == KeyModifiers.None || dragKind is not (DragKind.Handle or DragKind.Body)) return;
+        dragModifiers = down ? dragModifiers | modifier : dragModifiers & ~modifier;
+        DragAgain();
     }
 
     protected override void OnLostFocus(FocusChangedEventArgs e)
@@ -874,6 +896,7 @@ public sealed partial class TerrainViewport : Control
         var hit = world.Heights.Raycast(camera.Position, dir, 100_000f);
         Session.ShowCursor(hit);
         Session.CursorGround = hit;
+        Session.CursorRay = (camera.Position, dir);
     }
 
     private static EditTool? ToolFor(PhysicalKey key) => key switch
@@ -917,16 +940,17 @@ public sealed partial class TerrainViewport : Control
     /// </summary>
     private void StartLeftDrag(Point from)
     {
-        if (Session is not { } s || EditWorld is not { } world) return;
+        if (Session is not { } s || EditWorld is null) return;
         if (s.Tool == EditTool.Move && PickAt(from) is int k && s.Selection.Contains(k) && s.CanEdit(k))
         {
-            var hit = world.Heights.Raycast(camera.Position, Ray(from), 100_000f);
             drag = s.BeginDrag(pressModifiers.HasFlag(KeyModifiers.Alt));
-            if (drag is not null && hit is { } h)
+            if (drag is not null && DragPoint(GizmoHandle.Centre, drag, from, free: false) is { } h)
             {
                 dragKind = DragKind.Body;
                 dragHandle = GizmoHandle.Centre;
                 dragStart = h;
+                dragFrom = from;
+                dragBy = (s.SeaLevel, s.SnapToSurfaces);
                 gizmo.Hot = GizmoHandle.Centre;
                 return;
             }
@@ -941,7 +965,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is not { } s) return;
         var d = s.BeginDrag(copy);
         if (d is null) return;
-        var start = DragPoint(handle, d.Pivot, pos);
+        var start = DragPoint(handle, d, pos, free: false);
         if (start is null && handle is not (GizmoHandle.Ring or GizmoHandle.Uniform))
         {
             s.CancelDrag(d);
@@ -951,16 +975,23 @@ public sealed partial class TerrainViewport : Control
         dragKind = DragKind.Handle;
         dragHandle = handle;
         dragStart = start ?? d.Pivot;
+        dragFrom = pos;
+        dragBy = (s.SeaLevel, s.SnapToSurfaces);
         dragAngle = PointerAngle(d.Pivot, pos);
         dragTurned = 0;
         gizmo.Hot = handle;
         RequestFrame();
     }
 
-    /// <summary>Where the pointer meets what a handle moves along: its axis, the ground plane at the gizmo, or the terrain.</summary>
-    private Vector3? DragPoint(GizmoHandle handle, Vector3 origin, Point pos)
+    /// <summary>
+    /// Where the pointer meets what a handle moves along: its axis, the level plane at the gizmo, or (dragging the object
+    /// itself) the terrain and what stands on it.
+    /// </summary>
+    private Vector3? DragPoint(GizmoHandle handle, TransformDrag d, Point pos, bool free)
     {
         var dir = Ray(pos);
+        var origin = d.Pivot;
+        if (handle == GizmoHandle.Centre && Session is { SeaLevel: true }) handle = GizmoHandle.Plane; // it stays at its height
         switch (handle)
         {
             case GizmoHandle.AxisX:
@@ -970,10 +1001,10 @@ public sealed partial class TerrainViewport : Control
                 var axis = GizmoShape.Direction(handle);
                 // Closest point of the axis line to the pointer's ray.
                 var w = origin - camera.Position;
-                float b = Vector3.Dot(axis, dir), d = Vector3.Dot(axis, w), e = Vector3.Dot(dir, w);
+                float b = Vector3.Dot(axis, dir), c = Vector3.Dot(axis, w), e = Vector3.Dot(dir, w);
                 float denom = 1 - b * b;
                 if (denom < 1e-4f) return null; // looking straight along the axis
-                float t = (b * e - d) / denom;
+                float t = (b * e - c) / denom;
                 return origin + axis * t;
             }
             case GizmoHandle.Plane:
@@ -983,7 +1014,7 @@ public sealed partial class TerrainViewport : Control
                 return t > 0 ? camera.Position + dir * t : null;
             }
             case GizmoHandle.Centre:
-                return EditWorld?.Heights.Raycast(camera.Position, dir, 100_000f);
+                return Session?.PlaceUnder(camera.Position, dir, d, free);
             default:
                 return null;
         }
@@ -1008,9 +1039,30 @@ public sealed partial class TerrainViewport : Control
         return MathF.Atan2((float)pos.X - c.X, c.Y - (float)pos.Y) * 180f / MathF.PI;
     }
 
-    private void ContinueDrag(Point pos, bool invertSnap)
+    private Point dragPointer, dragFrom;
+    private KeyModifiers dragModifiers;
+    private (bool Sea, bool Surfaces) dragBy; // what the drag's start was measured on
+
+    /// <summary>The same drag again: a key or a switch changed how it holds on to things, or a model is known now.</summary>
+    private void DragAgain()
+    {
+        if (dragKind is DragKind.Handle or DragKind.Body) ContinueDrag(dragPointer, dragModifiers);
+    }
+
+    /// <summary>How many metres some pixels are at the gizmo.</summary>
+    private float Metres(float pixels, Vector3 at) => Vector3.Distance(camera.Position, at) * MathF.Tan(camera.FieldOfView / 2) * 2 * pixels / Math.Max(1, (float)Bounds.Height);
+
+    private void ContinueDrag(Point pos, KeyModifiers modifiers)
     {
         if (Session is not { } s || drag is null) return;
+        (dragPointer, dragModifiers) = (pos, modifiers);
+        bool invertSnap = modifiers.HasFlag(KeyModifiers.Control), free = modifiers.HasFlag(KeyModifiers.Shift);
+        // Switched during the drag: its start counts on the same surface as where the pointer is now, or the object would jump.
+        if (dragHandle == GizmoHandle.Centre && dragBy != (s.SeaLevel, s.SnapToSurfaces && !free))
+        {
+            dragStart = DragPoint(dragHandle, drag, dragFrom, free) ?? dragStart;
+            dragBy = (s.SeaLevel, s.SnapToSurfaces && !free);
+        }
         switch (dragHandle)
         {
             case GizmoHandle.AxisX:
@@ -1019,11 +1071,14 @@ public sealed partial class TerrainViewport : Control
             case GizmoHandle.Plane:
             case GizmoHandle.Centre:
             {
-                var p = DragPoint(dragHandle, drag.Pivot, pos);
+                var p = DragPoint(dragHandle, drag, pos, free);
                 if (p is null) return;
                 var delta = p.Value - dragStart;
-                if (dragHandle == GizmoHandle.Centre) delta.Y = 0;
-                s.DragMove(drag, delta, vertical: dragHandle == GizmoHandle.AxisY, invertSnap);
+                bool body = dragHandle == GizmoHandle.Centre, vertical = dragHandle == GizmoHandle.AxisY;
+                if (body) delta.Y = 0;
+                // The arrows along the ground move by exactly as much as they are drawn: nothing pulls at them.
+                float reach = vertical ? Math.Clamp(Metres(8, drag.Origin), 0.05f, 0.4f) : body || dragHandle == GizmoHandle.Plane ? Math.Clamp(Metres(16, drag.Origin), 0.25f, 1) : 0;
+                s.DragMove(drag, delta, vertical, invertSnap, body && s.StandOnGround ? p.Value.Y : null, reach, free);
                 break;
             }
             case GizmoHandle.Ring:

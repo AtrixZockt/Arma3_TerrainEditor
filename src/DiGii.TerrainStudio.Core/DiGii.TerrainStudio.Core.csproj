@@ -6,4 +6,8 @@
     <Description>Engine-neutral terrain model of DiGii Terrain Studio: height field, surfaces, satellite tiles, objects.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="Editing/piece-lengths.tsv" LogicalName="piece-lengths.tsv" />
+  </ItemGroup>
+
 </Project>
