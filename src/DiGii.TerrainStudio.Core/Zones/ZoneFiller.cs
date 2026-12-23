@@ -25,6 +25,7 @@ public sealed class ZoneFiller(TerrainWorld world, ObjectIndex index, Func<Brush
         var layers = zone.Recipe.Layers.Where(l => l.Enabled).ToList();
         if (layers.Count == 0) return $"{zone.Name} has no layer to fill it with";
         if (!layers.Any(l => l.Fill.Items.Any(i => i.Share > 0 && model(i) is not null))) return $"None of the models of {zone.Name} can be placed";
+        if (layers.Select(l => l.Fill.SurfaceProblem(world)).FirstOrDefault(p => p is not null) is { } surfaces) return surfaces;
         // Its own objects are replaced wherever they are, so none of those layers may be locked either.
         var used = world.Objects.Where(o => o.Zone == zone.Id && !o.Deleted && (uint)o.Layer < (uint)world.Layers.Count).Select(o => world.Layers[o.Layer]).ToHashSet();
         foreach (var l in layers) if (Find(l) is { } target) used.Add(target);

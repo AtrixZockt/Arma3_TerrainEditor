@@ -51,6 +51,10 @@
             <Separator />
             <MenuItem Header="Export _WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
             <Separator />
+            <MenuItem Header="_Pack" InputGesture="F8" Command="{Binding PackCommand}" ToolTip.Tip="Writes what is out of date and packs the terrain into its mod" />
+            <MenuItem Header="P_lay in Arma" InputGesture="F5" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is" />
+            <MenuItem Header="Only start Arma" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
+            <Separator />
             <MenuItem Header="_Close terrain" Command="{Binding CloseTerrainCommand}" />
             <MenuItem Header="E_xit" Click="OnExit" />
           </MenuItem>
@@ -107,7 +111,10 @@
             <Separator />
             <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
             <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
+            <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />
             <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
+            <Separator />
+            <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />
           </MenuItem>
           <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Down to the ground, or with surface snapping to the floor, roof or pier beneath" />
@@ -146,6 +153,7 @@
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
             <MenuItem Header="Surfaces" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
             <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
+            <MenuItem Header="Build" Command="{Binding ShowPanelCommand}" CommandParameter="Build" />
             <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
             <Separator />
             <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
@@ -187,8 +195,11 @@
           <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="Look for missing models, doubles, things in buildings, on roads, in the air and under the ground (F7)">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Tick}" /><TextBlock Text="Check" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding ExportWrpCommand}" ToolTip.Tip="Write the world file pboProject packs. A file already there is backed up first.">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Export WRP" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="PackButton" Height="26" CornerRadius="0" Background="#444444" Command="{Binding PackCommand}" ToolTip.Tip="Write what is out of date and pack the terrain into its mod (F8)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Pack" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <Button x:Name="PlayButton" Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding PlayCommand}" ToolTip.Tip="Pack the terrain and start Arma 3 where the camera is (F5)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Play}" Fill="#7CC27F" Foreground="#7CC27F" /><TextBlock Text="Play in Arma" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">

@@ -193,6 +193,47 @@ public sealed partial class ScatterViewModel : ObservableObject
     public bool AvoidWater { get => Settings.AvoidWater; set => Set(b => b.AvoidWater = value, value != Settings.AvoidWater); }
     public string WaterClearance { get => Text(Settings.WaterClearance); set => Number(value, (b, v) => b.WaterClearance = v); }
 
+    // Only on some surfaces. The list is known once the mask is read, which begins when it is asked for.
+    public bool BySurface
+    {
+        get => Settings.BySurface;
+        set
+        {
+            if (value) _ = session.EnsureMaskAsync();
+            Set(b => b.BySurface = value, value != Settings.BySurface);
+        }
+    }
+
+    public ObservableCollection<SurfaceChoice> Surfaces { get; } = [];
+    public bool CanChooseSurfaces => Settings.BySurface && Surfaces.Count > 0;
+    public string SurfacesText => Surfaces.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + n.ToLowerInvariant()))
+        : Settings.Surfaces.Count == 0 ? "All" : Surfaces.Count > 0 ? "None of this terrain" : string.Join(", ", Settings.Surfaces);
+
+    private bool choosing;
+
+    private void Choose(string id, bool on)
+    {
+        if (choosing) return;
+        Set(b =>
+        {
+            b.Surfaces.RemoveAll(n => string.Equals(n, id, StringComparison.OrdinalIgnoreCase));
+            if (on) b.Surfaces.Add(id);
+        }, true);
+    }
+
+    private void ShowSurfaces()
+    {
+        choosing = true;
+        var mask = session.Mask;
+        if (!Surfaces.Select(o => o.Id).SequenceEqual(mask?.Surfaces.Select(s => s.Name) ?? []))
+        {
+            Surfaces.Clear();
+            foreach (var s in mask?.Surfaces ?? []) Surfaces.Add(new SurfaceChoice(s.Name, EditorSession.Nice(s.Name, mask!), false, Choose));
+        }
+        foreach (var o in Surfaces) o.IsOn = Settings.Surfaces.Contains(o.Id, StringComparer.OrdinalIgnoreCase);
+        choosing = false;
+    }
+
     public bool HasRoads => session.Terrain?.World.Roads is { Roads.Count: > 0 };
     public string RoadsTip => session.Terrain?.World.Roads is { } r
         ? $"Metres from the road's edge. {r.Roads.Count:N0} roads from {r.SourcePath}"
@@ -205,6 +246,7 @@ public sealed partial class ScatterViewModel : ObservableObject
         {
             var rules = new List<string>();
             if (Settings.SlopeMin > 0 || Settings.SlopeMax < 90) rules.Add($"Slope {Text(Settings.SlopeMin)}–{Text(Settings.SlopeMax)}°");
+            if (Settings.AsksForSurface) rules.Add(SurfacesText.ToLowerInvariant());
             if (Settings.AvoidRoads) rules.Add($"roads {Text(Settings.RoadClearance)} m");
             if (Settings.AvoidObjects) rules.Add($"objects {Text(Settings.ObjectClearance)} m");
             if (Settings.AvoidWater) rules.Add($"sea {Text(Settings.WaterClearance)} m");
@@ -225,7 +267,8 @@ public sealed partial class ScatterViewModel : ObservableObject
     public bool RoadsChanged => Differs(b => (b.AvoidRoads, b.RoadClearance));
     public bool SolidChanged => Differs(b => (b.AvoidObjects, b.ObjectClearance));
     public bool SeaChanged => Differs(b => (b.AvoidWater, b.WaterClearance));
-    public bool WhereChanged => SlopeChanged || RoadsChanged || SolidChanged || SeaChanged;
+    public bool SurfaceChanged => Saved is { } s && (s.BySurface != Settings.BySurface || !s.Surfaces.Order().SequenceEqual(Settings.Surfaces.Order(), StringComparer.OrdinalIgnoreCase));
+    public bool WhereChanged => SurfaceChanged || SlopeChanged || RoadsChanged || SolidChanged || SeaChanged;
 
     [RelayCommand]
     private void Reset(string what)
@@ -241,7 +284,8 @@ public sealed partial class ScatterViewModel : ObservableObject
             case "slope" or "where": (b.SlopeMin, b.SlopeMax) = (s.SlopeMin, s.SlopeMax); if (what == "where") goto case "roads"; break;
             case "roads": (b.AvoidRoads, b.RoadClearance) = (s.AvoidRoads, s.RoadClearance); if (what == "where") goto case "solid"; break;
             case "solid": (b.AvoidObjects, b.ObjectClearance) = (s.AvoidObjects, s.ObjectClearance); if (what == "where") goto case "sea"; break;
-            case "sea": (b.AvoidWater, b.WaterClearance) = (s.AvoidWater, s.WaterClearance); break;
+            case "sea": (b.AvoidWater, b.WaterClearance) = (s.AvoidWater, s.WaterClearance); if (what == "where") goto case "surface"; break;
+            case "surface": (b.BySurface, b.Surfaces) = (s.BySurface, [.. s.Surfaces]); break;
         }
         Edited();
     }
@@ -276,6 +320,7 @@ public sealed partial class ScatterViewModel : ObservableObject
 
     private void Raise()
     {
+        ShowSurfaces();
         OnPropertyChanged(string.Empty);
         foreach (var i in Items) i.Raise();
     }

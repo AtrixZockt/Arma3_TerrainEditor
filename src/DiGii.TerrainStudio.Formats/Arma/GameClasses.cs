@@ -209,6 +209,21 @@ public sealed partial class GameClasses
     [GeneratedRegex(@"^\s*publishedid\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Multiline)]
     private static partial Regex IdSetting();
 
+    /// <summary>The mods and creator DLCs on this computer that the game can be started with, by name.</summary>
+    public static IReadOnlyList<ArmaMod> Installed(string? gameFolder, IEnumerable<(ulong Id, string Folder)> workshop)
+    {
+        var found = workshop.Where(w => Directory.Exists(Path.Combine(w.Folder, "addons"))).Select(w => new ArmaMod(ModName(w.Folder, w.Id.ToString()), w.Folder, w.Id, false)).ToList();
+        if (gameFolder is not null && Directory.Exists(gameFolder))
+            foreach (var folder in Directory.EnumerateDirectories(gameFolder))
+            {
+                var part = Path.GetFileName(folder);
+                if (!Directory.Exists(Path.Combine(folder, "addons"))) continue;
+                if (part.StartsWith('@') && PublishedId(folder) is var id && (id == 0 || found.All(m => m.WorkshopId != id))) found.Add(new ArmaMod(ModName(folder, part), folder, id, false));
+                else if (CreatorDlcs.OfFolder(part) is { } dlc) found.Add(new ArmaMod(dlc, folder, 0, false, true));
+            }
+        return found.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     private static string ModName(string folder, string otherwise)
     {
         foreach (var file in new[] { "mod.cpp", "meta.cpp" })

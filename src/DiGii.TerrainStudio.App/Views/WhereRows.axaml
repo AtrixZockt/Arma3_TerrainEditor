@@ -14,6 +14,26 @@
         <c:NumberField Text="{Binding SlopeMax, Mode=TwoWay}" Unit="°" />
       </UniformGrid>
     </c:PropertyRow>
+    <c:PropertyRow Label="Surfaces" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surface" ToolTip.Tip="Only on ground painted with these surfaces">
+      <DockPanel>
+        <CheckBox x:Name="BySurface" IsChecked="{Binding BySurface, Mode=TwoWay}" />
+        <Button x:Name="SurfacesButton" Classes="fill" HorizontalContentAlignment="Stretch" IsEnabled="{Binding CanChooseSurfaces}" ToolTip.Tip="{Binding SurfacesText}">
+          <DockPanel>
+            <c:Glyph DockPanel.Dock="Right" Size="10" Data="{x:Static c:Icons.Down}" />
+            <TextBlock Text="{Binding SurfacesText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </DockPanel>
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <ItemsControl ItemsSource="{Binding Surfaces}" MinWidth="150">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SurfaceChoice"><CheckBox Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=TwoWay}" Margin="0,2" /></DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </DockPanel>
+    </c:PropertyRow>
     <c:PropertyRow Label="Roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}" ToolTip.Tip="{Binding RoadsTip}" ToolTip.ShowOnDisabled="True">
       <DockPanel>
         <CheckBox IsChecked="{Binding AvoidRoads, Mode=TwoWay}" />

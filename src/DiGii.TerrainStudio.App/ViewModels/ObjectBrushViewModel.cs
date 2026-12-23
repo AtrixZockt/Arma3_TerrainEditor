@@ -21,6 +21,7 @@ public sealed partial class ObjectBrushViewModel : Tool
         Scatter = new ScatterViewModel(session, () => session.Brush, () => session.SavedBrush, Edited);
         session.BrushChanged += () => { if (!editing) Refresh(); };
         session.LayersChanged += RefreshLayers;
+        session.SurfacesLoaded += Refresh;
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(EditorSession.Terrain)) Refresh();

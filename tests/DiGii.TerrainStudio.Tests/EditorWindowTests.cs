@@ -89,6 +89,16 @@ public sealed class FakeDialogs : IFileDialogs
         return Task.FromResult(ConfirmAnswers.Count > 0 && ConfirmAnswers.Dequeue());
     }
 
+    /// <summary>Answers to questions with two ways to go on; cancelled when none is queued.</summary>
+    public Queue<bool?> Choices { get; } = new();
+    public int Chosen { get; private set; }
+    public Task<bool?> ChooseAsync(string title, string message, string yes, string no)
+    {
+        Chosen++;
+        Confirmed = message;
+        return Task.FromResult(Choices.Count > 0 ? Choices.Dequeue() : null);
+    }
+
     /// <summary>The form the "New terrain" window was asked to show.</summary>
     public NewTerrainViewModel? Described { get; private set; }
     public Task NewTerrainAsync(NewTerrainViewModel form) { Described = form; return Task.CompletedTask; }
@@ -105,6 +115,8 @@ public sealed class FakeDialogs : IFileDialogs
     public Task UnpackAsync(UnpackViewModel form) => OnUnpack?.Invoke(form) ?? Task.CompletedTask;
     public Func<UsedContentViewModel, Task>? OnUsedContent { get; set; }
     public Task UsedContentAsync(UsedContentViewModel form) => OnUsedContent?.Invoke(form) ?? Task.CompletedTask;
+    public Func<TerrainSettingsViewModel, Task>? OnTerrainSettings { get; set; }
+    public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => OnTerrainSettings?.Invoke(form) ?? Task.CompletedTask;
     public Task<string?> OpenFolderAsync(string title) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     public string? Copied { get; private set; }
     public Task CopyTextAsync(string text) { Copied = text; return Task.CompletedTask; }

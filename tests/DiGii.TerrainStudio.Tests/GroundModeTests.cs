@@ -102,6 +102,51 @@ public class GroundModeTests
     }
 
     [Fact]
+    public Task The_object_brush_asks_for_the_surfaces_and_paints_only_there() => HeadlessUi.Run(async () =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t, ground: false, lies: (x, _) => (byte)(x < 600 ? 0 : 1));
+        var world = d.Session.Terrain!.World;
+        d.Session.Tool = EditTool.Brush;
+        d.Session.AddToBrush(world.Models[0].Path, "thing", null);
+        d.Session.Brush.Radius = 40;
+        d.Session.Brush.Density = 200;
+        HeadlessUi.Pump(10);
+        var where = ((ObjectBrushViewModel)d.Find<ObjectBrushView>().DataContext!).Scatter;
+        d.Find<ObjectBrushView>().GetVisualDescendants().OfType<Control>().First(c => c.Name == "BySurface").BringIntoView();
+        HeadlessUi.Pump(5);
+        d.Click(d.Named("BySurface"));
+        Assert.True(where.BySurface);
+        await d.Ready();
+        Assert.Equal("All", where.SurfacesText);
+        Assert.Equal(Kinds.Length, where.Surfaces.Count);
+        Assert.True(where.CanChooseSurfaces);
+
+        where.Surfaces.Single(s => s.Id == "my_dirt").IsOn = true;
+        Assert.Equal(["my_dirt"], d.Session.Brush.Surfaces);
+        Assert.Contains(where.SurfacesText.ToLowerInvariant(), where.WhereText.ToLowerInvariant());
+        Assert.Null(d.Session.BrushProblem(BrushMode.Paint));
+        d.Click(d.Named("SurfacesButton"));
+        EditorWindowTests.Shot(d.Window, "brush-surfaces.png");
+        d.Tap(PhysicalKey.Escape);
+
+        int before = world.Objects.Count;
+        d.Stroke(600, 560, 600, 640);
+        var placed = world.Objects.Skip(before).Where(o => !o.Deleted).ToList();
+        Assert.NotEmpty(placed);
+        Assert.All(placed, o => Assert.Equal("my_dirt", d.At(o.Transform.M41 + 1, o.Transform.M43)));
+
+        where.Surfaces.Single(s => s.Id == "my_dirt").IsOn = false;
+        d.Session.Brush.Surfaces = ["of_another_terrain"];
+        Assert.NotNull(d.Session.BrushProblem(BrushMode.Paint));
+        Assert.Null(d.Session.BrushProblem(BrushMode.EraseMix)); // taking out goes everywhere
+        d.Session.Brush.Surfaces = [];
+        where.BySurface = false;
+        Assert.DoesNotContain("dirt", where.WhereText.ToLowerInvariant());
+        d.Window.Close();
+    });
+
+    [Fact]
     public Task G_and_the_buttons_switch_between_objects_terrain_and_ground() => HeadlessUi.Run(async () =>
     {
         using var t = new TempFolder();

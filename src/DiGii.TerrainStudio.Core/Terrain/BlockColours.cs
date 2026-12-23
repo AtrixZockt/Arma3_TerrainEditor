@@ -54,19 +54,21 @@ public static class BlockColours
 
     /// <summary>
     /// The colour each surface has in the satellite picture, on average over the terrain (0 to 1); null for one that lies nowhere.
-    /// Taken from a small copy of every tile, only where the mask is as it was imported.
+    /// Taken from a small copy of every tile, by the surfaces it shows. The sea tints its floor in the picture, so with the
+    /// heights given only dry ground counts, but for surfaces that lie under water alone.
     /// </summary>
-    public static Vector3?[] InSatellite(SurfaceMask mask, SatelliteTextures sat)
+    public static Vector3?[] InSatellite(SurfaceMask mask, SatelliteTextures sat, HeightField? heights = null)
     {
         int level = Math.Min(3, sat.MipLevels - 1), size = sat.Width >> level;
         var tiles = sat.Tiles;
-        var sums = new double[mask.Surfaces.Count, 4];
+        int kinds = mask.Surfaces.Count;
+        var sums = new double[kinds * 2, 4]; // on land, then under water
         Parallel.For(0, tiles.Columns * tiles.Rows, t =>
         {
             int c = t % tiles.Columns, r = t / tiles.Columns;
             if (sat.Data[c, r]?[level] is not { } data) return;
             var all = Decode(data, size, size, sat.Format);
-            var mine = new double[mask.Surfaces.Count, 4];
+            var mine = new double[kinds * 2, 4];
             float px = tiles.TileWorldSize / size;
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
@@ -74,14 +76,16 @@ public static class BlockColours
                     float wx = tiles.FirstTileWest + c * tiles.TileStep + (x + 0.5f) * px, wz = tiles.FirstTileNorth - r * tiles.TileStep - (y + 0.5f) * px;
                     if (wx < 0 || wz < 0 || wx >= mask.Size * mask.Resolution || wz >= mask.Size * mask.Resolution) continue;
                     var (mx, my) = mask.PixelAt(wx, wz);
-                    int s = mask.Imported(mx, my);
-                    if (s >= mask.Surfaces.Count) continue;
+                    int s = mask.Shown(mx, my);
+                    if (s >= kinds) continue;
+                    if (heights is not null && heights.Sample(wx, wz) < 0.5f) s += kinds;
                     for (int i = 0; i < 3; i++) mine[s, i] += all[(x + y * size) * 4 + i];
                     mine[s, 3]++;
                 }
-            lock (sums) for (int s = 0; s < mask.Surfaces.Count; s++) for (int i = 0; i < 4; i++) sums[s, i] += mine[s, i];
+            lock (sums) for (int s = 0; s < kinds * 2; s++) for (int i = 0; i < 4; i++) sums[s, i] += mine[s, i];
         });
-        return [.. Enumerable.Range(0, mask.Surfaces.Count).Select(s => sums[s, 3] < 20 ? (Vector3?)null : new Vector3((float)(sums[s, 0] / sums[s, 3]), (float)(sums[s, 1] / sums[s, 3]), (float)(sums[s, 2] / sums[s, 3])) / 255)];
+        Vector3? Of(int s) => sums[s, 3] < 20 ? null : new Vector3((float)(sums[s, 0] / sums[s, 3]), (float)(sums[s, 1] / sums[s, 3]), (float)(sums[s, 2] / sums[s, 3])) / 255;
+        return [.. Enumerable.Range(0, kinds).Select(s => Of(s) ?? Of(s + kinds))];
     }
 
     /// <summary>The mean colour of a picture, 0 to 1.</summary>

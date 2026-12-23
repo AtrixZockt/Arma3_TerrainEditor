@@ -25,6 +25,7 @@ public sealed record ProjectHeader
     public int SamplesZ { get; init; }
     public float CellSize { get; init; }
     public string? HeightSource { get; init; }
+    public GameSettings? Game { get; init; }
 
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
@@ -35,13 +36,13 @@ public sealed record ProjectHeader
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers) and 6 (no mask) still open.
+/// 5 (no height layers), 6 (no mask) and 7 (nothing written into the satellite tiles) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 7;
+    public const int FormatVersion = 8;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -65,6 +66,7 @@ public static class ProjectFile
                 CREATE TABLE surface(id INTEGER PRIMARY KEY, cells_x INTEGER NOT NULL, cells_z INTEGER NOT NULL, cell_size REAL NOT NULL, names TEXT NOT NULL, data BLOB NOT NULL);
                 CREATE TABLE mask(id INTEGER PRIMARY KEY, content TEXT NOT NULL, data BLOB);
                 CREATE TABLE mask_painted(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
+                CREATE TABLE mask_shown(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
                 CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
@@ -79,7 +81,7 @@ public static class ProjectFile
             {
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
-                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource,
+                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -143,17 +145,20 @@ public static class ProjectFile
             {
                 using (var cmd = Command(db, tx, "INSERT INTO mask(id, content, data) VALUES(0, $c, $d)", "$c", "$d"))
                 {
-                    cmd.Parameters[0].Value = JsonSerializer.Serialize(new MaskHeader(mask.Size, mask.Resolution, mask.Tiles.TileSizePx, mask.Tiles.OverlapPx, mask.Tiles.StepPx, mask.Tiles.Count, mask.Source, mask.Surfaces), Json);
+                    cmd.Parameters[0].Value = JsonSerializer.Serialize(new MaskHeader(mask.Size, mask.Resolution, mask.Tiles.TileSizePx, mask.Tiles.OverlapPx, mask.Tiles.StepPx, mask.Tiles.Count, mask.Source, mask.Surfaces, mask.ShownFiles), Json);
                     cmd.Parameters[1].Value = mask.Pixels is { } pixels ? Deflate(pixels) : DBNull.Value;
                     cmd.ExecuteNonQuery();
                 }
-                using (var cmd = Command(db, tx, "INSERT INTO mask_painted(block, data) VALUES($b, $d)", "$b", "$d"))
-                    foreach (var (block, data) in mask.Painted)
+                foreach (var (table, blocks) in new[] { ("mask_painted", mask.Painted), ("mask_shown", mask.Shown ?? new Dictionary<int, byte[]>()) })
+                {
+                    using var cmd = Command(db, tx, $"INSERT INTO {table}(block, data) VALUES($b, $d)", "$b", "$d");
+                    foreach (var (block, data) in blocks)
                     {
                         cmd.Parameters[0].Value = block;
                         cmd.Parameters[1].Value = Deflate(data);
                         cmd.ExecuteNonQuery();
                     }
+                }
             }
 
             using (var cmd = Command(db, tx, "INSERT INTO models(id, path) VALUES($i, $p)", "$i", "$p"))
@@ -252,6 +257,7 @@ public static class ProjectFile
             SourceFormat = "Terrain Studio project",
             Mapframe = header.Mapframe,
             HeightSource = header.HeightSource,
+            Game = header.Game,
         };
 
         if (version >= 6) LoadHeightLayers(db, world);
@@ -266,7 +272,7 @@ public static class ProjectFile
                 world.Surfaces = new SurfaceGrid(cx, cz, (float)r.GetDouble(2), index, JsonSerializer.Deserialize<string[]>(r.GetString(3)) ?? []);
             }
 
-        if (version >= 7) world.SavedMask = LoadMask(db);
+        if (version >= 7) world.SavedMask = LoadMask(db, version >= 8);
 
         using (var cmd = new SqliteCommand("SELECT path FROM models ORDER BY id", db))
         using (var r = cmd.ExecuteReader())
@@ -334,9 +340,9 @@ public static class ProjectFile
         return (world, header);
     }
 
-    private sealed record MaskHeader(int Size, float Resolution, int TileSize, int Overlap, int Step, int Tiles, string? Source, IReadOnlyList<GroundSurface> Surfaces);
+    private sealed record MaskHeader(int Size, float Resolution, int TileSize, int Overlap, int Step, int Tiles, string? Source, IReadOnlyList<GroundSurface> Surfaces, IReadOnlyDictionary<string, string>? ShownFiles = null);
 
-    private static SavedMask? LoadMask(SqliteConnection db)
+    private static SavedMask? LoadMask(SqliteConnection db, bool hasShown)
     {
         MaskHeader head;
         byte[]? pixels = null;
@@ -347,11 +353,15 @@ public static class ProjectFile
             head = JsonSerializer.Deserialize<MaskHeader>(r.GetString(0), Json)!;
             if (!r.IsDBNull(1)) Inflate((byte[])r[1], pixels = new byte[(long)head.Size * head.Size]);
         }
-        var painted = new Dictionary<int, byte[]>();
-        using (var cmd = new SqliteCommand("SELECT block, data FROM mask_painted", db))
-        using (var r = cmd.ExecuteReader())
-            while (r.Read()) Inflate((byte[])r[1], painted[r.GetInt32(0)] = new byte[SurfaceMask.Block * SurfaceMask.Block]);
-        return new(head.Size, head.Resolution, new TileLayout(head.TileSize, head.Overlap, head.Step, head.Tiles, 0), head.Surfaces, head.Source, pixels, painted);
+        Dictionary<int, byte[]> Blocks(string table)
+        {
+            var made = new Dictionary<int, byte[]>();
+            using var cmd = new SqliteCommand($"SELECT block, data FROM {table}", db);
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) Inflate((byte[])r[1], made[r.GetInt32(0)] = new byte[SurfaceMask.Block * SurfaceMask.Block]);
+            return made;
+        }
+        return new(head.Size, head.Resolution, new TileLayout(head.TileSize, head.Overlap, head.Step, head.Tiles, 0), head.Surfaces, head.Source, pixels, Blocks("mask_painted"), hasShown ? Blocks("mask_shown") : null, head.ShownFiles);
     }
 
     private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength);

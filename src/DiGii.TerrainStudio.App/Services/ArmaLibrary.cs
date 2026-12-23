@@ -16,6 +16,9 @@ public sealed class ArmaLibrary(string? documents = null, IReadOnlyList<string>?
 
     public IReadOnlyList<(ulong Id, string Folder)> WorkshopItems() => ArmaFolders.WorkshopItems(Libraries).ToList();
 
+    /// <summary>The mods and creator DLCs the game can be started with.</summary>
+    public Task<IReadOnlyList<ArmaMod>> InstalledAsync() => Task.Run(() => GameClasses.Installed(ArmaFolders.Game(Libraries), WorkshopItems()));
+
     /// <summary>
     /// The addons as they are now, in the background: mods may have come since the last time. Only the first time takes some
     /// seconds; after that nothing but what changed is read.

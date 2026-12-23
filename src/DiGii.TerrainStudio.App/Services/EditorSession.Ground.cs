@@ -15,6 +15,7 @@ public sealed partial class EditorSession
     private SurfaceTool paintTool;
     private bool paintUnsaved, texturesReading;
     private Task<bool>? readingMask;
+    private bool maskFailed; // it cannot be read: do not try again with every move of the mouse
     private int paintVersion; // counts what changed the mask, for work on a copy of it
     private IReadOnlyList<GroundSurface> shownSurfaces = [];
     private SurfaceMask? shownMask;
@@ -102,12 +103,13 @@ public sealed partial class EditorSession
     {
         paint = null;
         readingMask = null;
+        maskFailed = false;
         paintVersion++;
         (SurfaceTextures, SatelliteColours, measuredColours, shownSurfaces, shownMask) = (null, [], [], [], null);
         IsGroundBusy = false;
         GroundText = "";
         SurfacesChanged?.Invoke();
-        if (Terrain is { } t && (IsGround || t.World.SavedMask is not null)) _ = EnsureMaskAsync();
+        if (Terrain is { } t && (IsGround || t.World.SavedMask is not null || Brush.AsksForSurface || t.World.Zones.Any(z => z.Recipe.Layers.Any(l => l.Fill.AsksForSurface)))) _ = EnsureMaskAsync();
     }
 
     // ---- The mask ----
@@ -150,6 +152,7 @@ public sealed partial class EditorSession
             Error("Could not read the surfaces of the ground: " + e.Message);
             GroundText = "The surfaces could not be read";
             readingMask = null; // the next try may go better
+            maskFailed = true;
             return false;
         }
         finally

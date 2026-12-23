@@ -15,6 +15,9 @@ namespace DiGii.TerrainStudio.Formats;
 /// <summary>A terrain read for the editor, with what was found and what was not.</summary>
 public sealed record LoadedTerrain(TerrainWorld World, SatelliteTextures? Satellite, ProjectDrive? Drive, IReadOnlyList<string> Log)
 {
+    /// <summary>The satellite tiles as the views draw them; others once the layers were generated.</summary>
+    public SatelliteTextures? Satellite { get; set; } = Satellite;
+
     /// <summary>The .dtsproj this terrain is saved in; null until it is saved.</summary>
     public string? ProjectPath { get; init; }
 

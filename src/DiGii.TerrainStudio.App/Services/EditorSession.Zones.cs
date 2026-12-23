@@ -388,6 +388,7 @@ public sealed partial class EditorSession
             foreach (var z in t.World.Zones.Where(z => ids.Contains(z.Id)).ToList())
             {
                 var filler = Filler(t.World);
+                foreach (var l in z.Recipe.Layers) SurfacesKnown(l.Fill);
                 if (filler.Problem(z) is { } why) { problem ??= why; continue; }
                 var fill = filler.Fill(z);
                 steps.Add(fill);
@@ -421,6 +422,7 @@ public sealed partial class EditorSession
         {
             if (ZoneEstimate(z) is > MostToRefill and var many) { steps.Say = $"{z.Name} gets about {many:N0} objects: press Enter to fill it"; continue; }
             var filler = Filler(t.World);
+            foreach (var l in z.Recipe.Layers) SurfacesKnown(l.Fill);
             if (filler.Problem(z) is { } problem) { steps.Say = problem; continue; }
             var fill = filler.Fill(z);
             steps.Add(fill);

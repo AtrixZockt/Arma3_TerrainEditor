@@ -1,0 +1,132 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.TerrainSettingsWindow"
+        x:DataType="vm:TerrainSettingsViewModel"
+        Title="Terrain settings" Width="1040" Height="736" MinWidth="820" MinHeight="480" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="118" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock, ListBoxItem:selected TextBlock.muted, ListBoxItem:selected TextBlock.warn"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="c|PropertyRow > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button MinHeight="24" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding HasCancel}" IsCancel="True" />
+          <Button x:Name="OkButton" MinHeight="24" Classes.primary="{Binding IsOurs}" Content="{Binding OkText}" Command="{Binding OkCommand}" IsDefault="{Binding IsOurs}" IsCancel="{Binding IsYours}" />
+        </StackPanel>
+        <TextBlock Classes="muted" Classes.warn="{Binding HasProblem}" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="452,*">
+      <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+        <Panel>
+          <!-- What is written -->
+          <ScrollViewer IsVisible="{Binding IsOurs}">
+            <StackPanel>
+              <c:Section Title="Terrain">
+                <StackPanel>
+                  <c:PropertyRow Label="Name in the game"><c:NumberField x:Name="TitleField" Text="{Binding TitleText, Mode=TwoWay}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Author"><c:NumberField Text="{Binding Author, Mode=TwoWay}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Short name">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                      <c:NumberField x:Name="ShortField" Text="{Binding ShortName, Mode=TwoWay}" IsReadOnly="{Binding IsPlaced}" ToolTip.Tip="The class of the terrain in the game. It cannot be changed once files of the terrain are on the project drive." />
+                      <TextBlock Grid.Column="1" Classes="muted" Text="for scripts" VerticalAlignment="Center" />
+                    </Grid>
+                  </c:PropertyRow>
+                  <c:PropertyRow Label="Folder"><c:NumberField Text="{Binding Folder, Mode=TwoWay}" IsReadOnly="{Binding IsPlaced}" ToolTip.Tip="On the project drive" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+              <c:Section Title="World">
+                <StackPanel>
+                  <c:PropertyRow Label="Light and weather"><ComboBox x:Name="BaseBox" ItemsSource="{x:Static vm:TerrainSettingsViewModel.Bases}" SelectedIndex="{Binding BaseIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="The map the terrain is built upon: sky, weather, grass and sounds come from it" /></c:PropertyRow>
+                  <c:PropertyRow Label="Position">
+                    <UniformGrid Columns="2" ColumnSpacing="4" ToolTip.Tip="On the globe: it makes the height of the sun and the stars. South and west are below 0.">
+                      <c:NumberField Text="{Binding Latitude, Mode=TwoWay}" Unit="° N" />
+                      <c:NumberField Text="{Binding Longitude, Mode=TwoWay}" Unit="° E" />
+                    </UniformGrid>
+                  </c:PropertyRow>
+                  <c:PropertyRow Label="Starts at">
+                    <UniformGrid Columns="2" ColumnSpacing="4" ToolTip.Tip="Date and time of missions that say nothing about it">
+                      <c:NumberField Text="{Binding StartDate, Mode=TwoWay}" />
+                      <c:NumberField Text="{Binding StartTime, Mode=TwoWay}" />
+                    </UniformGrid>
+                  </c:PropertyRow>
+                  <c:PropertyRow Label="Outside the map"><ComboBox ItemsSource="{x:Static vm:TerrainSettingsViewModel.Outsides}" SelectedIndex="{Binding OutsideIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+              <c:Section Title="Pictures and texts">
+                <StackPanel>
+                  <c:PropertyRow Label="Map picture"><ComboBox ItemsSource="{x:Static vm:TerrainSettingsViewModel.Pictures}" SelectedIndex="{Binding PictureIndex, Mode=TwoWay}" IsEnabled="{Binding HasSatellite}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                  <c:PropertyRow Label="In the menu">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                      <c:NumberField Text="{Binding MenuText, Mode=OneWay}" IsReadOnly="True" />
+                      <Button Grid.Column="1" Content="Take" Command="{Binding TakeCommand}" IsEnabled="{Binding CanShoot}" ToolTip.Tip="A picture of what the 3D camera sees now" />
+                    </Grid>
+                  </c:PropertyRow>
+                  <c:PropertyRow Label="While loading"><TextBox x:Name="LoadingBox" Text="{Binding Loading, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" AcceptsReturn="True" MaxHeight="112" ToolTip.Tip="Texts of the loading screen, one a line" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+            </StackPanel>
+          </ScrollViewer>
+          <!-- What a config.cpp of the owner's says -->
+          <ScrollViewer IsVisible="{Binding IsYours}">
+            <StackPanel>
+              <c:Section Title="Terrain">
+                <StackPanel>
+                  <c:PropertyRow Label="Name in the game"><TextBlock Text="{Binding OwnTitle}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Author"><TextBlock Text="{Binding OwnAuthor}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Short name"><TextBlock Text="{Binding OwnName}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Folder"><TextBlock Text="{Binding OwnFolder}" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+              <c:Section Title="World">
+                <StackPanel>
+                  <c:PropertyRow Label="Light and weather"><TextBlock Text="{Binding OwnBase}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Position"><TextBlock Text="{Binding OwnPosition}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Starts at"><TextBlock Text="{Binding OwnStart}" /></c:PropertyRow>
+                  <c:PropertyRow Label="Outside the map"><TextBlock Text="{Binding OwnOutside}" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+              <c:Section Title="Pictures and texts">
+                <StackPanel>
+                  <c:PropertyRow Label="Map picture"><TextBlock Text="{Binding OwnMap}" /></c:PropertyRow>
+                  <c:PropertyRow Label="In the menu"><TextBlock Text="{Binding OwnMenu}" /></c:PropertyRow>
+                  <c:PropertyRow Label="While loading"><TextBlock Text="{Binding OwnTexts}" /></c:PropertyRow>
+                </StackPanel>
+              </c:Section>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Border>
+
+      <DockPanel Grid.Column="1">
+        <Border DockPanel.Dock="Top" Height="22" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,0,0,1">
+          <Grid ColumnDefinitions="*,190" Margin="10,0"><TextBlock Classes="muted" Text="File" VerticalAlignment="Center" /><TextBlock Grid.Column="1" Classes="muted" Text="What happens to it" VerticalAlignment="Center" /></Grid>
+        </Border>
+        <ListBox x:Name="Files" DockPanel.Dock="Top" ItemsSource="{Binding Files}" SelectedItem="{Binding Selected, Mode=TwoWay}" MaxHeight="230">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:GameFileRow">
+              <Grid ColumnDefinitions="*,190" Margin="10,0" Height="22" Background="Transparent">
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Classes="muted" Classes.warn="{Binding IsWritten}" Text="{Binding StateText}" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Border DockPanel.Dock="Top" Height="22" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="muted" Text="{Binding OpenName}" VerticalAlignment="Center" Margin="10,0" /></Border>
+        <Panel Background="#262626">
+          <TextBox x:Name="Preview" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" IsVisible="{Binding !HasPicture}" FontFamily="Consolas, Cascadia Mono, monospace" BorderThickness="0" Background="Transparent" Padding="10,8" VerticalAlignment="Top"
+                   ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+          <DockPanel IsVisible="{Binding HasPicture}" Margin="12">
+            <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,10,0,0" />
+            <Image Source="{Binding Picture}" Stretch="Uniform" StretchDirection="DownOnly" />
+          </DockPanel>
+        </Panel>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

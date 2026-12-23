@@ -62,6 +62,61 @@ public class ObjectBrushTests
         foreach (var p in placed) world.Objects.Add(new WorldObject(world.NewObjectId(), world.Models.GetOrAdd(s.Items[p.Item].Path), p.Transform));
     }
 
+    /// <summary>The western half grass, the eastern half dirt.</summary>
+    internal static void Halves(TerrainWorld world)
+    {
+        var pixels = new byte[1280 * 1280];
+        for (int y = 0; y < 1280; y++) for (int x = 640; x < 1280; x++) pixels[x + y * 1280] = 1;
+        world.Mask = new SurfaceMask(1280, 1, new TileLayout(512, 32, 480, 3, 0), [new GroundSurface("my_grass"), new GroundSurface("my_dirt")], pixels);
+    }
+
+    [Fact]
+    public void Only_chosen_surfaces_take_objects()
+    {
+        var world = World();
+        var s = Settings((Pine, 100));
+        s.Radius = 150;
+        (s.BySurface, s.Surfaces) = (true, ["MY_Dirt", "of_another_terrain"]);
+        var at = new Vector2(640, 640);
+        Assert.NotNull(s.SurfaceProblem(world));
+        Assert.Empty(Fill(world, s, at)); // the mask is not read: nothing rather than everywhere
+
+        Halves(world);
+        Assert.Null(s.SurfaceProblem(world));
+        var dirt = Fill(world, s, at);
+        Assert.InRange(dirt.Count, 250, 380); // half a circle of 7 ha at 100 a hectare
+        Assert.All(dirt, p => Assert.True(p.Ground.X >= 639.9f));
+
+        s.Surfaces = ["my_grass"];
+        Assert.All(Fill(world, s, at), p => Assert.True(p.Ground.X <= 640.1f));
+        s.Surfaces = ["of_another_terrain"];
+        Assert.NotNull(s.SurfaceProblem(world));
+        Assert.Empty(Fill(world, s, at));
+        s.Surfaces = []; // none chosen: all
+        Assert.InRange(Fill(world, s, at).Count, 550, 740);
+        (s.BySurface, s.Surfaces) = (false, ["my_grass"]);
+        Assert.Contains(Fill(world, s, at), p => p.Ground.X > 660);
+    }
+
+    [Fact]
+    public void The_surfaces_are_part_of_a_saved_brush()
+    {
+        var s = Settings((Pine, 100));
+        (s.BySurface, s.Surfaces) = (true, ["my_grass", "my_dirt"]);
+        var copy = s.Copy();
+        Assert.True(copy.SameAs(s));
+        copy.Surfaces.Reverse();
+        Assert.True(copy.SameAs(s)); // the order says nothing
+        copy.Surfaces.RemoveAt(0);
+        Assert.False(copy.SameAs(s));
+        Assert.Equal(2, s.Surfaces.Count);
+        var read = System.Text.Json.JsonSerializer.Deserialize<BrushSettings>(System.Text.Json.JsonSerializer.Serialize(s))!;
+        Assert.True(read.SameAs(s));
+        var old = System.Text.Json.JsonSerializer.Deserialize<BrushSettings>("{\"Surfaces\":null}")!; // written by hand
+        old.Clamp();
+        Assert.Empty(old.Surfaces);
+    }
+
     [Fact]
     public void The_density_and_the_shares_come_out_as_set()
     {
@@ -626,6 +681,7 @@ public class BrushEditingTests
                 float f => f + 0.5f,
                 bool on => !on,
                 string text => text + "x",
+                List<string> names => new List<string>(names) { "my_grass" },
                 List<BrushItem> items => new List<BrushItem> { items[0] with { Share = 12 }, items[1] },
                 _ => throw new InvalidOperationException($"{p.Name}: the test does not know its type"),
             });

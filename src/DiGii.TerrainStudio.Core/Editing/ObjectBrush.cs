@@ -94,9 +94,25 @@ public sealed class BrushSettings
     /// <summary>Lowest ground above the sea, with <see cref="AvoidWater"/>.</summary>
     public float WaterClearance { get; set; } = 1;
 
+    /// <summary>Only on ground of <see cref="Surfaces"/>; with none chosen on any.</summary>
+    public bool BySurface { get; set; }
+
+    /// <summary>The surfaces it may stand on, by name: a saved brush goes from terrain to terrain.</summary>
+    public List<string> Surfaces { get; set; } = [];
+
+    [JsonIgnore] public bool AsksForSurface => BySurface && Surfaces.Count > 0;
+
+    /// <summary>Why the choice of surfaces keeps everything off the ground now, or null.</summary>
+    public string? SurfaceProblem(TerrainWorld world) => !AsksForSurface ? null
+        : world.Mask is not { } mask ? "The surfaces of the ground are not read yet"
+        : mask.Surfaces.Any(s => Surfaces.Contains(s.Name, StringComparer.OrdinalIgnoreCase)) ? null : "This terrain has none of the chosen surfaces";
+
+    private bool SameSurfaces(BrushSettings o) => BySurface == o.BySurface && new HashSet<string>(Surfaces, StringComparer.OrdinalIgnoreCase).SetEquals(o.Surfaces);
+
     public BrushSettings Copy()
     {
         var c = (BrushSettings)MemberwiseClone();
+        c.Surfaces = [.. Surfaces];
         c.Items = Items.Select(i => i with { }).ToList();
         return c;
     }
@@ -111,7 +127,7 @@ public sealed class BrushSettings
         SlopeMin == o.SlopeMin && SlopeMax == o.SlopeMax &&
         AvoidRoads == o.AvoidRoads && RoadClearance == o.RoadClearance &&
         AvoidObjects == o.AvoidObjects && ObjectClearance == o.ObjectClearance &&
-        AvoidWater == o.AvoidWater && WaterClearance == o.WaterClearance;
+        AvoidWater == o.AvoidWater && WaterClearance == o.WaterClearance && SameSurfaces(o);
 
     /// <summary>The same models in the same shares of the whole, whatever the figures add up to.</summary>
     public bool SameMix(BrushSettings o)
@@ -135,6 +151,7 @@ public sealed class BrushSettings
     {
         if (RandomizeAll == false) (RandomTurn, ScaleMin, ScaleMax, Lean) = (false, 1, 1, 0);
         RandomizeAll = null;
+        Surfaces ??= [];
         Radius = Fix(Radius, MinRadius, MaxRadius, 15);
         Density = Fix(Density, MinDensity, MaxDensity, 80);
         ScaleMin = Fix(ScaleMin, 0.05f, 20, 0.85f);
@@ -212,6 +229,8 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
 
     private const int Tries = 6;
 
+    private bool[]? ground; // which surfaces objects may stand on; null = all
+
     /// <summary>Side of the square one object has to itself at a density (objects per hectare).</summary>
     public static float CellFor(float density) => MathF.Sqrt(10_000f / Math.Clamp(density, BrushSettings.MinDensity, BrushSettings.MaxDensity));
 
@@ -229,7 +248,8 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
         var placed = new List<BrushPlacement>();
         float total = 0;
         for (int i = 0; i < s.Items.Count; i++) if (models[i] is not null) total += Math.Max(0, s.Items[i].Share);
-        if (total <= 0) return placed;
+        if (total <= 0 || s.SurfaceProblem(world) is not null) return placed;
+        ground = s.AsksForSurface ? [.. world.Mask!.Surfaces.Select(g => s.Surfaces.Contains(g.Name, StringComparer.OrdinalIgnoreCase))] : null;
 
         var inMix = new HashSet<int>();
         float reach = 0.5f; // the farthest two objects of the mix can ask to stand apart
@@ -359,6 +379,7 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
     {
         var h = world.Heights;
         if (p.X < 0 || p.Y < 0 || p.X >= h.SizeX || p.Y >= h.SizeZ) return false;
+        if (ground is not null && world.Mask is { } mask && mask.PixelAt(p.X, p.Y) is var (mx, my) && !(mask[mx, my] < ground.Length && ground[mask[mx, my]])) return false;
         if (s.AvoidWater && h.SurfaceHeight(p.X, p.Y) < s.WaterClearance) return false;
         double slope = Math.Acos(Math.Clamp(h.Normal(p.X, p.Y).Y, -1f, 1f)) * 180 / Math.PI;
         if (slope < s.SlopeMin || slope > s.SlopeMax) return false;

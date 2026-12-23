@@ -48,6 +48,8 @@ if (args.Length < 2 && args is not ["compositions"])
           dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20] [--pdrive P:\]
                                                          what the editor's checks find
           dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
+          dts layers <file.wrp|.dtsproj|.tv4p> <out folder> [--dry] [--pdrive P:\]
+                                                        generates the satellite tiles, mask tiles and materials of the ground
           dts compositions [--filter name|workshop number] [--save folder] [--pictures folder] [--pdrive P:\]
                                                          the compositions of Arma's own editor on this computer (profiles and
                                                          Workshop), what they need; --save writes them as prefabs
@@ -527,7 +529,7 @@ switch (args[0])
             var pictures = loaded.World.Mask is { } mask ? SurfaceMaskReader.ReadTextures(mask, loaded.Drive!) : null;
             foreach (var n in notes.Concat(pictures?.Problems ?? [])) Console.WriteLine(n);
             if (Option("--paint") is { } paint) Paint(loaded.World, paint);
-            scene.SetSurfaces(loaded.World.Mask, pictures, loaded is { World.Mask: { } m0, Satellite: { } sat0 } ? BlockColours.InSatellite(m0, sat0) : null);
+            scene.SetSurfaces(loaded.World.Mask, pictures, loaded is { World.Mask: { } m0, Satellite: { } sat0 } ? BlockColours.InSatellite(m0, sat0, loaded.World.Heights) : null);
             Console.WriteLine($"Surfaces     {pictures?.Size} px pictures, on the graphics card after {took.ElapsedMilliseconds} ms");
         }
         using var renderer = new SceneRenderer(gpu);
@@ -649,6 +651,29 @@ switch (args[0])
         Console.WriteLine($"Written      {args[2]} (total {sw.ElapsedMilliseconds} ms)");
         return 0;
     }
+    case "layers":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts layers <file.wrp|.dtsproj|.tv4p> <out folder> [--dry]"); return 1; }
+        var loaded = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"))
+            : TerrainLoader.OpenWrp(args[1], Option("--pdrive"));
+        if (loaded.Drive is not { } drive) { Console.WriteLine("The project drive was not found."); return 1; }
+        var notes = new List<string>();
+        var clock = Stopwatch.StartNew();
+        if (SurfaceMaskFiles.Open(loaded.World, loaded.Satellite, drive, notes) is not { } opened) { foreach (var n in notes) Console.WriteLine(n); return 1; }
+        Console.WriteLine($"mask read in {clock.Elapsed.TotalSeconds:0.0} s");
+        clock.Restart();
+        var plan = LayerWriter.Plan(loaded.World, opened.Mask, drive, args[2], new LayerOptions { Colours = opened.Colours });
+        Console.WriteLine($"compared in {clock.Elapsed.TotalSeconds:0.0} s: {plan.MaskTiles} mask tiles, {plan.SatelliteTiles} satellite tiles and {plan.MaterialFiles} materials to write; the ground's materials {(plan.Grid == loaded.World.Surfaces ? "stay as they are" : "change")}");
+        foreach (var n in plan.Notes) Console.WriteLine("  " + n);
+        if (args.Contains("--dry")) return 0;
+        if (plan.Own) { Console.WriteLine("That is the terrain's own folder. This tool writes into another one only; the editor makes a copy of the old tiles first."); return 1; }
+        var report = LayerWriter.Write(plan);
+        Console.WriteLine($"written in {report.Time.TotalSeconds:0.0} s");
+        foreach (var n in report.Notes.Skip(plan.Notes.Count)) Console.WriteLine("  " + n);
+        return 0;
+    }
+
     case "surfaces":
     {
         // The surface mask of a terrain: what lies where, and how full the tiles are.

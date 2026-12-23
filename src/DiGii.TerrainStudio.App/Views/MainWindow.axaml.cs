@@ -55,6 +55,13 @@ public partial class MainWindow : Window, IFileDialogs
     {
         if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
         if (e.Key == Key.F7 && Model is { ShowEditor: true } editor && editor.CheckCommand.CanExecute(null)) { editor.CheckCommand.Execute(null); e.Handled = true; return; }
+        if (e.Key is Key.F5 or Key.F8 && e.KeyModifiers == KeyModifiers.None && Model is { ShowEditor: true } packer)
+        {
+            var build = e.Key == Key.F5 ? packer.PlayCommand : packer.PackCommand;
+            if (build.CanExecute(null)) build.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (!e.Handled && Model is { ShowEditor: true } && !IsTyping && Scene is { } scene && scene.TakeKey(e)) { e.Handled = true; return; }
         if (Model is not { } m || e.KeyModifiers is not (KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift))) return;
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
@@ -163,6 +170,9 @@ public partial class MainWindow : Window, IFileDialogs
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
         => await QuestionWindow.AskAsync(this, title, message, [confirmText, "Cancel"], 1) == 0;
 
+    public async Task<bool?> ChooseAsync(string title, string message, string yes, string no)
+        => await QuestionWindow.AskAsync(this, title, message, [yes, no, "Cancel"], 0) switch { 0 => true, 1 => false, _ => null };
+
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
     public Task SurfaceAsync(SurfaceFormViewModel form) => new SurfaceWindow { DataContext = form }.ShowDialog(this);
@@ -172,6 +182,8 @@ public partial class MainWindow : Window, IFileDialogs
     public Task CompositionsAsync(CompositionsViewModel form) => new CompositionsWindow { DataContext = form }.ShowDialog(this);
 
     public Task UsedContentAsync(UsedContentViewModel form) => new UsedContentWindow { DataContext = form }.ShowDialog(this);
+
+    public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => new TerrainSettingsWindow { DataContext = form }.ShowDialog(this);
 
     /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>
     private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible) ?? this;
@@ -217,7 +229,7 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.SavePaint();
         Model?.Session.CommitHeights();
         Model?.Session.SaveSculpt();
-        if (closeConfirmed || Model is not { } m || !m.Session.IsDirty) return;
+        if (closeConfirmed || Model is not { } m || !m.Session.IsDirty && !m.Session.IsBuilding) return;
         e.Cancel = true;
         if (await m.ConfirmDiscardAsync())
         {

@@ -111,7 +111,7 @@ public sealed class TerrainWorld
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
-            SavedMask = SavedMask, Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
+            SavedMask = SavedMask, Game = Game, Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };
         copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);
@@ -151,6 +151,9 @@ public sealed class TerrainWorld
 
     /// <summary>The terrain's addon folder relative to the project drive, e.g. z\arm\addons\meravos.</summary>
     public string? AddonPath { get; set; }
+
+    /// <summary>What config.cpp and the files beside it are written from; null until somebody set it. Not used when they are written by hand.</summary>
+    public GameSettings? Game { get; set; }
 
     /// <summary>The folder with the satellite and mask tiles (data\layers), when the terrain has some.</summary>
     public string? LayersFolder { get; set; }

@@ -24,6 +24,9 @@ public interface IFileDialogs
     /// <summary>A yes-or-no question whose yes does something that needs saying (deleting a layer).</summary>
     Task<bool> ConfirmAsync(string title, string message, string confirmText);
 
+    /// <summary>A question with two ways to go on; null when cancelled.</summary>
+    Task<bool?> ChooseAsync(string title, string message, string yes, string no);
+
     /// <summary>The window that describes a new terrain; done when it is closed.</summary>
     Task NewTerrainAsync(ViewModels.NewTerrainViewModel form);
 
@@ -44,6 +47,9 @@ public interface IFileDialogs
 
     /// <summary>The window with the mods and DLCs the terrain uses.</summary>
     Task UsedContentAsync(ViewModels.UsedContentViewModel form);
+
+    /// <summary>The window with what the game wants to know about the terrain; it writes config.cpp and the files beside it.</summary>
+    Task TerrainSettingsAsync(ViewModels.TerrainSettingsViewModel form);
 
     Task CopyTextAsync(string text);
 

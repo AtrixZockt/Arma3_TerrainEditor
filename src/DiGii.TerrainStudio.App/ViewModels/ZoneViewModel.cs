@@ -27,6 +27,7 @@ public sealed partial class ZoneViewModel : Tool
         Title = "Zone";
         Recipe = new SavedListViewModel(session, new Recipes(session));
         session.ZoneChanged += () => { if (!editing) Refresh(); };
+        session.SurfacesLoaded += Refresh;
         session.ZoneOutlineChanged += () => OnPropertyChanged(nameof(Facts));
         session.LayersChanged += () => { if (!editing) Refresh(); };
         session.Thumbnails.Ready += (path, picture) => { foreach (var l in Layers) l.Scatter.ShowThumbnail(path, picture); };

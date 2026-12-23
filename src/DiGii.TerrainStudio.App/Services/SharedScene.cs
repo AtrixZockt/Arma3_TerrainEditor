@@ -31,6 +31,7 @@ public sealed class SharedScene
         session.SelectionChanged += UpdateHighlight;
         session.ObjectsChanged += OnObjectsChanged;
         session.SurfacesLoaded += GiveSurfaces;
+        session.SatelliteChanged += GiveSatellite;
         session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
     }
 
@@ -168,6 +169,28 @@ public sealed class SharedScene
         _ = UploadAsync();
     }
 
+    /// <summary>What the scene's camera sees, without handles and marks: R, G, B, A. Null without a graphics card or a terrain on it.</summary>
+    public byte[]? Shoot(int width, int height)
+    {
+        if (Gpu is not { } gpu || Renderer is not { } renderer || Scene is not { } scene) return null;
+        var view = new ViewSettings();
+        if (lit.Length > 0) scene.Objects.SetHighlights(lit, []);
+        lit = [];
+        try
+        {
+            using var target = RenderTarget.Create(gpu, width, height);
+            renderer.Render(target, SceneCamera, scene, view);
+            var p = target.ReadPixels(gpu);
+            for (int i = 0; i < p.Length; i += 4) (p[i], p[i + 2], p[i + 3]) = (p[i + 2], p[i], 255);
+            return p;
+        }
+        finally
+        {
+            UpdateHighlight();
+            Changed?.Invoke();
+        }
+    }
+
     private async Task UploadAsync()
     {
         if (session.Terrain is not { } loaded || Gpu is not { } device) return;
@@ -229,6 +252,15 @@ public sealed class SharedScene
         if (change.Surface is { IsEmpty: false } painted) Scene?.UpdateMask(painted);
         Scene?.Objects.Update(change.Objects);
         if (change.Structure) UpdateHighlight();
+    }
+
+    /// <summary>The satellite tiles were written anew.</summary>
+    private void GiveSatellite()
+    {
+        if (Scene is null || session.Terrain is not { } t) return;
+        try { Scene.SetSatellite(t.Satellite); }
+        catch (Exception ex) { session.Error("Could not upload the satellite picture to the graphics card: " + ex.Message); }
+        Changed?.Invoke();
     }
 
     /// <summary>The mask with its pictures and colours, once it is read or when it is another one.</summary>

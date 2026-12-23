@@ -34,9 +34,16 @@ public static class SurfaceMaskFiles
             return null;
         }
         mask ??= New(world, drive, log);
-        // Colours are measured before the painting is laid on, over the ground the satellite picture shows.
-        var measured = satellite is null ? [] : BlockColours.InSatellite(mask, satellite);
         if (saved is not null) mask.Take(saved);
+        if (world.LayersFolder is { } folder && Directory.Exists(folder))
+            foreach (var (file, print) in mask.ShownFiles.ToList())
+            {
+                // Tiles another program wrote since then show the imported ground again.
+                if (LayerWriter.Print(Path.Combine(folder, file)) == print) continue;
+                mask.ShownFiles.Remove(file);
+                if (file.Split('_') is [_, var c, var r, ..] && int.TryParse(c, out int column) && int.TryParse(r, out int row)) mask.ForgetShown(column, row);
+            }
+        var measured = satellite is null ? [] : BlockColours.InSatellite(mask, satellite, world.Heights);
         var textures = drive is null ? null : SurfaceMaskReader.ReadTextures(mask, drive);
         return new(mask, textures, Colours(measured, mask, textures));
     }
@@ -223,11 +230,15 @@ public static class SurfaceMaskFiles
         return written;
     }
 
+    /// <summary>The relief that lies beside the picture of a surface, or a flat one.</summary>
+    internal static string ReliefOf(string picture, ProjectDrive? drive) =>
+        new[] { "_nopx.paa", "_nohq.paa" }.Select(e => picture.Replace("_co.paa", e, StringComparison.OrdinalIgnoreCase)).FirstOrDefault(f => f != picture && drive?.Exists(f) == true) ?? "#(argb,8,8,3)color(0.5,0.5,1,1,NOHQ)";
+
     /// <summary>A ground material as the game's own are: a relief and a picture, repeated ten times in a texture cell.</summary>
     private static string Material(GroundSurface s, ProjectDrive? drive)
     {
         var picture = s.Texture ?? "#(argb,8,8,3)color(0.5,0.5,0.5,1,CO)";
-        var relief = new[] { "_nopx.paa", "_nohq.paa" }.Select(e => picture.Replace("_co.paa", e, StringComparison.OrdinalIgnoreCase)).FirstOrDefault(f => f != picture && drive?.Exists(f) == true) ?? "#(argb,8,8,3)color(0.5,0.5,1,1,NOHQ)";
+        var relief = ReliefOf(picture, drive);
         static string Stage(int n, string texture) => $"class Stage{n}\r\n{{\r\n\ttexture=\"{texture}\";\r\n\tuvSource=\"tex\";\r\n\tclass uvTransform\r\n\t{{\r\n\t\taside[]={{10,0,0}};\r\n\t\tup[]={{0,10,0}};\r\n\t\tdir[]={{0,0,10}};\r\n\t\tpos[]={{0,0,0}};\r\n\t}};\r\n}};\r\n";
         return "ambient[]={0.9,0.9,0.9,1};\r\ndiffuse[]={0.9,0.9,0.9,1};\r\nforcedDiffuse[]={0.02,0.02,0.02,1};\r\nemmisive[]={0,0,0,0};\r\nspecular[]={0,0,0,0};\r\nspecularPower=1;\r\nPixelShaderID=\"NormalMapDiffuse\";\r\nVertexShaderID=\"NormalMapDiffuseAlpha\";\r\n"
             + Stage(1, relief) + Stage(2, picture);

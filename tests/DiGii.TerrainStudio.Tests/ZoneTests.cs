@@ -342,6 +342,33 @@ public class ZoneTests
 }
 
 /// <summary>A big forest on the real terrain, when it is on this computer.</summary>
+public class ZoneSurfaceTests
+{
+    [Fact]
+    public void A_layer_keeps_to_its_surfaces_and_an_unread_mask_empties_nothing()
+    {
+        const string pine = @"a3\plants_f\tree\t_pine.p3d", ficus = @"a3\plants_f\bush\b_ficus.p3d";
+        var world = ObjectBrushTests.World();
+        var filler = new ZoneFiller(world, new ObjectIndex(world), i => world.Models.TryGetIndex(i.Path, out int m) ? world.Models[m] : null);
+        static ZoneLayer Layer(int id, string path) => new() { Id = id, Name = path, Fill = new BrushSettings { Density = 100, Items = [new BrushItem { Name = path, Path = path, Share = 100 }] } };
+        var (trees, bushes) = (Layer(1, pine), Layer(2, ficus));
+        var zone = new Zone { Id = 1, Name = "Forest", Seed = 7, Points = [new(540, 540), new(740, 540), new(740, 740), new(540, 740)], Recipe = new ZoneRecipe { Layers = [trees, bushes] } };
+        (trees.Fill.BySurface, trees.Fill.Surfaces) = (true, ["my_grass"]);
+        Assert.NotNull(filler.Problem(zone));
+
+        ObjectBrushTests.Halves(world);
+        Assert.Null(filler.Problem(zone));
+        filler.Fill(zone);
+        var at = world.Objects.Where(o => !o.Deleted).ToLookup(o => world.Models[o.ModelIndex].Path, o => o.Transform.M41);
+        Assert.InRange(at[pine].Count(), 120, 240); // 2 of 4 ha
+        Assert.All(at[pine], x => Assert.True(x < 642)); // a leaning tree's middle may hang over
+        Assert.Contains(at[ficus], x => x > 660);
+
+        trees.Fill.Surfaces = ["of_another_terrain"];
+        Assert.NotNull(filler.Problem(zone));
+    }
+}
+
 public class MeravosZoneTests
 {
     [Fact]

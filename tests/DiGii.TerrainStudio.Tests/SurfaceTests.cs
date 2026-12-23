@@ -191,6 +191,22 @@ public class SurfaceTests
     }
 
     [Fact]
+    public void Paint_does_not_join_a_surface_an_overfull_tile_will_lose()
+    {
+        // Seven bands in the tiles of the first column: the last is a single metre wide.
+        var (w, m) = Ground(lies: (x, _) => (byte)(x >= 400 ? 0 : x == 399 ? 6 : x / 70));
+        Assert.Equal(7, m.SurfacesIn(0, 1));
+        var (stroke, edit) = Paint(w, new() { Surface = 6, Radius = 10, SoftEdge = 0 }, new Vector2(200, 600));
+        Assert.Null(edit);
+        Assert.Contains((0, 1), stroke.Full);
+        // A common one can still be painted there, and with room made the rare ones go.
+        Assert.NotNull(Paint(w, new() { Surface = 1, Radius = 10, SoftEdge = 0 }, new Vector2(200, 600)).Edit);
+        Assert.NotNull(Paint(w, new() { Surface = 6, Radius = 10, SoftEdge = 0, GiveWay = 1e9f }, new Vector2(200, 600)).Edit);
+        Assert.Equal((6, 6), (m.SurfacesIn(0, 1), m[200, 1280 - 600]));
+        CountsHold(m);
+    }
+
+    [Fact]
     public void The_satellite_picture_tells_the_colour_of_each_surface()
     {
         // One tile over the whole terrain, red in its western half, blue in the eastern one; BC1 blocks of one colour.
@@ -203,6 +219,14 @@ public class SurfaceTests
         Assert.Equal(new Vector3(1, 0, 0), found[1]);
         Assert.Equal(new Vector3(0, 0, 1), found[2]);
         Assert.Null(found[0]);
+
+        // With the eastern half under the sea and some of its surface on land, the land decides.
+        var sat = new SatelliteTextures(tiles, BlockFormat.Bc1, px, px, 1, new byte[][]?[,] { { [data] } });
+        var heights = new HeightField(128, 128, 10, [.. Enumerable.Range(0, 128 * 128).Select(i => i % 128 < 70 ? 5f : -5f)]);
+        var (_, mixed) = Ground(lies: (x, _) => (byte)(x is >= 400 and < 640 or >= 800 ? 1 : 2));
+        found = BlockColours.InSatellite(mixed, sat, heights);
+        Assert.Equal(new Vector3(1, 0, 0), found[1]);
+        Assert.InRange(found[2]!.Value.X, 0.7f, 1);
     }
 
     [Fact]

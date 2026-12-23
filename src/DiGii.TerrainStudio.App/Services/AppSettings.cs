@@ -67,6 +67,12 @@ public sealed class AppSettings
     /// <summary>The surface brushes and what the views show while the ground is painted.</summary>
     public SurfaceSettings Paint { get; set; } = new();
 
+    /// <summary>How terrains are packed, and how the game is started on them.</summary>
+    public BuildSettings Build { get; set; } = new();
+
+    /// <summary>Who made the terrains, for config.cpp.</summary>
+    public string Author { get; set; } = "";
+
     /// <summary>What the map shows.</summary>
     public MapOptions Map { get; set; } = new();
 
@@ -84,6 +90,7 @@ public sealed class AppSettings
                     s.Brush.Clamp();
                     s.Sculpt.Clamp();
                     (s.Paint ??= new()).Clamp();
+                    (s.Build ??= new()).Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     return s;

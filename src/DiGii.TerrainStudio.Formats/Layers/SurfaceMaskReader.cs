@@ -94,7 +94,7 @@ public static partial class SurfaceMaskReader
                         for (int x = x0; x < Math.Min(mask.Size, x0 + l.StepPx); x++)
                         {
                             int i = (x - x0 + inset + (y - y0 + inset) * px) * 4;
-                            int k = rgba[i + 2] > 127 ? rgba[i + 3] >= 192 ? 3 : rgba[i + 3] > 64 ? 4 : 5 : rgba[i + 1] > 127 ? 2 : rgba[i] > 127 ? 1 : 0;
+                            int k = PlaceOf(rgba.AsSpan(i, 4));
                             mask.Pixels[x + y * mask.Size] = (byte)Math.Max(0, slots[c, r, k]);
                         }
                 }
@@ -105,6 +105,9 @@ public static partial class SurfaceMaskReader
         mask?.Count();
         return mask;
     }
+
+    /// <summary>Which of the six places the colour of a mask pixel means.</summary>
+    internal static int PlaceOf(ReadOnlySpan<byte> rgba) => rgba[2] > 127 ? rgba[3] >= 192 ? 3 : rgba[3] > 64 ? 4 : 5 : rgba[1] > 127 ? 2 : rgba[0] > 127 ? 1 : 0;
 
     private static (int, int, byte[]) FromPaa(byte[] data)
     {
@@ -118,13 +121,14 @@ public static partial class SurfaceMaskReader
     {
         var cfg = FindLayersCfg(folder);
         var made = cfg is null ? [] : ReadLayersCfg(cfg);
+        int named = made.Count; // surfaces added here are in the tiles, and perhaps not in layers.cfg
         for (int s = made.Count; s <= example.Keys.Max(); s++) made.Add(new GroundSurface($"L{s:00}", Red: (byte)(s * 67 + 60), Green: (byte)(s * 151 + 90), Blue: (byte)(s * 211 + 30)));
         foreach (var (s, (file, slot)) in example)
         {
             // Stages 3 and 4 are the relief and the picture of the first surface, 5 and 6 those of the second.
             var texture = ConfigParser.Parse(File.ReadAllText(file)).Class("Stage" + (4 + 2 * slot))?.GetString("texture");
             var known = made[s] with { Texture = texture?.TrimStart('\\') };
-            made[s] = cfg is null && texture is not null ? known with { Name = Regex.Replace(Path.GetFileNameWithoutExtension(texture), "^gdt_|_co$", "", RegexOptions.IgnoreCase) } : known;
+            made[s] = s >= named && texture is not null ? known with { Name = Regex.Replace(Path.GetFileNameWithoutExtension(texture), "^gdt_|_co$", "", RegexOptions.IgnoreCase) } : known;
         }
         log.Add($"Surfaces: {made.Count} from {(cfg is null ? "the tile materials" : cfg)}");
         return made;

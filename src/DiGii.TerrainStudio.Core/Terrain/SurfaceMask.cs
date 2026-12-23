@@ -12,7 +12,10 @@ public sealed record GroundSurface(string Name, string? Material = null, string?
 /// <param name="Surfaces">All surfaces; the painted pixels index them.</param>
 /// <param name="Pixels">The imported mask, or null when it comes from the tiles.</param>
 /// <param name="Painted">By block: the surface where something was painted by hand, else <see cref="Nothing"/>.</param>
-public sealed record SavedMask(int Size, float Resolution, TileLayout Tiles, IReadOnlyList<GroundSurface> Surfaces, string? Source, byte[]? Pixels, IReadOnlyDictionary<int, byte[]> Painted)
+/// <param name="Shown">By block: the surface whose colour was written into the satellite tiles, else <see cref="Nothing"/>.</param>
+/// <param name="ShownFiles">What these satellite tiles were when they were written (name and fingerprint), to tell when another program wrote them anew.</param>
+public sealed record SavedMask(int Size, float Resolution, TileLayout Tiles, IReadOnlyList<GroundSurface> Surfaces, string? Source, byte[]? Pixels, IReadOnlyDictionary<int, byte[]> Painted,
+    IReadOnlyDictionary<int, byte[]>? Shown = null, IReadOnlyDictionary<string, string>? ShownFiles = null)
 {
     public const byte Nothing = 255;
 }
@@ -37,7 +40,7 @@ public sealed class SurfaceMask
     public string? Source { get; init; }
 
     /// <summary>It was put together from the terrain's own tiles, so a project need not keep it.</summary>
-    public bool FromTiles { get; init; }
+    public bool FromTiles { get; set; }
 
     private readonly int[] counts; // by tile, then by surface
 
@@ -75,8 +78,62 @@ public sealed class SurfaceMask
     /// <summary>The surface a pixel had before anything was painted by hand.</summary>
     public byte Imported(int x, int y) => imported.TryGetValue(x / Block + y / Block * Blocks, out var b) ? b[x % Block + y % Block * Block] : this[x, y];
 
+    // The surface whose colour was written into the satellite tiles, where that is not the imported one.
+    private readonly Dictionary<int, byte[]> shown = [];
+
+    /// <summary>The satellite tiles that hold painted colours, by name, with their fingerprints.</summary>
+    public Dictionary<string, string> ShownFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The surface that the satellite picture shows at a pixel: the imported one, or what was written into its tiles.</summary>
+    public byte Shown(int x, int y) => shown.TryGetValue(x / Block + y / Block * Blocks, out var b) && b[x % Block + y % Block * Block] is not SavedMask.Nothing and var s ? s : Imported(x, y);
+
+    /// <summary>The satellite tiles were written with the colours of what is painted now.</summary>
+    public void ShowPainted()
+    {
+        foreach (int block in imported.Keys.Union(shown.Keys).ToList())
+        {
+            var a = AreaOfBlock(block);
+            var now = new byte[Block * Block];
+            Array.Fill(now, SavedMask.Nothing);
+            bool any = false;
+            for (int y = a.Y0; y <= a.Y1; y++)
+                for (int x = a.X0; x <= a.X1; x++)
+                    if (this[x, y] is var s && s != Imported(x, y)) { now[x % Block + y % Block * Block] = s; any = true; }
+            if (any) shown[block] = now;
+            else shown.Remove(block);
+        }
+    }
+
+    /// <summary>Takes over what the satellite tiles show from the copy they were written from; painting may have gone on here.</summary>
+    public void ShowAs(SurfaceMask written)
+    {
+        shown.Clear();
+        foreach (var (block, now) in written.shown) shown[block] = now;
+        ShownFiles.Clear();
+        foreach (var (file, print) in written.ShownFiles) ShownFiles[file] = print;
+    }
+
+    /// <summary>A satellite tile was written anew by another program: it shows the imported surfaces again.</summary>
+    public void ForgetShown(int column, int row)
+    {
+        int x0 = column * Tiles.StepPx, y0 = row * Tiles.StepPx, x1 = Math.Min(Size, x0 + Tiles.StepPx) - 1, y1 = Math.Min(Size, y0 + Tiles.StepPx) - 1;
+        for (int by = y0 / Block; by <= y1 / Block; by++)
+            for (int bx = x0 / Block; bx <= x1 / Block; bx++)
+            {
+                if (!shown.TryGetValue(bx + by * Blocks, out var old)) continue;
+                var b = shown[bx + by * Blocks] = (byte[])old.Clone();
+                for (int y = Math.Max(y0, by * Block); y <= Math.Min(y1, by * Block + Block - 1); y++)
+                    for (int x = Math.Max(x0, bx * Block); x <= Math.Min(x1, bx * Block + Block - 1); x++) b[x % Block + y % Block * Block] = SavedMask.Nothing;
+            }
+    }
+
+    private PixelArea AreaOfBlock(int b) => new(b % Blocks * Block, b / Blocks * Block, Math.Min(Size, (b % Blocks + 1) * Block) - 1, Math.Min(Size, (b / Blocks + 1) * Block) - 1);
+
     /// <summary>The parts of the mask that were painted on.</summary>
-    public IEnumerable<PixelArea> PaintedBlocks => imported.Keys.Select(b => new PixelArea(b % Blocks * Block, b / Blocks * Block, Math.Min(Size, (b % Blocks + 1) * Block) - 1, Math.Min(Size, (b / Blocks + 1) * Block) - 1));
+    public IEnumerable<PixelArea> PaintedBlocks => imported.Keys.Select(AreaOfBlock);
+
+    /// <summary>The parts of the mask where it can differ from what the satellite picture shows.</summary>
+    public IEnumerable<PixelArea> ColouredBlocks => imported.Keys.Union(shown.Keys).Select(AreaOfBlock);
 
     /// <summary>Pixels that differ from what was imported.</summary>
     public long Painted()
@@ -98,6 +155,8 @@ public sealed class SurfaceMask
         Pixels = (byte[])of.Pixels.Clone();
         counts = (int[])of.counts.Clone();
         foreach (var (block, was) in of.imported) imported[block] = was; // these are never written again
+        foreach (var (block, now) in of.shown) shown[block] = now;
+        foreach (var (file, print) in of.ShownFiles) ShownFiles[file] = print;
     }
 
     /// <summary>Another mask below what was painted by hand, which stays.</summary>
@@ -105,6 +164,8 @@ public sealed class SurfaceMask
     {
         var made = new SurfaceMask(Size, Resolution, Tiles, Surfaces, pixels) { Source = source };
         made.Paint(Saved().Painted);
+        foreach (var (block, now) in shown) made.shown[block] = now;
+        foreach (var (file, print) in ShownFiles) made.ShownFiles[file] = print;
         return made;
     }
 
@@ -127,7 +188,7 @@ public sealed class SurfaceMask
             pixels = (byte[])Pixels.Clone();
             foreach (var (block, was) in imported) Put(pixels, block, was);
         }
-        return new(Size, Resolution, Tiles, [.. Surfaces], Source, pixels, painted);
+        return new(Size, Resolution, Tiles, [.. Surfaces], Source, pixels, painted, new Dictionary<int, byte[]>(shown), new Dictionary<string, string>(ShownFiles));
     }
 
     /// <summary>There is something a project has to keep.</summary>
@@ -150,7 +211,10 @@ public sealed class SurfaceMask
         }
         if (saved.Size == Size)
         {
-            Paint(saved.Painted.ToDictionary(p => p.Key, p => Array.ConvertAll(p.Value, v => v < to.Length ? to[v] : SavedMask.Nothing)));
+            Dictionary<int, byte[]> Here(IReadOnlyDictionary<int, byte[]> of) => of.ToDictionary(p => p.Key, p => Array.ConvertAll(p.Value, v => v < to.Length ? to[v] : SavedMask.Nothing));
+            Paint(Here(saved.Painted));
+            foreach (var (block, now) in Here(saved.Shown ?? new Dictionary<int, byte[]>())) shown[block] = now;
+            foreach (var (file, print) in saved.ShownFiles ?? new Dictionary<string, string>()) ShownFiles[file] = print;
             return;
         }
         int blocks = (saved.Size + Block - 1) / Block;
@@ -245,9 +309,25 @@ public sealed class SurfaceMask
         var (r0, r1) = TilesAt(y);
         for (int r = r0; r <= r1; r++)
             for (int c = c0; c <= c1; c++)
-                if (CountsOf(c, r)[surface] == 0 && SurfacesIn(c, r) >= MostPerTile) { full = (c, r); return false; }
+                if (!Takes(CountsOf(c, r), surface)) { full = (c, r); return false; }
         full = default;
         return true;
+    }
+
+    /// <summary>
+    /// A tile has room for a surface it holds, or while it has fewer than six. An imported mask may hold more in a tile; then only
+    /// the six commonest count, for the others are lost when the layers are generated, and paint must not join them.
+    /// </summary>
+    private static bool Takes(ReadOnlySpan<int> counts, byte surface)
+    {
+        int here = 0, commoner = 0;
+        for (int s = 0; s < counts.Length; s++)
+        {
+            if (counts[s] == 0) continue;
+            here++;
+            if (counts[s] > counts[surface]) commoner++;
+        }
+        return counts[surface] == 0 ? here < MostPerTile : here <= MostPerTile || commoner < MostPerTile;
     }
 
     /// <summary>Counts the surfaces of every tile anew.</summary>

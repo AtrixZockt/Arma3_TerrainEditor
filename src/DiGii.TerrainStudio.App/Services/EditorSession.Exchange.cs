@@ -15,6 +15,9 @@ public sealed partial class EditorSession
     /// <summary>Sizes of models read before. Beside the settings, so tests have their own.</summary>
     internal string BoundsCache => Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "cache", "model-bounds.tsv");
 
+    /// <summary>Copies of the files of a terrain that an export replaced.</summary>
+    internal string BackupFolder => Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "backups");
+
     /// <summary>Where the terrain's WRP belongs: its addon folder on the project drive, else beside the project.</summary>
     public string DefaultWrpFile()
     {
@@ -29,14 +32,15 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t) return false;
         FinishPending();
+        if (!await AskLayersAsync() || Terrain != t) return false;
         var world = t.World.Snapshot(); // editing may go on meanwhile
-        var backups = Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "backups");
+        var backups = BackupFolder;
         try
         {
             var r = await Task.Run(() => WrpExporter.Write(path, world, world.Objects, backups));
             foreach (var w in r.Warnings) Warn("WRP: " + w);
             Info($"Exported {path}: {r.Objects:N0} objects, {r.Bytes / 1048576.0:0.0} MB in {r.Time.TotalSeconds:0.0} s");
-            if (world.Mask?.Painted() > 0 || world.SavedMask is not null) Info("The painted ground is not in the WRP: export the mask (Terrain menu) and import it in Terrain Builder, until this program generates the layers itself.");
+            Written.Note(path);
             if (r.Backup is not null) Info("The WRP that was there before is kept as " + r.Backup);
             return true;
         }

@@ -18,26 +18,34 @@ public static class SurfacePictures
     {
         if (textures?.Data.ElementAtOrDefault(surface) is not { } mips) return null;
         int level = Math.Clamp((int)Math.Log2(Math.Max(1, textures.Size / Size)), 0, mips.Length - 1), size = textures.Size >> level;
-        return Make(BlockColours.Decode(mips[level], size, size, BlockFormat.Bc1), size, size);
+        return Make(BlockColours.Decode(mips[level], size, size, BlockFormat.Bc1), size, size, light: true);
     }
 
     /// <summary>From the file; null when it cannot be read.</summary>
-    public static Bitmap? Read(ProjectDrive drive, string texture)
+    public static Bitmap? Read(ProjectDrive drive, string texture) => Read(drive.Resolve(texture), Size, light: true);
+
+    /// <summary>A picture of the game as it is, not brightened; null when it cannot be read.</summary>
+    public static Bitmap? ReadPlain(string file) => Read(file, 512, light: false);
+
+    private static Bitmap? Read(string file, int size, bool light)
     {
         try
         {
-            var paa = PaaImage.Load(drive.Resolve(texture));
+            var paa = PaaImage.Load(file);
             if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) return null;
-            int level = Math.Clamp((int)Math.Log2(Math.Max(1, paa.Width / Size)), 0, paa.Mips.Count - 1);
+            int level = Math.Clamp((int)Math.Log2(Math.Max(1, paa.Width / size)), 0, paa.Mips.Count - 1);
             int width = Math.Max(1, paa.Width >> level), height = Math.Max(1, paa.Height >> level);
-            return Make(BlockColours.Decode(paa.Mips[level], width, height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3), width, height);
+            return Make(BlockColours.Decode(paa.Mips[level], width, height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3), width, height, light);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or IndexOutOfRangeException) { return null; }
     }
 
-    private static WriteableBitmap Make(byte[] rgba, int width, int height)
+    /// <summary>A bitmap of R, G, B, A pixels.</summary>
+    public static Bitmap Plain(byte[] rgba, int width, int height) => Make(rgba, width, height, light: false);
+
+    private static WriteableBitmap Make(byte[] rgba, int width, int height, bool light)
     {
-        for (int i = 0; i < rgba.Length; i += 4) (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]) = (Lighter[rgba[i]], Lighter[rgba[i + 1]], Lighter[rgba[i + 2]], 255);
+        if (light) for (int i = 0; i < rgba.Length; i += 4) (rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]) = (Lighter[rgba[i]], Lighter[rgba[i + 1]], Lighter[rgba[i + 2]], 255);
         var made = new WriteableBitmap(new PixelSize(width, height), new Vector(96, 96), PixelFormat.Rgba8888, AlphaFormat.Opaque);
         using var to = made.Lock();
         for (int y = 0; y < height; y++) System.Runtime.InteropServices.Marshal.Copy(rgba, y * width * 4, to.Address + y * to.RowBytes, width * 4);

@@ -35,12 +35,14 @@ public sealed class StudioDockFactory : Factory
         var surfaces = new SurfacesViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
+        var build = new BuildViewModel(session);
+        var setup = new BuildSetupViewModel(session);
         var console = new ConsoleViewModel(session);
         var scene = new SceneDocumentViewModel(session, brush, sculpt, ground);
         var map = new MapDocumentViewModel(session, brush, sculpt, ground);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, sculpt, ground, assets, surfaces, checks, console];
-        (inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel) = (inspector, brush, zone, sculpt, ground, surfaces);
+        panels = [hierarchy, inspector, brush, zone, sculpt, ground, setup, assets, surfaces, checks, build, console];
+        (inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, setupPanel) = (inspector, brush, zone, sculpt, ground, surfaces, setup);
         beforeSurfaces = null;
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
@@ -57,10 +59,10 @@ public sealed class StudioDockFactory : Factory
         var right = new ToolDock
         {
             Id = "Right",
-            Proportion = 348 / 1594.0,
+            Proportion = 368 / 1594.0, // six tabs beside each other
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Right,
-            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground),
+            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground, setup),
             ActiveDockable = inspector,
         };
         var bottom = new ToolDock
@@ -69,7 +71,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 252 / 850.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Bottom,
-            VisibleDockables = CreateList<IDockable>(assets, surfaces, checks, console),
+            VisibleDockables = CreateList<IDockable>(assets, surfaces, checks, build, console),
             ActiveDockable = assets,
         };
         var documents = new DocumentDock
@@ -102,7 +104,7 @@ public sealed class StudioDockFactory : Factory
         return root;
     }
 
-    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, beforeSurfaces;
+    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, setupPanel, beforeSurfaces;
     private IDockable[] panels = [];
     private IDockable[] views = []; // by ViewKind
 
@@ -118,8 +120,10 @@ public sealed class StudioDockFactory : Factory
         if (panels.FirstOrDefault(p => p.Id == id) is not { } panel) return;
         SetActiveDockable(panel);
         if (panel.Owner is IDock dock) SetFocusedDockable(dock, panel);
-        // All kinds of findings fit in the strip below the scene, unless it was moved elsewhere or made higher already.
-        if (id == "Checks" && panel.Owner is ToolDock { Id: "Bottom", Owner: ProportionalDock { Id: "Centre" } centre } bottom && !(bottom.Proportion >= ChecksHeight)
+        // How it is packed beside it, unless the panel of a tool in use is there.
+        if (id == "Build" && inspectorPanel?.Owner is IDock beside && beside.ActiveDockable == inspectorPanel && setupPanel is not null) SetActiveDockable(setupPanel);
+        // All kinds of findings, and the steps of a build, fit in the strip below the scene, unless it was moved elsewhere or made higher already.
+        if (id is "Checks" or "Build" && panel.Owner is ToolDock { Id: "Bottom", Owner: ProportionalDock { Id: "Centre" } centre } bottom && !(bottom.Proportion >= ChecksHeight)
             && centre.VisibleDockables?.Where(d => d != bottom && d is not IProportionalDockSplitter).ToList() is [var above])
             (bottom.Proportion, above.Proportion) = (ChecksHeight, 1 - ChecksHeight);
     }
@@ -134,7 +138,7 @@ public sealed class StudioDockFactory : Factory
     {
         var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, EditTool.Sculpt => sculptPanel, EditTool.Ground => groundPanel, _ => null };
         if (wanted is not null) SetActiveDockable(wanted);
-        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel || front == groundPanel)) SetActiveDockable(inspectorPanel);
+        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel || front == groundPanel || front == setupPanel)) SetActiveDockable(inspectorPanel);
 
         if (surfacesPanel?.Owner is not IDock below) return;
         if (tool == EditTool.Ground && below.ActiveDockable != surfacesPanel)

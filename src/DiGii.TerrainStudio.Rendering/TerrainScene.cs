@@ -79,7 +79,7 @@ public sealed class TerrainScene : IDisposable
         MaskView = gpu.Device.CreateShaderResourceView(maskTexture);
         tileFill = gpu.Device.CreateTexture2D(Fill(mask), Format.R8_UInt, (uint)mask.Tiles.Count, (uint)mask.Tiles.Count);
         TileFillView = gpu.Device.CreateShaderResourceView(tileFill);
-        foreach (var block in mask.PaintedBlocks) Upload(mask, block);
+        foreach (var block in mask.ColouredBlocks) Upload(mask, block);
         if (textures is null) return;
         var pins = new List<GCHandle>();
         var init = new SubresourceData[textures.Data.Count * textures.MipLevels];
@@ -110,14 +110,14 @@ public sealed class TerrainScene : IDisposable
         return fill;
     }
 
-    // The highest bit says that a pixel was painted by hand.
+    // The highest bit says that a pixel was painted by hand and the satellite picture does not show it yet.
     private void Upload(SurfaceMask mask, PixelArea a)
     {
         int width = a.X1 - a.X0 + 1;
         var part = new byte[width * (a.Y1 - a.Y0 + 1)];
         Parallel.For(a.Y0, a.Y1 + 1, y =>
         {
-            for (int x = a.X0; x <= a.X1; x++) part[x - a.X0 + (y - a.Y0) * width] = (byte)(mask[x, y] | (mask[x, y] != mask.Imported(x, y) ? 0x80 : 0));
+            for (int x = a.X0; x <= a.X1; x++) part[x - a.X0 + (y - a.Y0) * width] = (byte)(mask[x, y] | (mask[x, y] != mask.Shown(x, y) ? 0x80 : 0));
         });
         gpu.Context.UpdateSubresource(part.AsSpan(), maskTexture!, 0, (uint)width, 0, new Vortice.Mathematics.Box(a.X0, a.Y0, 0, a.X1 + 1, a.Y1 + 1, 1));
     }
@@ -177,6 +177,14 @@ public sealed class TerrainScene : IDisposable
                 ChunkMax[c + r * ChunksX] = max;
             }
         }
+    }
+
+    /// <summary>Other satellite tiles, after the layers were generated.</summary>
+    public void SetSatellite(SatelliteTextures? satellite)
+    {
+        foreach (var old in (IDisposable?[])[TileIndexView, TileIndexTexture, SatelliteView, SatelliteArray]) old?.Dispose();
+        (TileIndexView, TileIndexTexture, SatelliteView, SatelliteArray, SatelliteTiles) = (null, null, null, null, null);
+        if (satellite is not null && satellite.LoadedTiles > 0) CreateSatellite(satellite);
     }
 
     private void CreateSatellite(SatelliteTextures sat)
@@ -243,10 +251,7 @@ public sealed class TerrainScene : IDisposable
     {
         Objects.Dispose();
         SetSurfaces(null, null);
-        TileIndexView?.Dispose();
-        TileIndexTexture?.Dispose();
-        SatelliteView?.Dispose();
-        SatelliteArray?.Dispose();
+        SetSatellite(null);
         HeightView.Dispose();
         HeightTexture.Dispose();
     }

@@ -6,6 +6,10 @@ namespace DiGii.TerrainStudio.App.Controls;
 /// <summary>The line icons of the editor, on a 16 × 16 grid.</summary>
 public static class Icons
 {
+    public static Geometry Play { get; } = Geometry.Parse("M5 3.500l6 4.500-6 4.500z");
+    public static Geometry Running { get; } = Geometry.Parse("M8 3a5 5 0 1 0 5 5");
+    public static Geometry Waiting { get; } = Geometry.Parse("M4 8v.010M8 8v.010M12 8v.010");
+    public static Geometry Cross { get; } = Geometry.Parse("M4 4l8 8M12 4l-8 8");
     public static Geometry Select { get; } = Geometry.Parse("M4 2l8.500 7.200-3.900.5 2.100 4-1.900.9-1.900-4L4 13z");
     public static Geometry Move { get; } = Geometry.Parse("M8 1.500v13M1.500 8h13M6.300 3.300L8 1.500l1.700 1.800M6.300 12.700L8 14.500l1.700-1.800M3.300 6.300L1.500 8l1.800 1.700M12.700 6.300L14.500 8l-1.800 1.700");
     public static Geometry Rotate { get; } = Geometry.Parse("M13 8a5 5 0 1 1-1.600-3.700M13 2.200v2.800h-2.800");

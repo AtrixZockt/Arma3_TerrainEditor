@@ -207,9 +207,20 @@ public sealed partial class EditorSession
             if (!layer.Visible) return $"Layer {layer.Name} is hidden";
         }
         if (mode == BrushMode.EraseLayer) return null;
+        if (mode == BrushMode.Paint && !SurfacesKnown(Brush)) return "Reading the surfaces of the ground…";
+        if (mode == BrushMode.Paint && Brush.AsksForSurface && Mask is null) return "The surfaces of the ground could not be read";
+        if (mode == BrushMode.Paint && Brush.SurfaceProblem(t.World) is { } surfaces) return surfaces;
         if (Brush.Items.Count == 0) return "The brush is empty: drag models from Assets into it";
         if (!Brush.Items.Any(i => i.Share > 0 && BrushModel(i) is not null)) return "None of the brush's models can be placed";
         return null;
+    }
+
+    /// <summary>For a mix that only stands on some surfaces the mask has to be read, which begins here; false until it is.</summary>
+    private bool SurfacesKnown(BrushSettings mix)
+    {
+        if (!mix.AsksForSurface || Mask is not null) return true;
+        if (!maskFailed) _ = EnsureMaskAsync();
+        return !IsGroundBusy;
     }
 
     private ObjectBrush BrushOn(World.TerrainWorld world) => new(world, objectIndex ??= new ObjectIndex(world));

@@ -33,6 +33,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
         session.PaintChanged += () => { if (session.IsGround) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
+        session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
         Start = new StartViewModel(session, dialogs);
@@ -49,6 +50,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 SaveAsCommand.NotifyCanExecuteChanged();
                 CloseTerrainCommand.NotifyCanExecuteChanged();
                 ExportWrpCommand.NotifyCanExecuteChanged();
+                GenerateLayersCommand.NotifyCanExecuteChanged();
                 ImportObjectsCommand.NotifyCanExecuteChanged();
                 ImportZonesCommand.NotifyCanExecuteChanged();
                 ExportObjectsCommand.NotifyCanExecuteChanged();
@@ -61,8 +63,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 NewHeightLayerCommand.NotifyCanExecuteChanged();
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
-                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, ImportMaskCommand, ExportMaskCommand }) c.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
+            if (e.PropertyName == nameof(EditorSession.IsBuilding))
+                foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
             {
                 UndoCommand.NotifyCanExecuteChanged();
@@ -85,6 +89,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// </summary>
     public async Task<bool> ConfirmDiscardAsync()
     {
+        if (Session.IsBuilding)
+        {
+            if (dialogs is not null && !await dialogs.ConfirmAsync("Build", "The terrain is being packed. Stop that? The last packed file stays as it is.", "Stop it")) return false;
+            await Session.CancelBuildAsync();
+        }
         if (!Session.IsDirty || Session.Terrain is null || dialogs is null) return true;
         switch (await dialogs.AskSaveChangesAsync(Session.Terrain.World.Name))
         {
@@ -209,6 +218,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task GenerateLayers() => Session.AskGenerateLayersAsync();
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
     private async Task ImportObjects(TbHeights heights)
     {
         if (dialogs is null) return;
@@ -286,6 +298,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Factory.ShowPanel("Checks");
         return Session.CheckAsync();
     }
+
+    private bool CanBuild() => HasTerrain() && !Session.IsBuilding;
+
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private Task Pack() => Session.BuildAsync(BuildWish.Pack);
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private Task Play() => Session.BuildAsync(BuildWish.PackAndPlay);
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private Task OnlyStart() => Session.BuildAsync(BuildWish.OnlyPlay);
+    [RelayCommand(CanExecute = nameof(CanBuild))]
+    private Task TerrainSettings() => Session.AskTerrainSettingsAsync();
 
     public StudioDockFactory Factory { get; }
 

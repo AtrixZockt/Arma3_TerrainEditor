@@ -44,11 +44,17 @@ public static class PngWriter
     }
 
     /// <summary>Writes a colour picture row by row, so a large one need not be held whole. Similar rows (a mask) become small.</summary>
-    public static void WriteRgb(string path, int width, int height, Action<int, byte[]> fillRow)
+    public static void WriteRgb(string path, int width, int height, Action<int, byte[]> fillRow) => WriteRows(path, width, height, 3, fillRow);
+
+    /// <summary>Writes RGBA pixels as they are, rows top to bottom.</summary>
+    public static void WriteRgba(string path, byte[] rgba, int width, int height) =>
+        WriteRows(path, width, height, 4, (y, row) => rgba.AsSpan(y * width * 4, width * 4).CopyTo(row));
+
+    private static void WriteRows(string path, int width, int height, int channels, Action<int, byte[]> fillRow)
     {
         Write(path, z =>
         {
-            byte[] row = new byte[width * 3], above = new byte[width * 3], line = new byte[width * 3 + 1];
+            byte[] row = new byte[width * channels], above = new byte[width * channels], line = new byte[width * channels + 1];
             line[0] = 2; // filter: the difference to the row above
             for (int y = 0; y < height; y++)
             {
@@ -57,7 +63,7 @@ public static class PngWriter
                 z.Write(line);
                 (row, above) = (above, row);
             }
-        }, width, height, bitDepth: 8, colorType: 2);
+        }, width, height, bitDepth: 8, colorType: (byte)(channels == 4 ? 6 : 2));
     }
 
     private static void Write(string path, byte[] raw, int width, int height, byte bitDepth, byte colorType) => Write(path, z => z.Write(raw), width, height, bitDepth, colorType);

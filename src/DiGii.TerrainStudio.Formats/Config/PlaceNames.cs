@@ -33,7 +33,7 @@ public static partial class PlaceNames
         return names;
     }
 
-    private static string WithIncludes(string text, string folder, ProjectDrive? drive, int depth) =>
+    internal static string WithIncludes(string text, string folder, ProjectDrive? drive, int depth) =>
         Include().Replace(text, m =>
         {
             var path = m.Groups[1].Value;
@@ -56,7 +56,7 @@ public static partial class PlaceNames
         return text[start..];
     }
 
-    private static string WithoutComments(string text) => Comments().Replace(text, m => m.Value[0] == '"' ? m.Value : " ");
+    internal static string WithoutComments(string text) => Comments().Replace(text, m => m.Value[0] == '"' ? m.Value : " ");
 
     [GeneratedRegex("""  "[^"\n]*" | //[^\n]* | /\*.*?\*/  """, RegexOptions.IgnorePatternWhitespace | RegexOptions.Singleline)]
     private static partial Regex Comments();

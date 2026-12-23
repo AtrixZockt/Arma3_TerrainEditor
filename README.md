@@ -3,7 +3,7 @@
 A free, open-source terrain editor for Arma 3 that replaces Terrain Builder: shape the ground, paint
 surfaces, place objects and roads in a real 3D view, then build and test with Mikero's tools or HEMTT.
 
-**Status:** early development (milestone M3, terrain and ground, in progress). It makes a new terrain from a
+**Status:** early development (milestones M3, terrain and ground, and M4, build and test, in progress). It makes a new terrain from a
 mapframe (flat, from a heightmap file or from a WRP's heights) and saves it as a project; it also opens
 exported WRPs, saved projects and Terrain Builder projects (`.tv4p`, with object layers and template
 libraries; the Terrain Builder files are only read). Terrains show in 3D with their satellite image and every object as its
@@ -11,7 +11,8 @@ real model (read from the P3D files on the project drive, with textures and Arma
 freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
 selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
 and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
-Not there yet: painting surfaces, roads, and the build button. See
+The Build panel packs the terrain with pboProject or HEMTT and starts Arma 3 on it.
+Not there yet: importing a satellite picture, roads and place names. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
 ## Building
@@ -136,8 +137,12 @@ back. They work in the scene and on the map.
   stops and says why. The Surfaces panel lists tiles with too many, and Fix all brings them down to six.
 - **Surfaces:** Add surface… takes one of the game's or your own. Satellite, Surfaces and Textures above the scene change the view.
 - **Masks:** Import… puts another mask (PNG, TIFF) below what was painted. Export… writes one for Terrain Builder. The painting is
-  saved in the project but is not part of the WRP: until this program generates the layers itself, import the mask in Terrain Builder
-  and generate them there. The painted colour of the satellite picture shows in this editor only.
+  saved in the project.
+- **Into the game:** what was painted lies in the tiles of `data\layers`, and the WRP names their materials. Export WRP asks whether
+  to write the changed tiles too, and only those. Terrain › Generate layers… writes all of them into a folder you choose. They come
+  with the painted colour in the satellite picture. Files that are replaced are copied to
+  `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first. Terrain Builder is not needed for it, and knows nothing of it: its next
+  "Generate layers" writes its own mask over them.
 
 **Editing objects:**
 
@@ -230,7 +235,8 @@ Its panel is a tab beside the Inspector, so the Assets stay in view to drag from
 - **Random turn, scale and lean** come on top of what a template asks for.
 - **Only where:** slope range, distance from roads (read from the terrain's `roads.shp` and `RoadsLib.cfg`, shown as
   light strips around the brush), distance from what houses, walls, rocks and other solid objects cover, and height
-  above the sea. It cannot be limited to chosen surfaces yet.
+  above the sea. It can also keep to
+  chosen surfaces, such as trees only on forest ground. Zones have the same rules.
 - **Into:** painted objects go into the layer named above the scene.
 - **Saved brushes:** Save as… keeps a brush under a name, for every terrain. What you change afterwards is bold, the
   name gets a `*`, and it goes into the saved brush only with Save. The menu beside it goes back to the saved values
@@ -270,9 +276,25 @@ sea, and gaps under buildings.
   clearings, with or without Terrain Builder's easting. They stay empty until filled (right-click Zones in the
   Hierarchy to fill all).
 
+**Packing and playing.** Pack (F8) and Play in Arma (F5) are in the middle of the toolbar. Both check the terrain, write the ground
+tiles, the WRP and the game files that are out of date, and pack the terrain's folder into its mod; Play in Arma then starts the game
+where the 3D camera is.
+
+- **Build panel** (below the scene): the steps with their times, what came of them in plain words, the packer's full log, and the last
+  ten builds of the terrain. When something goes wrong, the reason is at the top, with a button that helps where there is one. The last packed file stays when a build
+  fails or is cancelled.
+- **Build tab** (beside the Inspector): pboProject or HEMTT, the mod to pack into, signing, what happens before packing, and how the
+  game starts: on foot or in Eden, time, weather, in a window, with which mods. "Only start" starts it with the last packed file.
+- **World file:** a WRP that Terrain Builder or another program wrote is only replaced after a question, and copied to the backups first.
+- **Terrain settings** (Terrain menu) write `config.cpp`, `mapinfos.hpp`, `names.hpp`, `$PBOPREFIX$`, the road types and the map
+  pictures of a new terrain: its name, the map its light and weather come from, position, date, what lies around it. A file you wrote or
+  changed yourself is only read from then on; with a `config.cpp` of your own the window shows what it says, and the only file a build
+  adds is a missing `$PBOPREFIX$`.
+- **Needs:** the project drive as P:, and pboProject (with a DePbo that opens WRPs, such as 10.13) or HEMTT.
+
 **Export and import** (File menu):
 
-- **Export WRP** writes the 8WVR file pboProject packs. A file already there is copied to
+- **Export WRP** (File menu) writes the 8WVR file pboProject packs. A file already there is copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first (the five newest are kept). The console lists what may
   cause trouble: models not found, objects outside the terrain, ground without material.
 - **Import objects** reads a Terrain Builder object text file into a new layer named after the file, as one undo
@@ -290,6 +312,8 @@ The log is also written to `%LOCALAPPDATA%\DiGii Terrain Studio\log.txt`; model 
 ```
 dts wrp <file.wrp> [--pdrive P:\] [--models]   summary of a WRP (8WVR or OPRW)
 dts tiles <data\layers folder>                  where the satellite tiles lie, from the tile RVMATs
+dts layers <terrain> <out folder> [--dry]       writes the satellite tiles, mask tiles and materials into another folder;
+                                                --dry only counts what differs there
 dts paa <file.paa>                              format, size and mip levels of a texture
 dts heights <file>                              what a heightmap holds and the mapframe it suggests
 dts new <Name> <out.dtsproj> [--heights file] [--size m] [--low m --high m] [--addon z\tag\addons\name]

@@ -6,6 +6,21 @@ namespace DiGii.TerrainStudio.Formats.Textures;
 /// <summary>Reads the satellite (_lco) PAA tiles of a terrain in parallel, keeping them block-compressed.</summary>
 public static class SatelliteTextureLoader
 {
+    /// <summary>The same tiles with some read anew, after they were written; everything is read when they no longer go together.</summary>
+    public static SatelliteTextures? Refresh(SatelliteTextures known, IEnumerable<(int Column, int Row)> tiles, ProjectDrive drive)
+    {
+        var data = (byte[][]?[,])known.Data.Clone();
+        foreach (var (c, r) in tiles)
+        {
+            if (known.Tiles.SatellitePaths[c, r] is not { } path) continue;
+            var img = PaaImage.Load(drive.Resolve(Path.ChangeExtension(path, ".paa")));
+            if ((img.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3) != known.Format || (img.Width, img.Height) != (known.Width, known.Height) || img.Mips.Count < known.MipLevels)
+                return Load(known.Tiles, drive).Textures;
+            data[c, r] = img.Mips.ToArray();
+        }
+        return new SatelliteTextures(known.Tiles, known.Format, known.Width, known.Height, known.MipLevels, data);
+    }
+
     /// <summary>
     /// Reads every tile. Tile materials name the source images (<c>.png</c>); the game and this
     /// loader use the converted <c>.paa</c> beside them. Problems are listed even when no tile loads.
