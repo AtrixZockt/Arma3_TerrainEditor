@@ -75,6 +75,7 @@ public sealed partial class EditorSession
         Thumbnails.ForgetPartial();
         wallPlans = null;
         surfaces?.ForgetMissing();
+        foreach (var (path, there) in modelFiles) if (!there) modelFiles.TryRemove(path, out _);
         ModelsArrived?.Invoke();
         if (missing.Count == 0) return;
         var came = missing.Select(m => world.Models.TryGetIndex(m, out int i) ? i : -1).ToHashSet();

@@ -39,13 +39,13 @@ public sealed record BrushItem
     public static BrushItem From(ObjectTemplate t) => new()
     {
         Name = t.Name,
-        Path = ModelLibrary.Normalize(t.File),
+        Path = t.ModelPath,
         Scale = t.Scale > 0 ? t.Scale : 1,
         ScaleRandMin = t.ScaleRandMin, ScaleRandMax = t.ScaleRandMax,
         YawRandMin = t.YawRandMin, YawRandMax = t.YawRandMax,
         PitchRandMin = t.PitchRandMin, PitchRandMax = t.PitchRandMax,
         RollRandMin = t.RollRandMin, RollRandMax = t.RollRandMax,
-        WithSlope = t.Placement.Contains("slope", StringComparison.OrdinalIgnoreCase),
+        WithSlope = t.FollowsSlope,
     };
 }
 

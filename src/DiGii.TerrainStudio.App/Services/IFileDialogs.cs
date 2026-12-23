@@ -9,6 +9,9 @@ public interface IFileDialogs
     /// <summary>A file to open, or null when cancelled.</summary>
     Task<string?> OpenFileAsync(string title, string filterName, IReadOnlyList<string> patterns);
 
+    /// <summary>Several files to open; none when cancelled.</summary>
+    Task<IReadOnlyList<string>> OpenFilesAsync(string title, string filterName, IReadOnlyList<string> patterns);
+
     /// <summary>A file to save to, or null when cancelled.</summary>
     Task<string?> SaveFileAsync(string title, string suggestedPath, string filterName, string pattern);
 

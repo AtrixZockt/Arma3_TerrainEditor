@@ -171,14 +171,14 @@ public class ReplaceTests
             HeadlessUi.Pump(3);
             return view.Menu!.Items.OfType<MenuItem>().Select(i => (string)i.Header!).ToArray();
         }
-        Assert.Equal(new[] { "Add to the object brush" }, MenuOf("house_b"));
+        Assert.Equal(new[] { "Add to the object brush", "Add to library" }, MenuOf("house_b"));
         view.Menu!.Hide();
-        Assert.Equal(new[] { "Add to the object brush", "Replace all 15 placed…" }, MenuOf("house_a"));
+        Assert.Equal(new[] { "Add to the object brush", "Add to library", "Replace all 15 placed…" }, MenuOf("house_a"));
         view.Menu!.Hide();
 
         s.Select([0, 1]);
         HeadlessUi.Pump(3);
-        Assert.Equal(new[] { "Add to the object brush", "Replace the selected objects with it" }, MenuOf("house_b"));
+        Assert.Equal(new[] { "Add to the object brush", "Add to library", "Replace the selected objects with it" }, MenuOf("house_b"));
         Assert.Equal(new[] { 0, 1 }, s.Selection); // looking at a model does not lose the selection
         var item = view.Menu!.Items.OfType<MenuItem>().Last();
         item.Command!.Execute(item.CommandParameter);

@@ -24,19 +24,22 @@ public sealed record ProjectHeader
     public int SamplesX { get; init; }
     public int SamplesZ { get; init; }
     public float CellSize { get; init; }
+
+    /// <summary>What to tell about reading it. Not part of the file.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
 }
 
 /// <summary>
 /// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the height grid in
 /// compressed 256 x 256 tiles, the surface grid, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
-/// Format 1 (no layers, no libraries), 2 (no zones) and 3 (no ignored findings) still open.
+/// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings) and 4 (libraries only as in their files) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 5;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -58,7 +61,7 @@ public static class ProjectFile
                 CREATE TABLE surface(id INTEGER PRIMARY KEY, cells_x INTEGER NOT NULL, cells_z INTEGER NOT NULL, cell_size REAL NOT NULL, names TEXT NOT NULL, data BLOB NOT NULL);
                 CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
-                CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL);
+                CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
                 CREATE TABLE objects(object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL DEFAULT 0);
@@ -129,13 +132,14 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
 
-            using (var cmd = Command(db, tx, "INSERT INTO libraries(id, path, content) VALUES($i, $p, $c)", "$i", "$p", "$c"))
+            using (var cmd = Command(db, tx, "INSERT INTO libraries(id, path, content, file) VALUES($i, $p, $c, $f)", "$i", "$p", "$c", "$f"))
                 for (int i = 0; i < world.Libraries.Count; i++)
                 {
                     var lib = world.Libraries[i];
                     cmd.Parameters[0].Value = i;
                     cmd.Parameters[1].Value = (object?)lib.Path ?? DBNull.Value;
                     cmd.Parameters[2].Value = TmlFile.Write(lib);
+                    cmd.Parameters[3].Value = lib.Path is { } file && world.LibraryFiles.TryGetValue(file, out var print) ? print : DBNull.Value;
                     cmd.ExecuteNonQuery();
                 }
 
@@ -234,10 +238,10 @@ public static class ProjectFile
                     world.Layers.AddRange(layers);
                 }
             }
-            using (var cmd = new SqliteCommand("SELECT path, content FROM libraries ORDER BY id", db))
+            using (var cmd = new SqliteCommand($"SELECT path, content, {(version >= 5 ? "file" : "NULL")} FROM libraries ORDER BY id", db))
             using (var r = cmd.ExecuteReader())
                 while (r.Read())
-                    world.Libraries.Add(LoadLibrary(r.IsDBNull(0) ? null : r.GetString(0), r.GetString(1)));
+                    LoadLibrary(world, r.IsDBNull(0) ? null : r.GetString(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), header.Notes);
         }
 
         if (version >= 3)
@@ -281,17 +285,36 @@ public static class ProjectFile
         return (world, header);
     }
 
-    /// <summary>A library from its file when it is still there (it may have been edited in Terrain Builder), else from the copy in the project.</summary>
-    private static TemplateLibrary LoadLibrary(string? path, string content)
+    /// <summary>
+    /// A library from its file when it is still there and was not changed here (it may have been edited in Terrain
+    /// Builder since), else the project's own copy with what was changed.
+    /// </summary>
+    /// <param name="print">What the file held when the project was saved; null in projects before format 5, which could not change libraries.</param>
+    private static void LoadLibrary(TerrainWorld world, string? path, string content, string? print, List<string> notes)
     {
-        if (path is not null && File.Exists(path))
+        var own = TmlFile.Parse(System.Xml.Linq.XDocument.Parse(content));
+        own.Path = path;
+        if (path is null) { world.Libraries.Add(own); return; }
+
+        var file = LibraryStore.OnDisk(path);
+        string mine = LibraryStore.Fingerprint(own);
+        bool changedHere = print is not null && print != mine;
+        if (file is null)
         {
-            try { return TmlFile.Load(path); }
-            catch (Exception e) when (e is IOException or System.Xml.XmlException or FormatException) { }
+            world.LibraryFiles[path] = print ?? mine;
+            world.Libraries.Add(own);
+            return;
         }
-        var lib = TmlFile.Parse(System.Xml.Linq.XDocument.Parse(content));
-        lib.Path = path;
-        return lib;
+        string theirs = LibraryStore.Fingerprint(file);
+        if (!changedHere || theirs == mine)
+        {
+            world.LibraryFiles[path] = theirs;
+            world.Libraries.Add(file);
+            return;
+        }
+        world.LibraryFiles[path] = print!; // when the file is another one by now, saving to it asks first
+        world.Libraries.Add(own);
+        if (theirs != print) notes.Add($"Template library {own.Name}: both this project and {Path.GetFileName(path)} were changed since. The project's version is used; saving it asks before it writes over the file.");
     }
 
     private static SqliteConnection Open(string path, bool create)

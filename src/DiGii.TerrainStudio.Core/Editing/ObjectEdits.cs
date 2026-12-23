@@ -271,5 +271,6 @@ public sealed class CompositeEdit(string name, params IEdit[] edits) : IEdit
         changes.SelectMany(c => c.Objects).Distinct().ToArray(),
         changes.Any(c => c.Structure),
         changes.Any(c => c.Layers),
-        changes.Any(c => c.Zones));
+        changes.Any(c => c.Zones),
+        changes.Any(c => c.Libraries));
 }

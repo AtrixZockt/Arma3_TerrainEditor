@@ -117,6 +117,17 @@ public partial class MainWindow : Window, IFileDialogs
         return files.FirstOrDefault()?.TryGetLocalPath();
     }
 
+    public async Task<IReadOnlyList<string>> OpenFilesAsync(string title, string filterName, IReadOnlyList<string> patterns)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = title,
+            AllowMultiple = true,
+            FileTypeFilter = [new FilePickerFileType(filterName) { Patterns = patterns }],
+        });
+        return files.Select(f => f.TryGetLocalPath()).OfType<string>().ToArray();
+    }
+
     public async Task<string?> SaveFileAsync(string title, string suggestedPath, string filterName, string pattern)
     {
         var folder = Path.GetDirectoryName(suggestedPath);

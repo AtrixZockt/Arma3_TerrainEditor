@@ -66,6 +66,7 @@ public static class TerrainLoader
         progress?.Report("Reading " + Path.GetFileName(path));
         var (world, header) = ProjectFile.Load(path);
         log.Add($"{Path.GetFileName(path)}: {world.SizeMeters:0} m, {world.Objects.Count:N0} objects ({sw.ElapsedMilliseconds} ms)");
+        log.AddRange(header.Notes);
         ProjectDrive? drive = header.ProjectDrive is { } root && Directory.Exists(root) ? new ProjectDrive(root) : FindDrive(path);
         return Complete(world, drive, log, progress) with { ProjectPath = Path.GetFullPath(path) };
     }

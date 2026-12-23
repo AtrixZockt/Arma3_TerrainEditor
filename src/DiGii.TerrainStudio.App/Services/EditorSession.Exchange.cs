@@ -193,7 +193,7 @@ public sealed partial class EditorSession
             {
                 int model = ModelFor(asset.Path);
                 name = "Place " + (asset.Template?.Name ?? world.Models[model].Name);
-                objects = [new WorldObject(world.NewObjectId(), model, ObjectRotation.Compose(Vector3.Zero, 0, 0, 0, asset.Template?.Scale is > 0 and { } s ? s : 1), layer)];
+                objects = [new WorldObject(world.NewObjectId(), model, asset.Template is { } template ? Turned(template) : Matrix4x4.Identity, layer)];
             }
             else return false;
             selectionBeforePlacing = selection.ToArray();
@@ -220,11 +220,19 @@ public sealed partial class EditorSession
             int k = placing.First;
             var stands = ground with { Y = under };
             var m = SnapEnds && !free && ContinueRow(k, placingUpright, stands, useSurfaces, onGround) is { } next ? next : Placement.WithZeroPoint(placingUpright, CenterOf(k), stands);
-            if (TiltWithSlope && onGround && under <= world.Heights.SurfaceHeight(at.X, at.Y) + 0.01f) m = Placement.TiltWithGround(m, CenterOf(k), world.Heights);
+            if ((TiltWithSlope || DraggedAsset?.Template is { FollowsSlope: true }) && onGround && under <= world.Heights.SurfaceHeight(at.X, at.Y) + 0.01f) m = Placement.TiltWithGround(m, CenterOf(k), world.Heights);
             SetLive(k, m);
         }
         PreviewChanged(placed);
         return true;
+    }
+
+    /// <summary>A template's size and what is random about it, drawn anew for each object.</summary>
+    private static Matrix4x4 Turned(ObjectTemplate t)
+    {
+        static double Any(float a, float b) => a + (b - a) * Random.Shared.NextDouble();
+        double size = t.Scale > 0 ? t.Scale : 1, other = size + Any(t.ScaleRandMin, t.ScaleRandMax);
+        return ObjectRotation.Compose(Vector3.Zero, Any(t.YawRandMin, t.YawRandMax), Any(t.PitchRandMin, t.PitchRandMax), Any(t.RollRandMin, t.RollRandMax), other > 0.01 ? other : size);
     }
 
     /// <summary>A model of the terrain by its path; a new one comes with its size.</summary>

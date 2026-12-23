@@ -23,6 +23,7 @@ public sealed partial class InspectorViewModel : Tool
     public InspectorViewModel(EditorSession session)
     {
         this.session = session;
+        Template = new TemplateViewModel(session);
         Id = "Inspector";
         Title = "Inspector";
         session.PropertyChanged += (_, e) =>
@@ -32,22 +33,45 @@ public sealed partial class InspectorViewModel : Tool
         };
         session.SelectionChanged += Refresh;
         session.LayersChanged += Refresh;
+        session.TemplatesSelected += Refresh;
+        session.ModelsArrived += Refresh;
         session.ObjectsChanged += change =>
         {
             // Only when the shown object moved (a drag moves it many times a second: just the fields then).
             int k = session.SelectedObject;
+            if (HasTemplate && change.Structure) { Template.Refresh(); return; }
             if (k < 0) return;
             if (change.Structure || change.Layers) Refresh();
             else if (change.Objects.Contains(k)) RefreshFields();
         };
         session.Thumbnails.Ready += (path, bitmap) =>
         {
-            if (string.Equals(path, picturePath, StringComparison.OrdinalIgnoreCase)) ShowPicture(bitmap);
+            if (string.Equals(path, picturePath, StringComparison.OrdinalIgnoreCase)) ShowPictureNow(bitmap);
         };
         Refresh();
     }
 
     public EditorSession Session => session;
+
+    /// <summary>The templates picked in the Assets panel; shown instead of an object or model while there are some.</summary>
+    public TemplateViewModel Template { get; }
+    public bool HasTemplate => Template.HasAny;
+
+    /// <summary>One model has a picture and a path: that of an object, of a model, or of a template.</summary>
+    public bool ShowPicture => ShowModel || Template.IsOne;
+
+    /// <summary>The model is in a library, whose template can be shown.</summary>
+    public bool HasLibraries { get; private set; }
+
+    /// <summary>Goes to the model's template in the Assets panel.</summary>
+    [RelayCommand]
+    private void ShowTemplate()
+    {
+        if (session.Terrain?.World is not { } world || session.SelectedModel < 0) return;
+        var path = world.Models[session.SelectedModel].Path;
+        foreach (var l in world.Libraries)
+            if (l.Templates.Find(t => string.Equals(t.ModelPath, path, StringComparison.OrdinalIgnoreCase)) is { } t) { session.ShowTemplate(l, t); return; }
+    }
 
     private string? picturePath;
 
@@ -58,7 +82,7 @@ public sealed partial class InspectorViewModel : Tool
     /// <summary>The same picture in full size, for the preview at the bottom.</summary>
     [ObservableProperty] private Bitmap? largePicture;
 
-    private void ShowPicture(Bitmap? tile)
+    private void ShowPictureNow(Bitmap? tile)
     {
         Picture = tile;
         LargePicture = tile is null || picturePath is null ? null : session.Thumbnails.Large(picturePath) ?? tile;
@@ -123,7 +147,7 @@ public sealed partial class InspectorViewModel : Tool
     public bool HasModel { get; private set; }
 
     /// <summary>The model section: for one object or a model picked in the hierarchy, not for several objects.</summary>
-    public bool ShowModel => HasModel && !HasGroup;
+    public bool ShowModel => HasModel && !HasGroup && !HasTemplate;
 
     /// <summary>The shown object can be changed (its layer is not locked).</summary>
     public bool CanEdit { get; private set; }
@@ -229,19 +253,22 @@ public sealed partial class InspectorViewModel : Tool
         RefreshFields();
         foreach (var name in new[] { nameof(Heading), nameof(Hint), nameof(Path), nameof(ShortPath), nameof(HasObject), nameof(HasGroup), nameof(HasModel),
                      nameof(HasLayer), nameof(LayerIndex), nameof(CanEdit), nameof(CanReplace), nameof(IsReadOnly), nameof(ShowModel), nameof(TypeText), nameof(PlacedText),
-                     nameof(TemplateText), nameof(SizeText), nameof(GroupNote), nameof(LockedText), nameof(IsLocked), nameof(HasNothing) })
+                     nameof(TemplateText), nameof(SizeText), nameof(GroupNote), nameof(LockedText), nameof(IsLocked), nameof(HasNothing),
+                     nameof(HasTemplate), nameof(ShowPicture), nameof(HasLibraries) })
             OnPropertyChanged(name);
     }
 
-    public bool HasNothing => !HasModel && !HasGroup;
+    public bool HasNothing => !HasModel && !HasGroup && !HasTemplate;
 
     private void Fill()
     {
         Group.Clear();
+        Template.Refresh();
         var world = session.Terrain?.World;
         var selection = session.Selection;
-        HasGroup = world is not null && selection.Count > 1;
-        HasObject = world is not null && session.SelectedObject >= 0 && !HasGroup;
+        HasGroup = world is not null && selection.Count > 1 && !HasTemplate;
+        HasObject = world is not null && session.SelectedObject >= 0 && !HasGroup && !HasTemplate;
+        HasLibraries = false;
         HasModel = world is not null && session.SelectedModel >= 0;
         HasLayer = HasGroup || HasObject;
         CanEdit = false;
@@ -255,10 +282,19 @@ public sealed partial class InspectorViewModel : Tool
         }
         layerIndex = -1;
 
+        if (HasTemplate)
+        {
+            Heading = Template.Heading;
+            Path = Template.ModelPath;
+            ShortPath = Short(Path);
+            SizeText = Template.SizeText;
+            ShowPictureOf(Template.IsOne ? Path : null);
+            return;
+        }
         if (!HasModel || HasGroup)
         {
             picturePath = null;
-            ShowPicture(null);
+            ShowPictureNow(null);
         }
         if (world is null)
         {
@@ -289,17 +325,10 @@ public sealed partial class InspectorViewModel : Tool
         }
 
         var m = world.Models[session.SelectedModel];
-        if (!string.Equals(picturePath, m.Path, StringComparison.OrdinalIgnoreCase))
-        {
-            picturePath = m.Path;
-            session.Thumbnails.TryGet(m.Path, out var bitmap);
-            ShowPicture(bitmap);
-            if (bitmap is null) session.Thumbnails.RequestFirst(m.Path, session.Terrain?.Drive);
-        }
+        ShowPictureOf(m.Path);
         Heading = m.Name;
         Path = m.Path;
-        var parts = m.Path.Split('\\');
-        ShortPath = parts.Length > 2 ? "…\\" + string.Join('\\', parts[^2..]) : m.Path;
+        ShortPath = Short(m.Path);
         TypeText = HierarchyViewModel.CategoryName(m.Category);
         int layer = -1;
         if (HasObject)
@@ -317,13 +346,27 @@ public sealed partial class InspectorViewModel : Tool
         }
         PlacedText = layer < 0 || here == all ? $"{all:N0}" : $"{here:N0} here, {all:N0} in all";
         TemplateText = string.Join(", ", world.Libraries.Where(l => l.Templates.Any(t => string.Equals(ModelLibrary.Normalize(t.File), m.Path, StringComparison.OrdinalIgnoreCase))).Select(l => l.Name));
-        if (TemplateText.Length == 0) TemplateText = "in no library";
+        HasLibraries = TemplateText.Length > 0;
+        if (!HasLibraries) TemplateText = "in no library";
         if (m.HasBounds)
         {
             var size = m.BoundsMax!.Value - m.BoundsMin!.Value;
             SizeText = $"{size.X:0.0} × {size.Z:0.0} × {size.Y:0.0} m";
         }
         else SizeText = m.Problem ?? "size not read";
+    }
+
+    private static string Short(string path) => path.Split('\\') is { Length: > 2 } parts ? "…\\" + string.Join('\\', parts[^2..]) : path;
+
+    /// <summary>The picture of a model, asked for when it is not made yet.</summary>
+    private void ShowPictureOf(string? path)
+    {
+        if (string.Equals(picturePath, path, StringComparison.OrdinalIgnoreCase)) return;
+        picturePath = path;
+        Bitmap? bitmap = null;
+        if (path is not null) session.Thumbnails.TryGet(path, out bitmap);
+        ShowPictureNow(bitmap);
+        if (path is not null && bitmap is null) session.Thumbnails.RequestFirst(path, session.Terrain?.Drive);
     }
 
     /// <summary>The transform fields of the one selected object.</summary>

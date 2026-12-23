@@ -18,22 +18,29 @@ public sealed partial class AssetItem(int modelIndex, string name, string path, 
     public string Name { get; } = name;
     public string Path { get; } = path;
     public string Category { get; } = category;
-    /// <summary>The template this is, when a library is shown.</summary>
-    public ObjectTemplate? Template { get; init; }
+    /// <summary>The template this is, when a library is shown; another one after its settings were changed.</summary>
+    public ObjectTemplate? Template { get; set; }
+
+    /// <summary>The template's model is not on the project drive.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Tip), nameof(ShowsSymbol))] private bool isMissing;
+
+    /// <summary>The other libraries with a template of this name.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Tip))] private string alsoIn = "";
 
     /// <summary>The prefab this is, among the prefabs; <see cref="Path"/> is then its file.</summary>
     public StoredPrefab? Prefab { get; init; }
     public bool IsPrefab => Prefab is not null;
     public bool IsModel => Prefab is null;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText), nameof(Meta))] private int count = count;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText), nameof(Meta), nameof(Tip))] private int count = count;
     public string Size { get; } = size;
     public string CountText => IsPrefab ? "" : Count.ToString("N0");
     public string Meta => Prefab is { } p ? p.Prefab.Items.Count == 1 ? "1 object" : $"{p.Prefab.Items.Count:N0} objects" : Count > 0 ? $"{Category}, {Count:N0} placed" : $"{Category}, not placed";
-    public string Tip => $"{Name}\n{Path}\n{Meta}, {Size}";
+    public string Tip => $"{Name}\n{Path}\n{(IsMissing ? "Not on the project drive" : $"{Meta}, {Size}")}{(AlsoIn.Length > 0 ? $"\nAlso in {AlsoIn}; the first library in the list counts" : "")}";
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasThumbnail))] private Bitmap? thumbnail;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasThumbnail), nameof(ShowsSymbol))] private Bitmap? thumbnail;
     public bool HasThumbnail => Thumbnail is not null;
+    public bool ShowsSymbol => !HasThumbnail && !IsMissing;
 
     /// <summary>The name as it fits under the tile: shortened in the middle, for models differ at the end ("i_hous…01_v2_f").</summary>
     [ObservableProperty] private string label = name;
@@ -48,11 +55,17 @@ public sealed partial class AssetItem(int modelIndex, string name, string path, 
 }
 
 /// <summary>An entry of the list on the left: the models in use, the prefabs, or a template library.</summary>
-public sealed partial class AssetSource(string name, int count, Geometry icon, TemplateLibrary? library = null, bool prefabs = false) : ObservableObject
+public sealed partial class AssetSource(string name, int count, Geometry icon, bool prefabs = false) : ObservableObject
 {
-    public string Name { get; } = name;
+    [ObservableProperty] private string name = name;
     public Geometry Icon { get; } = icon;
-    public TemplateLibrary? Library { get; } = library;
+
+    /// <summary>The library as the terrain has it now.</summary>
+    [ObservableProperty] private TemplateLibrary? library;
+    [ObservableProperty] private string tip = name;
+
+    /// <summary>The library differs from its .tml file, or has none yet.</summary>
+    [ObservableProperty] private bool isChanged;
     public bool IsPrefabs { get; } = prefabs;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText))] private int count = count;
     public string CountText => Count.ToString("N0");
@@ -77,8 +90,11 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         session.Thumbnails.Ready += OnThumbnail;
         session.ObjectsChanged += OnObjects;
         session.SelectionChanged += OnSelection;
+        session.LibrariesChanged += OnLibraries;
         if (!picker)
         {
+            session.LibraryShown += OnLibraryShown;
+            session.TemplatesSelected += OnTemplatesSelected;
             session.PrefabSaved += OnPrefabSaved;
             session.ModelsArrived += Fill;
             session.Prefabs.Changed += OnPrefabs;
@@ -93,7 +109,10 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         session.Thumbnails.Ready -= OnThumbnail;
         session.ObjectsChanged -= OnObjects;
         session.SelectionChanged -= OnSelection;
+        session.LibrariesChanged -= OnLibraries;
         if (IsPicker) return;
+        session.LibraryShown -= OnLibraryShown;
+        session.TemplatesSelected -= OnTemplatesSelected;
         session.PrefabSaved -= OnPrefabSaved;
         session.ModelsArrived -= Fill;
         session.Prefabs.Changed -= OnPrefabs;
@@ -107,7 +126,6 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
 
     public bool IsPicker { get; }
     public bool IsPanel => !IsPicker;
-    public Avalonia.Controls.SelectionMode SelectionMode => IsPicker ? Avalonia.Controls.SelectionMode.Multiple : Avalonia.Controls.SelectionMode.Single;
 
     /// <summary>What is picked, in the order it was picked.</summary>
     public IReadOnlyList<AssetItem> Picked { get; private set; } = [];
@@ -119,8 +137,9 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     public void Pick(IEnumerable<AssetItem> items)
     {
         var list = items.ToList();
-        if (!IsPicker || list.SequenceEqual(Picked)) return;
+        if (list.SequenceEqual(Picked)) return;
         Picked = list;
+        if (!IsPicker) ShowPicked();
         PickedChanged?.Invoke();
     }
 
@@ -184,6 +203,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
             if (Source?.Library is null && world.Models.Count != modelsShown) { Fill(); return; }
             var counts = CountModels(world);
             foreach (var a in all) a.Count = world.Models.TryGetIndex(a.Path, out int m) ? counts[m] : 0;
+            if (StateIndex is 1 or 2) Filter();
         }, Avalonia.Threading.DispatcherPriority.Background);
     }
 
@@ -202,7 +222,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         session.DraggedPrefab = item?.Prefab?.Prefab;
     }
 
-    [RelayCommand] private void AddToBrush(AssetItem? item) { if (item is { IsModel: true }) session.AddToBrush(item.Path, item.Name, item.Template); }
+    [RelayCommand] private void AddToBrush(AssetItem? item) { foreach (var i in With(item)) if (i.IsModel) session.AddToBrush(i.Path, i.Name, i.Template); }
 
     /// <summary>The slider: 0 is the list, from there the tiles grow.</summary>
     public double Zoom
@@ -261,7 +281,12 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     public string SearchHint => Source is { IsPrefabs: true } ? "Search prefabs" : Source?.Library is { } l ? "Search " + l.Name : "Search models";
 
     /// <summary>Why the list is empty.</summary>
-    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? "No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab, or import compositions." : Source is { IsPrefabs: true } ? "No prefab matches." : "No model matches.";
+    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? "No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab, or import compositions." : Source is { IsPrefabs: true } ? "No prefab matches."
+        : Source?.Library is { Templates.Count: 0 } ? "No templates yet. Drag models from \u201cIn use\u201d or another library onto it, or right-click it to add a folder of models." : StateIndex switch
+        {
+            1 => "None of its templates is placed.", 2 => "All of its templates are placed.", 3 => "All of its models are on the project drive.", 4 => "No other library has templates of these names.",
+            _ => "No model matches.",
+        };
 
     [ObservableProperty] private int sourceIndex;
     [ObservableProperty] private string search = "";
@@ -274,14 +299,17 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     {
         OnPropertyChanged(nameof(SearchHint));
         OnPropertyChanged(nameof(IsPrefabs));
-        if (value < 0) return; // while the list is made anew
+        OnPropertyChanged(nameof(IsLibrary));
+        OnPropertyChanged(nameof(CanSaveLibrary));
+        if (value < 0 || syncing) return; // while the list is made anew
+        StateIndex = 0;
         if (Source is { IsPrefabs: true }) session.Prefabs.Reload(); // files put there by hand; the list fills with that
         else Fill();
     }
     partial void OnSelectedChanged(AssetItem? value)
     {
-        if (IsPicker) Pick(value is null ? [] : Picked.Contains(value) ? Picked : [value]);
-        else if (value is { ModelIndex: >= 0 }) session.SelectedModel = value.ModelIndex;
+        Pick(value is null ? [] : Picked.Contains(value) ? Picked : [value]);
+        if (!IsPicker && value is { ModelIndex: >= 0, Template: null }) session.SelectedModel = value.ModelIndex;
     }
 
     private void Rebuild()
@@ -292,7 +320,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         {
             Sources.Add(new("In use", world.Models.Count, Icons.Star));
             if (!IsPicker) Sources.Add(new("Prefabs", session.Prefabs.All.Count, Icons.Prefab, prefabs: true));
-            foreach (var lib in world.Libraries) Sources.Add(new(lib.Name, lib.Templates.Count, Icons.Folder, lib));
+            SyncLibraries();
         }
         if (SourceIndex != 0) SourceIndex = 0; // fills
         else Fill();
@@ -304,9 +332,12 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         return $"{d.X:0.0} × {d.Z:0.0} × {d.Y:0.0} m";
     }
 
+    private TemplateLibrary.Identity? filledFrom;
+
     private void Fill()
     {
         var world = session.Terrain?.World;
+        var old = all;
         all = new();
         if (world is not null)
         {
@@ -328,16 +359,30 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
             }
             else
             {
+                // A template that only got other settings keeps its item, and with it its place and picture.
+                var before = new Dictionary<string, AssetItem>(StringComparer.OrdinalIgnoreCase);
+                if (filledFrom == library.Key) foreach (var a in old) if (a.Template is not null) before.TryAdd(a.Name + "|" + a.Path, a);
                 foreach (var t in library.Templates)
                 {
-                    var path = ModelLibrary.Normalize(t.File);
+                    var path = t.ModelPath;
                     bool placed = world.Models.TryGetIndex(path, out int model);
+                    if (before.Remove(t.Name + "|" + path, out var known) && known.ModelIndex == (placed ? model : -1))
+                    {
+                        known.Template = t;
+                        known.Count = placed ? counts[model] : 0;
+                        all.Add(known);
+                        continue;
+                    }
                     string size = placed && world.Models[model].HasBounds ? SizeText(world.Models[model].BoundsMin!.Value, world.Models[model].BoundsMax!.Value)
                         : t.BoundingMin is { } lo && t.BoundingMax is { } hi && t.KnownCenter is not null ? SizeText(lo, hi) : "—";
                     all.Add(new AssetItem(placed ? model : -1, t.Name, path, HierarchyViewModel.CategoryName(ModelLibrary.Classify(path)), placed ? counts[model] : 0, size) { Template = t, Symbol = HierarchyViewModel.SymbolOf(ModelLibrary.Classify(path)) });
                 }
+                var twice = Editing.TemplateUse.SameNameElsewhere(world, library);
+                foreach (var a in all) a.AlsoIn = twice.TryGetValue(a.Name, out var others) ? string.Join(", ", others.Select(l => l.Name)) : "";
+                FindMissing(library);
             }
         }
+        filledFrom = Source?.Library?.Key;
         FitLabels();
         filling = true;
         string? type = TypeIndex > 0 && TypeIndex < Types.Count ? Types[TypeIndex] : null;
@@ -350,12 +395,28 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         Filter();
     }
 
+    /// <summary>Only what differs is taken out or put in, so the list keeps its selection and where it is scrolled to.</summary>
+    private void ShowInPlace(List<AssetItem> shown)
+    {
+        var stay = shown.ToHashSet();
+        if (Items.Count(stay.Contains) is var kept && (kept == 0 || Items.Count - kept > 300)) Items.Clear();
+        for (int i = Items.Count - 1; i >= 0; i--) if (!stay.Contains(Items[i])) Items.RemoveAt(i);
+        for (int i = 0; i < shown.Count; i++)
+        {
+            if (i < Items.Count && Items[i] == shown[i]) continue;
+            int at = i < Items.Count ? Items.IndexOf(shown[i]) : -1;
+            if (at >= 0) Items.Move(at, i);
+            else Items.Insert(i, shown[i]);
+        }
+    }
+
     private void Filter()
     {
-        Items.Clear();
         string? type = TypeIndex > 0 && TypeIndex < Types.Count ? Types[TypeIndex] : null;
-        foreach (var a in all.Where(a => type is null || a.Category == type).Where(a => Search.Length == 0 || a.Path.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)))
-            Items.Add(a);
+        int state = IsLibrary ? StateIndex : 0;
+        ShowInPlace(all.Where(a => type is null || a.Category == type)
+            .Where(a => state switch { 1 => a.Count > 0, 2 => a.Count == 0, 3 => a.IsMissing, 4 => a.AlsoIn.Length > 0, _ => true })
+            .Where(a => Search.Length == 0 || a.Path.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)).ToList());
         Summary = session.Terrain is null ? "" : Items.Count == all.Count ? "" : $"{Items.Count:N0} of {all.Count:N0}";
         IsNothingFound = session.Terrain is not null && Items.Count == 0;
         OnPropertyChanged(nameof(NothingText));

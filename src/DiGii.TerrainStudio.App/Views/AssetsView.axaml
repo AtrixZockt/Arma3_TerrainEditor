@@ -11,6 +11,7 @@
       <Setter Property="CornerRadius" Value="2" />
     </Style>
     <Style Selector="ListBox.tiles ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBoxItem.drop /template/ ContentPresenter"><Setter Property="Background" Value="#3B5268" /></Style>
     <Style Selector="TextBlock.tile"><Setter Property="FontSize" Value="11" /><Setter Property="LineHeight" Value="14" /></Style>
     <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#8F8F8F" /></Style>
     <Style Selector="ListBoxItem:selected TextBlock.count"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
@@ -19,17 +20,35 @@
   <Grid ColumnDefinitions="176,*">
     <!-- What to look in: everything in use, or one template library. -->
     <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
-      <ListBox ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" Padding="0,3">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="vm:AssetSource">
-            <DockPanel Height="20" Background="Transparent" ToolTip.Tip="{Binding Name}" ToolTip.ShowDelay="800">
-              <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Icon}" Foreground="#A8A8A8" Margin="7,0,6,0" />
-              <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" VerticalAlignment="Center" Margin="6,0,8,0" />
-              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            </DockPanel>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Classes="strip" IsVisible="{Binding IsPanel}">
+          <DockPanel>
+            <Button x:Name="AddButton" DockPanel.Dock="Left" Classes="icon" ToolTip.Tip="Add a template library: new, from a .tml file, or from a folder of models">
+              <StackPanel Orientation="Horizontal"><c:Glyph Data="{x:Static c:Icons.Plus}" /><c:Glyph Size="10" Data="{x:Static c:Icons.Down}" Foreground="#9B9B9B" /></StackPanel>
+              <Button.Flyout>
+                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                  <MenuItem Header="New library…" Command="{Binding NewLibraryCommand}" />
+                  <MenuItem Header="Load .tml files…" Command="{Binding LoadLibrariesCommand}" ToolTip.Tip="Template libraries of Terrain Builder" />
+                  <MenuItem Header="From a folder of models…" Command="{Binding LibraryFromFolderCommand}" ToolTip.Tip="A new library with a template of every model in a folder of the project drive" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+            <TextBlock Classes="muted" Text="Libraries" VerticalAlignment="Center" Margin="4,0,0,0" />
+          </DockPanel>
+        </Border>
+        <ListBox x:Name="SourceList" ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" Padding="0,3">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:AssetSource">
+              <DockPanel Height="20" Background="Transparent" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="800">
+                <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Icon}" Foreground="#A8A8A8" Margin="7,0,6,0" />
+                <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" VerticalAlignment="Center" Margin="6,0,8,0" />
+                <TextBlock DockPanel.Dock="Right" Text="*" VerticalAlignment="Center" Margin="2,0,0,0" IsVisible="{Binding IsChanged}" />
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
     </Border>
 
     <DockPanel Grid.Column="1">
@@ -37,6 +56,8 @@
         <DockPanel>
           <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Classes="search" MinWidth="80" MaxWidth="260" Width="260" Text="{Binding Search}" PlaceholderText="{Binding SearchHint}" />
           <ComboBox DockPanel.Dock="Left" Width="112" Margin="6,0,0,0" ItemsSource="{Binding Types}" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}" IsVisible="{Binding HasTypes}" />
+          <ComboBox DockPanel.Dock="Left" Width="118" Margin="6,0,0,0" ItemsSource="{Binding States}" SelectedIndex="{Binding StateIndex, Mode=TwoWay}" IsVisible="{Binding IsLibrary}" />
+          <Button DockPanel.Dock="Left" Content="Save library" Margin="6,0,0,0" IsVisible="{Binding CanSaveLibrary}" Command="{Binding SaveLibraryCommand}" ToolTip.Tip="Writes the changes to its .tml file, for Terrain Builder. The project keeps them either way." />
           <Button DockPanel.Dock="Left" Content="Import compositions…" Margin="6,0,0,0" IsVisible="{Binding IsPrefabs}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
           <Slider DockPanel.Dock="Right" Width="86" Margin="6,0,6,0" Minimum="0" Maximum="100" Value="{Binding Zoom, Mode=TwoWay}" ToolTip.Tip="Size of the tiles; far left is a list" />
           <TextBlock DockPanel.Dock="Right" Classes="muted" Text="Size" VerticalAlignment="Center" />
@@ -45,7 +66,7 @@
       </Border>
 
       <Panel>
-        <ListBox x:Name="Tiles" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" SelectionMode="{Binding SelectionMode}" IsVisible="{Binding ShowTiles}" Padding="4"
+        <ListBox x:Name="Tiles" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" SelectionMode="Multiple" IsVisible="{Binding ShowTiles}" Padding="4"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel>
             <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
@@ -56,7 +77,8 @@
                 <Border Width="{Binding $parent[ListBox].((vm:AssetsViewModel)DataContext).PictureSize}" Height="{Binding $parent[ListBox].((vm:AssetsViewModel)DataContext).PictureSize}"
                         HorizontalAlignment="Center" CornerRadius="2" Background="#414141" ClipToBounds="True">
                   <Panel>
-                    <c:Glyph Size="22" Data="{Binding Symbol.Shape}" Fill="#5E5E5E" IsVisible="{Binding !HasThumbnail}" />
+                    <c:Glyph Size="22" Data="{Binding Symbol.Shape}" Fill="#5E5E5E" IsVisible="{Binding ShowsSymbol}" />
+                    <c:Glyph Size="18" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsMissing}" />
                     <Image Source="{Binding Thumbnail}" Stretch="Uniform" IsVisible="{Binding HasThumbnail}" RenderOptions.BitmapInterpolationMode="HighQuality" />
                   </Panel>
                 </Border>
@@ -76,7 +98,7 @@
               <TextBlock Grid.Column="4" Classes="muted" Text="Width × length × height" VerticalAlignment="Center" Margin="16,0,0,0" />
             </Grid>
           </Border>
-          <ListBox x:Name="Table" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" SelectionMode="{Binding SelectionMode}">
+          <ListBox x:Name="Table" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" SelectionMode="Multiple">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:AssetItem">
                 <Grid ColumnDefinitions="2*,3*,1.2*,60,1.5*" Margin="8,0,18,0" Height="20" Background="Transparent">

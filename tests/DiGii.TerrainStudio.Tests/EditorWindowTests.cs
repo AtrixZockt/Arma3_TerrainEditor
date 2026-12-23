@@ -63,6 +63,9 @@ public sealed class FakeDialogs : IFileDialogs
 {
     public Queue<string?> Answers { get; } = new();
     public Task<string?> OpenFileAsync(string title, string filterName, IReadOnlyList<string> patterns) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
+    /// <summary>Files to open at once: those of one queued answer, separated by |.</summary>
+    public Task<IReadOnlyList<string>> OpenFilesAsync(string title, string filterName, IReadOnlyList<string> patterns) =>
+        Task.FromResult<IReadOnlyList<string>>(Answers.Count > 0 && Answers.Dequeue() is { } files ? files.Split('|') : []);
     public Task<string?> SaveFileAsync(string title, string suggestedPath, string filterName, string pattern) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
 
     /// <summary>Answers to "save the changes?"; Cancel when none is queued. Each question asked is counted.</summary>
@@ -78,7 +81,13 @@ public sealed class FakeDialogs : IFileDialogs
     public Task<string?> AskTextAsync(string title, string label, string initial) => Task.FromResult(TextAnswers.Count > 0 ? TextAnswers.Dequeue() : null);
 
     public Queue<bool> ConfirmAnswers { get; } = new();
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText) => Task.FromResult(ConfirmAnswers.Count > 0 && ConfirmAnswers.Dequeue());
+    /// <summary>The last question asked that way.</summary>
+    public string Confirmed { get; private set; } = "";
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText)
+    {
+        Confirmed = message;
+        return Task.FromResult(ConfirmAnswers.Count > 0 && ConfirmAnswers.Dequeue());
+    }
 
     /// <summary>The form the "New terrain" window was asked to show.</summary>
     public NewTerrainViewModel? Described { get; private set; }

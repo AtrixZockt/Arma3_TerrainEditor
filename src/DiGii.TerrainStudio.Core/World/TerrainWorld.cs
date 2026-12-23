@@ -35,6 +35,12 @@ public sealed class TerrainWorld
     public List<TemplateLibrary> Libraries { get; } = new();
 
     /// <summary>
+    /// What is in the .tml file of each library as last read or written (path and a fingerprint), to tell whether a
+    /// library was changed here or its file by another program.
+    /// </summary>
+    public Dictionary<string, string> LibraryFiles { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Outlined areas that are filled with objects. A zone in this list is never changed, only replaced by a
     /// changed copy (<see cref="Editing.ChangeZones"/>), so undo can go back to it.
     /// </summary>
@@ -73,8 +79,8 @@ public sealed class TerrainWorld
     }
 
     /// <summary>
-    /// The terrain as it is now, for writing it on another thread while editing goes on. Heights, surfaces, models and
-    /// zones are shared: they are only added to or replaced, never changed. (Sculpting and painting will have to copy theirs here.)
+    /// The terrain as it is now, for writing it on another thread while editing goes on. Heights, surfaces, models,
+    /// zones and libraries are shared: they are only added to or replaced, never changed. (Sculpting and painting will have to copy theirs here.)
     /// </summary>
     public TerrainWorld Snapshot()
     {
@@ -88,6 +94,7 @@ public sealed class TerrainWorld
         copy.Layers.Clear();
         copy.Layers.AddRange(Layers.Select(l => l.Copy()));
         copy.Libraries.AddRange(Libraries);
+        foreach (var (file, print) in LibraryFiles) copy.LibraryFiles[file] = print;
         copy.Zones.AddRange(Zones);
         copy.IgnoredFindings.UnionWith(IgnoredFindings);
         return copy;

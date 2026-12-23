@@ -46,6 +46,22 @@ a picture of each model (the size slider at its far left makes it a list). The s
 also heads the Inspector. Pictures are made in the background, after the models in view have loaded, and kept
 in `%LOCALAPPDATA%\DiGii Terrain Studio\cache\model-thumbs`; a model is drawn again only when its P3D changes.
 
+**Template libraries.** The list at the left of the Assets panel holds the terrain's libraries. The + above it makes a
+new one, loads `.tml` files (several at once) or makes one of a folder of models. Models get into a library by dragging
+them onto it or with Add to library in their right-click menu; a right click on a library renames, moves, saves or tidies
+it (delete the templates that are not placed). Beside the search box you can look for templates that are placed, not
+placed, without their model, or with a name another library has too: then the first library in the list counts.
+
+A template picked in the panel shows its settings in the Inspector: name, model, scale, random size, turn, pitch and roll,
+whether it follows the slope, and its colours on Terrain Builder's map. With several picked (Ctrl or Shift + click) a
+value goes to all of them. They count for what is placed from then on; objects already there stay as they are. F2
+renames, Del deletes, Ctrl+Z undoes.
+
+The project keeps every change. The `.tml` file is written only with Save library (the library has a * until then), and
+the old file is first copied to `%LOCALAPPDATA%\DiGii Terrain Studio\backups`. Terrain Builder can open what is
+written. It finds its objects by the template's name, so the editor asks before it saves a library in which a template
+in use was renamed or deleted: a Terrain Builder project using that file would lose those objects.
+
 **Models.** Objects first show as boxes; their models then load in the background, the largest on screen
 first, and replace the boxes one by one (the status bar counts the ones still loading). Each model is drawn
 with the LOD that fits its size on screen. View › Objects as models switches back to boxes. Without a project drive

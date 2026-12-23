@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.TemplateRows"
+             x:DataType="vm:TemplateViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.swatch">
+      <Setter Property="Width" Value="24" />
+      <Setter Property="MinHeight" Value="20" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Padding" Value="3" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+  <UserControl.Resources>
+    <DataTemplate x:Key="ColourTemplate" x:DataType="vm:TemplateColour">
+      <Border Width="16" Height="16" Background="{Binding Brush}" BorderBrush="#232323" BorderThickness="1" ToolTip.Tip="{Binding Hex}" />
+    </DataTemplate>
+  </UserControl.Resources>
+  <StackPanel>
+    <c:Section Title="Template">
+      <StackPanel>
+        <c:PropertyRow Label="Name" IsVisible="{Binding IsOne}">
+          <c:NumberField Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="Terrain Builder finds its objects by this name: a project of it that uses this library loses those of a template that is renamed" />
+        </c:PropertyRow>
+        <c:PropertyRow Label="Model" IsVisible="{Binding IsOne}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Pick…" Command="{Binding PickModelCommand}" MinHeight="20" ToolTip.Tip="Another model from the project drive" />
+            <c:Glyph DockPanel.Dock="Left" Size="13" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" Margin="0,0,5,0" IsVisible="{Binding IsMissing}" ToolTip.Tip="Not on the project drive" />
+            <TextBlock Text="{Binding ModelText}" ToolTip.Tip="{Binding ModelPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Placed">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Select all" Command="{Binding SelectPlacedCommand}" MinHeight="20" IsEnabled="{Binding IsPlaced}" />
+            <TextBlock Text="{Binding PlacedText}" VerticalAlignment="Center" />
+          </DockPanel>
+        </c:PropertyRow>
+      </StackPanel>
+    </c:Section>
+
+    <c:Section Title="When placed">
+      <StackPanel>
+        <c:PropertyRow Label="Scale">
+          <c:NumberField Text="{Binding Scale, Mode=TwoWay}" ToolTip.Tip="1 is the model's own size. Objects placed already stay as they are." />
+        </c:PropertyRow>
+        <c:PropertyRow Label="Random size">
+          <UniformGrid Columns="2" ColumnSpacing="4">
+            <c:NumberField Text="{Binding SizeFrom, Mode=TwoWay}" Unit="to" ToolTip.Tip="Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size" />
+            <c:NumberField Text="{Binding SizeTo, Mode=TwoWay}" ToolTip.Tip="Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size" />
+          </UniformGrid>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Random turn">
+          <UniformGrid Columns="2" ColumnSpacing="4">
+            <c:NumberField Text="{Binding TurnFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Degrees clockwise; -180 to 180 is any direction" />
+            <c:NumberField Text="{Binding TurnTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Degrees clockwise; -180 to 180 is any direction" />
+          </UniformGrid>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Random pitch">
+          <UniformGrid Columns="2" ColumnSpacing="4">
+            <c:NumberField Text="{Binding PitchFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Front up or down" />
+            <c:NumberField Text="{Binding PitchTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Front up or down" />
+          </UniformGrid>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Random roll">
+          <UniformGrid Columns="2" ColumnSpacing="4">
+            <c:NumberField Text="{Binding RollFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Leaning to the side" />
+            <c:NumberField Text="{Binding RollTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Leaning to the side" />
+          </UniformGrid>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Follow slope">
+          <CheckBox IsChecked="{Binding FollowsSlope, Mode=TwoWay}" ToolTip.Tip="Laid on the slope of the ground instead of standing upright: for rocks, not for houses" />
+        </c:PropertyRow>
+      </StackPanel>
+    </c:Section>
+
+    <c:Section Title="On Terrain Builder's map">
+      <StackPanel>
+        <c:PropertyRow Label="Fill">
+          <DockPanel>
+            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="Pick a colour">
+              <Border Background="{Binding FillBrush}" BorderBrush="#232323" BorderThickness="1" />
+              <Button.Flyout>
+                <Flyout>
+                  <ListBox ItemsSource="{x:Static vm:TemplateViewModel.Colours}" ItemTemplate="{StaticResource ColourTemplate}" SelectionChanged="OnFill" Width="184">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                  </ListBox>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <c:NumberField Text="{Binding Fill, Mode=TwoWay}" ToolTip.Tip="Red, green and blue, two digits each" />
+          </DockPanel>
+        </c:PropertyRow>
+        <c:PropertyRow Label="Outline">
+          <DockPanel>
+            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="Pick a colour">
+              <Border Background="{Binding OutlineBrush}" BorderBrush="#232323" BorderThickness="1" />
+              <Button.Flyout>
+                <Flyout>
+                  <ListBox ItemsSource="{x:Static vm:TemplateViewModel.Colours}" ItemTemplate="{StaticResource ColourTemplate}" SelectionChanged="OnOutline" Width="184">
+                    <ListBox.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="8" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+                  </ListBox>
+                </Flyout>
+              </Button.Flyout>
+            </Button>
+            <c:NumberField Text="{Binding Outline, Mode=TwoWay}" ToolTip.Tip="Red, green and blue, two digits each" />
+          </DockPanel>
+        </c:PropertyRow>
+      </StackPanel>
+    </c:Section>
+  </StackPanel>
+</UserControl>

@@ -7,7 +7,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Structure">Objects were added or deleted: counts change.</param>
 /// <param name="Layers">The layer list changed, or objects moved between layers.</param>
 /// <param name="Zones">The zones changed: outlines, what they are filled with, or which there are.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false)
+/// <param name="Libraries">The template libraries changed.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

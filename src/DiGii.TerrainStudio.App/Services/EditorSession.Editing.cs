@@ -152,6 +152,7 @@ public sealed partial class EditorSession
         ForgetZones();
         ForgetChecks();
         ForgetSurfaces();
+        ForgetLibraries();
         activeLayer = null;
         selection.Clear();
         clipboard = new();
@@ -170,6 +171,7 @@ public sealed partial class EditorSession
         if (change.Structure && SelectedObject >= 0 && Terrain is { } now) SelectedModel = now.World.Objects[SelectedObject].ModelIndex;
         ObjectsChanged?.Invoke(change);
         ZonesChangedBy(change);
+        LibrariesChangedBy(change);
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
         RaiseHistoryState();
@@ -234,6 +236,7 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(SelectedObjectText));
         OnPropertyChanged(nameof(Selection));
+        if (selection.Count > 0) SelectTemplates(null, []);
         SelectionChanged?.Invoke();
         ViewChanged?.Invoke();
     }
@@ -245,6 +248,7 @@ public sealed partial class EditorSession
         selection.Clear();
         if (value >= 0) selection.Add(value);
         OnPropertyChanged(nameof(Selection));
+        if (value >= 0) SelectTemplates(null, []);
         SelectionChanged?.Invoke();
     }
 

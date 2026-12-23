@@ -58,8 +58,9 @@ public class ZoneEditingTests
 
     private static List<WorldObject> Of(TerrainWorld w, int zone) => w.Objects.Where(o => !o.Deleted && o.Zone == zone).ToList();
 
-    private static int Inside(TerrainWorld w, Vector2[] outline) =>
-        w.Objects.Count(o => !o.Deleted && new Outline(outline).Contains(new Vector2(o.Transform.M41, o.Transform.M43)));
+    /// <summary>Objects that stand inside. Their foot counts: the box middle of a leaning tree may hang over the edge.</summary>
+    private static int Inside(TerrainWorld w, Vector2[] outline) => w.Objects.Count(o =>
+        !o.Deleted && Placement.ZeroPoint(o.Transform, w.Models[o.ModelIndex].Center ?? Vector3.Zero) is var foot && new Outline(outline).Contains(new Vector2(foot.X, foot.Z)));
 
     [Fact]
     public Task Drawing_makes_and_fills_a_zone_as_one_undo_step() => HeadlessUi.Run(() =>
@@ -264,7 +265,7 @@ public class ZoneEditingTests
         int clearing = Draw(s, glade, clearing: true).Id;
         Assert.True(vm.IsClearing);
         Assert.Equal("0.64 ha", vm.Facts);
-        Assert.InRange(Inside(world, glade), 0, 1); // the box middle of a leaning tree may hang over the edge
+        Assert.Equal(0, Inside(world, glade));
         Assert.Equal("Undo Draw clearing", s.UndoText);
 
         // Moved aside, the forest closes where it lay.
@@ -272,7 +273,7 @@ public class ZoneEditingTests
         s.EndOutline("Move corner");
         Assert.InRange(Inside(world, glade), full * 0.8, full * 1.2);
         s.Undo();
-        Assert.InRange(Inside(world, glade), 0, 1);
+        Assert.Equal(0, Inside(world, glade));
 
         // The smaller of two is picked where they lie over each other.
         Assert.Equal(clearing, s.ZoneAt(new Vector2(400, 400))!.Id);

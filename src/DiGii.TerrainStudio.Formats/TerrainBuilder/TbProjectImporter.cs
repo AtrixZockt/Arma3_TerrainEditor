@@ -110,7 +110,7 @@ public static class TbProjectImporter
                 log.Add("Template library not found: " + libPath);
                 continue;
             }
-            var lib = TmlFile.Load(libPath);
+            var lib = LibraryStore.Load(world, libPath);
             world.Libraries.Add(lib);
             templates += lib.Templates.Count;
             foreach (var t in lib.Templates)

@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
              xmlns:c="using:DiGii.TerrainStudio.App.Controls"
              x:Class="DiGii.TerrainStudio.App.Views.InspectorView"
              x:DataType="vm:InspectorViewModel">
@@ -18,17 +19,18 @@
       <StackPanel>
         <DockPanel Margin="8,8,8,9">
           <Border DockPanel.Dock="Left" Width="58" Height="58" CornerRadius="3" Margin="0,0,9,0" ClipToBounds="True"
-                  Background="{DynamicResource StudioWellBrush}" IsVisible="{Binding ShowModel}">
+                  Background="{DynamicResource StudioWellBrush}" IsVisible="{Binding ShowPicture}">
             <Image Source="{Binding Picture}" Stretch="Uniform" />
           </Border>
           <StackPanel Spacing="4" VerticalAlignment="Center">
             <TextBlock Text="{Binding Heading}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Text="{Binding Template.LibraryText}" IsVisible="{Binding HasTemplate}" TextTrimming="CharacterEllipsis" />
             <DockPanel IsVisible="{Binding HasLayer}">
               <TextBlock DockPanel.Dock="Left" Classes="muted" Text="Layer" Width="40" VerticalAlignment="Center" />
               <ComboBox ItemsSource="{Binding LayerNames}" SelectedIndex="{Binding LayerIndex, Mode=TwoWay}" IsEnabled="{Binding CanEdit}" PlaceholderText="Several layers"
                         HorizontalAlignment="Stretch" ToolTip.Tip="Pick another layer to move the selection there" />
             </DockPanel>
-            <TextBlock Classes="muted" Text="{Binding ShortPath}" ToolTip.Tip="{Binding Path}" IsVisible="{Binding ShowModel}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding ShortPath}" ToolTip.Tip="{Binding Path}" IsVisible="{Binding ShowPicture}" TextTrimming="CharacterEllipsis" />
           </StackPanel>
         </DockPanel>
 
@@ -39,6 +41,8 @@
             <TextBlock Text="{Binding LockedText}" VerticalAlignment="Center" />
           </DockPanel>
         </Border>
+
+        <v:TemplateRows DataContext="{Binding Template}" IsVisible="{Binding HasAny}" />
 
         <c:Section Title="Transform" IsVisible="{Binding HasObject}">
           <StackPanel>
@@ -117,7 +121,12 @@
             <c:PropertyRow Label="Replace">
               <Button Classes="fill" Content="Pick another model…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="It takes this one's place, turn and size (Ctrl+H)" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Template"><TextBlock Text="{Binding TemplateText}" ToolTip.Tip="{Binding TemplateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label="Template">
+              <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Show" Command="{Binding ShowTemplateCommand}" MinHeight="20" IsVisible="{Binding HasLibraries}" ToolTip.Tip="Its template in the Assets panel, with its settings" />
+                <TextBlock Text="{Binding TemplateText}" ToolTip.Tip="{Binding TemplateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+            </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
