@@ -64,6 +64,9 @@ public sealed class AppSettings
     /// <summary>The height brushes.</summary>
     public SculptSettings Sculpt { get; set; } = new();
 
+    /// <summary>The surface brushes and what the views show while the ground is painted.</summary>
+    public SurfaceSettings Paint { get; set; } = new();
+
     /// <summary>What the map shows.</summary>
     public MapOptions Map { get; set; } = new();
 
@@ -80,6 +83,7 @@ public sealed class AppSettings
                     s.FilePath = path;
                     s.Brush.Clamp();
                     s.Sculpt.Clamp();
+                    (s.Paint ??= new()).Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     return s;

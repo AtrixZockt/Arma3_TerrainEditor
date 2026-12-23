@@ -1,0 +1,135 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.GroundView"
+             x:DataType="vm:GroundViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <Style Selector="TextBlock.over"><Setter Property="Foreground" Value="{DynamicResource StudioErrorBrush}" /></Style>
+    <Style Selector="TextBlock.full"><Setter Property="Foreground" Value="{DynamicResource StudioWarnBrush}" /></Style>
+  </UserControl.Styles>
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
+      <c:Section Title="{Binding ToolName}">
+        <StackPanel>
+          <c:PropertyRow Label="Surface" IsVisible="{Binding HasSurface}">
+            <ComboBox x:Name="SurfaceBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What is painted. Ctrl and a click pick it from the ground." />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Reach" IsVisible="{Binding IsBlend}" IsChanged="{Binding GrainChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="grain">
+            <c:NumberField Text="{Binding Grain, Mode=TwoWay}" Slider="{Binding GrainSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="How far the surfaces reach into each other" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Beside the road" IsVisible="{Binding IsRoads}" IsChanged="{Binding BesideChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="beside">
+            <c:NumberField Text="{Binding Beside, Mode=TwoWay}" Slider="{Binding BesideSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the edge of the road outwards" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Soft edge" IsVisible="{Binding HasRadius}" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge">
+            <c:NumberField x:Name="EdgeField" Text="{Binding Edge, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the brush frays out; it begins at the dashed ring" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Cover" IsVisible="{Binding HasCover}" IsChanged="{Binding CoverChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="cover">
+            <c:NumberField Text="{Binding Cover, Mode=TwoWay}" Slider="{Binding CoverSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the ground is painted; the rest stays between the patches" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Patches of" IsVisible="{Binding HasGrain}" IsChanged="{Binding GrainChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="grain">
+            <c:NumberField Text="{Binding Grain, Mode=TwoWay}" Slider="{Binding GrainSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="The size of the patches, and of the frays at the edge" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="Largest patch" IsVisible="{Binding IsFill}" IsChanged="{Binding LargestChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="largest">
+            <c:NumberField Text="{Binding Largest, Mode=TwoWay}" Slider="{Binding LargestSlider, Mode=TwoWay}" Unit="ha" ToolTip.Tip="A larger one is left alone, so one click cannot repaint half the island" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="" IsVisible="{Binding IsRules}">
+            <Button x:Name="ApplyButton" Classes="fill primary" Content="Paint the whole terrain" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" ToolTip.Tip="Everywhere the conditions below hold, as one step to undo (Enter)" />
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Only where" IsVisible="{Binding HasSurface}">
+        <StackPanel>
+          <c:PropertyRow Label="Slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+            <DockPanel>
+              <CheckBox x:Name="SlopeCheck" IsChecked="{Binding BySlope, Mode=TwoWay}" />
+              <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding BySlope}">
+                <c:NumberField Text="{Binding SlopeFrom, Mode=TwoWay}" Unit="° to" />
+                <c:NumberField Text="{Binding SlopeTo, Mode=TwoWay}" Unit="°" />
+              </UniformGrid>
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Height" IsChanged="{Binding HeightChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="height">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding ByHeight, Mode=TwoWay}" />
+              <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding ByHeight}">
+                <c:NumberField Text="{Binding HeightFrom, Mode=TwoWay}" Unit="m to" />
+                <c:NumberField Text="{Binding HeightTo, Mode=TwoWay}" Unit="m" />
+              </UniformGrid>
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Over surfaces" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="over">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding BySurface, Mode=TwoWay}" />
+              <Button x:Name="OverButton" Classes="fill" HorizontalContentAlignment="Stretch" IsEnabled="{Binding HasMask}" ToolTip.Tip="{Binding OverText}">
+                <DockPanel>
+                  <c:Glyph DockPanel.Dock="Right" Size="10" Data="{x:Static c:Icons.Down}" />
+                  <TextBlock Text="{Binding OverText}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft">
+                    <ItemsControl ItemsSource="{Binding Over}" MinWidth="150">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SurfaceChoice"><CheckBox Content="{Binding Name}" IsChecked="{Binding IsOn, Mode=TwoWay}" Margin="0,2" /></DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </DockPanel>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="When a tile is full">
+        <StackPanel>
+          <c:PropertyRow Label="Make room" IsChanged="{Binding MakeRoomChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="make" ToolTip.Tip="The game draws at most 6 surfaces in a tile">
+            <DockPanel>
+              <CheckBox IsChecked="{Binding MakeRoom, Mode=TwoWay}" />
+              <TextBlock Classes="muted" Text="{Binding MakeRoomText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="Up to" IsVisible="{Binding MakeRoom}" IsChanged="{Binding RoomChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="room">
+            <c:NumberField Text="{Binding Room, Mode=TwoWay}" Slider="{Binding RoomSlider, Mode=TwoWay}" Unit="m²" ToolTip.Tip="A surface that covers more of the tile than this stays, and the brush stops there" />
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Satellite picture">
+        <c:PropertyRow Label="Colour it too" IsChanged="{Binding ColourChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="colour" ToolTip.Tip="Painted ground takes on the colour its surface has elsewhere in the satellite picture. The files stay as they are.">
+          <DockPanel>
+            <CheckBox IsChecked="{Binding ColourSatellite, Mode=TwoWay}" />
+            <TextBlock Classes="muted" Text="as elsewhere on the terrain" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+        </c:PropertyRow>
+      </c:Section>
+
+      <c:Section Title="Imported mask" Symbol="{Binding Source={x:Static c:MapSymbol.Mask}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Mask}, Path=Colour}">
+        <StackPanel>
+          <c:PropertyRow Label="From"><TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceText}" /></c:PropertyRow>
+          <c:PropertyRow Label="">
+            <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding CanExchange}">
+              <Button Classes="fill" Content="Import…" Command="{Binding ImportCommand}" ToolTip.Tip="Another mask below what was painted, which stays" />
+              <Button Classes="fill" Content="Export…" Command="{Binding ExportCommand}" ToolTip.Tip="The ground as it is now, as a picture Terrain Builder imports" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Under the cursor">
+        <StackPanel>
+          <c:PropertyRow Label="Surface"><TextBlock Text="{Binding CursorSurface}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          <c:PropertyRow Label="{Binding CursorTile}"><TextBlock Text="{Binding CursorCount}" Classes.over="{Binding CursorOver}" Classes.full="{Binding CursorFull}" VerticalAlignment="Center" /></c:PropertyRow>
+          <ItemsControl ItemsSource="{Binding CursorShares}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:SurfaceShare"><c:PropertyRow Label="{Binding Name}"><TextBlock Text="{Binding Area}" VerticalAlignment="Center" /></c:PropertyRow></DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </c:Section>
+    </WrapPanel>
+  </ScrollViewer>
+</UserControl>

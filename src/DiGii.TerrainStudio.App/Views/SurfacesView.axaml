@@ -1,0 +1,97 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.SurfacesView"
+             x:DataType="vm:SurfacesViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#8F8F8F" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.count, ListBoxItem:selected TextBlock.muted"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="176,*">
+    <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+      <ListBox x:Name="Lists" ItemsSource="{Binding Lists}" SelectedIndex="{Binding ListIndex, Mode=TwoWay}" Padding="0,3">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SurfaceList">
+            <DockPanel Height="20" Background="Transparent">
+              <c:Glyph DockPanel.Dock="Left" Size="14" Margin="7,0,6,0" Data="{Binding Icon}" Foreground="{Binding Tint}" />
+              <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" VerticalAlignment="Center" Margin="6,0,8,0" />
+              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <DockPanel Grid.Column="1" IsVisible="{Binding ShowSurfaces}">
+      <Border DockPanel.Dock="Top" Classes="strip">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" IsEnabled="{Binding HasMask}">
+            <Button Content="Add surface…" Command="{Binding AddCommand}" ToolTip.Tip="One of the game's, or your own" />
+            <Button Content="Edit…" Command="{Binding EditCommand}" ToolTip.Tip="Another picture, material or mask colour for the selected surface" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+      <ListBox x:Name="Surfaces" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SurfaceItem">
+            <StackPanel Width="76" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+              <Border Width="66" Height="66" HorizontalAlignment="Center" CornerRadius="2" Background="#414141" ClipToBounds="True">
+                <Panel>
+                  <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                  <Border Height="5" VerticalAlignment="Bottom" Background="{Binding Colour}" />
+                </Panel>
+              </Border>
+              <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" />
+              <TextBlock Classes="tile muted" Text="{Binding Share}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <DockPanel Grid.Column="1" IsVisible="{Binding ShowTiles}">
+      <Border DockPanel.Dock="Top" Classes="strip">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+            <Button x:Name="FixOne" Content="Fix this tile" Command="{Binding FixTileCommand}" IsEnabled="{Binding CanFixTile}" ToolTip.Tip="The rarest surfaces give way to those beside them until six are left" />
+            <Button x:Name="FixEach" Classes="primary" Content="Fix all" Command="{Binding FixAllCommand}" IsEnabled="{Binding CanFixAll}" ToolTip.Tip="Every tile with more than six surfaces, as one step to undo" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding LimitText}" VerticalAlignment="Center" Margin="4,0,10,0" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+      <Border DockPanel.Dock="Top" Height="20" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,0,0,1">
+        <Grid ColumnDefinitions="28,62,62,*,100" Margin="0,0,14,0">
+          <TextBlock Grid.Column="1" Classes="muted" Text="Tile" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Classes="muted" Text="Surfaces" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="3" Classes="muted" Text="Would give way" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="4" Classes="muted" Text="Position" VerticalAlignment="Center" HorizontalAlignment="Right" />
+        </Grid>
+      </Border>
+      <Panel>
+        <ListBox x:Name="Table" Classes="table" ItemsSource="{Binding Tiles}" SelectedItem="{Binding SelectedTile, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:TileRow">
+              <Grid ColumnDefinitions="28,62,62,*,100" Margin="0,0,14,0" Height="22" Background="Transparent">
+                <Panel Width="14">
+                  <c:Glyph Size="14" Data="{x:Static c:Icons.Error}" Foreground="{DynamicResource StudioErrorBrush}" IsVisible="{Binding IsOver}" />
+                  <c:Glyph Size="14" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsFull}" />
+                </Panel>
+                <TextBlock Grid.Column="1" Text="{Binding Tile}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding Surfaces}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="3" Text="{Binding GivesWay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="4" Classes="muted" Text="{Binding Position}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="muted" Text="{Binding NothingText}" Margin="12,10" IsHitTestVisible="False" />
+      </Panel>
+    </DockPanel>
+  </Grid>
+</UserControl>

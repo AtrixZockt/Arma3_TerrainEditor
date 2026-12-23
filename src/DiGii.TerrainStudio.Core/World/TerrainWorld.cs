@@ -32,6 +32,12 @@ public sealed class TerrainWorld
 
     public SurfaceGrid? Surfaces { get; set; }
 
+    /// <summary>Which surface lies where, pixel by pixel; null until it is read, or when the terrain has none.</summary>
+    public SurfaceMask? Mask { get; set; }
+
+    /// <summary>What the project file kept of the mask, until <see cref="Mask"/> is put together from it and the tiles.</summary>
+    public SavedMask? SavedMask { get; set; }
+
     public SatelliteTileSet? Satellite { get; set; }
 
     /// <summary>The roads of the terrain's roads.shp, when it has one. Only read, never written.</summary>
@@ -97,7 +103,7 @@ public sealed class TerrainWorld
     /// <summary>
     /// The terrain as it is now, for writing it on another thread while editing goes on. Surfaces, models, zones and
     /// libraries are shared: they are only added to or replaced, never changed. Heights are copied once they have layers,
-    /// for a brush writes into them. (Painting surfaces will have to copy them here too.)
+    /// for a brush writes into them; so is the mask, when a project has to keep something of it.
     /// </summary>
     public TerrainWorld Snapshot()
     {
@@ -105,6 +111,7 @@ public sealed class TerrainWorld
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
+            SavedMask = SavedMask, Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };
         copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);

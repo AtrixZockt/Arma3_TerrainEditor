@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.SurfaceWindow"
+        x:DataType="vm:SurfaceFormViewModel"
+        Title="{Binding Title}" Width="620" Height="520" MinWidth="480" MinHeight="380" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Content="Cancel" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button x:Name="Ok" Classes="primary" Content="{Binding OkText}" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding ApplyCommand}" IsDefault="True" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding Problem}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,6">
+      <c:PropertyRow Label="Name"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" IsEnabled="{Binding CanName}" ToolTip.Tip="Its class in layers.cfg" /></c:PropertyRow>
+      <c:PropertyRow Label="Mask colour">
+        <Grid ColumnDefinitions="*,*,*,44" ColumnSpacing="4">
+          <c:NumberField Text="{Binding Red, Mode=TwoWay}" Prefix="R" />
+          <c:NumberField Grid.Column="1" Text="{Binding Green, Mode=TwoWay}" Prefix="G" />
+          <c:NumberField Grid.Column="2" Text="{Binding Blue, Mode=TwoWay}" Prefix="B" />
+          <Border Grid.Column="3" CornerRadius="2" Background="{Binding Colour}" />
+        </Grid>
+      </c:PropertyRow>
+      <c:PropertyRow Label="Picture"><c:NumberField Text="{Binding Texture, Mode=TwoWay}" ToolTip.Tip="A _co.paa, from the project drive" /></c:PropertyRow>
+      <c:PropertyRow Label="Material"><c:NumberField Text="{Binding Material, Mode=TwoWay}" ToolTip.Tip="The .rvmat the game uses. Empty: one is written beside the mask when you export it." /></c:PropertyRow>
+    </StackPanel>
+    <Border BorderBrush="#232323" BorderThickness="0,0,0,1">
+      <Panel>
+        <ListBox x:Name="Choices" Classes="tiles" ItemsSource="{Binding Choices}" SelectedItem="{Binding Choice, Mode=TwoWay}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:GameSurface">
+              <StackPanel Width="76" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                <Border Width="66" Height="66" HorizontalAlignment="Center" CornerRadius="2" Background="#414141" ClipToBounds="True">
+                  <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                </Border>
+                <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="muted" Text="The game's surfaces were not found: a3\map_data is not on the project drive." IsVisible="{Binding !HasChoices}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Panel>
+    </Border>
+  </DockPanel>
+</Window>

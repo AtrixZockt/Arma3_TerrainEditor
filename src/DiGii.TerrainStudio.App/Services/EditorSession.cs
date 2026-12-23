@@ -106,7 +106,7 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the status bar says: with the brush what it would place, with a zone what it holds, else the newest message.</summary>
     public string StatusText => ToolText ?? LastMessage;
-    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsSculpt && SculptText.Length > 0 ? SculptText : null;
+    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : null;
     public bool StatusIsWarning => ToolText is null && LastEntry?.IsWarning == true;
     public bool StatusIsError => ToolText is null && LastIsError;
     public bool LastIsError => LastEntry?.IsError == true;

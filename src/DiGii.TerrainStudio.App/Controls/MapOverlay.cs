@@ -75,7 +75,7 @@ public sealed class MapOverlay : Control
         if (texts.Count > 2000) texts.Clear();
         var map = new Sheet(v.Camera, (float)Bounds.Width, (float)Bounds.Height, v.MapScale);
         var o = session.Map;
-        bool light = o.Ground != GroundColour.Satellite;
+        bool light = !session.IsGround && o.Ground != GroundColour.Satellite;
         if (o.Roads && world.Roads is { } roads) DrawRoads(context, map, roads);
         if (o.Contours) DrawHeights(context, map, world.Heights, light ? HeightOnLight : HeightOnPhoto);
         DrawSelection(context, map, world, session);

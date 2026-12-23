@@ -229,7 +229,7 @@ public class ThumbnailTests
         session.AddToBrush(@"a3\test\another.p3d", "another", null);
         HeadlessUi.Pump(5);
         thumbs.Paused = false;
-        await HeadlessUi.Until(() => item.HasThumbnail, 15);
+        await HeadlessUi.Until(() => item.HasThumbnail);
         window.Close();
     });
 }

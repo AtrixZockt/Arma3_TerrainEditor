@@ -9,9 +9,10 @@ namespace DiGii.TerrainStudio.App.Services;
 
 /// <summary>
 /// The tool the left mouse button uses in the scene (keys 1 to 6, see <see cref="Controls.SceneKeys"/>). Sculpt is the Terrain
-/// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>.
+/// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>. Ground is the
+/// mode that paints surfaces, with the brush in <see cref="SurfaceSettings.Tool"/>.
 /// </summary>
-public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Sculpt }
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Sculpt, Ground }
 
 public enum SelectMode
 {
@@ -116,8 +117,9 @@ public sealed partial class EditorSession
 
     partial void OnToolChanged(EditTool oldValue, EditTool newValue)
     {
-        if (oldValue != EditTool.Sculpt) objectsTool = oldValue;
+        if (oldValue is not (EditTool.Sculpt or EditTool.Ground)) objectsTool = oldValue;
         LeaveSculpt();
+        LeaveGround();
         EndStroke();
         SaveBrush();
         BrushErases = false;
@@ -125,11 +127,14 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(IsBrush));
         OnPropertyChanged(nameof(IsZone));
         OnPropertyChanged(nameof(IsSculpt));
+        OnPropertyChanged(nameof(IsGround));
+        OnPropertyChanged(nameof(IsObjects));
         OnPropertyChanged(nameof(IsTransformTool));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(StatusIsWarning));
         OnPropertyChanged(nameof(StatusIsError));
         ViewChanged?.Invoke();
+        if (newValue == EditTool.Ground) _ = EnsureMaskAsync();
     }
 
     /// <summary>Selecting, moving, turning or scaling: the tools that work on objects already there.</summary>
@@ -160,6 +165,7 @@ public sealed partial class EditorSession
         ForgetSurfaces();
         ForgetLibraries();
         ForgetSculpt();
+        ForgetGround();
         activeLayer = null;
         selection.Clear();
         clipboard = new();
@@ -180,6 +186,7 @@ public sealed partial class EditorSession
         ZonesChangedBy(change);
         LibrariesChangedBy(change);
         HeightsChangedBy(change);
+        SurfacesChangedBy(change);
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
         RaiseHistoryState();

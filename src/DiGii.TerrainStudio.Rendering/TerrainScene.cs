@@ -55,6 +55,81 @@ public sealed class TerrainScene : IDisposable
     internal ID3D11ShaderResourceView? TileIndexView { get; private set; }
     public SatelliteTileSet? SatelliteTiles { get; private set; }
 
+    internal SurfaceMask? Mask { get; private set; }
+    internal SurfaceTextures? SurfaceTextures { get; private set; }
+    private ID3D11Texture2D? maskTexture, surfaceArray, tileFill;
+    internal ID3D11ShaderResourceView? TileFillView { get; private set; }
+    internal ID3D11ShaderResourceView? MaskView { get; private set; }
+    internal ID3D11ShaderResourceView? SurfaceView { get; private set; }
+
+    /// <summary>The colour of each surface in the satellite picture, which takes it on where a surface was painted by hand.</summary>
+    internal IReadOnlyList<System.Numerics.Vector3?>? SatelliteColours { get; private set; }
+
+    /// <summary>The largest mask a graphics card takes, in pixels per side.</summary>
+    public const int MaxMask = 16384;
+
+    /// <summary>Gives the scene the surfaces, for the views that show them.</summary>
+    public void SetSurfaces(SurfaceMask? mask, SurfaceTextures? textures, IReadOnlyList<System.Numerics.Vector3?>? satelliteColours = null)
+    {
+        SatelliteColours = satelliteColours;
+        foreach (var old in (IDisposable?[])[MaskView, maskTexture, SurfaceView, surfaceArray, TileFillView, tileFill]) old?.Dispose();
+        (Mask, SurfaceTextures, MaskView, maskTexture, SurfaceView, surfaceArray, TileFillView, tileFill) = (mask, textures, null, null, null, null, null, null);
+        if (mask is null || mask.Size > MaxMask) { Mask = null; return; }
+        maskTexture = gpu.Device.CreateTexture2D(mask.Pixels.AsSpan(), Format.R8_UInt, (uint)mask.Size, (uint)mask.Size);
+        MaskView = gpu.Device.CreateShaderResourceView(maskTexture);
+        tileFill = gpu.Device.CreateTexture2D(Fill(mask), Format.R8_UInt, (uint)mask.Tiles.Count, (uint)mask.Tiles.Count);
+        TileFillView = gpu.Device.CreateShaderResourceView(tileFill);
+        foreach (var block in mask.PaintedBlocks) Upload(mask, block);
+        if (textures is null) return;
+        var pins = new List<GCHandle>();
+        var init = new SubresourceData[textures.Data.Count * textures.MipLevels];
+        try
+        {
+            for (int s = 0; s < textures.Data.Count; s++)
+                for (int m = 0; m < textures.MipLevels; m++)
+                {
+                    int width = Math.Max(1, textures.Size >> m), pitch = Math.Max(1, (width + 3) / 4) * 8;
+                    var pin = GCHandle.Alloc(textures.Data[s]?[m] ?? new byte[pitch * Math.Max(1, (width + 3) / 4)], GCHandleType.Pinned);
+                    pins.Add(pin);
+                    init[s * textures.MipLevels + m] = new SubresourceData(pin.AddrOfPinnedObject(), (uint)pitch, 0);
+                }
+            surfaceArray = gpu.Device.CreateTexture2D(new Texture2DDescription(Format.BC1_UNorm, (uint)textures.Size, (uint)textures.Size, (uint)textures.Data.Count, (uint)textures.MipLevels,
+                BindFlags.ShaderResource, ResourceUsage.Immutable, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None), init);
+            SurfaceView = gpu.Device.CreateShaderResourceView(surfaceArray, new ShaderResourceViewDescription(surfaceArray, ShaderResourceViewDimension.Texture2DArray));
+        }
+        finally
+        {
+            foreach (var p in pins) p.Free();
+        }
+    }
+
+    private static byte[] Fill(SurfaceMask mask)
+    {
+        var fill = new byte[mask.Tiles.Count * mask.Tiles.Count];
+        for (int t = 0; t < fill.Length; t++) fill[t] = (byte)mask.SurfacesIn(t % mask.Tiles.Count, t / mask.Tiles.Count);
+        return fill;
+    }
+
+    // The highest bit says that a pixel was painted by hand.
+    private void Upload(SurfaceMask mask, PixelArea a)
+    {
+        int width = a.X1 - a.X0 + 1;
+        var part = new byte[width * (a.Y1 - a.Y0 + 1)];
+        Parallel.For(a.Y0, a.Y1 + 1, y =>
+        {
+            for (int x = a.X0; x <= a.X1; x++) part[x - a.X0 + (y - a.Y0) * width] = (byte)(mask[x, y] | (mask[x, y] != mask.Imported(x, y) ? 0x80 : 0));
+        });
+        gpu.Context.UpdateSubresource(part.AsSpan(), maskTexture!, 0, (uint)width, 0, new Vortice.Mathematics.Box(a.X0, a.Y0, 0, a.X1 + 1, a.Y1 + 1, 1));
+    }
+
+    /// <summary>Uploads the part of the mask that was painted.</summary>
+    public void UpdateMask(PixelArea a)
+    {
+        if (a.IsEmpty || Mask is not { } mask || maskTexture is null) return;
+        Upload(mask, a);
+        gpu.Context.UpdateSubresource(Fill(mask), tileFill!, 0, (uint)mask.Tiles.Count);
+    }
+
     /// <summary>The placed objects, their models, and what of them the last frame drew.</summary>
     public ObjectSet Objects { get; }
 
@@ -167,6 +242,7 @@ public sealed class TerrainScene : IDisposable
     public void Dispose()
     {
         Objects.Dispose();
+        SetSurfaces(null, null);
         TileIndexView?.Dispose();
         TileIndexTexture?.Dispose();
         SatelliteView?.Dispose();

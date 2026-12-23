@@ -12,7 +12,7 @@
       <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
     </Border.Styles>
     <Panel>
-    <StackPanel Spacing="1" IsVisible="{Binding !Session.IsSculpt}">
+    <StackPanel Spacing="1" IsVisible="{Binding Session.IsObjects}">
       <Button Classes="icon" Classes.active="{Binding ToolSelect}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Select}" ToolTip.Tip="Select (1)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Select}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolMove}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Move}" ToolTip.Tip="Move (2)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Move}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolRotate}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Rotate}" ToolTip.Tip="Rotate (3)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Rotate}" /></Button>
@@ -25,6 +25,15 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:HeightToolItem">
           <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Sculpt.PickCommand}" CommandParameter="{Binding Tool}"
+                  ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ItemsControl x:Name="Surfaces" ItemsSource="{Binding Ground.Tools}" IsVisible="{Binding Session.IsGround}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:SurfaceToolItem">
+          <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Ground.PickCommand}" CommandParameter="{Binding Tool}"
                   ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>

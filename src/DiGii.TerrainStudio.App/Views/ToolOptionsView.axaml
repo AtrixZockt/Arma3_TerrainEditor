@@ -72,5 +72,15 @@
       <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
       <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the changes" />
     </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsGround}">
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasRadius}">
+        <TextBlock Classes="muted" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField Width="120" Text="{Binding Ground.Radius, Mode=TwoWay}" Slider="{Binding Ground.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasSurface}">
+        <TextBlock Classes="muted" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <ComboBox Width="130" ItemsSource="{Binding Ground.Surfaces}" SelectedIndex="{Binding Ground.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What is painted. Ctrl and a click pick it from the ground." />
+      </StackPanel>
+    </StackPanel>
   </Panel>
 </UserControl>

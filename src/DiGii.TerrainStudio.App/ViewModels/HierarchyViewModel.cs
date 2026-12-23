@@ -70,7 +70,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights }
+public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights, Ground }
 
 /// <summary>
 /// A row as the hierarchy shows it. Layers whose names begin alike (City_chora, City_kalamia) stand under one
@@ -103,10 +103,10 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The eye and lock columns are for layers and their headings.</summary>
     public bool HasSwitches => Kind is HierarchyKind.Group or HierarchyKind.Layer || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key != ImportedKey;
-    internal const string ImportedKey = "heights imported";
+    internal const string ImportedKey = "heights imported", MaskKey = "ground mask";
 
-    /// <summary>The imported heights cannot be painted on: a lock that does not open.</summary>
-    public bool ShowsLock => HasSwitches || Key == ImportedKey;
+    /// <summary>The imported heights and the imported mask stay as they are: a lock that does not open.</summary>
+    public bool ShowsLock => HasSwitches || Key is ImportedKey or MaskKey;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Eye))] private bool isShown = true;
     [ObservableProperty] private bool isLocked;
 
@@ -136,6 +136,7 @@ public sealed partial class HierarchyViewModel : Tool
             byHeights = session.IsSculpt;
             if (session.IsSculpt && !rebuildPosted) BuildRows();
         };
+        session.SurfacesChanged += () => { if (session.IsGround && !rebuildPosted) BuildRows(); };
         session.ZoneChanged += () =>
         {
             byZone = session.IsZone && session.SelectedZone is not null;
@@ -250,8 +251,8 @@ public sealed partial class HierarchyViewModel : Tool
     private HierarchyRow? selectedRow;
     private bool byZone; // the zone tool is in use: its zone is the row marked
     private bool byHeights; // the ground is being shaped: so is the height layer
-    private bool zonesOpenInTerrain; // folded in the Terrain mode until opened there
-    private bool IsClosed(string key) => key == "zones" && session.IsSculpt ? !zonesOpenInTerrain : closed.Contains(key);
+    private bool zonesOpenInTerrain; // folded in the Terrain and the Ground mode until opened there
+    private bool IsClosed(string key) => key == "zones" && !session.IsObjects ? !zonesOpenInTerrain : closed.Contains(key);
     private List<(Zone Zone, int Count)> zones = new();
 
     public HierarchyRow? SelectedRow
@@ -324,7 +325,7 @@ public sealed partial class HierarchyViewModel : Tool
             n.IsExpanded = !n.IsExpanded;
             if (openedForSelection == n) openedForSelection = null;
         }
-        else if (row.Key == "zones" && session.IsSculpt) zonesOpenInTerrain = !zonesOpenInTerrain;
+        else if (row.Key == "zones" && !session.IsObjects) zonesOpenInTerrain = !zonesOpenInTerrain;
         else if (!closed.Remove(row.Key)) closed.Add(row.Key);
         BuildRows();
     }
@@ -392,6 +393,15 @@ public sealed partial class HierarchyViewModel : Tool
         double hectares = samples * (double)cell * cell / 10_000;
         return samples == 0 ? "" : hectares < 0.1 ? "< 0.1 ha" : hectares < 1000 ? hectares.ToString("0.0", Inv) + " ha" : (hectares / 100).ToString("0.0", Inv) + " km²";
     }
+
+    // ---- The menu of the ground ----
+
+    [RelayCommand]
+    private Task ImportMask() => session.AskImportMaskAsync();
+    [RelayCommand]
+    private Task ExportMask() => session.AskExportMaskAsync();
+    [RelayCommand]
+    private Task AddSurface() => session.AskSurfaceAsync(edit: false);
 
     // ---- The menu of zones ----
 
@@ -469,6 +479,22 @@ public sealed partial class HierarchyViewModel : Tool
                     (r.Name, r.Symbol, r.IsLocked, r.Tip) = ("Imported heights", MapSymbol.Stack, true, session.Terrain.World.HeightSource);
                     list.Add(r);
                 }
+            }
+        }
+
+        if (session is { IsGround: true, Mask: { } mask } && !searching)
+        {
+            var head = Row("ground", HierarchyKind.Section, 0);
+            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Ground", $"{mask.Surfaces.Count} surfaces", MapSymbol.Mask, true, !IsClosed("ground"));
+            list.Add(head);
+            if (head.IsOpen)
+            {
+                long painted = mask.Painted();
+                var hand = Row("ground painted", HierarchyKind.Ground, 1);
+                (hand.Name, hand.CountText, hand.Symbol) = ("Painted by hand", painted == 0 ? "" : EditorSession.PatchText(painted * (double)mask.Resolution * mask.Resolution), MapSymbol.Paint);
+                var below = Row(HierarchyRow.MaskKey, HierarchyKind.Ground, 1);
+                (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported mask", MapSymbol.Mask, true, mask.Source);
+                list.AddRange([hand, below]);
             }
         }
 
@@ -587,6 +613,11 @@ public sealed partial class HierarchyViewModel : Tool
         else if (e.PropertyName == nameof(EditorSession.IsSculpt))
         {
             byHeights = session.IsSculpt;
+            zonesOpenInTerrain = false;
+            BuildRows();
+        }
+        else if (e.PropertyName == nameof(EditorSession.IsGround))
+        {
             zonesOpenInTerrain = false;
             BuildRows();
         }

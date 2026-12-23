@@ -30,6 +30,7 @@ public sealed class SharedScene
         session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorSession.Terrain)) OnTerrainChanged(); };
         session.SelectionChanged += UpdateHighlight;
         session.ObjectsChanged += OnObjectsChanged;
+        session.SurfacesLoaded += GiveSurfaces;
         session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
     }
 
@@ -179,6 +180,7 @@ public sealed class SharedScene
             var scene = await Task.Run(() => new TerrainScene(device, loaded.World, loaded.Satellite, assets));
             if (session.Terrain != loaded) { scene.Dispose(); return; }
             Replace(scene);
+            GiveSurfaces();
             if (assets is null)
                 session.Warn("No project drive: objects are drawn as boxes. Open the terrain from the project drive (P:) to see the real models.");
             UpdateHighlight();
@@ -224,8 +226,18 @@ public sealed class SharedScene
     private void OnObjectsChanged(ObjectChange change)
     {
         if (change.Ground is { IsEmpty: false } ground) Scene?.UpdateHeights(ground);
+        if (change.Surface is { IsEmpty: false } painted) Scene?.UpdateMask(painted);
         Scene?.Objects.Update(change.Objects);
         if (change.Structure) UpdateHighlight();
+    }
+
+    /// <summary>The mask with its pictures and colours, once it is read or when it is another one.</summary>
+    private void GiveSurfaces()
+    {
+        if (Scene is null || session.Mask is not { } mask) return;
+        try { Scene.SetSurfaces(mask, session.SurfaceTextures, session.SatelliteColours); }
+        catch (Exception ex) { session.Error("Could not upload the surfaces to the graphics card: " + ex.Message); }
+        Changed?.Invoke();
     }
 
     /// <summary>Tints the selected objects: only those whose state changed are sent to the graphics card.</summary>

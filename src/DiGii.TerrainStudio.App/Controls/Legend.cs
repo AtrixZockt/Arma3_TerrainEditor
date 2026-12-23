@@ -14,6 +14,21 @@ internal static class Legend
     private static readonly IImmutableBrush Plate = new ImmutableSolidColorBrush(Color.Parse("#202020"), 0.82), Ink = new ImmutableSolidColorBrush(Color.Parse("#E6E6E6"));
     private static readonly IPen Tick = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#E6E6E6"), 0.8), 1);
 
+    /// <summary>What the colours of the tiles' borders mean, in the Ground mode.</summary>
+    public static void DrawTiles(DrawingContext context, Size size)
+    {
+        (Color Colour, string Text)[] rows = [(Colors.White, "Room for more"), (Color.Parse("#EDB34A"), "6 surfaces, full"), (Color.Parse("#ED5445"), "Too many for the game")];
+        var texts = rows.Select(r => new FormattedText(r.Text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Plain, 11, Ink)).ToList();
+        double width = 9 + 16 + 7 + texts.Max(t => t.Width) + 9, height = rows.Length * 16 + 12, left = size.Width - 10 - width, top = size.Height - 10 - height;
+        context.DrawRectangle(Plate, null, new RoundedRect(new Rect(left, top, width, height), 2));
+        for (int i = 0; i < rows.Length; i++)
+        {
+            double y = top + 6 + i * 16 + 8;
+            context.DrawLine(new ImmutablePen(new ImmutableSolidColorBrush(rows[i].Colour), 2), new Point(left + 9, y), new Point(left + 25, y));
+            context.DrawText(texts[i], new Point(left + 32, y - texts[i].Height / 2));
+        }
+    }
+
     public static void Draw(DrawingContext context, Size size, GroundColour ground, TerrainWorld world)
     {
         const double bar = 132;

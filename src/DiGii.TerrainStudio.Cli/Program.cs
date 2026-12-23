@@ -452,6 +452,13 @@ switch (args[0])
         var sw = Stopwatch.StartNew();
         var img = DiGii.TerrainStudio.Formats.Textures.PaaImage.Load(args[1]);
         Console.WriteLine($"{img.Format} {img.Width} x {img.Height}, {img.Mips.Count} mips, first {img.Mips.FirstOrDefault()?.Length} bytes ({sw.ElapsedMilliseconds} ms)");
+        if (Option("--out") is { } to)
+        {
+            int level = int.Parse(Option("--mip") ?? "0"), across = Math.Max(1, img.Width >> level), down = Math.Max(1, img.Height >> level);
+            var rgba = BlockColours.Decode(img.Mips[level], across, down, img.Format == DiGii.TerrainStudio.Formats.Textures.PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3);
+            for (int i = 0; i < rgba.Length; i += 4) (rgba[i], rgba[i + 2]) = (rgba[i + 2], rgba[i]);
+            PngWriter.WriteBgra(to, rgba, across, down);
+        }
         return 0;
     }
     case "heights":
@@ -510,13 +517,26 @@ switch (args[0])
         var upload = Stopwatch.StartNew();
         var assets = loaded.Drive is { } drive && !HasFlag("--boxes") ? new ModelAssetReader(drive) : null;
         using var scene = new TerrainScene(gpu, loaded.World, loaded.Satellite, assets);
+        if (Option("--paint") is not null || (Option("--ground") ?? "") is "surfaces" or "textures" || Option("--more") is { } jobs && File.ReadAllText(jobs) is var text && (text.Contains("textures") || text.Contains("surfaces") || text.Contains("|paint")))
+        {
+            var took = Stopwatch.StartNew();
+            var notes = new List<string>();
+            loaded.World.Mask = SurfaceMaskReader.Read(loaded.World, loaded.Drive!, notes);
+            Console.WriteLine($"Mask         {loaded.World.Mask?.Size} px in {took.ElapsedMilliseconds} ms");
+            took.Restart();
+            var pictures = loaded.World.Mask is { } mask ? SurfaceMaskReader.ReadTextures(mask, loaded.Drive!) : null;
+            foreach (var n in notes.Concat(pictures?.Problems ?? [])) Console.WriteLine(n);
+            if (Option("--paint") is { } paint) Paint(loaded.World, paint);
+            scene.SetSurfaces(loaded.World.Mask, pictures, loaded is { World.Mask: { } m0, Satellite: { } sat0 } ? BlockColours.InSatellite(m0, sat0) : null);
+            Console.WriteLine($"Surfaces     {pictures?.Size} px pictures, on the graphics card after {took.ElapsedMilliseconds} ms");
+        }
         using var renderer = new SceneRenderer(gpu);
         using var target2 = RenderTarget.Create(gpu, w, hgt);
         var camera = new Camera();
         if (HasFlag("--start") && StartView.Apply(camera, loaded.World) is { } place) // the editor's first view
             Console.WriteLine($"Start view   looks at X {place.X:0} Z {place.Z:0}");
         else camera.LookAt(target, heading, pitch, distance);
-        var view = new ViewSettings { ShowGrid = HasFlag("--grid") };
+        var view = new ViewSettings { ShowGrid = HasFlag("--grid"), ShowTiles = HasFlag("--tiles") };
         if (Option("--contours") is { } contours) view.ContourStep = float.Parse(contours);
         if (Option("--ground") is { } groundBy)
         {
@@ -565,10 +585,17 @@ switch (args[0])
                 camera.LookAt(new(c[0], loaded.World.Heights.Sample(c[0], c[1]), c[1]), c[2] * MathF.PI / 180, -c[3] * MathF.PI / 180, c[4]);
                 view.Ground = job[2] == "none" ? default : Enum.Parse<GroundColour>(job[2], ignoreCase: true);
                 view.GroundStops = view.Ground == GroundColour.Slope ? GroundStop.Slopes : GroundStop.Heights(loaded.World.Heights.MinHeight, loaded.World.Heights.MaxHeight);
-                view.ContourStep = float.Parse(job[3]);
+                view.ShowTiles = job[3].EndsWith('t');
+                view.ContourStep = float.Parse(job[3].TrimEnd('t'));
                 var moved = Enumerable.Empty<int>();
                 Action? back = null;
-                if (job[4].Length > 0)
+                if (job[4].StartsWith("paint "))
+                {
+                    var made = Paint(loaded.World, job[4][6..]);
+                    back = () => { for (int k = made.Count - 1; k >= 0; k--) scene.UpdateMask(made[k].Revert(loaded.World).Surface!.Value); };
+                    scene.UpdateMask(new(0, 0, loaded.World.Mask!.Size - 1, loaded.World.Mask.Size - 1));
+                }
+                else if (job[4].Length > 0)
                 {
                     var edits = Sculpt(loaded.World, job[4]);
                     moved = edits.SelectMany(e => e.Change.Objects).ToHashSet();
@@ -620,6 +647,32 @@ switch (args[0])
         }
         PngWriter.WriteBgra(args[2], pixels, w, hgt);
         Console.WriteLine($"Written      {args[2]} (total {sw.ElapsedMilliseconds} ms)");
+        return 0;
+    }
+    case "surfaces":
+    {
+        // The surface mask of a terrain: what lies where, and how full the tiles are.
+        var loaded = args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive")) : TerrainLoader.OpenWrp(args[1], Option("--pdrive"));
+        var took = Stopwatch.StartNew();
+        var notes = new List<string>();
+        var mask = loaded.Drive is { } d ? SurfaceMaskReader.Read(loaded.World, d, notes) : null;
+        foreach (var n in notes) Console.WriteLine(n);
+        if (mask is null) { Console.WriteLine("No surface mask found."); return 1; }
+        Console.WriteLine($"Mask         {mask.Size} x {mask.Size} px at {mask.Resolution} m, {mask.Tiles.Count} x {mask.Tiles.Count} tiles ({took.ElapsedMilliseconds} ms)");
+        var totals = mask.Totals();
+        for (int k = 0; k < mask.Surfaces.Count; k++) Console.WriteLine($"  {100.0 * totals[k] / mask.Pixels.Length,6:0.00} %  {mask.Surfaces[k].Name,-24} {mask.Surfaces[k].Texture}");
+        var full = Enumerable.Range(0, mask.Tiles.Count * mask.Tiles.Count).GroupBy(t => mask.SurfacesIn(t % mask.Tiles.Count, t / mask.Tiles.Count)).OrderBy(g => g.Key);
+        Console.WriteLine("Tiles by surfaces: " + string.Join(", ", full.Select(g => $"{g.Key}: {g.Count()}")));
+        for (int t = 0; HasFlag("--over") && t < mask.Tiles.Count * mask.Tiles.Count; t++)
+        {
+            int c = t % mask.Tiles.Count, r = t / mask.Tiles.Count;
+            if (mask.SurfacesIn(c, r) <= SurfaceMask.MostPerTile) continue;
+            var a = mask.AreaOf(c, r);
+            var (x, z) = mask.WorldAt((a.X0 + a.X1) / 2, (a.Y0 + a.Y1) / 2);
+            var has = mask.CountsOf(c, r).ToArray();
+            Console.WriteLine($"Tile {c},{r} at {x:0},{z:0}: {string.Join(", ", Enumerable.Range(0, mask.Surfaces.Count).Where(s => has[s] > 0).OrderBy(s => has[s]).Select(s => $"{mask.Surfaces[s].Name} {has[s]}"))}");
+        }
+        if (Option("--out") is { } to) { File.WriteAllBytes(to, mask.Pixels); Console.WriteLine($"Written      {to}"); }
         return 0;
     }
     case "tb":
@@ -716,4 +769,34 @@ List<DiGii.TerrainStudio.Editing.ChangeHeights> Sculpt(DiGii.TerrainStudio.World
         if (edit is not null) edits.Add(edit);
     }
     return edits;
+}
+
+// Strokes on the surface mask: "surface x,z x,z r=12 soft=0.4 cover=1 grain=6; blend ...; roads surface ..."
+List<DiGii.TerrainStudio.Editing.ChangeSurfaces> Paint(DiGii.TerrainStudio.World.TerrainWorld world, string strokes)
+{
+    var made = new List<DiGii.TerrainStudio.Editing.ChangeSurfaces>();
+    var mask = world.Mask!;
+    foreach (var line in strokes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float Get(string key, float otherwise) => parts.FirstOrDefault(p => p.StartsWith(key + "=")) is { } p ? float.Parse(p[(key.Length + 1)..]) : otherwise;
+        var tool = parts[0] switch { "blend" => DiGii.TerrainStudio.Editing.SurfaceTool.Blend, "roads" => DiGii.TerrainStudio.Editing.SurfaceTool.Roads, "fill" => DiGii.TerrainStudio.Editing.SurfaceTool.Fill, "all" => DiGii.TerrainStudio.Editing.SurfaceTool.Everywhere, "restore" => DiGii.TerrainStudio.Editing.SurfaceTool.Restore, "fit" => DiGii.TerrainStudio.Editing.SurfaceTool.Fit, _ => DiGii.TerrainStudio.Editing.SurfaceTool.Paint };
+        int surface = Math.Max(0, mask.Surfaces.FindIndex(s => s.Name.EndsWith(parts[0] is "roads" or "fill" or "all" ? parts[1] : parts[0], StringComparison.OrdinalIgnoreCase)));
+        var path = parts.Skip(1).Where(p => p.Contains(',') && !p.Contains('=')).Select(p => p.Split(',')).Select(p => new Vector2(float.Parse(p[0]), float.Parse(p[1]))).ToArray();
+        var brush = new DiGii.TerrainStudio.Editing.SurfaceBrush
+        {
+            Tool = tool, Surface = (byte)surface, Radius = Get("r", 12), SoftEdge = Get("soft", 0.4f), Cover = Get("cover", 1), Grain = Get("grain", 6),
+            Slope = (Get("from", 0), Get("to", 90)), Beside = Get("beside", 1.5f), GiveWay = Get("room", 250),
+            Height = (Get("low", -10_000), Get("high", 10_000)),
+            Over = parts.FirstOrDefault(p => p.StartsWith("over=")) is { } over ? over[5..].Split('+').Select(n => (byte)mask.Surfaces.FindIndex(s => s.Name.EndsWith(n, StringComparison.OrdinalIgnoreCase))).ToHashSet() : null,
+        };
+        var took = Stopwatch.StartNew();
+        var stroke = new DiGii.TerrainStudio.Editing.SurfaceStroke(world, mask, brush);
+        stroke.Begin(path.FirstOrDefault());
+        foreach (var p in path.Skip(1)) stroke.Move(p);
+        var edit = stroke.Finish();
+        Console.WriteLine($"Painted      {edit?.Name ?? "nothing"}, {edit?.Pixels ?? 0:N0} px ({took.ElapsedMilliseconds} ms); no room in {stroke.Full.Count} tiles; gave way: {string.Join(", ", stroke.Gone.Select(g => $"{g.Pixels} px {mask.Surfaces[g.Surface].Name} in {g.Column},{g.Row}"))}");
+        if (edit is not null) made.Add(edit);
+    }
+    return made;
 }

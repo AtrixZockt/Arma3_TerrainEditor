@@ -26,7 +26,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 /// F frames the selection. The handles move, turn and scale the selection, a drag on empty ground draws a selection
 /// box, Alt while dragging copies. The object brush paints with the left button, with Ctrl or Shift it erases, Ctrl and
 /// the wheel change its size. Zones are outlines whose corners are set and dragged. T switches to shaping the ground
-/// (TerrainViewport.Sculpt.cs) and back.
+/// (TerrainViewport.Sculpt.cs) and back, G to the one that paints the ground (TerrainViewport.Ground.cs).
 /// </summary>
 public sealed partial class TerrainViewport : Control
 {
@@ -67,7 +67,7 @@ public sealed partial class TerrainViewport : Control
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, or the ground.
-    private enum DragKind { None, Handle, Body, Box, Brush, Corner, Sculpt }
+    private enum DragKind { None, Handle, Body, Box, Brush, Corner, Sculpt, Paint }
     private DragKind dragKind;
     private GizmoHandle dragHandle;
     private TransformDrag? drag;
@@ -212,6 +212,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind == DragKind.Brush) EndBrush(cancel: false);
         else if (dragKind == DragKind.Corner) EndCorner(cancel: false);
         else if (dragKind == DragKind.Sculpt) EndSculpt(cancel: false);
+        else if (dragKind == DragKind.Paint) EndPaint(cancel: false);
         else if (drag is not null) EndDragNow(cancel: false);
         looking = panning = leftDown = pointerInside = false;
         Subscribe(null);
@@ -307,6 +308,7 @@ public sealed partial class TerrainViewport : Control
             subscribed.ZoneOutlineChanged -= OnZonesMoved;
             subscribed.SnappingChanged -= DragAgain;
             UnsubscribeSculpt(subscribed);
+            UnsubscribeGround(subscribed);
             if (IsMap) UnsubscribeMap(subscribed);
         }
         subscribed = s;
@@ -328,6 +330,7 @@ public sealed partial class TerrainViewport : Control
             s.ZoneOutlineChanged += OnZonesMoved;
             s.SnappingChanged += DragAgain;
             SubscribeSculpt(s);
+            SubscribeGround(s);
             if (IsMap) SubscribeMap(s);
             s.Shared.Attached(Kind);
             FitMap();
@@ -347,7 +350,7 @@ public sealed partial class TerrainViewport : Control
         else if (e.PropertyName == nameof(EditorSession.Tool))
         {
             if (dragKind == DragKind.Brush) dragKind = DragKind.None; // the session ended the stroke
-            if (dragKind is DragKind.Corner or DragKind.Sculpt) dragKind = DragKind.None;
+            if (dragKind is DragKind.Corner or DragKind.Sculpt or DragKind.Paint) dragKind = DragKind.None;
             UpdateGizmo();
             QueueBrush();
             Cursor = Cursor.Default;
@@ -477,6 +480,7 @@ public sealed partial class TerrainViewport : Control
         lastFrameTime = now;
         bool moving = Fly(dt);
         moving |= SculptOn(dt);
+        PaintOn();
         NoticeCamera();
         if (IsMap) PrepareMap();
         else PrepareScene();
@@ -557,6 +561,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind is DragKind.Handle or DragKind.Body) DragAgain();
         else if (dragKind == DragKind.Brush) { if (Session?.CursorGround is { } at) Session.StrokeTo(at); }
         else if (Session is { IsSculpt: true } shaping) SculptMovedTo(shaping);
+        else if (Session is { IsGround: true } painting) PaintMovedTo(painting);
         else if (Session is { IsZone: true } zones) ZoneMoved(zones, lastPointer);
         else if (!leftDown) UpdateHot(lastPointer);
     }
@@ -612,6 +617,12 @@ public sealed partial class TerrainViewport : Control
                 e.Handled = true;
                 return;
             }
+            if (Session is { IsGround: true } painted)
+            {
+                PaintPressed(painted, p.Position, e.KeyModifiers);
+                e.Handled = true;
+                return;
+            }
             if (Session is { IsZone: true } z)
             {
                 ZonePressed(z, p.Position, e.ClickCount);
@@ -649,6 +660,9 @@ public sealed partial class TerrainViewport : Control
                 case DragKind.Sculpt:
                     EndSculpt(cancel: false);
                     break;
+                case DragKind.Paint:
+                    EndPaint(cancel: false);
+                    break;
                 case DragKind.Box:
                     dragKind = DragKind.None;
                     MarqueeChanged?.Invoke(null);
@@ -667,7 +681,7 @@ public sealed partial class TerrainViewport : Control
             looking = false;
             if (IsMap) panning = false;
             if (Session is { IsBrush: true }) { UpdateCursor(pos); QueueBrush(); }
-            if (Session is { IsSculpt: true }) { UpdateCursor(pos); OnSculptMoved(); }
+            if (Session is { IsObjects: false }) { UpdateCursor(pos); OnSculptMoved(); }
         }
         if (e.InitialPressMouseButton == MouseButton.Middle) panning = false;
         if (!looking && !panning && !leftDown) e.Pointer.Capture(null);
@@ -683,6 +697,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind == DragKind.Brush) EndBrush(cancel: false);
         if (dragKind == DragKind.Corner) EndCorner(cancel: false);
         if (dragKind == DragKind.Sculpt) EndSculpt(cancel: false);
+        if (dragKind == DragKind.Paint) EndPaint(cancel: false);
         leftDown = false;
     }
 
@@ -749,6 +764,7 @@ public sealed partial class TerrainViewport : Control
         UpdateCursor(pos);
         if (Session is { IsZone: true } zoning && !looking && !panning) ZoneMoved(zoning, pos);
         if (Session is { IsSculpt: true } shaping) SculptMovedTo(shaping);
+        if (Session is { IsGround: true } painting) PaintMovedTo(painting);
         if (Session is { IsBrush: true } session)
         {
             if (dragKind == DragKind.Brush) { if (session.CursorGround is { } at) session.StrokeTo(at); }
@@ -769,6 +785,12 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsSculpt: true } && e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
             ResizeSculpt(e.Delta.Y);
+            e.Handled = true;
+            return;
+        }
+        if (Session is { IsGround: true } && e.KeyModifiers.HasFlag(KeyModifiers.Control))
+        {
+            ResizePaint(e.Delta.Y);
             e.Handled = true;
             return;
         }
@@ -804,9 +826,10 @@ public sealed partial class TerrainViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.T && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { Terrain: not null } modes)
+        if (e.Key is Key.T or Key.G && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { Terrain: not null } modes)
         {
-            if (!repeat) modes.SwitchMode();
+            if (!repeat && e.Key == Key.T) modes.SwitchMode();
+            else if (!repeat) modes.SwitchGround();
             e.Handled = true;
             return;
         }
@@ -825,8 +848,10 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.Brush) { leftDown = false; EndBrush(cancel: true); }
             else if (dragKind == DragKind.Corner) { leftDown = false; EndCorner(cancel: true); }
             else if (dragKind == DragKind.Sculpt) { leftDown = false; EndSculpt(cancel: true); }
+            else if (dragKind == DragKind.Paint) { leftDown = false; EndPaint(cancel: true); }
             else if (Session.IsPickingHeight) Session.IsPickingHeight = false;
             else if (Session.IsSculpt) Session.SwitchMode();
+            else if (Session.IsGround) Session.SwitchGround();
             else if (Session.IsZone) Session.ZoneEscape();
             else if (Session.IsBrush) Session.Tool = EditTool.Select;
             else Session.ClearSelection();
@@ -835,6 +860,7 @@ public sealed partial class TerrainViewport : Control
         }
         if (Session is { IsZone: true } zones && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && ZoneKey(zones, e)) { e.Handled = true; return; }
         if (Session is { IsSculpt: true } heights && SculptKey(heights, e)) { e.Handled = true; return; }
+        if (Session is { IsGround: true } surfaces && PaintKey(surfaces, e)) { e.Handled = true; return; }
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {
@@ -847,7 +873,7 @@ public sealed partial class TerrainViewport : Control
                 return;
             }
         }
-        if (dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { IsSculpt: false } s && SceneKeys.ToolFor(e.PhysicalKey) is { } tool)
+        if (dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { IsObjects: true } s && SceneKeys.ToolFor(e.PhysicalKey) is { } tool)
         {
             s.Tool = tool;
             e.Handled = true;

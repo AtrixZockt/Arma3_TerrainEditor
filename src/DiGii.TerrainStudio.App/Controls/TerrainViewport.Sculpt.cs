@@ -20,8 +20,8 @@ public sealed partial class TerrainViewport
     private Vector2 sculptAt; // stays while the mouse does: the ground that rises below it would pull the brush along
     private bool sculptStepped;
 
-    /// <summary>Where the height brush stands; null when it is not shown.</summary>
-    internal Vector3? SculptGround => Session is { IsSculpt: true, Terrain: not null } s && !looking && !(panning && !IsMap) && (pointerInside || dragKind == DragKind.Sculpt) ? s.CursorGround : null;
+    /// <summary>Where the brush of the Terrain or the Ground mode stands; null when it is not shown.</summary>
+    internal Vector3? SculptGround => Session is { IsObjects: false, Terrain: not null } s && !looking && !(panning && !IsMap) && (pointerInside || dragKind is DragKind.Sculpt or DragKind.Paint) ? s.CursorGround : null;
 
     private void SubscribeSculpt(EditorSession s)
     {
@@ -129,7 +129,8 @@ public sealed partial class TerrainViewport
         bool shaping = s.IsSculpt;
         var o = s.Sculpt;
         view.Ground = shaping ? o.Ground : GroundColour.Satellite;
-        view.ShowSatellite = shaping || s.ShowSatellite;
+        view.ShowSatellite = !s.IsObjects || s.ShowSatellite;
+        PrepareGround(s, view);
         view.ContourStep = 0;
         if (!shaping) return;
         view.GroundStops = StopsOf(o.Ground, world);

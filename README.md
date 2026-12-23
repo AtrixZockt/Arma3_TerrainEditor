@@ -10,7 +10,7 @@ libraries; the Terrain Builder files are only read). Terrains show in 3D with th
 real model (read from the P3D files on the project drive, with textures and Arma's multi materials), in a
 freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
 selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
-and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights.
+and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
 Not there yet: painting surfaces, roads, and the build button. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
@@ -127,6 +127,18 @@ back. They work in the scene and on the map.
   heights writes the ground as it is now as ASC, GeoTIFF, 16-bit PNG or XYZ.
 - **Colours:** Height and Slope above the scene colour the ground, with a legend.
 
+**Painting the ground.** G, or Ground in the toolbar, swaps the tools for six surface tools; G again goes back.
+
+- **Tools** (1 to 6): paint, blend borders, fill a patch, along roads, the whole terrain by rules (slope, height, only over some
+  surfaces; Enter paints), restore. Ctrl + click picks the surface under the mouse, Shift takes painting back, Ctrl + wheel
+  changes the size.
+- **Six surfaces a tile:** the game draws no more. In a full tile the rarest surface gives way when it is small, else the brush
+  stops and says why. The Surfaces panel lists tiles with too many, and Fix all brings them down to six.
+- **Surfaces:** Add surface… takes one of the game's or your own. Satellite, Surfaces and Textures above the scene change the view.
+- **Masks:** Import… puts another mask (PNG, TIFF) below what was painted. Export… writes one for Terrain Builder. The painting is
+  saved in the project but is not part of the WRP: until this program generates the layers itself, import the mask in Terrain Builder
+  and generate them there. The painted colour of the satellite picture shows in this editor only.
+
 **Editing objects:**
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
@@ -218,7 +230,7 @@ Its panel is a tab beside the Inspector, so the Assets stay in view to drag from
 - **Random turn, scale and lean** come on top of what a template asks for.
 - **Only where:** slope range, distance from roads (read from the terrain's `roads.shp` and `RoadsLib.cfg`, shown as
   light strips around the brush), distance from what houses, walls, rocks and other solid objects cover, and height
-  above the sea. Limiting it to chosen surfaces comes with ground painting.
+  above the sea. It cannot be limited to chosen surfaces yet.
 - **Into:** painted objects go into the layer named above the scene.
 - **Saved brushes:** Save as… keeps a brush under a name, for every terrain. What you change afterwards is bold, the
   name gets a `*`, and it goes into the saved brush only with Save. The menu beside it goes back to the saved values

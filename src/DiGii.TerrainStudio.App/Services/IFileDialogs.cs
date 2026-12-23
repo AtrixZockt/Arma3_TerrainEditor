@@ -30,6 +30,9 @@ public interface IFileDialogs
     /// <summary>The window that asks what to replace objects with; done when it is closed.</summary>
     Task ReplaceAsync(ViewModels.ReplaceViewModel form);
 
+    /// <summary>The window that adds or changes a ground surface; what came of it is in its Result.</summary>
+    Task SurfaceAsync(ViewModels.SurfaceFormViewModel form);
+
     /// <summary>A folder, or null when cancelled.</summary>
     Task<string?> OpenFolderAsync(string title);
 

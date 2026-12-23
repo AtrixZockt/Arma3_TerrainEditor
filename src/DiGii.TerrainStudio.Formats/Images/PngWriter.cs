@@ -3,7 +3,7 @@ using System.IO.Compression;
 
 namespace DiGii.TerrainStudio.Formats.Images;
 
-/// <summary>Writes PNG files (8-bit RGBA, 16-bit grey) with no dependency beyond the base library.</summary>
+/// <summary>Writes PNG files (8-bit RGBA and RGB, 16-bit grey) with no dependency beyond the base library.</summary>
 public static class PngWriter
 {
     /// <summary>
@@ -43,7 +43,26 @@ public static class PngWriter
         Write(path, raw, width, height, bitDepth: 16, colorType: 0);
     }
 
-    private static void Write(string path, byte[] raw, int width, int height, byte bitDepth, byte colorType)
+    /// <summary>Writes a colour picture row by row, so a large one need not be held whole. Similar rows (a mask) become small.</summary>
+    public static void WriteRgb(string path, int width, int height, Action<int, byte[]> fillRow)
+    {
+        Write(path, z =>
+        {
+            byte[] row = new byte[width * 3], above = new byte[width * 3], line = new byte[width * 3 + 1];
+            line[0] = 2; // filter: the difference to the row above
+            for (int y = 0; y < height; y++)
+            {
+                fillRow(y, row);
+                for (int i = 0; i < row.Length; i++) line[i + 1] = (byte)(row[i] - above[i]);
+                z.Write(line);
+                (row, above) = (above, row);
+            }
+        }, width, height, bitDepth: 8, colorType: 2);
+    }
+
+    private static void Write(string path, byte[] raw, int width, int height, byte bitDepth, byte colorType) => Write(path, z => z.Write(raw), width, height, bitDepth, colorType);
+
+    private static void Write(string path, Action<Stream> pixels, int width, int height, byte bitDepth, byte colorType)
     {
         using var file = File.Create(path);
         file.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
@@ -57,7 +76,7 @@ public static class PngWriter
 
         using var compressed = new MemoryStream();
         using (var z = new ZLibStream(compressed, CompressionLevel.Fastest, leaveOpen: true))
-            z.Write(raw);
+            pixels(z);
         WriteChunk(file, "IDAT", compressed.ToArray());
         WriteChunk(file, "IEND", Array.Empty<byte>());
     }

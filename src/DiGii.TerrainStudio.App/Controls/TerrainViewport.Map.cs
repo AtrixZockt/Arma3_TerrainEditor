@@ -162,7 +162,8 @@ public sealed partial class TerrainViewport
         var o = s.Map;
         view.Ground = o.Ground;
         view.GroundStops = StopsOf(o.Ground, world);
-        view.ShowWater = o.Ground == GroundColour.Satellite;
+        PrepareGround(s, view);
+        view.ShowWater = view.Ground is GroundColour.Satellite or GroundColour.Textures;
         view.ShowObjects = o.Objects;
         view.MapShapes = o.Shapes;
         view.ShowGrid = o.Grid;

@@ -84,6 +84,7 @@
           </MenuItem>
           <MenuItem Header="_Terrain" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="{Binding SwitchModeText}" InputGesture="T" Command="{Binding SwitchModeCommand}" />
+            <MenuItem Header="{Binding SwitchGroundText}" InputGesture="G" Command="{Binding SwitchGroundCommand}" />
             <Separator />
             <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
             <MenuItem Header="Smooth" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
@@ -103,6 +104,10 @@
               <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
               <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
             </MenuItem>
+            <Separator />
+            <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
+            <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
+            <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
           </MenuItem>
           <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Down to the ground, or with surface snapping to the floor, roof or pier beneath" />
@@ -137,7 +142,9 @@
             <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
             <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
             <MenuItem Header="Terrain" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
+            <MenuItem Header="Ground" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
+            <MenuItem Header="Surfaces" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
             <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
             <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
             <Separator />
@@ -166,11 +173,14 @@
           <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
           <Border Classes="vsep" Margin="6,0" />
           <!-- What the left mouse button works on. -->
-          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding !Session.IsSculpt}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="Objects (T)">
+          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding Session.IsObjects}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="Objects (T)">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.House}" /><TextBlock Text="Objects" VerticalAlignment="Center" /></StackPanel>
           </Button>
           <Button x:Name="TerrainMode" Classes="mode" Classes.on="{Binding Session.IsSculpt}" Command="{Binding TerrainModeCommand}" ToolTip.Tip="Terrain (T)">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Terrain" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="Ground (G)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Classes="joined" HorizontalAlignment="Center" VerticalAlignment="Center">

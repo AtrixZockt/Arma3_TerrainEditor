@@ -12,7 +12,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// The height brush over the picture: its edge laid on the ground, dashed where the soft edge begins, a cross in the middle; for a
-/// ramp both ends and the line between them. In the scene also the roads around, which it does not draw yet, and the legend.
+/// ramp both ends and the line between them. The surface brush of the Ground mode looks the same. In the scene also the roads around, which it does not draw yet, and the legend.
 /// </summary>
 public sealed class SculptOverlay : Control
 {
@@ -56,7 +56,8 @@ public sealed class SculptOverlay : Control
     public override void Render(DrawingContext context)
     {
         Rings = 0;
-        if (viewport is not { Session: { IsSculpt: true, Terrain.World: { } world } session } v || Bounds.Width < 2 || Bounds.Height < 2) return;
+        if (viewport is not { Session: { IsObjects: false, Terrain.World: { } world } session } v || Bounds.Width < 2 || Bounds.Height < 2) return;
+        if (session.IsGround) { DrawPaint(context, v, session, world); return; }
         var settings = session.Sculpt;
         if (!v.IsMap && settings.Ground != GroundColour.Satellite) Legend.Draw(context, Bounds.Size, settings.Ground, world);
         if (v.SculptGround is not { } ground) return;
@@ -77,6 +78,26 @@ public sealed class SculptOverlay : Control
         float inside = settings.Radius * (1 - settings.Edge / 100);
         if (settings.Edge > 0 && inside > settings.Radius * 0.02f && settings.Tool != HeightTool.Ramp && edge == Edge && Ring(sheet, at, inside, out _) is { } inner)
             context.DrawGeometry(null, Inner, inner);
+        DrawCross(context, sheet, at);
+    }
+
+    private void DrawPaint(DrawingContext context, TerrainViewport v, EditorSession session, World.TerrainWorld world)
+    {
+        var settings = session.Paint;
+        if (settings.Tiles && settings.Ground != GroundColour.Satellite && session.Mask is not null) Legend.DrawTiles(context, Bounds.Size);
+        if (v.SculptGround is not { } ground) return;
+        var sheet = new Sheet(v.Camera, world.Heights, (float)Bounds.Width, (float)Bounds.Height);
+        var at = new Vector2(ground.X, ground.Z);
+        bool ring = settings.Tool is not (SurfaceTool.Fill or SurfaceTool.Everywhere);
+        if (!v.ShowsRoads && (settings.Roads || settings.Tool == SurfaceTool.Roads) && world.Roads is { } roads)
+            BrushOverlay.DrawRoads(context, roads.Near(at.X, at.Y, (ring ? settings.Radius : 0) + 150), world.Heights, v.Camera, sheet.Width, sheet.Height);
+        if (ring)
+        {
+            var edge = session.Mask is null || settings.Tool == SurfaceTool.Roads && world.Roads is null ? Blocked : Edge;
+            DrawRing(context, sheet, at, settings.Radius, edge);
+            float inside = settings.Radius * (1 - settings.Edge / 100);
+            if (settings.Edge > 0 && inside > settings.Radius * 0.02f && edge == Edge) context.DrawGeometry(null, Inner, Ring(sheet, at, inside, out _));
+        }
         DrawCross(context, sheet, at);
     }
 

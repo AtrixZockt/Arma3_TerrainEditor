@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.InteropServices;
+using DiGii.TerrainStudio.Terrain;
 using Vortice.Direct3D;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
@@ -58,6 +59,12 @@ public sealed class ViewSettings
     /// <summary>On a map: size on screen (radius in pixels) from which an object is drawn as its model.</summary>
     public float MapModelPixels { get; set; } = 5f;
 
+    /// <summary>With the surfaces: the borders of the tiles, coloured by how many surfaces each holds.</summary>
+    public bool ShowTiles { get; set; }
+
+    /// <summary>The satellite picture takes on the colour of what was painted by hand.</summary>
+    public bool PaintSatellite { get; set; } = true;
+
     /// <summary>On a map: no shape gets smaller than this (pixels), so single houses are still found from far out.</summary>
     public float MinShapePixels { get; set; } = 1.6f;
 
@@ -83,6 +90,10 @@ internal unsafe struct FrameConstants
     public Vector4 Options;
     public Vector4 Map;     // x metres per pixel (0: perspective), y smallest shape in pixels, z contour step, w ground colour
     public fixed float Ramp[4 * GroundStop.Most]; // rgb, value; unused ones repeat the last
+    public Vector4 Mask;    // x pixels per side, y metres per pixel, z metres one picture covers
+    public fixed float SurfaceColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it has a picture
+    public fixed float SatelliteColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it is known
+    public Vector4 Painted; // x: the satellite picture takes on what was painted
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -251,15 +262,40 @@ public sealed class SceneRenderer : IDisposable
             FogColor = new Vector4(view.SkyColor, camera.IsMap ? 0 : view.FogDensity),
             Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
             Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
-            Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, view.GroundStops.Count > 0 ? (float)view.Ground : 0),
+            Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, GroundOf(scene, view)),
         };
         for (int i = 0; i < GroundStop.Most && view.GroundStops.Count > 0; i++)
         {
             var stop = view.GroundStops[Math.Min(i, view.GroundStops.Count - 1)];
             (c.Ramp[i * 4], c.Ramp[i * 4 + 1], c.Ramp[i * 4 + 2], c.Ramp[i * 4 + 3]) = (stop.Colour.X, stop.Colour.Y, stop.Colour.Z, stop.Value);
         }
+        if (scene is { Mask: { } painted, SatelliteColours: { } colours } && view.PaintSatellite && GroundOf(scene, view) is 0 or 3)
+        {
+            c.Mask = new(painted.Size, painted.Resolution, 4, 0);
+            c.Painted.X = 1;
+            for (int s = 0; s < Math.Min(painted.Surfaces.Count, colours.Count); s++)
+                if (colours[s] is { } rgb)
+                    (c.SatelliteColour[s * 4], c.SatelliteColour[s * 4 + 1], c.SatelliteColour[s * 4 + 2], c.SatelliteColour[s * 4 + 3]) = (rgb.X, rgb.Y, rgb.Z, 1);
+        }
+        if (GroundOf(scene, view) > 2)
+        {
+            c.Mask = new(scene.Mask!.Size, scene.Mask.Resolution, 4, view.ShowTiles ? scene.Mask.Tiles.StepPx * scene.Mask.Resolution : 0);
+            for (int s = 0; s < scene.Mask.Surfaces.Count; s++)
+            {
+                var of = scene.Mask.Surfaces[s];
+                bool picture = view.Ground == GroundColour.Textures && s < scene.SurfaceTextures?.Data.Count;
+                var rgb = picture ? scene.SurfaceTextures!.Mean[s] : new Vector3(of.Red, of.Green, of.Blue) / 255;
+                (c.SurfaceColour[s * 4], c.SurfaceColour[s * 4 + 1], c.SurfaceColour[s * 4 + 2], c.SurfaceColour[s * 4 + 3]) = (rgb.X, rgb.Y, rgb.Z, picture && scene.SurfaceTextures!.Data[s] is not null ? 1 : 0);
+            }
+        }
         gpu.Context.UpdateSubresource(in c, constants);
     }
+
+    private static float GroundOf(TerrainScene scene, ViewSettings view) => view.Ground switch
+    {
+        GroundColour.Surfaces or GroundColour.Textures => scene.Mask is null ? 0 : (float)view.Ground,
+        _ => view.GroundStops.Count > 0 ? (float)view.Ground : 0,
+    };
 
     private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight)
     {
@@ -318,9 +354,13 @@ public sealed class SceneRenderer : IDisposable
             ctx.PSSetShaderResource(1, scene.SatelliteView);
             ctx.PSSetShaderResource(2, scene.TileIndexView!);
         }
+        if (scene.MaskView is not null) ctx.PSSetShaderResource(3, scene.MaskView);
+        if (scene.TileFillView is not null) ctx.PSSetShaderResource(5, scene.TileFillView);
+        if (scene.SurfaceView is not null) ctx.PSSetShaderResource(4, scene.SurfaceView);
         ctx.VSSetSampler(0, linearClamp);
         ctx.PSSetSampler(0, linearClamp);
         ctx.PSSetSampler(1, satelliteSampler);
+        ctx.PSSetSampler(2, modelSampler);
         ctx.OMSetDepthStencilState(depthWrite);
         ctx.OMSetBlendState(opaque);
 

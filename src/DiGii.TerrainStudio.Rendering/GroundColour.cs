@@ -13,6 +13,12 @@ public enum GroundColour
 
     /// <summary>How steep it is.</summary>
     Slope,
+
+    /// <summary>The surfaces in the colours of the mask.</summary>
+    Surfaces,
+
+    /// <summary>The surfaces with their own pictures, as the ground looks in the game close up.</summary>
+    Textures,
 }
 
 /// <summary>The colour of a height (metres) or a slope (degrees); between two the colours blend.</summary>

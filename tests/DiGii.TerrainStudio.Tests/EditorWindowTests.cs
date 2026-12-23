@@ -95,6 +95,9 @@ public sealed class FakeDialogs : IFileDialogs
     /// <summary>What a test does in the window that replaces objects.</summary>
     public Action<ReplaceViewModel>? OnReplace { get; set; }
     public Task ReplaceAsync(ReplaceViewModel form) { OnReplace?.Invoke(form); return Task.CompletedTask; }
+    /// <summary>What a test does in the window that adds or changes a ground surface.</summary>
+    public Action<SurfaceFormViewModel>? OnSurface { get; set; }
+    public Task SurfaceAsync(SurfaceFormViewModel form) { OnSurface?.Invoke(form); return Task.CompletedTask; }
     /// <summary>What a test does in the windows with the compositions, the mods to add and the mods in use.</summary>
     public Func<CompositionsViewModel, Task>? OnCompositions { get; set; }
     public Task CompositionsAsync(CompositionsViewModel form) => OnCompositions?.Invoke(form) ?? Task.CompletedTask;

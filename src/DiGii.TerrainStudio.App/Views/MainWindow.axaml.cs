@@ -165,6 +165,8 @@ public partial class MainWindow : Window, IFileDialogs
 
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
+    public Task SurfaceAsync(SurfaceFormViewModel form) => new SurfaceWindow { DataContext = form }.ShowDialog(this);
+
     public Task ReplaceAsync(ReplaceViewModel form) => new ReplaceWindow { DataContext = form }.ShowDialog(this);
 
     public Task CompositionsAsync(CompositionsViewModel form) => new CompositionsWindow { DataContext = form }.ShowDialog(this);
@@ -211,6 +213,8 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.SaveBrush();
         Model?.Session.CommitZone();
         Model?.Session.EndSculpt();
+        Model?.Session.EndPaint();
+        Model?.Session.SavePaint();
         Model?.Session.CommitHeights();
         Model?.Session.SaveSculpt();
         if (closeConfirmed || Model is not { } m || !m.Session.IsDirty) return;

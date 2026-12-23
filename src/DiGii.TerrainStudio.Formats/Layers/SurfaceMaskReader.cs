@@ -1,0 +1,179 @@
+using System.Collections.Concurrent;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using DiGii.TerrainStudio.Formats.Config;
+using DiGii.TerrainStudio.Formats.Images;
+using DiGii.TerrainStudio.Formats.Textures;
+using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.World;
+
+namespace DiGii.TerrainStudio.Formats.Layers;
+
+/// <summary>
+/// Puts the surface mask together from the tiles Terrain Builder generated. A mask tile (M_ccc_rrr_lca) has six colours,
+/// black, red, green, blue, blue half see-through, blue see-through, for the up to six surfaces of the tile; which these
+/// are stands in the names of its materials (P_ccc-rrr_L03_L06_N_...). The alpha of other colours means nothing: it is
+/// spread there against the noise of the compression.
+/// </summary>
+public static partial class SurfaceMaskReader
+{
+    [GeneratedRegex(@"^P_(\d+)-(\d+)_(.+)\.rvmat$", RegexOptions.IgnoreCase)]
+    private static partial Regex MaterialName();
+
+    /// <summary>The mask of a terrain, or null when it has no tiles. Files are only read.</summary>
+    public static SurfaceMask? Read(TerrainWorld world, ProjectDrive drive, List<string> log)
+    {
+        if (world.Satellite is not { } tiles || world.LayersFolder is not { } folder || !Directory.Exists(folder)) return null;
+
+        var slots = new int[tiles.Columns, tiles.Rows, SurfaceMask.MostPerTile];
+        for (int c = 0; c < tiles.Columns; c++) for (int r = 0; r < tiles.Rows; r++) for (int k = 0; k < SurfaceMask.MostPerTile; k++) slots[c, r, k] = -1;
+        var example = new Dictionary<int, (string File, int Slot)>();
+        foreach (var file in Directory.EnumerateFiles(folder, "P_*.rvmat"))
+        {
+            if (MaterialName().Match(Path.GetFileName(file)) is not { Success: true } m) continue;
+            int c = int.Parse(m.Groups[1].Value), r = int.Parse(m.Groups[2].Value), k = 0;
+            if (c >= tiles.Columns || r >= tiles.Rows) continue;
+            foreach (var part in m.Groups[3].Value.Split('_').Take(SurfaceMask.MostPerTile))
+            {
+                if (part.Length > 1 && int.TryParse(part.AsSpan(1), out int s) && s < SurfaceMask.MostSurfaces)
+                {
+                    slots[c, r, k] = s;
+                    example.TryAdd(s, (file, k));
+                }
+                k++;
+            }
+        }
+        if (example.Count == 0) return null;
+        var surfaces = Surfaces(folder, example, log);
+
+        int px = 0;
+        SurfaceMask? mask = null;
+        var problems = new ConcurrentBag<string>();
+        var jobs = new BlockingCollection<(int C, int R, byte[] Data, bool Png)>(64);
+        var reading = Task.Run(() =>
+        {
+            try
+            {
+                for (int c = 0; c < tiles.Columns; c++) // one file after another, which a hard disk likes best
+                    for (int r = 0; r < tiles.Rows; r++)
+                    {
+                        if (tiles.MaskPaths[c, r] is not { } path) continue;
+                        // The picture is exact, the game's own copy of it compressed.
+                        var png = drive.Resolve(Path.ChangeExtension(path, ".png"));
+                        var file = File.Exists(png) ? png : drive.Resolve(Path.ChangeExtension(path, ".paa"));
+                        try { jobs.Add((c, r, File.ReadAllBytes(file), file == png)); }
+                        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problems.Add($"{path}: {e.Message}"); }
+                    }
+            }
+            finally { jobs.CompleteAdding(); }
+        });
+        var gate = new object();
+        Task.WaitAll(Enumerable.Range(0, Math.Max(2, Environment.ProcessorCount - 2)).Select(_ => Task.Run(() =>
+        {
+            foreach (var (c, r, data, isPng) in jobs.GetConsumingEnumerable())
+            {
+                try
+                {
+                    var (width, height, rgba) = isPng ? PngReader.ReadRgba(new MemoryStream(data), $"mask tile {c}, {r}") : FromPaa(data);
+                    if (width != height) throw new InvalidDataException($"{width} x {height} pixels");
+                    lock (gate)
+                    {
+                        if (mask is null)
+                        {
+                            px = width;
+                            float metres = tiles.TileWorldSize / px;
+                            int step = (int)MathF.Round(tiles.TileStep / metres), size = (int)MathF.Round(world.SizeMeters / metres);
+                            mask = new SurfaceMask(size, metres, new TileLayout(px, px - step, step, tiles.Columns, 0), surfaces) { Source = $"{tiles.Columns * tiles.Rows} tiles of {Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(folder)))}\\{Path.GetFileName(folder)}", FromTiles = true };
+                        }
+                    }
+                    if (width != px) throw new InvalidDataException($"{width} pixels wide, the others are {px}");
+                    // Each tile writes its inner part only, so no two write the same pixel.
+                    var (l, inset) = (mask.Tiles, mask.Tiles.OverlapPx / 2);
+                    int x0 = c * l.StepPx, y0 = r * l.StepPx;
+                    for (int y = y0; y < Math.Min(mask.Size, y0 + l.StepPx); y++)
+                        for (int x = x0; x < Math.Min(mask.Size, x0 + l.StepPx); x++)
+                        {
+                            int i = (x - x0 + inset + (y - y0 + inset) * px) * 4;
+                            int k = rgba[i + 2] > 127 ? rgba[i + 3] >= 192 ? 3 : rgba[i + 3] > 64 ? 4 : 5 : rgba[i + 1] > 127 ? 2 : rgba[i] > 127 ? 1 : 0;
+                            mask.Pixels[x + y * mask.Size] = (byte)Math.Max(0, slots[c, r, k]);
+                        }
+                }
+                catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or ArgumentException) { problems.Add($"mask tile {c}, {r}: {e.Message}"); }
+            }
+        })).Append(reading).ToArray());
+        foreach (var p in problems.Order().Take(10)) log.Add("  " + p);
+        mask?.Count();
+        return mask;
+    }
+
+    private static (int, int, byte[]) FromPaa(byte[] data)
+    {
+        var paa = PaaImage.Read(new MemoryStream(data));
+        if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException("not DXT1 or DXT5");
+        return (paa.Width, paa.Height, BlockColours.Decode(paa.Mips[0], paa.Width, paa.Height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3));
+    }
+
+    /// <summary>Names and colours from layers.cfg, in its order; without one from the tile materials.</summary>
+    private static List<GroundSurface> Surfaces(string folder, Dictionary<int, (string File, int Slot)> example, List<string> log)
+    {
+        var cfg = FindLayersCfg(folder);
+        var made = cfg is null ? [] : ReadLayersCfg(cfg);
+        for (int s = made.Count; s <= example.Keys.Max(); s++) made.Add(new GroundSurface($"L{s:00}", Red: (byte)(s * 67 + 60), Green: (byte)(s * 151 + 90), Blue: (byte)(s * 211 + 30)));
+        foreach (var (s, (file, slot)) in example)
+        {
+            // Stages 3 and 4 are the relief and the picture of the first surface, 5 and 6 those of the second.
+            var texture = ConfigParser.Parse(File.ReadAllText(file)).Class("Stage" + (4 + 2 * slot))?.GetString("texture");
+            var known = made[s] with { Texture = texture?.TrimStart('\\') };
+            made[s] = cfg is null && texture is not null ? known with { Name = Regex.Replace(Path.GetFileNameWithoutExtension(texture), "^gdt_|_co$", "", RegexOptions.IgnoreCase) } : known;
+        }
+        log.Add($"Surfaces: {made.Count} from {(cfg is null ? "the tile materials" : cfg)}");
+        return made;
+    }
+
+    /// <summary>The layers.cfg beside the tiles, as terrains usually have it: in data, data\gdt or source.</summary>
+    internal static string? FindLayersCfg(string layersFolder)
+    {
+        var data = Path.GetDirectoryName(Path.GetFullPath(layersFolder));
+        foreach (var place in new[] { data, Path.GetDirectoryName(data) })
+            if (place is not null)
+                foreach (var sub in new[] { "", "gdt", "source" })
+                    if (Path.Combine(place, sub, "layers.cfg") is var f && File.Exists(f)) return f;
+        return null;
+    }
+
+    public static List<GroundSurface> ReadLayersCfg(string path)
+    {
+        var root = ConfigParser.ParseFile(path);
+        var colours = root.Class("Legend")?.Class("Colors");
+        return (root.Class("Layers")?.Classes ?? []).Take(SurfaceMask.MostSurfaces).Select(l =>
+        {
+            var c = (colours?.GetArray(l.Name) is [List<object> first, ..] ? first : []).OfType<double>().Select(v => (byte)Math.Clamp(v, 0, 255)).ToArray();
+            return new GroundSurface(l.Name, (l.GetString("material") ?? l.GetString("texture"))?.TrimStart('\\'), null, c.ElementAtOrDefault(0), c.ElementAtOrDefault(1), c.ElementAtOrDefault(2));
+        }).ToList();
+    }
+
+    /// <summary>The pictures of the surfaces for the 3D view.</summary>
+    public static SurfaceTextures? ReadTextures(SurfaceMask mask, ProjectDrive drive)
+    {
+        var problems = new List<string>();
+        var images = mask.Surfaces.Select(s =>
+        {
+            if (s.Texture is null || !drive.Exists(s.Texture)) { if (s.Texture is not null) problems.Add($"{s.Texture}: missing"); return null; }
+            try
+            {
+                var i = PaaImage.Load(drive.Resolve(s.Texture));
+                if (i.Format == PaaFormat.Dxt1 && i.Width == i.Height && i.Mips.Count > 0) return i;
+                problems.Add($"{s.Texture}: {i.Width} x {i.Height} {i.Format}, not drawn");
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException) { problems.Add($"{s.Texture}: {e.Message}"); }
+            return null;
+        }).ToList();
+        int size = images.Where(i => i is not null).Select(i => i!.Width).DefaultIfEmpty(0).GroupBy(w => w).MaxBy(g => g.Count())!.Key;
+        if (size == 0) return null;
+        // Larger ones start at a smaller level of theirs; smaller ones are only their colour.
+        var data = images.Select(i => i is null || i.Width < size ? null : i.Mips.Skip((int)Math.Log2(i.Width / size)).ToArray()).ToList();
+        int mips = data.Where(d => d is not null).Min(d => d!.Length);
+        var mean = images.Select((i, s) => i is null ? new Vector3(mask.Surfaces[s].Red, mask.Surfaces[s].Green, mask.Surfaces[s].Blue) / 255 : BlockColours.Mean(i.Mips[^1], i.Width >> (i.Mips.Count - 1), i.Height >> (i.Mips.Count - 1), BlockFormat.Bc1)).ToList();
+        return new SurfaceTextures(size, mips, data, mean, problems);
+    }
+}

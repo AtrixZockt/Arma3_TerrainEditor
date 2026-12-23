@@ -31,6 +31,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(Hints));
             OnPropertyChanged(nameof(SwitchViewText));
         };
+        session.PaintChanged += () => { if (session.IsGround) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
@@ -60,6 +61,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 NewHeightLayerCommand.NotifyCanExecuteChanged();
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, ImportMaskCommand, ExportMaskCommand }) c.NotifyCanExecuteChanged();
             }
             if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
             {
@@ -70,6 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(Hints));
                 OnPropertyChanged(nameof(SwitchModeText));
+                OnPropertyChanged(nameof(SwitchGroundText));
                 Factory.ShowPanelOf(session.Tool);
             }
             if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
@@ -245,7 +248,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void SwitchMode() => Session.SwitchMode();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
-    private void ObjectsMode() { if (Session.IsSculpt) Session.SwitchMode(); }
+    private void ObjectsMode()
+    {
+        if (Session.IsSculpt) Session.SwitchMode();
+        else if (Session.IsGround) Session.SwitchGround();
+    }
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void TerrainMode() => Session.Tool = EditTool.Sculpt;
     [RelayCommand(CanExecute = nameof(HasTerrain))]
@@ -256,6 +263,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task ImportHeights() => Session.AskImportHeightsAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportHeights(string kind) => Session.AskExportHeightsAsync(kind);
+
+    // ---- Painting it ----
+
+    public string SwitchGroundText => Session.IsGround ? "Back to objects" : "Paint the ground";
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void SwitchGround() => Session.SwitchGround();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void GroundMode() => Session.Tool = EditTool.Ground;
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task AddSurface() => Session.AskSurfaceAsync(edit: false);
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ImportMask() => Session.AskImportMaskAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportMask() => Session.AskExportMaskAsync();
 
     /// <summary>Looks through the whole terrain for mistakes and shows what it found.</summary>
     [RelayCommand(CanExecute = nameof(HasTerrain))]
@@ -302,6 +324,23 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return [.. hints, new("Ctrl+wheel", "size"), back];
     }
 
+    private Hint[] PaintHints()
+    {
+        var hints = new List<Hint>
+        {
+            Session.Paint.Tool switch
+            {
+                Editing.SurfaceTool.Blend => new("Drag", "break up borders"), Editing.SurfaceTool.Fill => new("Click", "fill the patch"),
+                Editing.SurfaceTool.Roads => new("Drag", "paint beside the roads"), Editing.SurfaceTool.Everywhere => new("Enter", "paint the whole terrain"),
+                Editing.SurfaceTool.Restore => new("Drag", "back to the imported mask"), _ => new("Drag", "paint"),
+            },
+        };
+        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Fill or Editing.SurfaceTool.Roads) hints.Add(new("Ctrl+click", "pick the surface"));
+        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Roads) hints.Add(new("Shift", "restore"));
+        if (Session.Paint.Tool is not (Editing.SurfaceTool.Fill or Editing.SurfaceTool.Everywhere)) hints.Add(new("Ctrl+wheel", "size"));
+        return [.. hints, new("Ctrl+Z", "undo"), new("G", "back to objects")];
+    }
+
     private bool OnMap => Session.Shared.Used == ViewKind.Map;
 
     /// <summary>The camera's keys are other ones on the map.</summary>
@@ -327,6 +366,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Scale => ScaleHints,
         EditTool.Brush => BrushHints,
         EditTool.Sculpt => SculptHints(),
+        EditTool.Ground => PaintHints(),
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

@@ -66,6 +66,7 @@ public sealed partial class EditorSession
         CommitZone();
         EndSculpt();
         CommitHeights();
+        EndPaint();
     }
 
     /// <summary>

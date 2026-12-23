@@ -31,14 +31,17 @@ public sealed class StudioDockFactory : Factory
         var brush = new ObjectBrushViewModel(session);
         var zone = new ZoneViewModel(session);
         var sculpt = new SculptViewModel(session);
+        var ground = new GroundViewModel(session);
+        var surfaces = new SurfacesViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var console = new ConsoleViewModel(session);
-        var scene = new SceneDocumentViewModel(session, brush, sculpt);
-        var map = new MapDocumentViewModel(session, brush, sculpt);
+        var scene = new SceneDocumentViewModel(session, brush, sculpt, ground);
+        var map = new MapDocumentViewModel(session, brush, sculpt, ground);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, sculpt, assets, checks, console];
-        (inspectorPanel, brushPanel, zonePanel, sculptPanel) = (inspector, brush, zone, sculpt);
+        panels = [hierarchy, inspector, brush, zone, sculpt, ground, assets, surfaces, checks, console];
+        (inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel) = (inspector, brush, zone, sculpt, ground, surfaces);
+        beforeSurfaces = null;
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
 
@@ -57,7 +60,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 348 / 1594.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Right,
-            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt),
+            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground),
             ActiveDockable = inspector,
         };
         var bottom = new ToolDock
@@ -66,7 +69,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 252 / 850.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Bottom,
-            VisibleDockables = CreateList<IDockable>(assets, checks, console),
+            VisibleDockables = CreateList<IDockable>(assets, surfaces, checks, console),
             ActiveDockable = assets,
         };
         var documents = new DocumentDock
@@ -99,7 +102,7 @@ public sealed class StudioDockFactory : Factory
         return root;
     }
 
-    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel;
+    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, beforeSurfaces;
     private IDockable[] panels = [];
     private IDockable[] views = []; // by ViewKind
 
@@ -124,14 +127,26 @@ public sealed class StudioDockFactory : Factory
     private const double ChecksHeight = 316 / 850.0;
 
     /// <summary>
-    /// Brings the panel of the brush, the zone or the terrain to the front with its tool. With another tool the inspector comes
-    /// back in its place, if they share one.
+    /// Brings the panel of the brush, the zone, the terrain or the ground to the front with its tool. With another tool the
+    /// inspector comes back in its place, if they share one. The surfaces come and go with the Ground mode in the same way.
     /// </summary>
     public void ShowPanelOf(EditTool tool)
     {
-        var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, EditTool.Sculpt => sculptPanel, _ => null };
+        var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, EditTool.Sculpt => sculptPanel, EditTool.Ground => groundPanel, _ => null };
         if (wanted is not null) SetActiveDockable(wanted);
-        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel)) SetActiveDockable(inspectorPanel);
+        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel || front == groundPanel)) SetActiveDockable(inspectorPanel);
+
+        if (surfacesPanel?.Owner is not IDock below) return;
+        if (tool == EditTool.Ground && below.ActiveDockable != surfacesPanel)
+        {
+            beforeSurfaces = below.ActiveDockable;
+            SetActiveDockable(surfacesPanel);
+        }
+        else if (tool != EditTool.Ground && beforeSurfaces is { } before)
+        {
+            beforeSurfaces = null;
+            if (below.ActiveDockable == surfacesPanel && before.Owner == below) SetActiveDockable(before);
+        }
     }
 
     public override void InitLayout(IDockable layout)

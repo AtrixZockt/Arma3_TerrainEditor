@@ -111,6 +111,16 @@ public partial class HierarchyView : UserControl
             e.Handled = true;
             return;
         }
+        if (row.Kind == HierarchyKind.Ground || row.Key == "ground")
+        {
+            Add("Import mask…", m.ImportMaskCommand, null);
+            Add("Export mask…", m.ExportMaskCommand, null);
+            menu.Items.Add(new Separator());
+            Add("Add surface…", m.AddSurfaceCommand, null);
+            menu.ShowAt(List, true);
+            e.Handled = true;
+            return;
+        }
         if (row.Zone is { } zone)
         {
             Add("Show it in the scene", m.FrameZoneCommand, row);

@@ -11,7 +11,7 @@
       <Grid ColumnDefinitions="*,Auto">
         <v:ToolOptionsView />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
-          <ToggleButton Classes="icon" IsVisible="{Binding !Session.IsSculpt}" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" ToolTip.Tip="Satellite picture"><c:Glyph Data="{x:Static c:Icons.Photo}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsVisible="{Binding Session.IsObjects}" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" ToolTip.Tip="Satellite picture"><c:Glyph Data="{x:Static c:Icons.Photo}" /></ToggleButton>
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Session.IsSculpt}">
             <ToggleButton IsChecked="{Binding Sculpt.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
             <ToggleButton IsChecked="{Binding Sculpt.GroundHeight, Mode=TwoWay}" ToolTip.Tip="Coloured by height" Content="Height" />
@@ -19,9 +19,17 @@
             <Border Classes="vsep" Margin="4,0" />
             <ToggleButton Classes="icon" IsChecked="{Binding Sculpt.Contours, Mode=TwoWay}" ToolTip.Tip="Contour lines"><c:Glyph Data="{x:Static c:Icons.Contours}" /></ToggleButton>
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Session.IsGround}">
+            <ToggleButton IsChecked="{Binding Ground.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture, as the ground looks from far away" Content="Satellite" />
+            <ToggleButton IsChecked="{Binding Ground.GroundSurfaces, Mode=TwoWay}" ToolTip.Tip="In the colours of the mask" Content="Surfaces" />
+            <ToggleButton IsChecked="{Binding Ground.GroundTextures, Mode=TwoWay}" ToolTip.Tip="As the ground looks in the game close up" Content="Textures" />
+            <Border Classes="vsep" Margin="4,0" />
+            <ToggleButton Classes="icon" IsChecked="{Binding Ground.Tiles, Mode=TwoWay}" IsEnabled="{Binding !Ground.GroundSatellite}" ToolTip.Tip="Borders of the tiles: how full each is"><c:Glyph Data="{x:Static c:Icons.Tiles}" /></ToggleButton>
+          </StackPanel>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" ToolTip.Tip="Water"><c:Glyph Data="{x:Static c:Icons.Water}" /></ToggleButton>
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsSculpt}" IsChecked="{Binding Sculpt.Roads, Mode=TwoWay}" ToolTip.Tip="Roads around the brush"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsVisible="{Binding Session.IsGround}" IsChecked="{Binding Ground.Roads, Mode=TwoWay}" ToolTip.Tip="Roads around the brush"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" ToolTip.Tip="Grid"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
         </StackPanel>
       </Grid>

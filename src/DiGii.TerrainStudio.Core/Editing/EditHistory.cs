@@ -9,7 +9,7 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Zones">The zones changed: outlines, what they are filled with, or which there are.</param>
 /// <param name="Libraries">The template libraries changed.</param>
 /// <param name="Ground">The height samples that changed, and with them the height layers; null when none did.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null)
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

@@ -36,6 +36,7 @@ public sealed partial class EditorSession
             var r = await Task.Run(() => WrpExporter.Write(path, world, world.Objects, backups));
             foreach (var w in r.Warnings) Warn("WRP: " + w);
             Info($"Exported {path}: {r.Objects:N0} objects, {r.Bytes / 1048576.0:0.0} MB in {r.Time.TotalSeconds:0.0} s");
+            if (world.Mask?.Painted() > 0 || world.SavedMask is not null) Info("The painted ground is not in the WRP: export the mask (Terrain menu) and import it in Terrain Builder, until this program generates the layers itself.");
             if (r.Backup is not null) Info("The WRP that was there before is kept as " + r.Backup);
             return true;
         }

@@ -4,8 +4,12 @@
 Texture2D<float> HeightTex : register(t0);
 Texture2DArray SatTex      : register(t1);
 Texture2D<uint> TileIndex  : register(t2);
+Texture2D<uint> MaskTex    : register(t3);
+Texture2DArray SurfaceTex  : register(t4);
+Texture2D<uint> TileFill   : register(t5); // surfaces in each tile of the mask
 SamplerState LinearClamp   : register(s0);
 SamplerState SatSampler    : register(s1);
+SamplerState Tiling        : register(s2);
 
 struct VSIn
 {
@@ -84,6 +88,62 @@ float Contours(float h, float gradient, float step)
     return a * smoothstep(0.0006, 0.003, gradient);
 }
 
+uint MaskAt(int2 p)
+{
+    return MaskTex.Load(int3(clamp(p, 0, (int)SurfaceMap.x - 1), 0)); // bit 7: painted by hand
+}
+
+uint SurfaceAt(int2 p)
+{
+    return MaskAt(p) & 63;
+}
+
+// What was painted by hand, in the colours the surfaces have elsewhere in the satellite picture; a = how much of it.
+float4 PaintedSatellite(float3 p)
+{
+    float2 m = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.y;
+    float2 mx = ddx(m), my = ddy(m);
+    mx *= max(1, 1.5 / max(length(mx), 1e-6)); // never less than a pixel and a half of the mask: soft edges close up
+    my *= max(1, 1.5 / max(length(my), 1e-6));
+    float4 sum = 0;
+    [unroll] for (int j = 0; j < 4; j++)
+        [unroll] for (int i = 0; i < 4; i++)
+        {
+            uint v = MaskAt((int2)floor(m + mx * ((i + 0.5) / 4 - 0.5) + my * ((j + 0.5) / 4 - 0.5)));
+            float4 c = SatelliteColour[v & 63];
+            if (v > 127 && c.a > 0.5) sum += float4(c.rgb, 1);
+        }
+    return float4(sum.rgb / max(sum.a, 1), sum.a / 16);
+}
+
+// The surface below a point. From far out several pixels of the mask lie in one of the screen: their mean, or it would
+// flicker. Close up the pictures of the surfaces run into each other over one pixel of the mask, as in the game.
+float3 SurfaceGround(float3 p)
+{
+    float2 m = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.y;
+    float2 mx = ddx(m), my = ddy(m);
+    float footprint = max(length(mx), length(my));
+    float3 far_ = 0;
+    [unroll] for (int j = 0; j < 4; j++)
+        [unroll] for (int i = 0; i < 4; i++)
+            far_ += SurfaceColour[SurfaceAt((int2)floor(m + mx * ((i + 0.5) / 4 - 0.5) + my * ((j + 0.5) / 4 - 0.5)))].rgb / 16;
+    if (Map.w < 3.5 || footprint > 6) return far_;
+
+    float2 uv = p.xz / SurfaceMap.z, dx = ddx(uv), dy = ddy(uv);
+    float2 corner = floor(m - 0.5), t = m - 0.5 - corner;
+    float3 near_ = 0;
+    [unroll] for (int k = 0; k < 4; k++)
+    {
+        int2 o = int2(k & 1, k >> 1);
+        uint s = SurfaceAt((int2)corner + o);
+        float w = (o.x ? t.x : 1 - t.x) * (o.y ? t.y : 1 - t.y);
+        float3 c = SurfaceColour[s].rgb;
+        if (SurfaceColour[s].a > 0.5) c = SurfaceTex.SampleGrad(Tiling, float3(uv, s), dx, dy).rgb;
+        near_ += c * w;
+    }
+    return lerp(near_, far_, saturate(footprint / 3 - 1));
+}
+
 float4 PSMain(PSIn input) : SV_Target
 {
     float3 p = input.world;
@@ -94,7 +154,7 @@ float4 PSMain(PSIn input) : SV_Target
 
     float3 albedo = HeightColor(p.y, 1 - n.y);
 
-    if (Map.w > 0.5)
+    if (Map.w > 0.5 && Map.w < 2.5)
     {
         albedo = Map.w < 1.5 ? RampColor(p.y) : p.y < SeaLevel ? float3(0.38, 0.52, 0.62) : RampColor(degrees(acos(saturate(n.y))));
     }
@@ -114,11 +174,25 @@ float4 PSMain(PSIn input) : SV_Target
             float2 dx = float2(ddx(p.x), -ddx(p.z)) / size;
             float2 dy = float2(ddy(p.x), -ddy(p.z)) / size;
             albedo = SatTex.SampleGrad(SatSampler, float3(uv, slice), dx, dy).rgb;
+            if (Painted.x > 0.5)
+            {
+                float4 paint = PaintedSatellite(p);
+                [branch] if (paint.a > 0)
+                {
+                    // Light and dark spots of the picture stay, so the paint does not look like a flat colour.
+                    float3 grey = float3(0.3, 0.6, 0.1);
+                    float spots = clamp(dot(albedo, grey) / max(dot(SatTex.SampleLevel(LinearClamp, float3(uv, slice), 5).rgb, grey), 0.02), 0.65, 1.45);
+                    albedo = lerp(albedo, paint.rgb * spots, paint.a);
+                }
+            }
         }
     }
 
+    if (Map.w > 3.5) albedo = SurfaceGround(p);
+    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p), 0.42); // the colours of the mask over the picture
+
     float3 color;
-    if (Map.w > 0.5)
+    if (Map.w > 0.5 && Map.w < 2.5)
     {
         // The relief of a map: level ground shows its colour as it is, slopes to the light brighter, away from it darker.
         // Drawn steeper than it is the further out, or hills would not show; under the sea softly.
@@ -134,9 +208,21 @@ float4 PSMain(PSIn input) : SV_Target
 
     if (Map.z > 0)
     {
-        float3 ink = Map.w > 0.5 ? float3(0.24, 0.15, 0.08) : float3(0.05, 0.04, 0.03);
+        float3 ink = Map.w > 0.5 && Map.w < 2.5 ? float3(0.24, 0.15, 0.08) : float3(0.05, 0.04, 0.03);
         if (p.y < SeaLevel) ink = float3(0.05, 0.14, 0.24);
         color = lerp(color, ink, Contours(SampleHeight(p.xz), length(float2(hl - hr, hd - hu)) / (2 * c), Map.z));
+    }
+
+    if (SurfaceMap.w > 0)
+    {
+        // The tiles: a full one amber, one with too many surfaces red. Lines lie inside their tile, so both sides show.
+        float2 t = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.w;
+        uint has = TileFill.Load(int3((int2)floor(t), 0));
+        float2 off = min(frac(t), 1 - frac(t)) / max(fwidth(t), 1e-6);
+        float edge = min(off.x, off.y);
+        bool full = has >= 6, over = has > 6;
+        float3 ink = over ? float3(0.93, 0.33, 0.27) : full ? float3(0.93, 0.70, 0.29) : float3(1, 1, 1);
+        color = lerp(color, ink, (1 - saturate(edge - (full ? 1.6 : 0.3))) * (full ? 0.85 : 0.4));
     }
 
     if (SatInfo.w > 0.5)
