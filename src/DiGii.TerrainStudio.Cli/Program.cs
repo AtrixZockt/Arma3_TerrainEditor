@@ -38,6 +38,9 @@ if (args.Length < 2 && args is not ["compositions"])
                      [--at x,z | --start] [--heading deg] [--pitch deg] [--distance m] [--grid]
                      [--boxes] [--detail px]
                                                          a view of the terrain in 3D, without the editor
+          dts map <file.wrp|.dtsproj|.tv4p> <out.png> [--pdrive P:\] [--size 1200x800] [--at x,z] [--metres m]
+                  [--looks "satellite;height contours;slope grid shapes;satellite noobjects"] [--labels out.tsv]
+                                                         the terrain from straight above, one picture for each look
           dts models <file.wrp|.dtsproj|.tv4p> [--pdrive P:\] [--texture px]
                                                          reads every model and texture of a terrain, reports problems
           dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder> [--size 128] [--filter text] [--max n]
@@ -115,6 +118,62 @@ switch (args[0])
         Console.WriteLine($"Tile [0,1]   {(set.Rows > 1 ? set.SatellitePaths[0, 1] : "-")}");
         return 0;
     }
+    case "map":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts map <file.wrp|.dtsproj|.tv4p> <out.png>"); return 1; }
+        var loaded = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1], null)
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"), null)
+            : TerrainLoader.OpenWrp(args[1], Option("--pdrive"), null);
+        foreach (var line in loaded.Log) Console.WriteLine(line);
+        var heights = loaded.World.Heights;
+        var size = (Option("--size") ?? "1200x800").Split('x').Select(int.Parse).ToArray();
+        var at = Option("--at")?.Split(',').Select(float.Parse).ToArray() ?? [heights.SizeX / 2, heights.SizeZ / 2];
+        var camera = new Camera();
+        camera.LookDown(at[0], at[1], float.Parse(Option("--metres") ?? (heights.SizeZ * 1.04f).ToString()));
+        float perPixel = camera.MapHeight / size[1];
+
+        using var gpu = GpuDevice.Create();
+        using var scene = new TerrainScene(gpu, loaded.World, loaded.Satellite, loaded.Drive is { } drive ? new ModelAssetReader(drive) : null);
+        using var renderer = new SceneRenderer(gpu);
+        using var target = RenderTarget.Create(gpu, size[0], size[1]);
+        var looks = (Option("--looks") ?? "satellite").Split(';', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < looks.Length; i++)
+        {
+            var words = looks[i].Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var view = new ViewSettings
+            {
+                Ground = words.Contains("height") ? GroundColour.Height : words.Contains("slope") ? GroundColour.Slope : GroundColour.Satellite,
+                ShowGrid = words.Contains("grid"),
+                ShowObjects = !words.Contains("noobjects"),
+                MapShapes = words.Contains("shapes"),
+                ContourStep = words.Contains("contours") ? GroundStop.ContourStepFor(perPixel) : 0,
+                SunDirection = ViewSettings.MapSun,
+                SkyColor = new(0.12f, 0.12f, 0.12f),
+            };
+            view.GroundStops = view.Ground == GroundColour.Slope ? GroundStop.Slopes : GroundStop.Heights(heights.MinHeight, heights.MaxHeight);
+            view.ShowWater = view.Ground == GroundColour.Satellite;
+            renderer.Render(target, camera, scene, view);
+            scene.Objects.Models.LoadWanted();
+            renderer.Render(target, camera, scene, view);
+            scene.Objects.Models.LoadWanted();
+            var frames = Stopwatch.StartNew();
+            for (int n = 0; n < 20; n++) renderer.Render(target, camera, scene, view);
+            var pixels = target.ReadPixels(gpu);
+            var file = looks.Length == 1 ? args[2] : Path.ChangeExtension(args[2], null) + "-" + looks[i].Replace(' ', '-') + ".png";
+            Console.WriteLine($"{file}: {perPixel:0.##} m a pixel, {scene.Objects.LastDrawn:N0} objects ({scene.Objects.LastBoxes:N0} as shapes), {frames.ElapsedMilliseconds / 20.0:0.0} ms a frame");
+            PngWriter.WriteBgra(file, pixels, size[0], size[1]);
+        }
+        if (Option("--labels") is { } labels)
+        {
+            var found = ContourLabels.Find(heights, at[0] - size[0] * perPixel / 2, at[1] + size[1] * perPixel / 2, perPixel, size[0], size[1], GroundStop.ContourStepFor(perPixel) * 5);
+            File.WriteAllLines(labels, found.Select(l => FormattableString.Invariant($"contour\t{l.At.X:0.0}\t{l.At.Y:0.0}\t{l.Height:0}\t{l.Angle:0.0}"))
+                .Concat(loaded.World.Places.Select(p => FormattableString.Invariant($"place\t{(p.X - at[0]) / perPixel + size[0] / 2f:0.0}\t{(at[1] - p.Z) / perPixel + size[1] / 2f:0.0}\t{p.Name}\t{p.Type}")))
+                .Concat((loaded.World.Roads?.Roads ?? []).Select(r => FormattableString.Invariant($"road\t{r.Width / perPixel:0.0}\t{r.Type}\t")
+                    + string.Join(' ', r.Points.Select(p => FormattableString.Invariant($"{(p.X - at[0]) / perPixel + size[0] / 2f:0.0},{(at[1] - p.Y) / perPixel + size[1] / 2f:0.0}"))))));
+        }
+        return 0;
+    }
+
     case "models":
     {
         // Reads every model of a terrain with its textures, as the 3D view does, and reports what fails.

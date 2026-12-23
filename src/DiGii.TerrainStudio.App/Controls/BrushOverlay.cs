@@ -10,7 +10,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// The brush over the 3D image: its circle laid on the ground, and a disc in the item's colour where each object
-/// would stand, as wide as the model. The roads around are laid over it too: the editor does not draw roads yet, and
+/// would stand, as wide as the model. The roads around are laid over it too: the scene does not draw roads yet, and
 /// the gaps the brush leaves for them would look like a fault. Drawn here and not in the 3D scene, so trees do not hide it.
 /// </summary>
 public sealed class BrushOverlay : Control
@@ -55,7 +55,7 @@ public sealed class BrushOverlay : Control
         float w = (float)Bounds.Width, h = (float)Bounds.Height;
         var camera = v.Camera;
 
-        if (v.BrushMode == BrushMode.Paint && session.Brush.AvoidRoads && world.Roads is { } roads)
+        if (v.BrushMode == BrushMode.Paint && session.Brush.AvoidRoads && !v.ShowsRoads && world.Roads is { } roads)
             DrawRoads(context, roads.Near(ground.X, ground.Z, session.Brush.Radius + 60), world.Heights, camera, w, h);
 
         // The objects, far ones first so near ones lie on top.

@@ -61,6 +61,27 @@ float GridLine(float coord, float spacing, float width)
     return 1 - saturate(d - width);
 }
 
+float3 RampColor(float v)
+{
+    float3 c = Ramp[0].rgb;
+    [unroll] for (int i = 1; i < 12; i++)
+        c = lerp(c, Ramp[i].rgb, saturate((v - Ramp[i - 1].w) / max(Ramp[i].w - Ramp[i - 1].w, 1e-4)));
+    return c;
+}
+
+// Contour lines at a constant width on screen, each fifth stronger. Level ground at exactly the height of a line
+// would be one large line: it gets none, and lines count from a centimetre above, where a terrace has its edge.
+float Contours(float h, float gradient, float step)
+{
+    float g = (h - 0.01) / step;
+    float w = max(fwidth(g), 1e-6);
+    float near_ = abs(frac(g - 0.5) - 0.5) / w;
+    float strong = abs(frac(g / 5 - 0.5) - 0.5) * 5 / w;
+    float crowded = saturate((0.45 - w) * 5); // steep ground far out: lines would run into each other
+    float a = max((1 - saturate(near_ - 0.15)) * 0.42 * crowded, (1 - saturate(strong - 0.45)) * 0.75 * saturate((2.2 - w) * 2));
+    return a * smoothstep(0.0006, 0.003, gradient);
+}
+
 float4 PSMain(PSIn input) : SV_Target
 {
     float3 p = input.world;
@@ -71,7 +92,11 @@ float4 PSMain(PSIn input) : SV_Target
 
     float3 albedo = HeightColor(p.y, 1 - n.y);
 
-    if (SatInfo.z > 0.5)
+    if (Map.w > 0.5)
+    {
+        albedo = Map.w < 1.5 ? RampColor(p.y) : p.y < SeaLevel ? float3(0.38, 0.52, 0.62) : RampColor(degrees(acos(saturate(n.y))));
+    }
+    else if (SatInfo.z > 0.5)
     {
         float west = SatGrid.x, north = SatGrid.y, step = SatGrid.z, size = SatGrid.w;
         float inset = (size - step) * 0.5;
@@ -90,13 +115,34 @@ float4 PSMain(PSIn input) : SV_Target
         }
     }
 
-    float3 color = Lighting(albedo, n);
+    float3 color;
+    if (Map.w > 0.5)
+    {
+        // The relief of a map: level ground shows its colour as it is, slopes to the light brighter, away from it darker.
+        // Drawn steeper than it is the further out, or hills would not show; under the sea softly.
+        float steeper = (Map.w > 1.5 ? 0.8 : 1.6) * (1 + saturate(Map.x / 12) * 1.6) * (p.y < SeaLevel ? 0.5 : 1);
+        float3 m = normalize(float3(n.x * steeper, n.y, n.z * steeper));
+        float3 l = normalize(SunDir);
+        color = albedo * clamp(0.38 + 0.62 * dot(m, l) / l.y, 0.35, 1.22);
+    }
+    else
+    {
+        color = Lighting(albedo, n);
+    }
+
+    if (Map.z > 0)
+    {
+        float3 ink = Map.w > 0.5 ? float3(0.24, 0.15, 0.08) : float3(0.05, 0.04, 0.03);
+        if (p.y < SeaLevel) ink = float3(0.05, 0.14, 0.24);
+        color = lerp(color, ink, Contours(SampleHeight(p.xz), length(float2(hl - hr, hd - hu)) / (2 * c), Map.z));
+    }
 
     if (SatInfo.w > 0.5)
     {
         float camH = abs(CameraPos.y - p.y);
         float km = max(GridLine(p.x, 1000, 0.6), GridLine(p.z, 1000, 0.6));
-        float hm = max(GridLine(p.x, 100, 0.3), GridLine(p.z, 100, 0.3)) * saturate(1.5 - camH / 1500);
+        float near100 = Map.x > 0 ? saturate((100 / Map.x - 24) / 40) : saturate(1.5 - camH / 1500);
+        float hm = max(GridLine(p.x, 100, 0.3), GridLine(p.z, 100, 0.3)) * near100;
         color = lerp(color, float3(1, 1, 1), km * 0.55);
         color = lerp(color, float3(1, 1, 1), hm * 0.22);
     }

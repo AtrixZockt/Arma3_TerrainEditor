@@ -44,10 +44,19 @@ public sealed partial class EditorSession : ObservableObject
             this.thumbnails = thumbnails;
             thumbnails.Unavailable += Warn;
         }
+        Map.PropertyChanged += (_, _) => Settings.Save();
+        Shared = new SharedScene(this); // it hears of changes before the views, which come later
     }
 
     public AppSettings Settings { get; }
 
+    /// <summary>The terrain on the graphics card and the cameras, for the scene and the map.</summary>
+    public SharedScene Shared { get; }
+
+    /// <summary>What the map shows.</summary>
+    public MapOptions Map => Settings.Map;
+
+    /// <summary>What the scene draws; the map has <see cref="SharedScene.MapView"/>.</summary>
     public ViewSettings View { get; } = new();
 
     private ModelThumbnails? thumbnails;

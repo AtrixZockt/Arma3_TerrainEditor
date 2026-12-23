@@ -17,6 +17,7 @@ public partial class MainWindow : Window, IFileDialogs
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
+        AddHandler(KeyUpEvent, (_, e) => { if (e.Key == Key.M && Model is { } m) m.Session.Shared.SwitchHeld = false; }, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
@@ -81,7 +82,9 @@ public partial class MainWindow : Window, IFileDialogs
         }
     }
 
-    private TerrainViewport? Scene => this.GetVisualDescendants().OfType<TerrainViewport>().FirstOrDefault(v => v.IsEffectivelyVisible);
+    /// <summary>The scene or the map; the one used last when both are in view.</summary>
+    private TerrainViewport? Scene => this.GetVisualDescendants().OfType<TerrainViewport>().Where(v => v.IsEffectivelyVisible)
+        .OrderByDescending(v => v.IsMap == (Model?.Session.Shared.Used == ViewKind.Map)).FirstOrDefault();
 
     /// <summary>Letters belong to what has the keyboard: a text field, an open menu or an open list to choose from.</summary>
     private bool IsTyping => FocusManager?.GetFocusedElement() is TextBox or MenuItem or ComboBoxItem or ComboBox { IsDropDownOpen: true };

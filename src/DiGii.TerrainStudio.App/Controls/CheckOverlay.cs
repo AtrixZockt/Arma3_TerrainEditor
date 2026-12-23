@@ -9,7 +9,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// Shows over the 3D image why something was found, where the image alone does not: the road an object stands on (the
-/// editor does not draw roads yet), and the box of one that is under the ground or has no model.
+/// scene does not draw roads yet), and the box of one that is under the ground or has no model.
 /// </summary>
 public sealed class CheckOverlay : Control
 {
@@ -40,7 +40,7 @@ public sealed class CheckOverlay : Control
         if (viewport is not { Session: { ShownFinding: { } finding, Terrain.World: { } world } session } v || !session.Selection.Contains(finding.Object)) return;
         float w = (float)Bounds.Width, h = (float)Bounds.Height;
         var o = world.Objects[finding.Object];
-        if (finding.Kind is CheckKind.PlantOnRoad or CheckKind.BuildingOnRoad or CheckKind.ObjectOnRoad && world.Roads is { } roads)
+        if (finding.Kind is CheckKind.PlantOnRoad or CheckKind.BuildingOnRoad or CheckKind.ObjectOnRoad && !v.ShowsRoads && world.Roads is { } roads)
             BrushOverlay.DrawRoads(context, roads.Near(o.Position.X, o.Position.Z, 70), world.Heights, v.Camera, w, h);
         if (finding.Kind is not (CheckKind.Buried or CheckKind.MissingModel)) return;
         var m = world.Models[o.ModelIndex];

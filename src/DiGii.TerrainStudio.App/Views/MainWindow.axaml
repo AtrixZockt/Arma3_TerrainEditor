@@ -77,6 +77,7 @@
             <MenuItem Header="Grid" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
             <Separator />
             <MenuItem Header="Keep the height while flying" ToggleType="CheckBox" IsChecked="{Binding Session.KeepCameraHeight, Mode=TwoWay}" ToolTip.Tip="As in the Eden editor. Off: the camera flies where it looks." />
+            <MenuItem Header="{Binding SwitchViewText}" InputGesture="M" Command="{Binding SwitchViewCommand}" />
             <MenuItem Header="Frame the selection" InputGesture="F" Command="{Binding FrameSelectionCommand}" />
             <MenuItem Header="Whole terrain" InputGesture="Home" Command="{Binding ViewWholeTerrainCommand}" />
           </MenuItem>

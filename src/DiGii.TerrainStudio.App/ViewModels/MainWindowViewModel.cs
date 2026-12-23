@@ -26,6 +26,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         layout = Factory.CreateLayout();
         Factory.InitLayout(layout);
         session.Dialogs = dialogs;
+        session.Shared.UsedChanged += () =>
+        {
+            OnPropertyChanged(nameof(Hints));
+            OnPropertyChanged(nameof(SwitchViewText));
+        };
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
         Start = new StartViewModel(session, dialogs);
@@ -246,6 +251,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
     private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
 
+    private static readonly Hint[] MapHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), new("M", "back to the scene")];
+    private static readonly Hint[] MapToolHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("M", "back to the scene")];
+
+    private bool OnMap => Session.Shared.Used == ViewKind.Map;
+
+    /// <summary>The camera's keys are other ones on the map.</summary>
+    private Hint[] ForView(Hint[] scene) => !OnMap ? scene
+        : [.. scene.Where(h => h != Fly && h != Look && h.What != "frame"), .. Session.IsTransformTool ? MapHints : MapToolHints];
+
+    public string SwitchViewText => OnMap ? "Back to the scene" : "Map";
+
+    [RelayCommand]
+    private void SwitchView() => Session.Shared.ShowView(OnMap ? ViewKind.Scene : ViewKind.Map);
+
     public static string TerrainLevelText { get; } = $"Vertical mode: terrain level ({SceneKeys.VerticalModeName})";
     public static string SeaLevelText { get; } = $"Vertical mode: sea level ({SceneKeys.VerticalModeName})";
     public static string SurfacesText { get; } = $"Surface snapping ({SceneKeys.SurfaceSnappingName})";
@@ -253,7 +272,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] PlaceHints => [new("Release", "place it"), new("Ctrl", Session.StandOnGround ? "at sea level: exactly as it was built" : "at terrain level: follows the slope"), new("Shift", "no snapping"), new("Esc", "cancel")];
 
     /// <summary>What the mouse and the keys do with the tool in use, or with what is being dragged into the scene.</summary>
-    public IReadOnlyList<Hint> Hints => Session.IsPlacing ? PlaceHints : Session.Tool switch
+    public IReadOnlyList<Hint> Hints => Session.IsPlacing ? PlaceHints : ForView(Session.Tool switch
     {
         EditTool.Move => MoveHints,
         EditTool.Rotate => RotateHints,
@@ -261,7 +280,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Brush => BrushHints,
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
-    };
+    });
 
     /// <summary>Brings a panel to the front (Window menu).</summary>
     [RelayCommand]

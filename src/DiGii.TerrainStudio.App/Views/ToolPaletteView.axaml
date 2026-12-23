@@ -1,0 +1,23 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:s="using:DiGii.TerrainStudio.App.Services"
+             x:Class="DiGii.TerrainStudio.App.Views.ToolPaletteView"
+             x:DataType="vm:ToolDocumentViewModel"
+             HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8">
+  <!-- The tools of the left mouse button. -->
+  <Border Padding="2" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
+    <Border.Styles>
+      <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
+    </Border.Styles>
+    <StackPanel Spacing="1">
+      <Button Classes="icon" Classes.active="{Binding ToolSelect}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Select}" ToolTip.Tip="Select (1)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Select}" /></Button>
+      <Button Classes="icon" Classes.active="{Binding ToolMove}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Move}" ToolTip.Tip="Move (2)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Move}" /></Button>
+      <Button Classes="icon" Classes.active="{Binding ToolRotate}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Rotate}" ToolTip.Tip="Rotate (3)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Rotate}" /></Button>
+      <Button Classes="icon" Classes.active="{Binding ToolScale}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Scale}" ToolTip.Tip="Scale (4)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Scale}" /></Button>
+      <Button Classes="icon" Classes.active="{Binding ToolBrush}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Brush}" ToolTip.Tip="Object brush (5)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Brush}" /></Button>
+      <Button Classes="icon" Classes.active="{Binding ToolZone}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Zone}" ToolTip.Tip="Zones (6)" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Zone}" /></Button>
+    </StackPanel>
+  </Border>
+</UserControl>

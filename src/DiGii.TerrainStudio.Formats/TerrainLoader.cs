@@ -2,6 +2,7 @@ using System.Diagnostics;
 using DiGii.TerrainStudio.Formats.Layers;
 using DiGii.TerrainStudio.Formats.Models;
 using DiGii.TerrainStudio.Formats.Project;
+using DiGii.TerrainStudio.Formats.Config;
 using DiGii.TerrainStudio.Formats.Roads;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Formats.Textures;
@@ -119,6 +120,15 @@ public static class TerrainLoader
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
             log.Add("Roads could not be read: " + e.Message);
+        }
+        try
+        {
+            world.Places = PlaceNames.Find(world, drive);
+            if (world.Places.Count > 0) log.Add($"Place names: {world.Places.Count:N0} from config.cpp");
+        }
+        catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
+        {
+            log.Add("The place names in config.cpp could not be read: " + e.Message);
         }
 
         SatelliteTextures? satellite = null;

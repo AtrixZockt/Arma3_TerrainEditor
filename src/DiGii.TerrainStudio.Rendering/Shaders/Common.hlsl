@@ -12,6 +12,8 @@ cbuffer Frame : register(b0)
     float4 FogColor;      // rgb, a = density per metre
     float4 Cursor;        // xyz world position, w radius (0 = hidden)
     float4 Options;       // x object draw distance, y water alpha, z skirt depth, w fog start (m)
+    float4 Map;           // x metres per pixel of a map (0: perspective), y smallest shape (pixels), z contour step (0: none), w ground: 0 satellite, 1 height, 2 slope
+    float4 Ramp[12];      // colours of heights (m) or slopes (degrees): rgb, value
 };
 
 float3 ApplyFog(float3 color, float3 worldPos)

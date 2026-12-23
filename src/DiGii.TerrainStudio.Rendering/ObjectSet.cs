@@ -14,7 +14,7 @@ internal struct ObjectInstance
     public Vector4 Row0, Row1, Row2; // axes X, Y, Z of the transform, translation in w
     public Vector4 Color;            // box colour of the category
     public Vector4 BoundsMin;        // model box; w = highlight (0 or 1)
-    public Vector4 BoundsMax;
+    public Vector4 BoundsMax;        // w = 1 where a map keeps it large enough to be found (what was built)
 
     public const int Size = 96;
 }
@@ -111,7 +111,7 @@ public sealed class ObjectSet : IDisposable
             Row2 = new Vector4(t.M31, t.M32, t.M33, t.M43),
             Color = TerrainScene.CategoryColor(m.Category),
             BoundsMin = new Vector4(min, highlight),
-            BoundsMax = new Vector4(max, 0),
+            BoundsMax = new Vector4(max, m.Category is ObjectCategory.Tree or ObjectCategory.Bush or ObjectCategory.Rock ? 0 : 1),
         };
         var centre = Vector3.Transform((min + max) * 0.5f, t);
         float scale = MathF.Max(new Vector3(t.M11, t.M12, t.M13).Length(), MathF.Max(new Vector3(t.M21, t.M22, t.M23).Length(), new Vector3(t.M31, t.M32, t.M33).Length()));
@@ -301,9 +301,11 @@ public sealed class ObjectSet : IDisposable
 
     /// <summary>
     /// Chooses what to draw from this camera and fills the id buffer. <paramref name="pixelsPerMeter"/> is how
-    /// many pixels one metre covers at one metre's distance (half the view height over tan(fov / 2)).
+    /// many pixels one metre covers at one metre's distance (half the view height over tan(fov / 2)); on a map
+    /// (<paramref name="map"/>) how many it covers anywhere. A map draws every object: as its model where that is large enough to
+    /// be recognised, else as a coloured shape.
     /// </summary>
-    internal void Prepare(Vector3 camera, in Frustum frustum, float pixelsPerMeter, ViewSettings view)
+    internal void Prepare(Vector3 camera, in Frustum frustum, float pixelsPerMeter, ViewSettings view, bool map = false)
     {
         draws.Clear();
         boxObjects.Clear();
@@ -330,7 +332,8 @@ public sealed class ObjectSet : IDisposable
         bool real = view.ShowModels && Models.CanLoad;
         float far = view.ObjectDrawDistance;
         float detail = MathF.Max(1f, view.ModelDetail);
-        float minPixels = view.MinObjectPixels;
+        float minPixels = map ? 0 : view.MinObjectPixels;
+        float modelPixels = !map ? 0 : view.MapShapes ? float.MaxValue : view.MapModelPixels;
         int visible = 0;
 
         for (int c = 0; c < cellMin.Length; c++)
@@ -338,7 +341,7 @@ public sealed class ObjectSet : IDisposable
             if (cellStart[c] == cellStart[c + 1]) continue;
             var lo = cellMin[c];
             var hi = cellMax[c];
-            if (Vector3.DistanceSquared(Vector3.Clamp(camera, lo, hi), camera) > far * far) continue;
+            if (!map && Vector3.DistanceSquared(Vector3.Clamp(camera, lo, hi), camera) > far * far) continue;
             if (!frustum.Intersects(lo, hi)) continue;
             for (int i = cellStart[c]; i < cellStart[c + 1]; i++)
                 Consider(cellObjects[i], frustum);
@@ -352,13 +355,18 @@ public sealed class ObjectSet : IDisposable
             if (anyHidden && (uint)layerOf[k] < (uint)layerHidden.Length && layerHidden[layerOf[k]]) return;
             var s = spheres[k];
             var centre = new Vector3(s.X, s.Y, s.Z);
-            float d = Vector3.Distance(centre, camera);
-            if (d - s.W > far * share[k]) return;
+            float d = map ? 1 : Vector3.Distance(centre, camera);
+            if (!map && d - s.W > far * share[k]) return;
             if (!frustum.IntersectsSphere(centre, s.W)) return;
-            float px = s.W * pixelsPerMeter / MathF.Max(d, s.W);
+            float px = s.W * pixelsPerMeter / (map ? 1 : MathF.Max(d, s.W));
             if (px < minPixels) return;
 
             int m = modelOf[k];
+            if (px < modelPixels)
+            {
+                (plantModel[m] ? plantObjects : boxObjects).Add(k);
+                return;
+            }
             var model = real && m < Models.Capacity ? Models.Get(m) : null;
             if (model is null)
             {
@@ -400,10 +408,10 @@ public sealed class ObjectSet : IDisposable
             keyCount[key] = start;
             start += count;
         }
-        var map = gpu.Context.Map(idBuffer, MapMode.WriteDiscard);
+        var mapped = gpu.Context.Map(idBuffer, MapMode.WriteDiscard);
         unsafe
         {
-            var ids = new Span<int>((void*)map.DataPointer, idCapacity);
+            var ids = new Span<int>((void*)mapped.DataPointer, idCapacity);
             for (int v = 0; v < visible; v++)
                 ids[keyCount[visibleKey[v]]++] = visibleObject[v];
             int b = visible;

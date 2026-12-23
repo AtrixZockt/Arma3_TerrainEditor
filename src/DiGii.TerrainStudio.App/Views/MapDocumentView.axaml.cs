@@ -1,0 +1,22 @@
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+
+namespace DiGii.TerrainStudio.App.Views;
+
+public partial class MapDocumentView : UserControl
+{
+    public MapDocumentView()
+    {
+        InitializeComponent();
+        Viewport.MarqueeChanged += box => SceneDocumentView.ShowMarquee(Marquee, box);
+        Sheet.Viewport = Viewport;
+        Brush.Viewport = Viewport;
+        Checks.Viewport = Viewport;
+        Zones.Viewport = Viewport;
+    }
+
+    private void OnCloser(object? sender, RoutedEventArgs e) => Viewport.ZoomMap(2);
+    private void OnFurther(object? sender, RoutedEventArgs e) => Viewport.ZoomMap(-2);
+    private void OnWhole(object? sender, RoutedEventArgs e) => Viewport.ViewWholeTerrain();
+    private void OnCamera(object? sender, RoutedEventArgs e) => Viewport.ShowSceneCamera();
+}

@@ -12,7 +12,8 @@ public sealed class KeysWindow : Window
 {
     private static readonly (string Title, (string Keys, string What)[] Rows)[] Left =
     [
-        ("Camera", [(SceneKeys.FlyNames, "fly; the arrow keys too"), (SceneKeys.UpDownNames, "up and down"), ("Shift", "faster"), ("Right mouse", "look around"), ("Middle mouse", "pan"), ("Wheel", "towards the cursor or back"), ("F", "frame the selection"), ("Home", "whole terrain")]),
+        ("Camera", [(SceneKeys.FlyNames, "fly; the arrow keys too"), (SceneKeys.UpDownNames, "up and down"), ("Shift", "faster"), ("Right mouse", "look around"), ("Middle mouse", "pan"), ("Wheel", "towards the cursor or back"), ("F", "frame the selection"), ("Home", "whole terrain"), ("M", "map, and back to the scene")]),
+        ("Map", [("Right mouse", "shift it"), ("Wheel", "zoom at the cursor"), (SceneKeys.FlyNames, "shift it too"), (SceneKeys.UpDownNames, "further away and closer"), ("Double-click", "go there in the scene")]),
         ("Files", [("Ctrl+N", "new terrain"), ("Ctrl+O", "open"), ("Ctrl+S", "save"), ("Ctrl+Shift+S", "save as")]),
         ("Zones", [("Click", "pick a zone, or set a corner"), ("Drag a corner", "move it"), ("Click an edge", "add a corner; drag it on"), ("Del", "remove the corner, else the zone"), ("Enter", "close the outline, or fill"), ("Backspace", "take the last corner back"), ("Esc", "cancel, then done")]),
     ];

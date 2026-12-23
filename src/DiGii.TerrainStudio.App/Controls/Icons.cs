@@ -62,6 +62,12 @@ public static class Icons
     public static Geometry Warning { get; } = Geometry.Parse("M8 2.500L14.500 13.500h-13zM8 6.500v3.500M8 11.800v.01");
     public static Geometry Info { get; } = Geometry.Parse("M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM8 7.300v3.700M8 5v.01");
     public static Geometry Error { get; } = Geometry.Parse("M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2zM5.800 5.800l4.400 4.400M10.200 5.800l-4.400 4.400");
+    public static Geometry Contours { get; } = Geometry.Parse("M8 2.500c3.500 0 6 2 6 5.300s-2.700 5.700-6 5.700-6-2-6-5.300 2.500-5.700 6-5.700zM8.300 5.300c1.700 0 2.900 1 2.900 2.500S9.800 10.500 8 10.500 5 9.400 5 7.900s1.500-2.600 3.300-2.600z");
+    public static Geometry Shapes { get; } = Geometry.Parse("M2.500 3h5v4.500h-5zM9.500 9h4v4.500h-4zM11.500 2.500a2.200 2.200 0 1 1-.01 0zM5 10a1.900 1.900 0 1 1-.01 0z");
+    public static Geometry Name { get; } = Geometry.Parse("M3.500 13L8 3l4.500 10M5.200 9.500h5.600");
+    public static Geometry Minus { get; } = Geometry.Parse("M3 8h10");
+    public static Geometry Whole { get; } = Geometry.Parse("M2.500 6v-3.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10");
+    public static Geometry Camera { get; } = Geometry.Parse("M8 8.500L5 2.500h6zM8 9.500a2 2 0 1 0 .01 0z");
     public static Geometry EyeOff { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM3 13L13 3");
 }
 

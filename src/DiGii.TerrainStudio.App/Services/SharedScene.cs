@@ -1,0 +1,261 @@
+using System.Diagnostics;
+using System.Numerics;
+using Avalonia.Threading;
+using DiGii.TerrainStudio.Editing;
+using DiGii.TerrainStudio.Formats.Models;
+using DiGii.TerrainStudio.Rendering;
+
+namespace DiGii.TerrainStudio.App.Services;
+
+/// <summary>The two ways to look at the terrain.</summary>
+public enum ViewKind { Scene, Map }
+
+/// <summary>
+/// The open terrain on the graphics card, and the cameras that look at it. The scene and the map share it, so there is one copy
+/// of the terrain, and a view hidden behind the other's tab finds everything as it left it. The device is made by the first view
+/// that is shown. All of it is used on the UI thread; only a new terrain is put on the card in the background.
+/// </summary>
+public sealed class SharedScene
+{
+    private readonly EditorSession session;
+    private int[] lit = [];
+    private int framePosted, reportedModels = -1;
+
+    public SharedScene(EditorSession session)
+    {
+        this.session = session;
+        SceneCamera = new Camera();
+        MapCamera = new Camera();
+        MapCamera.LookDown(0, 0, 1000);
+        session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorSession.Terrain)) OnTerrainChanged(); };
+        session.SelectionChanged += UpdateHighlight;
+        session.ObjectsChanged += OnObjectsChanged;
+        session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
+    }
+
+    public GpuDevice? Gpu { get; private set; }
+    public SceneRenderer? Renderer { get; private set; }
+
+    /// <summary>The terrain on the graphics card; null while there is none, or no graphics card to put it on.</summary>
+    public TerrainScene? Scene { get; private set; }
+
+    public Camera SceneCamera { get; }
+    public Camera MapCamera { get; }
+
+    /// <summary>The map shows the whole terrain and keeps doing so when its size changes, until it is moved or zoomed.</summary>
+    public bool MapShowsAll { get; set; } = true;
+
+    /// <summary>What the map draws, beside <see cref="EditorSession.View"/> of the scene.</summary>
+    public ViewSettings MapView { get; } = new() { SunDirection = ViewSettings.MapSun, SkyColor = new Vector3(0.12f, 0.12f, 0.12f) };
+
+    /// <summary>The views have to draw again: the terrain, a model or a camera is another one now.</summary>
+    public event Action? Changed;
+
+    /// <summary>The camera of the scene moved or turned; the map shows where it is.</summary>
+    public event Action? SceneCameraMoved;
+    internal void RaiseSceneCameraMoved() => SceneCameraMoved?.Invoke();
+
+    // ---- Which view is in front ----
+
+    private readonly List<ViewKind> shown = [];
+
+    /// <summary>The view used last. Keys pressed in a panel go to it, and the status bar explains its mouse.</summary>
+    public ViewKind Used
+    {
+        get;
+        private set
+        {
+            if (field == value) return;
+            field = value;
+            UsedChanged?.Invoke();
+        }
+    }
+
+    public event Action? UsedChanged;
+
+    /// <summary>Asks for a view to come to the front; with true it also gets the keyboard if it is beside the other one.</summary>
+    public event Action<ViewKind, bool>? ViewRequested;
+
+    /// <summary>The view asked for last: it takes the keyboard when it appears.</summary>
+    internal ViewKind? Coming { get; set; }
+
+    public void ShowView(ViewKind kind, bool keyboard = true)
+    {
+        Coming = kind;
+        ViewRequested?.Invoke(kind, keyboard);
+    }
+
+    private long switchedAt;
+
+    /// <summary>The key that switches is still down, and repeats itself in the view it switched to.</summary>
+    internal bool SwitchHeld
+    {
+        get => field && Stopwatch.GetElapsedTime(switchedAt).TotalSeconds < 1.2; // letting go of it may have gone unheard
+        set
+        {
+            field = value;
+            switchedAt = Stopwatch.GetTimestamp();
+        }
+    }
+
+    internal void Use(ViewKind kind) => Used = kind;
+
+    internal void Attached(ViewKind kind)
+    {
+        shown.Add(kind);
+        Used = kind;
+    }
+
+    internal void Detached(ViewKind kind)
+    {
+        shown.Remove(kind);
+        if (Used == kind && shown.Count > 0) Used = shown[^1];
+    }
+
+    /// <summary>Points the camera of the scene at a place picked on the map: from the side it looks from now, near enough to see houses.</summary>
+    public void LookAtInScene(Vector3 place)
+    {
+        SceneCamera.LookAt(place, SceneCamera.Yaw, Math.Clamp(SceneCamera.Pitch, -0.9f, -0.4f), 120);
+        if (session.Terrain is { } t)
+        {
+            var p = SceneCamera.Position;
+            SceneCamera.Position = p with { Y = MathF.Max(p.Y, t.World.Heights.Sample(p.X, p.Z) + 3) };
+        }
+        SceneCameraMoved?.Invoke();
+        Changed?.Invoke();
+        ShowView(ViewKind.Scene, keyboard: false);
+    }
+
+    // ---- The terrain on the graphics card ----
+
+    /// <summary>Makes the device on the adapter that shows the window. The first view does it, the others find it here.</summary>
+    internal void Start(long? adapter)
+    {
+        if (Gpu is not null) return;
+        var gpu = GpuDevice.Create(adapter);
+        try { Renderer = new SceneRenderer(gpu); }
+        catch { gpu.Dispose(); throw; }
+        Gpu = gpu;
+        session.GpuText = $"{gpu.AdapterName}, Direct3D {FeatureText(gpu.FeatureLevel)}";
+        session.Info("Graphics: " + session.GpuText);
+        if (session.Terrain is not null) _ = UploadAsync();
+    }
+
+    private static string FeatureText(Vortice.Direct3D.FeatureLevel f) => f switch
+    {
+        Vortice.Direct3D.FeatureLevel.Level_11_1 => "11.1",
+        Vortice.Direct3D.FeatureLevel.Level_11_0 => "11.0",
+        _ => f.ToString(),
+    };
+
+    private void OnTerrainChanged()
+    {
+        MapShowsAll = true;
+        if (session.Terrain is null)
+        {
+            // Terrain closed: free the graphics memory and stop loading its models.
+            Replace(null);
+            Changed?.Invoke();
+            return;
+        }
+        if (Gpu is null)
+        {
+            // No picture (yet): the panels still work. Start puts the terrain on the card once there is one.
+            if (shown.Count > 0) session.IsLoading = false;
+            return;
+        }
+        _ = UploadAsync();
+    }
+
+    private async Task UploadAsync()
+    {
+        if (session.Terrain is not { } loaded || Gpu is not { } device) return;
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            // Resource creation on a Direct3D 11 device is thread-safe; drawing stays on this thread.
+            // Models come from the project drive, in the background, the ones in view first.
+            var assets = loaded.Drive is { } drive ? new ModelAssetReader(drive) : null;
+            var scene = await Task.Run(() => new TerrainScene(device, loaded.World, loaded.Satellite, assets));
+            if (session.Terrain != loaded) { scene.Dispose(); return; }
+            Replace(scene);
+            if (assets is null)
+                session.Warn("No project drive: objects are drawn as boxes. Open the terrain from the project drive (P:) to see the real models.");
+            UpdateHighlight();
+            var start = StartView.Apply(SceneCamera, loaded.World);
+            session.SceneReady(sw.Elapsed);
+            if (start is { } p)
+                session.Info($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)");
+            SceneCameraMoved?.Invoke();
+            Changed?.Invoke();
+        }
+        catch (Exception ex)
+        {
+            session.Error("Could not upload the terrain to the graphics card: " + ex.Message);
+            session.IsLoading = false;
+        }
+    }
+
+    private void Replace(TerrainScene? next)
+    {
+        if (Scene is not null)
+        {
+            Scene.Objects.Models.Changed -= OnModelsChanged;
+            Scene.Dispose();
+        }
+        Scene = next;
+        lit = [];
+        reportedModels = -1;
+        if (Scene is not null) Scene.Objects.Models.Changed += OnModelsChanged;
+    }
+
+    /// <summary>A model arrived on a loader thread: draw again (at most once per pass of the UI thread).</summary>
+    private void OnModelsChanged()
+    {
+        if (Interlocked.Exchange(ref framePosted, 1) == 1) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            Volatile.Write(ref framePosted, 0);
+            Changed?.Invoke();
+        }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Objects moved, appeared or went.</summary>
+    private void OnObjectsChanged(ObjectChange change)
+    {
+        Scene?.Objects.Update(change.Objects);
+        if (change.Structure) UpdateHighlight();
+    }
+
+    /// <summary>Tints the selected objects: only those whose state changed are sent to the graphics card.</summary>
+    private void UpdateHighlight()
+    {
+        if (Scene is null) return;
+        var now = new HashSet<int>(session.Selection);
+        var old = new HashSet<int>(lit);
+        var off = lit.Where(k => !now.Contains(k)).ToArray();
+        var on = now.Where(k => !old.Contains(k)).ToArray();
+        if (off.Length + on.Length > 0) Scene.Objects.SetHighlights(off, on);
+        lit = now.ToArray();
+    }
+
+    /// <summary>Tells the console once the models in view have all arrived, with what could not be read.</summary>
+    internal void ReportModels()
+    {
+        if (Scene?.Objects.Models is not { CanLoad: true } cache || cache.Waiting > 0) return;
+        int done = cache.Loaded + cache.FailedCount;
+        if (done == 0 || done == reportedModels) return;
+        bool first = reportedModels < 0;
+        reportedModels = done;
+        if (first)
+            session.Info($"Models in view loaded: {cache.Loaded} models, {cache.GpuBytes / 1048576.0:0} MB on the graphics card. Others load as they come into view.");
+        string[] problems;
+        lock (cache.Problems)
+        {
+            problems = cache.Problems.ToArray();
+            cache.Problems.Clear();
+        }
+        foreach (var p in problems.Take(20)) session.Warn("Model " + p);
+        if (problems.Length > 20) session.Warn($"... and {problems.Length - 20} more models or textures that could not be read.");
+    }
+}

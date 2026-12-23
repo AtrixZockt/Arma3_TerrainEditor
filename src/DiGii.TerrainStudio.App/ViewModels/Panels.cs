@@ -6,25 +6,26 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DiGii.TerrainStudio.App.Services;
+using DiGii.TerrainStudio.Rendering;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Objects;
 using Dock.Model.Mvvm.Controls;
 
 namespace DiGii.TerrainStudio.App.ViewModels;
 
-/// <summary>The 3D scene, shown as a document tab in the middle of the layout, with the options of the tool in use.</summary>
-public sealed partial class SceneDocumentViewModel : Document
+/// <summary>The tools of the left mouse button and their options: the scene and the map have the same.</summary>
+public abstract partial class ToolDocumentViewModel : Document
 {
     public static string TerrainLevelTip { get; } = $"Objects keep their height above the terrain; a prefab follows the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
     public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
     public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SceneKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
 
-    public SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush)
+    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, string name)
     {
         Session = session;
         Brush = brush;
-        Id = "Scene";
-        Title = "Scene";
+        Id = name;
+        Title = name;
         CanClose = false;
         CanFloat = true;
         session.PropertyChanged += (_, e) =>
@@ -73,6 +74,43 @@ public sealed partial class SceneDocumentViewModel : Document
     {
         Session.ZoneMode = mode;
         foreach (var name in new[] { nameof(ZoneEdits), nameof(ZoneDraws), nameof(ZoneClears) }) OnPropertyChanged(name);
+    }
+}
+
+/// <summary>The terrain in 3D.</summary>
+public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush) : ToolDocumentViewModel(session, brush, "Scene");
+
+/// <summary>The terrain from above.</summary>
+public sealed class MapDocumentViewModel : ToolDocumentViewModel
+{
+    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush) : base(session, brush, "Map")
+    {
+        session.Map.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MapOptions.Ground)) RaiseGround();
+        };
+    }
+
+    public MapOptions Map => Session.Map;
+
+    // Three buttons, one of them always down.
+    public bool GroundSatellite { get => Is(GroundColour.Satellite); set => Set(GroundColour.Satellite); }
+    public bool GroundHeight { get => Is(GroundColour.Height); set => Set(GroundColour.Height); }
+    public bool GroundSlope { get => Is(GroundColour.Slope); set => Set(GroundColour.Slope); }
+
+    private bool Is(GroundColour ground) => Map.Ground == ground;
+
+    private void Set(GroundColour ground)
+    {
+        Map.Ground = ground;
+        RaiseGround(); // the one pressed again stays down
+    }
+
+    private void RaiseGround()
+    {
+        OnPropertyChanged(nameof(GroundSatellite));
+        OnPropertyChanged(nameof(GroundHeight));
+        OnPropertyChanged(nameof(GroundSlope));
     }
 }
 

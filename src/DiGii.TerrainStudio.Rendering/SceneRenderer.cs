@@ -32,6 +32,9 @@ public sealed class ViewSettings
     /// <summary>Direction towards the sun (Arma axes).</summary>
     public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(-0.45f, 0.75f, -0.35f));
 
+    /// <summary>Maps are lit from the north-west; from the south hills would look like hollows.</summary>
+    public static Vector3 MapSun { get; } = Vector3.Normalize(new Vector3(-1, 1.4f, 1));
+
     public Vector3 SkyColor { get; set; } = new(0.60f, 0.70f, 0.80f);
 
     /// <summary>Haze per metre beyond <see cref="FogStart"/>; keeps a 10 km view clear but with depth.</summary>
@@ -40,16 +43,34 @@ public sealed class ViewSettings
     /// <summary>Distance in metres where haze begins.</summary>
     public float FogStart { get; set; } = 2000f;
 
-    /// <summary>Brush or cursor ring on the ground; radius 0 hides it.</summary>
+    /// <summary>What the ground is coloured by.</summary>
+    public GroundColour Ground { get; set; }
+
+    /// <summary>The colours of <see cref="GroundColour.Height"/> and <see cref="GroundColour.Slope"/>.</summary>
+    public IReadOnlyList<GroundStop> GroundStops { get; set; } = [];
+
+    /// <summary>Metres from one contour line to the next, each fifth is stronger; 0 for none.</summary>
+    public float ContourStep { get; set; }
+
+    /// <summary>On a map: every object as a coloured shape, not only those too small to recognise.</summary>
+    public bool MapShapes { get; set; }
+
+    /// <summary>On a map: size on screen (radius in pixels) from which an object is drawn as its model.</summary>
+    public float MapModelPixels { get; set; } = 5f;
+
+    /// <summary>On a map: no shape gets smaller than this (pixels), so single houses are still found from far out.</summary>
+    public float MinShapePixels { get; set; } = 1.6f;
+
     /// <summary>Move, rotate or scale handles drawn over everything; null for none.</summary>
     public GizmoState? Gizmo { get; set; }
 
+    /// <summary>Brush or cursor ring on the ground; radius 0 hides it.</summary>
     public Vector3 CursorPosition { get; set; }
     public float CursorRadius { get; set; }
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
-internal struct FrameConstants
+internal unsafe struct FrameConstants
 {
     public Matrix4x4 ViewProj;
     public Vector3 CameraPos; public float Time;
@@ -60,6 +81,8 @@ internal struct FrameConstants
     public Vector4 FogColor;
     public Vector4 Cursor;
     public Vector4 Options;
+    public Vector4 Map;     // x metres per pixel (0: perspective), y smallest shape in pixels, z contour step, w ground colour
+    public fixed float Ramp[4 * GroundStop.Most]; // rgb, value; unused ones repeat the last
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -176,25 +199,25 @@ public sealed class SceneRenderer : IDisposable
         {
             float aspect = (float)target.Width / target.Height;
             var viewProj = camera.ViewProjection(aspect);
-            UpdateConstants(camera, scene, view, viewProj);
+            UpdateConstants(camera, scene, view, viewProj, target.Height);
             ctx.VSSetConstantBuffer(0, constants);
             ctx.PSSetConstantBuffer(0, constants);
             ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
             var frustum = new Frustum(viewProj);
-            DrawTerrain(scene, camera, frustum);
+            DrawTerrain(scene, camera, frustum, target.Height);
             LastModelTriangles = 0;
             var objects = scene.Objects;
             bool drawObjects = view.ShowObjects && objects.InstanceView is not null;
             if (drawObjects)
             {
-                float pixelsPerMeter = target.Height * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f);
-                objects.Prepare(camera.Position, frustum, pixelsPerMeter, view);
+                float pixelsPerMeter = camera.IsMap ? target.Height / camera.MapHeight : target.Height * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f);
+                objects.Prepare(camera.Position, frustum, pixelsPerMeter, view, camera.IsMap);
                 DrawModels(objects, blended: false);
                 DrawBoxes(objects);
             }
             if (view.ShowWater && scene.World.Heights.MinHeight < view.SeaLevel)
-                DrawWater(scene, view);
+                DrawWater(scene, camera.IsMap);
             if (drawObjects)
                 DrawModels(objects, blended: true);
             if (view.Gizmo is { } gizmo)
@@ -208,14 +231,15 @@ public sealed class SceneRenderer : IDisposable
         target.Resolve(ctx);
     }
 
-    private void UpdateConstants(Camera camera, TerrainScene scene, ViewSettings view, Matrix4x4 viewProj)
+    private unsafe void UpdateConstants(Camera camera, TerrainScene scene, ViewSettings view, Matrix4x4 viewProj, int viewHeight)
     {
         var h = scene.World.Heights;
         var tiles = scene.SatelliteTiles;
         var c = new FrameConstants
         {
             ViewProj = viewProj,
-            CameraPos = camera.Position,
+            // A map is looked at from everywhere above it: so far up that all of it is seen from straight above.
+            CameraPos = camera.IsMap ? camera.Position with { Y = 1e7f } : camera.Position,
             Time = (float)clock.Elapsed.TotalSeconds,
             SunDir = Vector3.Normalize(view.SunDirection),
             HeightCell = h.CellSize,
@@ -224,14 +248,20 @@ public sealed class SceneRenderer : IDisposable
             SeaLevel = view.SeaLevel,
             SatGrid = tiles is null ? default : new Vector4(tiles.FirstTileWest, tiles.FirstTileNorth, tiles.TileStep, tiles.TileWorldSize),
             SatInfo = new Vector4(tiles?.Columns ?? 0, tiles?.Rows ?? 0, scene.HasSatellite && view.ShowSatellite ? 1 : 0, view.ShowGrid ? 1 : 0),
-            FogColor = new Vector4(view.SkyColor, view.FogDensity),
+            FogColor = new Vector4(view.SkyColor, camera.IsMap ? 0 : view.FogDensity),
             Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
             Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
+            Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, view.GroundStops.Count > 0 ? (float)view.Ground : 0),
         };
+        for (int i = 0; i < GroundStop.Most && view.GroundStops.Count > 0; i++)
+        {
+            var stop = view.GroundStops[Math.Min(i, view.GroundStops.Count - 1)];
+            (c.Ramp[i * 4], c.Ramp[i * 4 + 1], c.Ramp[i * 4 + 2], c.Ramp[i * 4 + 3]) = (stop.Colour.X, stop.Colour.Y, stop.Colour.Z, stop.Value);
+        }
         gpu.Context.UpdateSubresource(in c, constants);
     }
 
-    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum)
+    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight)
     {
         var ctx = gpu.Context;
         var h = scene.World.Heights;
@@ -249,8 +279,8 @@ public sealed class SceneRenderer : IDisposable
                 var min = new Vector3(c * chunkWorld, scene.ChunkMin[k] - skirt, r * chunkWorld);
                 var max = new Vector3((c + 1) * chunkWorld, scene.ChunkMax[k], (r + 1) * chunkWorld);
                 if (!frustum.Intersects(min, max)) continue;
-                var nearest = Vector3.Clamp(camera.Position, min, max);
-                float dist = Vector3.Distance(nearest, camera.Position);
+                // On a map the distance at which a pixel would cover as much.
+                float dist = camera.IsMap ? camera.MapHeight : Vector3.Distance(Vector3.Clamp(camera.Position, min, max), camera.Position);
                 int lod = 0;
                 float limit = chunkWorld * 1.25f;
                 while (lod < lodRanges.Length - 1 && dist > limit) { lod++; limit *= 2; }
@@ -465,11 +495,11 @@ public sealed class SceneRenderer : IDisposable
         }
     }
 
-    private void DrawWater(TerrainScene scene, ViewSettings view)
+    private void DrawWater(TerrainScene scene, bool map)
     {
         var ctx = gpu.Context;
         float s = scene.World.Heights.SizeX;
-        float a = -2 * s, b = 3 * s;
+        float a = map ? 0 : -2 * s, b = map ? s : 3 * s; // a map ends where the terrain ends
         var quad = new float[] { a, 0, a, a, 0, b, b, 0, b, a, 0, a, b, 0, b, b, 0, a };
         ctx.UpdateSubresource(quad, waterVertices);
         waterProgram.Bind(ctx);

@@ -41,9 +41,8 @@ public sealed class GizmoState
     /// </summary>
     public static float SizeFor(Camera camera, Vector3 origin, float viewHeight)
     {
-        float distance = MathF.Max(Vector3.Distance(camera.Position, origin), camera.Near * 4);
         float pixels = 110f * MathF.Min(1.4f, MathF.Max(0.7f, viewHeight / 900f));
-        return distance * MathF.Tan(camera.FieldOfView / 2) * 2 * pixels / viewHeight;
+        return camera.MetersPerPixel(origin, viewHeight) * pixels;
     }
 }
 
@@ -90,6 +89,7 @@ public static class GizmoShape
                 float bestDistance = Reach;
                 foreach (var axis in new[] { GizmoHandle.AxisX, GizmoHandle.AxisY, GizmoHandle.AxisZ })
                 {
+                    if (camera.IsMap && axis == GizmoHandle.AxisY) continue; // points at the eye
                     var a = Screen(origin + Direction(axis) * (ShaftStart * size));
                     var b = Screen(origin + Direction(axis) * (TipEnd * size));
                     if (a is null || b is null) continue;
@@ -113,13 +113,17 @@ public static class GizmoShape
             case GizmoMode.Scale:
             {
                 if (Vector2.Distance(centre.Value, pointer) <= Reach + 4) return GizmoHandle.Uniform;
-                var a = Screen(origin + Vector3.UnitY * (ShaftStart * size));
-                var b = Screen(origin + Vector3.UnitY * ((CubeAt + 0.07f) * size));
+                var up = ScaleArm(camera);
+                var a = Screen(origin + up * (ShaftStart * size));
+                var b = Screen(origin + up * ((CubeAt + 0.07f) * size));
                 return a is not null && b is not null && SegmentDistance(pointer, a.Value, b.Value) <= Reach ? GizmoHandle.Uniform : GizmoHandle.None;
             }
         }
         return GizmoHandle.None;
     }
+
+    /// <summary>The way the handle that scales points: up, or on a map, where that cannot be seen, north.</summary>
+    public static Vector3 ScaleArm(Camera camera) => camera.IsMap ? Vector3.UnitZ : Vector3.UnitY;
 
     public static float SegmentDistance(Vector2 p, Vector2 a, Vector2 b)
     {
@@ -214,7 +218,7 @@ internal sealed class GizmoRenderer : IDisposable
             case GizmoMode.Move:
                 DrawMesh(square, place, C(GizmoHandle.Plane, Blue with { W = 0.45f }));
                 DrawMesh(arrow, toX * place, C(GizmoHandle.AxisX, Red));
-                DrawMesh(arrow, place, C(GizmoHandle.AxisY, Blue));
+                if (!camera.IsMap) DrawMesh(arrow, place, C(GizmoHandle.AxisY, Blue));
                 DrawMesh(arrow, toZ * place, C(GizmoHandle.AxisZ, Green));
                 DrawMesh(cube, place, C(GizmoHandle.Centre, White));
                 break;
@@ -223,8 +227,9 @@ internal sealed class GizmoRenderer : IDisposable
                 DrawMesh(cube, Matrix4x4.CreateScale(0.6f) * place, White);
                 break;
             case GizmoMode.Scale:
-                DrawMesh(shaft, place, C(GizmoHandle.Uniform, White));
-                DrawMesh(cube, Matrix4x4.CreateTranslation(0, GizmoShape.CubeAt, 0) * place, C(GizmoHandle.Uniform, White));
+                var arm = camera.IsMap ? toZ * place : place;
+                DrawMesh(shaft, arm, C(GizmoHandle.Uniform, White));
+                DrawMesh(cube, Matrix4x4.CreateTranslation(0, GizmoShape.CubeAt, 0) * arm, C(GizmoHandle.Uniform, White));
                 DrawMesh(cube, Matrix4x4.CreateScale(1.4f) * place, C(GizmoHandle.Uniform, White));
                 break;
         }

@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:s="using:DiGii.TerrainStudio.App.Services"
+             x:Class="DiGii.TerrainStudio.App.Views.LoadingView"
+             x:DataType="vm:ToolDocumentViewModel"
+             HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding Session.IsLoading}" IsHitTestVisible="False">
+  <!-- Loading. -->
+  <Border Padding="16,12,16,14" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}"
+          BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
+    <StackPanel Spacing="8" Width="320">
+      <TextBlock Classes="strong" Text="Opening terrain" />
+      <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="{DynamicResource StudioLineBrush}" Background="{DynamicResource StudioFieldBrush}" />
+      <TextBlock Text="{Binding Session.LoadingText}" Classes="muted" TextTrimming="CharacterEllipsis" />
+    </StackPanel>
+  </Border>
+</UserControl>

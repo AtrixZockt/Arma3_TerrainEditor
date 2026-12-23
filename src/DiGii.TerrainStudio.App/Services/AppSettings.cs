@@ -61,6 +61,9 @@ public sealed class AppSettings
     /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
     public bool KeepCameraHeight { get; set; } = true;
 
+    /// <summary>What the map shows.</summary>
+    public MapOptions Map { get; set; } = new();
+
     public static AppSettings Load(string? path = null)
     {
         path ??= System.IO.Path.Combine(Folder, "settings.json");

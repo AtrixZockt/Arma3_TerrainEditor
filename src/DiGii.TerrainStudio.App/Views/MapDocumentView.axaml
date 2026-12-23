@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             x:Class="DiGii.TerrainStudio.App.Views.MapDocumentView"
+             x:DataType="vm:MapDocumentViewModel">
+  <DockPanel>
+    <!-- Options of the tool in use on the left, what the map shows on the right. -->
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <Grid ColumnDefinitions="*,Auto">
+        <v:ToolOptionsView />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+          <ToggleButton IsChecked="{Binding GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
+          <ToggleButton IsChecked="{Binding GroundHeight, Mode=TwoWay}" ToolTip.Tip="Coloured by height" Content="Height" />
+          <ToggleButton IsChecked="{Binding GroundSlope, Mode=TwoWay}" ToolTip.Tip="Coloured by how steep it is" Content="Slope" />
+          <Border Classes="vsep" Margin="4,0" />
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Contours, Mode=TwoWay}" ToolTip.Tip="Contour lines"><c:Glyph Data="{x:Static c:Icons.Contours}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Shapes, Mode=TwoWay}" ToolTip.Tip="Objects as coloured shapes, also close up"><c:Glyph Data="{x:Static c:Icons.Shapes}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Objects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Roads, Mode=TwoWay}" ToolTip.Tip="Roads"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="Place names, from the terrain's config.cpp"><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Grid, Mode=TwoWay}" ToolTip.Tip="Grid"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Background="#1F1F1F" ClipToBounds="True">
+      <c:TerrainViewport x:Name="Viewport" IsMap="True" Session="{Binding Session}" />
+      <c:MapOverlay x:Name="Sheet" />
+      <c:CheckOverlay x:Name="Checks" />
+      <c:BrushOverlay x:Name="Brush" />
+      <c:ZoneOverlay x:Name="Zones" />
+
+      <!-- The selection box while it is drawn. -->
+      <Canvas IsHitTestVisible="False">
+        <Border x:Name="Marquee" IsVisible="False" BorderBrush="{DynamicResource StudioEditBrush}" BorderThickness="1" Background="#1FFF9D3C" />
+      </Canvas>
+
+      <v:ToolPaletteView />
+
+      <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="2" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
+        <Border.Styles>
+          <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
+        </Border.Styles>
+        <StackPanel Spacing="1">
+          <Button Classes="icon" Click="OnCloser" ToolTip.Tip="Closer (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
+          <Button Classes="icon" Click="OnFurther" ToolTip.Tip="Further away (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Minus}" /></Button>
+          <Button Classes="icon" Click="OnWhole" ToolTip.Tip="Whole terrain (Home)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Whole}" /></Button>
+          <Button Classes="icon" Click="OnCamera" ToolTip.Tip="To the camera of the scene" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Camera}" /></Button>
+        </StackPanel>
+      </Border>
+
+      <v:LoadingView />
+    </Grid>
+  </DockPanel>
+</UserControl>

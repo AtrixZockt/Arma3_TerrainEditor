@@ -6,6 +6,8 @@ namespace DiGii.TerrainStudio.Rendering;
 /// A fly camera in Arma world axes (X east, Y up, Z north).
 /// Yaw is the compass heading in radians (0 = north, π/2 = east); pitch is positive upwards.
 /// The projection is reverse-Z with an infinite far plane, so a 40 km view keeps its depth precision.
+/// With a <see cref="MapHeight"/> it is the camera of a map instead: it looks along parallel lines, so nothing leans or
+/// gets smaller with distance.
 /// </summary>
 public sealed class Camera
 {
@@ -18,10 +20,28 @@ public sealed class Camera
 
     public float Near { get; set; } = 0.25f;
 
+    /// <summary>Metres from the bottom to the top of the picture of a map; 0 for a view with perspective.</summary>
+    public float MapHeight { get; set; }
+
+    public bool IsMap => MapHeight > 0;
+
+    /// <summary>How deep a map sees. It looks down from half of that above the sea.</summary>
+    private const float MapDepth = 20_000f;
+
+    /// <summary>Turns this into a map with north on top that shows <paramref name="metres"/> from bottom to top around a place.</summary>
+    public void LookDown(float x, float z, float metres)
+    {
+        Yaw = 0;
+        Pitch = -MathF.PI / 2;
+        MapHeight = metres;
+        Position = new Vector3(x, MapDepth / 2, z);
+    }
+
     public Vector3 Forward
     {
         get
         {
+            if (IsMap) return -Vector3.UnitY; // exactly: the cosine of a quarter turn is not quite 0
             float cp = MathF.Cos(Pitch);
             return new Vector3(MathF.Sin(Yaw) * cp, MathF.Sin(Pitch), MathF.Cos(Yaw) * cp);
         }
@@ -41,10 +61,28 @@ public sealed class Camera
         }
     }
 
-    public Matrix4x4 View => Matrix4x4.CreateLookAtLeftHanded(Position, Position + Forward, Vector3.UnitY);
+    public Matrix4x4 View
+    {
+        get
+        {
+            if (!IsMap) return Matrix4x4.CreateLookAtLeftHanded(Position, Position + Forward, Vector3.UnitY);
+            var (r, u, f, p) = (Right, Up, Forward, Position); // straight down there is no "up" to look at it by
+            return new Matrix4x4(
+                r.X, u.X, f.X, 0,
+                r.Y, u.Y, f.Y, 0,
+                r.Z, u.Z, f.Z, 0,
+                -Vector3.Dot(r, p), -Vector3.Dot(u, p), -Vector3.Dot(f, p), 1);
+        }
+    }
 
     public Matrix4x4 Projection(float aspect)
     {
+        if (IsMap)
+            return new Matrix4x4(
+                2 / (MapHeight * aspect), 0, 0, 0,
+                0, 2 / MapHeight, 0, 0,
+                0, 0, -1 / MapDepth, 0,
+                0, 0, 1, 1);
         float f = 1f / MathF.Tan(FieldOfView / 2);
         return new Matrix4x4(
             f / aspect, 0, 0, 0,
@@ -58,9 +96,22 @@ public sealed class Camera
     /// <summary>Clamp pitch so the view never flips over the poles.</summary>
     public void ClampPitch() => Pitch = Math.Clamp(Pitch, -1.55f, 1.55f);
 
+    /// <summary>Where the ray through a pixel starts: the camera itself, or on a map the point above what the pixel shows.</summary>
+    public Vector3 RayOrigin(float pixelX, float pixelY, float width, float height)
+    {
+        if (!IsMap) return Position;
+        float metres = MapHeight / height;
+        return Position + Right * ((pixelX - width / 2) * metres) + Up * ((height / 2 - pixelY) * metres);
+    }
+
+    /// <summary>How many metres one pixel covers at a place, in a picture <paramref name="viewHeight"/> pixels high.</summary>
+    public float MetersPerPixel(Vector3 at, float viewHeight) =>
+        IsMap ? MapHeight / viewHeight : MathF.Max(Vector3.Distance(Position, at), Near * 4) * MathF.Tan(FieldOfView / 2) * 2 / viewHeight;
+
     /// <summary>Direction of the ray through a pixel of a viewport of the given size.</summary>
     public Vector3 RayDirection(float pixelX, float pixelY, float width, float height)
     {
+        if (IsMap) return Forward;
         float aspect = width / height;
         float f = 1f / MathF.Tan(FieldOfView / 2);
         float nx = 2 * pixelX / width - 1;

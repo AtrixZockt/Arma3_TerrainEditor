@@ -1,0 +1,64 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             xmlns:s="using:DiGii.TerrainStudio.App.Services"
+             x:Class="DiGii.TerrainStudio.App.Views.ToolOptionsView"
+             x:DataType="vm:ToolDocumentViewModel">
+  <UserControl.Styles>
+    <!-- Little room: these three keep their icons and tips. -->
+    <Style Selector="v|ToolOptionsView.narrow TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
+  </UserControl.Styles>
+  <Panel ClipToBounds="True">
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
+      <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.TerrainLevelTip}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Terrain level" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.SeaLevelTip}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Water}" /><TextBlock Text="Sea level" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.SurfacesTip}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Surfaces}" /><TextBlock Classes="word" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" ToolTip.Tip="Walls, fences, piers and rails join end to end, as they do on Arma's own maps. Hold Shift to keep them apart.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="Ends" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Moved objects lean with the slope: for rocks, not for houses">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Classes="word" Text="Slope" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <TextBlock Classes="muted" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite." />
+      <TextBlock Classes="muted" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="Step while turning. Hold Ctrl to do the opposite." />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsBrush}">
+      <ToggleButton IsChecked="{Binding BrushPaints, Mode=TwoWay}" ToolTip.Tip="Paint the brush's models">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Brush}" /><TextBlock Text="Paint" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding BrushErases, Mode=TwoWay}" ToolTip.Tip="Take out the brush's models, from every layer that is shown and not locked. Or hold Ctrl while painting.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Text="Erase" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <TextBlock Classes="muted" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <c:NumberField Width="120" Text="{Binding Brush.Radius, Mode=TwoWay}" Slider="{Binding Brush.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+      <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="190" ItemsSource="{Binding Brush.Layers}" SelectedIndex="{Binding Brush.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The layer painted objects go into" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsZone}">
+      <ToggleButton IsChecked="{Binding ZoneEdits, Mode=TwoWay}" ToolTip.Tip="Pick a zone, drag its corners, click an edge to add one">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding ZoneDraws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Zone}" /><TextBlock Text="Draw zone" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding ZoneClears, Mode=TwoWay}" ToolTip.Tip="Draw an area that zones leave empty">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Clearing}" /><TextBlock Text="Draw clearing" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsChecked="{Binding Session.RefillZones, Mode=TwoWay}" ToolTip.Tip="Fill the zone again after each change of its outline or settings">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="Refill as I edit" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
+  </Panel>
+</UserControl>

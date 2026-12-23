@@ -24,6 +24,9 @@ public sealed class TerrainWorld
     /// <summary>The roads of the terrain's roads.shp, when it has one. Only read, never written.</summary>
     public RoadNetwork? Roads { get; set; }
 
+    /// <summary>The names on the map, as the terrain's config has them.</summary>
+    public IReadOnlyList<PlaceName> Places { get; set; } = [];
+
     public ModelLibrary Models { get; } = new();
 
     public List<WorldObject> Objects { get; } = new();
@@ -86,7 +89,7 @@ public sealed class TerrainWorld
     {
         var copy = new TerrainWorld(Name, Heights)
         {
-            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder,
         };
         copy.Models.AddRange(Models);

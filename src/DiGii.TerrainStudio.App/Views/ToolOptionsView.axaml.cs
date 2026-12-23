@@ -1,0 +1,16 @@
+using Avalonia.Controls;
+
+namespace DiGii.TerrainStudio.App.Views;
+
+/// <summary>The options of the tool in use, above the scene and the map.</summary>
+public partial class ToolOptionsView : UserControl
+{
+    /// <summary>What the options of the move tool need with all their words.</summary>
+    private const double Wide = 660;
+
+    public ToolOptionsView()
+    {
+        InitializeComponent();
+        SizeChanged += (_, e) => Classes.Set("narrow", e.NewSize.Width < Wide);
+    }
+}

@@ -19,7 +19,7 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
-/// The 3D view. Draws with Direct3D 11 into a texture the compositor shows directly, so normal
+/// The 3D view, or with <see cref="IsMap"/> the same terrain from straight above (TerrainViewport.Map.cs). Draws with Direct3D 11 into a texture the compositor shows directly, so normal
 /// Avalonia controls (toolbars, gizmo labels, docking previews) can sit on top of it.
 /// Keys as in the Eden editor (<see cref="SceneKeys"/>): W A S D fly at any time, Q and the key left of X go up and down, the
 /// right mouse button looks around, the numbers pick the tool. The middle button pans, the wheel moves towards the cursor,
@@ -41,13 +41,18 @@ public sealed partial class TerrainViewport : Control
     private Compositor? compositor;
     private CompositionSurfaceVisual? visual;
     private CompositionDrawingSurface? surface;
-    private GpuDevice? gpu;
-    private SceneRenderer? renderer;
     private SharedSwapchain? swapchain;
-    private TerrainScene? scene;
-    private bool initialized, frameQueued;
+    private int attachment; // counts how often this was shown: what was started for an earlier time is dropped
+    private bool attached, initialized, frameQueued;
     private readonly Action updateFrame;
-    private readonly Camera camera = new();
+
+    /// <summary>The camera and the terrain on the graphics card belong to the session: they outlive this control, which goes when its tab is hidden.</summary>
+    private Camera camera => Session is { Shared: { } shared } ? IsMap ? shared.MapCamera : shared.SceneCamera : noCamera;
+    private readonly Camera noCamera = new();
+    private TerrainScene? scene => Session?.Shared.Scene;
+    private ViewSettings? View => IsMap ? Session?.Shared.MapView : Session?.View;
+    private ViewKind Kind => IsMap ? ViewKind.Map : ViewKind.Scene;
+
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private double lastFrameTime;
     private readonly HashSet<PhysicalKey> held = new(); // every key that is down
@@ -57,7 +62,6 @@ public sealed partial class TerrainViewport : Control
     private Point lastPointer, pressPoint;
     private KeyModifiers pressModifiers;
     private bool altWithMouse; // Alt held for a click or drag: letting it go must not open the menu bar
-    private int[] lit = [];
     private readonly GizmoState gizmo = new();
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
@@ -72,8 +76,6 @@ public sealed partial class TerrainViewport : Control
     private int statsFrames;
     private double statsGpuMs;
     private EditorSession? subscribed;
-    private int modelFramePosted;
-    private int reportedModels = -1;
 
     /// <summary>For tests: the camera and the keys that fly now.</summary>
     internal Camera Camera => camera;
@@ -97,7 +99,7 @@ public sealed partial class TerrainViewport : Control
     public event Action? CameraMoved;
 
     private bool pointerInside, brushQueued;
-    private (Vector3 At, float Yaw, float Pitch) cameraShown;
+    private (Vector3 At, float Yaw, float Pitch, float MapHeight) cameraShown;
 
     /// <summary>Works out the brush's preview once the mouse events waiting now are done.</summary>
     private void QueueBrush()
@@ -164,7 +166,7 @@ public sealed partial class TerrainViewport : Control
     {
         if (EditWorld is null || Session is not { } s) return false;
         bool free = modifiers.HasFlag(KeyModifiers.Shift);
-        if (s.PlaceUnder(camera.Position, Ray(pos), free: free) is not { } at)
+        if (s.PlaceUnder(Eye(pos), Ray(pos), free: free) is not { } at)
         {
             s.CancelPlacing(); // over the sky
             return false;
@@ -194,90 +196,99 @@ public sealed partial class TerrainViewport : Control
         base.OnAttachedToVisualTree(e);
         window = TopLevel.GetTopLevel(this) as Window;
         if (window is not null) window.Deactivated += OnWindowLeft;
+        attached = true;
         Subscribe(Session);
-        _ = InitializeAsync();
     }
 
-    protected override async void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
         if (window is not null) window.Deactivated -= OnWindowLeft;
         window = null;
+        attached = false;
         LetGoOfKeys();
-        initialized = false;
+        // Another tab came to the front mid-drag: keep what was done, as releasing the mouse would.
+        if (dragKind == DragKind.Brush) EndBrush(cancel: false);
+        else if (dragKind == DragKind.Corner) EndCorner(cancel: false);
+        else if (drag is not null) EndDragNow(cancel: false);
+        looking = panning = leftDown = pointerInside = false;
         Subscribe(null);
-        if (swapchain is not null) await swapchain.DisposeAsync();
-        swapchain = null;
-        ReplaceScene(null);
-        lit = [];
-        renderer?.Dispose();
-        renderer = null;
-        surface?.Dispose();
-        surface = null;
-        gpu?.Dispose();
-        gpu = null;
     }
 
-    private async Task InitializeAsync()
+    /// <summary>Lets go of the picture. The compositor may still show its last frame, so that is waited for, but not here.</summary>
+    private void StopPicture()
+    {
+        attachment++;
+        initialized = frameQueued = false;
+        _ = Dispose(swapchain, surface);
+        (swapchain, surface, visual) = (null, null, null);
+
+        static async Task Dispose(SharedSwapchain? chain, CompositionDrawingSurface? surface)
+        {
+            if (chain is not null) await chain.DisposeAsync();
+            surface?.Dispose();
+        }
+    }
+
+    /// <summary>Asks for the keyboard once the layout around this is done.</summary>
+    private void TakeKeyboard()
+    {
+        if (Session is { } s) s.Shared.Coming = null;
+        Dispatcher.UIThread.Post(() => Focus(), DispatcherPriority.Input);
+    }
+
+    private async Task StartPictureAsync(EditorSession s, int started)
     {
         try
         {
             var self = ElementComposition.GetElementVisual(this);
             if (self is null) return;
             compositor = self.Compositor;
+            var interop = await compositor.TryGetCompositionGpuInterop();
+            if (started != attachment) return; // hidden again meanwhile
+            if (interop is null || !interop.SupportedImageHandleTypes.Contains(KnownPlatformGraphicsExternalImageHandleTypes.D3D11TextureGlobalSharedHandle))
+            {
+                s.Error("This graphics setup cannot show Direct3D 11 images in the window (no shared-texture support).");
+                s.IsLoading = false;
+                return;
+            }
+            s.Shared.Start(interop.DeviceLuid is { Length: 8 } l ? BitConverter.ToInt64(l) : null);
             surface = compositor.CreateDrawingSurface();
             visual = compositor.CreateSurfaceVisual();
             visual.Size = new Vector2((float)Bounds.Width, (float)Bounds.Height);
             visual.Surface = surface;
             ElementComposition.SetElementChildVisual(this, visual);
-
-            var interop = await compositor.TryGetCompositionGpuInterop();
-            if (interop is null || !interop.SupportedImageHandleTypes.Contains(KnownPlatformGraphicsExternalImageHandleTypes.D3D11TextureGlobalSharedHandle))
-            {
-                Session?.Error("This graphics setup cannot show Direct3D 11 images in the window (no shared-texture support).");
-                if (Session is { IsLoading: true } s0) s0.IsLoading = false;
-                return;
-            }
-            long? luid = interop.DeviceLuid is { Length: 8 } l ? BitConverter.ToInt64(l) : null;
-            gpu = GpuDevice.Create(luid);
-            renderer = new SceneRenderer(gpu);
-            swapchain = new SharedSwapchain(gpu, interop, surface);
+            swapchain = new SharedSwapchain(s.Shared.Gpu!, interop, surface);
             initialized = true;
-            if (Session is { } s)
-            {
-                s.GpuText = $"{gpu.AdapterName}, Direct3D {FeatureText(gpu.FeatureLevel)}";
-                s.Info("Graphics: " + s.GpuText);
-                if (s.Terrain is not null) _ = UploadAsync(s);
-            }
             RequestFrame();
         }
         catch (Exception ex)
         {
-            Session?.Error("3D view could not start: " + ex.Message);
-            if (Session is { IsLoading: true } s1) s1.IsLoading = false;
+            s.Error((IsMap ? "The map" : "3D view") + " could not start: " + ex.Message);
+            s.IsLoading = false;
         }
     }
-
-    private static string FeatureText(Vortice.Direct3D.FeatureLevel f) => f switch
-    {
-        Vortice.Direct3D.FeatureLevel.Level_11_1 => "11.1",
-        Vortice.Direct3D.FeatureLevel.Level_11_0 => "11.0",
-        _ => f.ToString(),
-    };
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
         if (change.Property == BoundsProperty)
+        {
+            FitMap();
             RequestFrame();
-        else if (change.Property == SessionProperty)
+        }
+        else if (change.Property == SessionProperty && attached)
             Subscribe(Session);
     }
 
+    /// <summary>Works with a session from now on, or with none: while this is not on screen it does not.</summary>
     private void Subscribe(EditorSession? s)
     {
+        if (subscribed == s) return;
         if (subscribed is not null)
         {
+            StopPicture();
+            subscribed.Shared.Detached(Kind);
             subscribed.PropertyChanged -= OnSessionChanged;
             subscribed.ViewChanged -= RequestFrame;
             subscribed.FocusRequested -= OnFocusRequested;
@@ -286,12 +297,14 @@ public sealed partial class TerrainViewport : Control
             subscribed.ShownFindingChanged -= OnFindingMoved;
             subscribed.SelectionChanged -= OnSelectionChanged;
             subscribed.ObjectsChanged -= OnObjectsChanged;
-            subscribed.ModelsArrived -= OnModelsArrived;
+            subscribed.Shared.Changed -= RequestFrame;
+            subscribed.Shared.ViewRequested -= OnViewRequested;
             subscribed.BrushChanged -= QueueBrush;
             subscribed.LayersChanged -= QueueBrush;
             subscribed.ZoneChanged -= OnZonesMoved;
             subscribed.ZoneOutlineChanged -= OnZonesMoved;
             subscribed.SnappingChanged -= DragAgain;
+            if (IsMap) UnsubscribeMap(subscribed);
         }
         subscribed = s;
         if (s is not null)
@@ -304,21 +317,28 @@ public sealed partial class TerrainViewport : Control
             s.ShownFindingChanged += OnFindingMoved;
             s.SelectionChanged += OnSelectionChanged;
             s.ObjectsChanged += OnObjectsChanged;
-            s.ModelsArrived += OnModelsArrived;
+            s.Shared.Changed += RequestFrame;
+            s.Shared.ViewRequested += OnViewRequested;
             s.BrushChanged += QueueBrush;
             s.LayersChanged += QueueBrush;
             s.ZoneChanged += OnZonesMoved;
             s.ZoneOutlineChanged += OnZonesMoved;
             s.SnappingChanged += DragAgain;
+            if (IsMap) SubscribeMap(s);
+            s.Shared.Attached(Kind);
+            FitMap();
+            UpdateGizmo();
+            if (s.Shared.Coming == Kind) TakeKeyboard();
+            _ = StartPictureAsync(s, attachment);
         }
     }
 
     private void OnSessionChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(EditorSession.Terrain) && Session is { } s)
+        if (e.PropertyName == nameof(EditorSession.Terrain))
         {
             EndDragNow(cancel: false);
-            _ = UploadAsync(s);
+            FitMap();
         }
         else if (e.PropertyName == nameof(EditorSession.Tool))
         {
@@ -341,23 +361,21 @@ public sealed partial class TerrainViewport : Control
 
     private void OnSelectionChanged()
     {
-        UpdateHighlight();
-        UpdateGizmo();
-    }
-
-    /// <summary>Objects moved, appeared or went: the scene takes them over, the gizmo follows.</summary>
-    private void OnObjectsChanged(ObjectChange change)
-    {
-        scene?.Objects.Update(change.Objects);
-        if (change.Structure) UpdateHighlight();
         UpdateGizmo();
         RequestFrame();
     }
 
-    /// <summary>Files came to the project drive: what could not be drawn is tried again.</summary>
-    private void OnModelsArrived()
+    private void OnViewRequested(ViewKind kind, bool keyboard)
     {
-        scene?.Objects.Models.Retry();
+        if (kind != Kind || !IsEffectivelyVisible) return; // one that comes to the front now takes it when it is there
+        if (keyboard) TakeKeyboard();
+        else Session!.Shared.Coming = null;
+    }
+
+    /// <summary>Objects moved, appeared or went: the gizmo follows.</summary>
+    private void OnObjectsChanged(ObjectChange change)
+    {
+        UpdateGizmo();
         RequestFrame();
     }
 
@@ -390,124 +408,25 @@ public sealed partial class TerrainViewport : Control
 
     private void SetGizmo(GizmoState? g)
     {
-        if (Session is not { } s) return;
+        if (View is not { } view) return;
         if (g is null) gizmo.Hot = GizmoHandle.None;
-        if (s.View.Gizmo == g) return;
-        s.View.Gizmo = g;
-        RequestFrame();
-    }
-
-    private async Task UploadAsync(EditorSession s)
-    {
-        if (s.Terrain is null)
-        {
-            // Terrain closed: free the graphics memory and stop loading its models.
-            ReplaceScene(null);
-            lit = [];
-            SetGizmo(null);
-            return;
-        }
-        if (gpu is null)
-        {
-            // No 3D view (yet): the panels still work. InitializeAsync uploads once the device exists.
-            if (!initialized && compositor is not null) s.IsLoading = false;
-            return;
-        }
-        var loaded = s.Terrain;
-        var sw = Stopwatch.StartNew();
-        var device = gpu;
-        try
-        {
-            // Resource creation on a Direct3D 11 device is thread-safe; drawing stays on this thread.
-            // Models come from the project drive, in the background, the ones in view first.
-            var assets = loaded.Drive is { } drive ? new ModelAssetReader(drive) : null;
-            var newScene = await Task.Run(() => new TerrainScene(device, loaded.World, loaded.Satellite, assets));
-            if (s.Terrain != loaded || gpu != device) { newScene.Dispose(); return; }
-            ReplaceScene(newScene);
-            if (assets is null)
-                s.Warn("No project drive: objects are drawn as boxes. Open the terrain from the project drive (P:) to see the real models.");
-            lit = [];
-            UpdateHighlight();
-            UpdateGizmo();
-            var start = StartView.Apply(camera, loaded.World);
-            s.SceneReady(sw.Elapsed);
-            if (start is { } p)
-                s.Info($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)");
-            RequestFrame();
-        }
-        catch (Exception ex)
-        {
-            s.Error("Could not upload the terrain to the graphics card: " + ex.Message);
-            s.IsLoading = false;
-        }
-    }
-
-    private void ReplaceScene(TerrainScene? next)
-    {
-        if (scene is not null)
-        {
-            scene.Objects.Models.Changed -= OnModelsChanged;
-            scene.Dispose();
-        }
-        scene = next;
-        reportedModels = -1;
-        if (scene is not null) scene.Objects.Models.Changed += OnModelsChanged;
-    }
-
-    /// <summary>A model arrived on a loader thread: draw again (at most once per pass of the UI thread).</summary>
-    private void OnModelsChanged()
-    {
-        if (Interlocked.Exchange(ref modelFramePosted, 1) == 1) return;
-        Dispatcher.UIThread.Post(() =>
-        {
-            Volatile.Write(ref modelFramePosted, 0);
-            RequestFrame();
-        }, DispatcherPriority.Background);
-    }
-
-    /// <summary>Tells the console once the models in view have all arrived, with what could not be read.</summary>
-    private void ReportModels(EditorSession s, ModelCache cache)
-    {
-        if (!cache.CanLoad || cache.Waiting > 0) return;
-        int done = cache.Loaded + cache.FailedCount;
-        if (done == 0 || done == reportedModels) return;
-        bool first = reportedModels < 0;
-        reportedModels = done;
-        if (first)
-            s.Info($"Models in view loaded: {cache.Loaded} models, {cache.GpuBytes / 1048576.0:0} MB on the graphics card. Others load as they come into view.");
-        string[] problems;
-        lock (cache.Problems)
-        {
-            problems = cache.Problems.ToArray();
-            cache.Problems.Clear();
-        }
-        foreach (var p in problems.Take(20)) s.Warn("Model " + p);
-        if (problems.Length > 20) s.Warn($"... and {problems.Length - 20} more models or textures that could not be read.");
-    }
-
-    /// <summary>Tints the selected objects: only those whose state changed are sent to the graphics card.</summary>
-    private void UpdateHighlight()
-    {
-        if (scene is null || Session is null) return;
-        var now = new HashSet<int>(Session.Selection);
-        var old = new HashSet<int>(lit);
-        var off = lit.Where(k => !now.Contains(k)).ToArray();
-        var on = now.Where(k => !old.Contains(k)).ToArray();
-        if (off.Length + on.Length > 0) scene.Objects.SetHighlights(off, on);
-        lit = now.ToArray();
+        if (view.Gizmo == g) return;
+        view.Gizmo = g;
         RequestFrame();
     }
 
     /// <summary>Looks at the whole terrain from the south-west, as the overview picture does.</summary>
     public void ViewWholeTerrain()
     {
-        if (scene is null) return;
-        StartView.WholeTerrain(camera, scene.World);
+        if (EditWorld is not { } world) return;
+        if (IsMap) ShowWholeMap();
+        else StartView.WholeTerrain(camera, world);
         RequestFrame();
     }
 
     private void OnFocusRequested(Vector3 target, float distance)
     {
+        if (IsMap) { ShowOnMap(target, distance * 1.6f); return; }
         float pitch = Math.Min(camera.Pitch, -0.35f);
         camera.LookAt(target, camera.Yaw, pitch, distance);
         RequestFrame();
@@ -516,7 +435,8 @@ public sealed partial class TerrainViewport : Control
     private void OnObjectViewRequested(int target)
     {
         if (Session is not { Terrain: { } t } s) return;
-        ObjectView.LookAt(camera, t.World, s.Index, target);
+        if (IsMap) ShowOnMap(t.World.Objects[target].Position, 120);
+        else ObjectView.LookAt(camera, t.World, s.Index, target);
         OnFindingMoved();
         RequestFrame();
     }
@@ -527,6 +447,7 @@ public sealed partial class TerrainViewport : Control
 
     public void RequestFrame()
     {
+        if (!initialized) NoticeCamera(); // no picture, but what is drawn over it still follows
         if (initialized && !frameQueued && compositor is not null)
         {
             frameQueued = true;
@@ -537,7 +458,7 @@ public sealed partial class TerrainViewport : Control
     private void UpdateFrame()
     {
         frameQueued = false;
-        if (!initialized || gpu is null || renderer is null || swapchain is null || visual is null) return;
+        if (!initialized || swapchain is null || visual is null || Session is not { Shared.Renderer: { } renderer }) return;
         var top = TopLevel.GetTopLevel(this);
         if (top is null || Bounds.Width < 2 || Bounds.Height < 2) return;
 
@@ -545,23 +466,29 @@ public sealed partial class TerrainViewport : Control
         float dt = (float)Math.Clamp(now - lastFrameTime, 0, 0.1);
         lastFrameTime = now;
         bool moving = Fly(dt);
-        var view = (camera.Position, camera.Yaw, camera.Pitch);
-        if (view != cameraShown)
-        {
-            cameraShown = view;
-            CameraMoved?.Invoke();
-            if (Session is { IsZone: true }) OnZonesMoved();
-            if (Session is { ShownFinding: not null }) OnFindingMoved();
-        }
+        NoticeCamera();
+        if (IsMap) PrepareMap();
 
         visual.Size = new Vector2((float)Bounds.Width, (float)Bounds.Height);
         var size = PixelSize.FromSize(Bounds.Size, top.RenderScaling);
         var frameStart = clock.Elapsed.TotalMilliseconds;
-        swapchain.Present(size, target => renderer.Render(target, camera, scene, Session?.View ?? new ViewSettings()));
+        swapchain.Present(size, target => renderer.Render(target, camera, scene, View!));
         UpdateStats(clock.Elapsed.TotalMilliseconds - frameStart, dt);
         if (Session is { IsBrush: true }) BrushMoved?.Invoke(); // the camera may have moved under it
 
         if (moving) RequestFrame();
+    }
+
+    /// <summary>Tells what is drawn over the picture when the camera moved.</summary>
+    private void NoticeCamera()
+    {
+        var view = (camera.Position, camera.Yaw, camera.Pitch, camera.MapHeight);
+        if (view == cameraShown) return;
+        cameraShown = view;
+        CameraMoved?.Invoke();
+        if (!IsMap) Session?.Shared.RaiseSceneCameraMoved();
+        if (Session is { IsZone: true }) OnZonesMoved();
+        if (Session is { ShownFinding: not null }) OnFindingMoved();
     }
 
     private void UpdateStats(double cpuMs, float dt)
@@ -570,7 +497,7 @@ public sealed partial class TerrainViewport : Control
         statsFrames++;
         statsGpuMs += cpuMs;
         statsTimer += dt;
-        if (scene is not null) ReportModels(s, scene.Objects.Models);
+        s.Shared.ReportModels();
         // The view's models first: thumbnails read the same disk. Checked every frame, so the last frame
         // after the last model arrived lets them go on.
         s.Thumbnails.Paused = (scene?.Objects.Models.Waiting ?? 0) > 0;
@@ -590,6 +517,7 @@ public sealed partial class TerrainViewport : Control
     internal bool Fly(float dt)
     {
         if (keys.Count == 0 || dt <= 0) return false;
+        if (IsMap) return FlyMap(dt);
         // As in Eden the camera stays at its height, or W with the view tilted down would run into the ground.
         var forward = Session is { KeepCameraHeight: false } ? camera.Forward : Vector3.Cross(camera.Right, Vector3.UnitY);
         var move = Vector3.Zero;
@@ -629,7 +557,7 @@ public sealed partial class TerrainViewport : Control
 
     private void KeepAboveGround()
     {
-        if (scene is null) return;
+        if (scene is null || IsMap) return;
         float ground = scene.World.Heights.Sample(camera.Position.X, camera.Position.Z);
         if (camera.Position.Y < ground + 1.5f)
             camera.Position = camera.Position with { Y = ground + 1.5f };
@@ -643,7 +571,8 @@ public sealed partial class TerrainViewport : Control
         lastPointer = pressPoint = p.Position;
         pressModifiers = e.KeyModifiers;
         if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)) altWithMouse = true;
-        if (p.Properties.IsRightButtonPressed)
+        if (IsMap && (p.Properties.IsRightButtonPressed || p.Properties.IsMiddleButtonPressed)) { panning = true; e.Pointer.Capture(this); }
+        else if (p.Properties.IsRightButtonPressed)
         {
             looking = true;
             BrushMoved?.Invoke(); // hidden while flying
@@ -669,6 +598,7 @@ public sealed partial class TerrainViewport : Control
                 e.Handled = true;
                 return;
             }
+            if (IsMap && e.ClickCount == 2 && GoToInScene(p.Position)) { leftDown = false; e.Pointer.Capture(null); e.Handled = true; return; }
             // A handle under the pointer starts its drag at once; anything else waits to see click or drag.
             var handle = HandleAt(p.Position);
             if (handle != GizmoHandle.None) BeginHandleDrag(handle, p.Position, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
@@ -712,6 +642,7 @@ public sealed partial class TerrainViewport : Control
         if (e.InitialPressMouseButton == MouseButton.Right)
         {
             looking = false;
+            if (IsMap) panning = false;
             if (Session is { IsBrush: true }) { UpdateCursor(pos); QueueBrush(); }
         }
         if (e.InitialPressMouseButton == MouseButton.Middle) panning = false;
@@ -777,6 +708,10 @@ public sealed partial class TerrainViewport : Control
             camera.ClampPitch();
             RequestFrame();
         }
+        else if (panning && IsMap)
+        {
+            ShiftMap(delta);
+        }
         else if (panning)
         {
             float k = Speed() * 0.004f;
@@ -803,9 +738,15 @@ public sealed partial class TerrainViewport : Control
             e.Handled = true;
             return;
         }
+        if (IsMap)
+        {
+            ZoomMap(e.Delta.Y, e.GetPosition(this));
+            e.Handled = true;
+            return;
+        }
         if (scene is null) return;
         var pos = e.GetPosition(this);
-        var dir = camera.RayDirection((float)pos.X, (float)pos.Y, (float)Bounds.Width, (float)Bounds.Height);
+        var dir = Ray(pos);
         var hit = scene.World.Heights.Raycast(camera.Position, dir, 100_000f);
         float distance = hit is { } h ? Vector3.Distance(h, camera.Position) : Speed() * 2;
         float step = (float)e.Delta.Y * Math.Max(distance * 0.18f, 2f);
@@ -822,6 +763,13 @@ public sealed partial class TerrainViewport : Control
         bool repeat = e.PhysicalKey != PhysicalKey.None && !held.Add(e.PhysicalKey);
         fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift;
         if (e.Key == Key.F && !looking && e.KeyModifiers == KeyModifiers.None) { Session?.FocusSelected(); e.Handled = true; return; }
+        if (e.Key == Key.M && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session?.Shared is { } shared)
+        {
+            if (!repeat && !shared.SwitchHeld) shared.ShowView(IsMap ? ViewKind.Scene : ViewKind.Map);
+            shared.SwitchHeld = true;
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Home && !looking) { ViewWholeTerrain(); e.Handled = true; return; }
         if (e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift or KeyModifiers.Alt && Session is not null)
         {
@@ -887,6 +835,7 @@ public sealed partial class TerrainViewport : Control
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
+        if (e.Key == Key.M && Session is { } session) session.Shared.SwitchHeld = false;
         if (e.Key is Key.LeftAlt or Key.RightAlt && altWithMouse)
         {
             // Windows opens the menu bar when Alt is let go; after Alt+drag that is not what was meant.
@@ -913,6 +862,12 @@ public sealed partial class TerrainViewport : Control
         DragAgain();
     }
 
+    protected override void OnGotFocus(FocusChangedEventArgs e)
+    {
+        base.OnGotFocus(e);
+        Session?.Shared.Use(Kind);
+    }
+
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
@@ -934,11 +889,11 @@ public sealed partial class TerrainViewport : Control
     private void UpdateCursor(Point pos)
     {
         if (EditWorld is not { } world || Session is null) return;
-        var dir = camera.RayDirection((float)pos.X, (float)pos.Y, (float)Bounds.Width, (float)Bounds.Height);
-        var hit = world.Heights.Raycast(camera.Position, dir, 100_000f);
+        var (eye, dir) = (Eye(pos), Ray(pos));
+        var hit = world.Heights.Raycast(eye, dir, 100_000f);
         Session.ShowCursor(hit);
         Session.CursorGround = hit;
-        Session.CursorRay = (camera.Position, dir);
+        Session.CursorRay = (eye, dir);
     }
 
     private static SelectMode ModeFor(KeyModifiers m) =>
@@ -949,10 +904,13 @@ public sealed partial class TerrainViewport : Control
 
     private Vector3 Ray(Point pos) => camera.RayDirection((float)pos.X, (float)pos.Y, (float)Bounds.Width, (float)Bounds.Height);
 
+    /// <summary>Where the ray through a pixel starts: at the camera, on the map above the place.</summary>
+    private Vector3 Eye(Point pos) => camera.RayOrigin((float)pos.X, (float)pos.Y, (float)Bounds.Width, (float)Bounds.Height);
+
     /// <summary>The gizmo handle under a pointer, if the gizmo is shown.</summary>
     private GizmoHandle HandleAt(Point pos)
     {
-        if (Session?.View.Gizmo is not { } g || Bounds.Width < 2) return GizmoHandle.None;
+        if (View?.Gizmo is not { } g || Bounds.Width < 2) return GizmoHandle.None;
         return GizmoShape.HitTest(g.Mode, g.Origin, camera, (float)Bounds.Width, (float)Bounds.Height, new Vector2((float)pos.X, (float)pos.Y));
     }
 
@@ -976,12 +934,12 @@ public sealed partial class TerrainViewport : Control
         if (s.Tool == EditTool.Move && PickAt(from) is int k && s.Selection.Contains(k) && s.CanEdit(k))
         {
             drag = s.BeginDrag(pressModifiers.HasFlag(KeyModifiers.Alt));
-            if (drag is not null && DragPoint(GizmoHandle.Centre, drag, camera.Position, Ray(from), free: false) is { } h)
+            if (drag is not null && DragPoint(GizmoHandle.Centre, drag, Eye(from), Ray(from), free: false) is { } h)
             {
                 dragKind = DragKind.Body;
                 dragHandle = GizmoHandle.Centre;
                 dragStart = h;
-                dragFrom = (camera.Position, Ray(from));
+                dragFrom = (Eye(from), Ray(from));
                 dragBy = (s.SeaLevel, s.SnapToSurfaces);
                 gizmo.Hot = GizmoHandle.Centre;
                 return;
@@ -997,7 +955,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is not { } s) return;
         var d = s.BeginDrag(copy);
         if (d is null) return;
-        var start = DragPoint(handle, d, camera.Position, Ray(pos), free: false);
+        var start = DragPoint(handle, d, Eye(pos), Ray(pos), free: false);
         if (start is null && handle is not (GizmoHandle.Ring or GizmoHandle.Uniform))
         {
             s.CancelDrag(d);
@@ -1007,7 +965,7 @@ public sealed partial class TerrainViewport : Control
         dragKind = DragKind.Handle;
         dragHandle = handle;
         dragStart = start ?? d.Pivot;
-        dragFrom = (camera.Position, Ray(pos));
+        dragFrom = (Eye(pos), Ray(pos));
         dragBy = (s.SeaLevel, s.SnapToSurfaces);
         dragAngle = PointerAngle(d.Pivot, pos);
         dragTurned = 0;
@@ -1054,13 +1012,13 @@ public sealed partial class TerrainViewport : Control
     /// <summary>The pointer's angle about the gizmo, clockwise from north as headings count (degrees).</summary>
     private float PointerAngle(Vector3 origin, Point pos)
     {
-        var dir = Ray(pos);
+        var (eye, dir) = (Eye(pos), Ray(pos));
         if (MathF.Abs(dir.Y) > 1e-3f)
         {
-            float t = (origin.Y - camera.Position.Y) / dir.Y;
+            float t = (origin.Y - eye.Y) / dir.Y;
             if (t > 0)
             {
-                var p = camera.Position + dir * t;
+                var p = eye + dir * t;
                 if (MathF.Abs(p.X - origin.X) + MathF.Abs(p.Z - origin.Z) > 1e-3f)
                     return MathF.Atan2(p.X - origin.X, p.Z - origin.Z) * 180f / MathF.PI;
             }
@@ -1082,7 +1040,7 @@ public sealed partial class TerrainViewport : Control
     }
 
     /// <summary>How many metres some pixels are at the gizmo.</summary>
-    private float Metres(float pixels, Vector3 at) => Vector3.Distance(camera.Position, at) * MathF.Tan(camera.FieldOfView / 2) * 2 * pixels / Math.Max(1, (float)Bounds.Height);
+    private float Metres(float pixels, Vector3 at) => camera.MetersPerPixel(at, Math.Max(1, (float)Bounds.Height)) * pixels;
 
     private void ContinueDrag(Point pos, KeyModifiers modifiers)
     {
@@ -1103,7 +1061,7 @@ public sealed partial class TerrainViewport : Control
             case GizmoHandle.Plane:
             case GizmoHandle.Centre:
             {
-                var p = DragPoint(dragHandle, drag, camera.Position, Ray(pos), free);
+                var p = DragPoint(dragHandle, drag, Eye(pos), Ray(pos), free);
                 if (p is null) return;
                 var delta = p.Value - dragStart;
                 bool body = dragHandle == GizmoHandle.Centre, vertical = dragHandle == GizmoHandle.AxisY;
@@ -1155,11 +1113,11 @@ public sealed partial class TerrainViewport : Control
         if (EditWorld is not { } world || Session is not { } s) return;
         if (box.Width < 2 || box.Height < 2) return;
         var list = new List<int>();
-        if (s.View.ShowObjects)
+        if (View!.ShowObjects)
         {
             float w = (float)Bounds.Width, h = (float)Bounds.Height;
             var vp = camera.ViewProjection(w / h);
-            float range = s.View.ObjectDrawDistance;
+            float range = IsMap ? float.PositiveInfinity : View.ObjectDrawDistance;
             float range2 = range * range;
             var eye = camera.Position;
             var layers = world.Layers;
@@ -1182,11 +1140,11 @@ public sealed partial class TerrainViewport : Control
     /// <summary>The object under a pointer (in front of the ground), or null.</summary>
     private int? PickAt(Point pos)
     {
-        if (EditWorld is not { } world || Session is null || !Session.View.ShowObjects) return null;
-        var dir = Ray(pos);
-        var ground = world.Heights.Raycast(camera.Position, dir, 100_000f);
-        float maxDistance = ground is { } g ? Vector3.Distance(g, camera.Position) + 1f : 20_000f;
-        return ObjectPicker.Pick(world, camera.Position, dir, Math.Min(maxDistance, Session.View.ObjectDrawDistance))?.Index;
+        if (EditWorld is not { } world || View is not { ShowObjects: true } view) return null;
+        var (eye, dir) = (Eye(pos), Ray(pos));
+        var ground = world.Heights.Raycast(eye, dir, 100_000f);
+        float maxDistance = ground is { } g ? Vector3.Distance(g, eye) + 1f : 20_000f;
+        return ObjectPicker.Pick(world, eye, dir, IsMap ? maxDistance : Math.Min(maxDistance, view.ObjectDrawDistance))?.Index ?? (IsMap ? SmallNear(world, eye) : null);
     }
 
     private void Pick(Point pos, SelectMode mode)

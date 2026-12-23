@@ -102,6 +102,15 @@ German keyboard), Shift is faster, and the right mouse button looks around. The 
 towards the cursor, F frames the selection. The keys go by position, so they are the same on QWERTZ and AZERTY. They also
 work after a click in a panel, only not while you type in a text field; Enter in a field of the Inspector gives them back.
 
+**Map.** The Map tab beside the Scene shows the terrain from straight above; M switches between the two, and the tab can be
+dragged to an edge to see both at once. Every tool works on it as in the scene, so a long zone outline is quicker to draw here.
+
+- **Moving:** the right (or middle) mouse button shifts the map, the wheel zooms at the cursor, W A S D shift it too, Home
+  shows the whole terrain. A double-click with one of the tools 1 to 4 sends the camera of the scene there; a blue marker shows where it stands.
+- **Ground:** the satellite picture, coloured by height, or coloured by slope, with a legend.
+- **On top, each with its own switch:** contour lines with their heights, objects (small ones as coloured shapes: buildings
+  beige, plants green), roads from `roads.shp`, place names from `class Names` of the terrain's `config.cpp` (only read), grid.
+
 **Editing objects:**
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
@@ -262,6 +271,7 @@ dts tb <project.tv4p> [--pdrive P:\] [--save out.dtsproj] [--check]
                                                 --check compares the worked-out positions with the exported WRP
 dts thumbs <file.wrp|.dtsproj|.tv4p|.tml|model.p3d> <out folder> [--size 128] [--filter text] [--max n]
                                                 pictures of models as the asset browser shows them, and one sheet
+dts map <file.wrp|.dtsproj|.tv4p> <out.png> [--size 1200x800] [--at x,z] [--metres m] [--looks "satellite;height contours;slope grid shapes"]
 dts render <file.wrp|.dtsproj|.tv4p> <out.png> [--size 1600x900] [--at x,z | --start] [--heading deg] [--pitch deg] [--distance m] [--grid]
            [--boxes] [--detail px] [--pick x,y;x,y]
                                                 a 3D view of the terrain as a picture, without the editor; waits for

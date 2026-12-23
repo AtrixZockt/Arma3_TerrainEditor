@@ -47,7 +47,7 @@ public static class SceneKeys
     {
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return false;
         if (IsFlyLetter(e.PhysicalKey) || e.PhysicalKey is VerticalMode or SurfaceSnapping) return true;
-        return e.KeyModifiers == KeyModifiers.None && (ToolFor(e.PhysicalKey) is not null || e.Key == Key.F);
+        return e.KeyModifiers == KeyModifiers.None && (ToolFor(e.PhysicalKey) is not null || e.Key is Key.F or Key.M);
     }
 
     private static string NameOf(int scanCode, string otherwise)

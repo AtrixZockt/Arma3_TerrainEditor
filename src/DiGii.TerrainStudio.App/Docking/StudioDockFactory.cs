@@ -10,7 +10,7 @@ namespace DiGii.TerrainStudio.App.Docking;
 
 /// <summary>
 /// The default layout, as in the approved mockup: hierarchy on the left,
-/// scene in the middle, assets, checks and console below it, inspector on the right. Every panel can be
+/// scene and map as tabs in the middle, assets, checks and console below it, inspector on the right. Every panel can be
 /// dragged to another edge, tabbed with another, or floated into its own window. The object brush and the zone
 /// are tabs beside the inspector, so the assets stay in view to drag models from; moved to the bottom it lies in three columns.
 /// </summary>
@@ -18,7 +18,11 @@ public sealed class StudioDockFactory : Factory
 {
     private readonly EditorSession session;
 
-    public StudioDockFactory(EditorSession session) => this.session = session;
+    public StudioDockFactory(EditorSession session)
+    {
+        this.session = session;
+        session.Shared.ViewRequested += ShowView;
+    }
 
     public override IRootDock CreateLayout()
     {
@@ -30,6 +34,8 @@ public sealed class StudioDockFactory : Factory
         var checks = new ChecksViewModel(session);
         var console = new ConsoleViewModel(session);
         var scene = new SceneDocumentViewModel(session, brush);
+        var map = new MapDocumentViewModel(session, brush);
+        views = [scene, map];
         panels = [hierarchy, inspector, brush, zone, assets, checks, console];
         (inspectorPanel, brushPanel, zonePanel) = (inspector, brush, zone);
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
@@ -67,7 +73,7 @@ public sealed class StudioDockFactory : Factory
             Id = "Documents",
             IsCollapsable = false,
             CanCreateDocument = false,
-            VisibleDockables = CreateList<IDockable>(scene),
+            VisibleDockables = CreateList<IDockable>(scene, map),
             ActiveDockable = scene,
         };
         var centre = new ProportionalDock
@@ -94,6 +100,13 @@ public sealed class StudioDockFactory : Factory
 
     private IDockable? inspectorPanel, brushPanel, zonePanel;
     private IDockable[] panels = [];
+    private IDockable[] views = []; // by ViewKind
+
+    /// <summary>Brings the scene or the map to the front. Side by side both are there already.</summary>
+    private void ShowView(ViewKind kind, bool keyboard)
+    {
+        if (views[(int)kind] is { Owner: IDock dock } view && dock.ActiveDockable != view) SetActiveDockable(view);
+    }
 
     /// <summary>Brings a panel to the front, wherever it is docked.</summary>
     public void ShowPanel(string id)
