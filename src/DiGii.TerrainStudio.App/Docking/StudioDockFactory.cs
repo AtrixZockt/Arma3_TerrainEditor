@@ -36,18 +36,20 @@ public sealed class StudioDockFactory : Factory
         var road = new RoadViewModel(session);
         var profile = new RoadProfileViewModel(session);
         var types = new RoadTypesViewModel(session);
+        var line = new LineViewModel(session);
+        var recipes = new LineRecipesViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var build = new BuildViewModel(session);
         var setup = new BuildSetupViewModel(session);
         var console = new ConsoleViewModel(session);
-        var scene = new SceneDocumentViewModel(session, brush, sculpt, ground, road);
-        var map = new MapDocumentViewModel(session, brush, sculpt, ground, road);
+        var scene = new SceneDocumentViewModel(session, brush, line, sculpt, ground, road);
+        var map = new MapDocumentViewModel(session, brush, line, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, sculpt, ground, road, setup, assets, surfaces, profile, types, checks, build, console];
+        panels = [hierarchy, inspector, brush, zone, line, sculpt, ground, road, setup, assets, surfaces, profile, types, recipes, checks, build, console];
         (inspectorPanel, setupPanel) = (inspector, setup);
-        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
-        belowOf = new() { [EditTool.Ground] = [surfaces], [EditTool.Roads] = [profile, types] };
+        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
+        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Ground] = [surfaces], [EditTool.Roads] = [profile, types] };
         before = null;
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
@@ -64,10 +66,10 @@ public sealed class StudioDockFactory : Factory
         var right = new ToolDock
         {
             Id = "Right",
-            Proportion = 424 / 1594.0, // seven tabs beside each other
+            Proportion = 460 / 1594.0, // eight tabs beside each other
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Right,
-            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground, road, setup),
+            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, line, sculpt, ground, road, setup),
             ActiveDockable = inspector,
         };
         var bottom = new ToolDock
@@ -76,7 +78,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 252 / 850.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Bottom,
-            VisibleDockables = CreateList<IDockable>(assets, surfaces, profile, types, checks, build, console),
+            VisibleDockables = CreateList<IDockable>(assets, surfaces, profile, types, recipes, checks, build, console),
             ActiveDockable = assets,
         };
         var documents = new DocumentDock

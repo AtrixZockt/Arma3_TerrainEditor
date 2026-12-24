@@ -228,6 +228,7 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.EndStroke();
         Model?.Session.SaveBrush();
         Model?.Session.CommitZone();
+        Model?.Session.CommitLine();
         Model?.Session.EndSculpt();
         Model?.Session.EndPaint();
         Model?.Session.SavePaint();

@@ -38,6 +38,19 @@ public static class RoadClearing
         return false;
     }
 
+    /// <summary>Nothing else was planted where an object stood that was taken out, by filling its zone again.</summary>
+    internal static bool IsFree(TerrainWorld world, ObjectIndex index, int k)
+    {
+        var o = world.Objects[k];
+        bool free = true;
+        index.Near(o.Transform.M41, o.Transform.M43, 0.5f, n =>
+        {
+            if (world.Objects[n].Zone == o.Zone && Vector2.DistanceSquared(Middle(world, n), Middle(world, k)) < 0.25f) free = false;
+            return free;
+        });
+        return free;
+    }
+
     private static Vector2 Middle(TerrainWorld world, int k) => new(world.Objects[k].Transform.M41, world.Objects[k].Transform.M43);
 
     /// <summary>How near to the middle line it may not stand; null for what is never cleared.</summary>

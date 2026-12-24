@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DiGii.TerrainStudio.Editing;
+using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Zones;
 
 namespace DiGii.TerrainStudio.App.Services;
@@ -45,6 +46,15 @@ public sealed class AppSettings
 
     /// <summary>What zones are filled with, saved under names; they serve every terrain. The first start has one to begin with.</summary>
     public List<ZoneRecipe> Recipes { get; set; } = [ZoneRecipe.PineForest()];
+
+    /// <summary>What lines are made of, saved under names; the first start has those that need only the game's own objects.</summary>
+    public List<LineRecipe> LineRecipes { get; set; } = [.. LineRecipe.Ready];
+
+    /// <summary>The objects of a line are set again after each change.</summary>
+    public bool ResetLines { get; set; } = true;
+
+    /// <summary>Points of walls go where whole pieces fill the sides.</summary>
+    public bool WholePieces { get; set; } = true;
 
     /// <summary>Folders with compositions besides those of the profiles and the Workshop.</summary>
     public List<string> CompositionFolders { get; set; } = new();
@@ -105,6 +115,7 @@ public sealed class AppSettings
                     (s.Generator ??= new()).Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
+                    s.LineRecipes = [.. (s.LineRecipes ?? []).OfType<LineRecipe>().Select(r => r.Clamped())];
                     return s;
                 }
             }

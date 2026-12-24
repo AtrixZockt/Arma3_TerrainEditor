@@ -70,8 +70,8 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
         }
         foreach (var old in before) if (!after.Any(r => r.Id == old.Id)) restored.AddRange(old.Cleared);
         // What one road gives back another may still want gone.
-        var held = list.SelectMany(r => r.Cleared).ToHashSet();
-        var back = restored.Where(k => !held.Contains(k) && world.Objects[k].Deleted && IsFree(k)).Distinct().ToArray();
+        var held = list.SelectMany(r => r.Cleared).Concat(world.Lines.SelectMany(l => l.Cleared)).ToHashSet();
+        var back = restored.Where(k => !held.Contains(k) && world.Objects[k].Deleted && RoadClearing.IsFree(world, index, k) && !LineWork.Blocks(world, k)).Distinct().ToArray();
         var away = gone.Distinct().ToArray();
 
         var paint = new List<(IEdit, ObjectChange)>();
@@ -102,20 +102,6 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
             gone.Add(k);
         }
         return r with { Cleared = still };
-    }
-
-    /// <summary>Nothing else was planted where it stood, by filling its zone again.</summary>
-    private bool IsFree(int k)
-    {
-        var o = world.Objects[k];
-        bool free = true;
-        index.Near(o.Transform.M41, o.Transform.M43, 0.5f, n =>
-        {
-            var p = world.Objects[n].Transform;
-            if (world.Objects[n].Zone == o.Zone && Vector2.DistanceSquared(new(p.M41, p.M43), new(o.Transform.M41, o.Transform.M43)) < 0.25f) free = false;
-            return free;
-        });
-        return free;
     }
 
     // ---- The surface beside it ----

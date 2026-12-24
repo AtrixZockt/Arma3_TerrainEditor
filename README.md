@@ -13,7 +13,7 @@ selected, moved, turned, scaled, copied, replaced, placed, painted with a brush 
 and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
 The satellite picture comes from a file or is made from the ground.
 The Build panel packs the terrain with pboProject or HEMTT and starts Arma 3 on it.
-Roads are drawn as curves, with the ground fitted to them. Not there yet: place names, and fences, walls and power lines along a line. See
+Roads are drawn as curves, with the ground fitted to them; walls, fences, power lines and rows of trees are set along a line. Not there yet: place names. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
 ## Building
@@ -181,7 +181,7 @@ back. They work in the scene and on the map.
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
   empty ground draws a box that selects every object whose middle is inside it. Escape clears the selection.
-- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones. The same tools stand at the left edge of the scene.
+- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines. The same tools stand at the left edge of the scene.
 - **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
   object itself (it follows the ground under the mouse). You can fly on while you drag; the object comes along.
 - **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
@@ -308,6 +308,24 @@ sea, and gaps under buildings.
 - **From a shapefile:** Objects › Import zones from a shapefile takes its polygons as zones and their holes as
   clearings, with or without Terrain Builder's easting. They stay empty until filled (right-click Zones in the
   Hierarchy to fill all).
+
+**Lines** (7) set objects along a line: walls, fences, barriers, street lamps, rows of trees, and poles with their wires.
+
+- **Draw line:** click corner after corner; Enter or a double click ends the line, a click on the first point closes it.
+  Backspace takes a corner back, Escape gives up.
+- **Along a road:** drag along a road and the line runs beside it, on the side of the mouse (Ctrl: the other side). It goes
+  along when the road is moved. "Let go of the road" gives it points of its own.
+- **Edit points:** drag a point or an opening, click or drag the line to add a point, Delete removes what is picked.
+- **Whole pieces** (on at first): points of walls go where whole pieces fill the sides, so corners close exactly. Hold Shift for any
+  length; the pieces of a side then overlap a little, never past the corner.
+- **Walls and fences:** a shorter piece, a post and a gate can go with the long piece. "Add opening" makes room for a gate, which can be
+  dragged along the line. The line stays open where a road crosses it.
+- **Power lines:** the poles keep off roads and houses, and the wires hang from pole to pole as on the game's own maps.
+- **Rows:** a distance, how far out of line, random size and turn.
+- **Plants and rocks** in the way of walls and wires are taken away, and come back when the line moves or goes.
+- **Recipes:** ten to start with (Line recipes panel, below the scene). Your own are saved like brushes, for every terrain, and can
+  be exported to a file (right-click) and imported.
+- **What is yours stays:** setting a line again replaces only what the line placed. "Release objects" turns all of them into ordinary objects.
 
 **Packing and playing.** Pack (F8) and Play in Arma (F5) are in the middle of the toolbar. The first time for a terrain they open the Build tab,
 so you can check the packer, mod folder and start options; the second click builds. Both check the terrain, write the ground

@@ -32,6 +32,7 @@ public static class SceneKeys
         PhysicalKey.Digit4 => EditTool.Scale,
         PhysicalKey.Digit5 => EditTool.Brush,
         PhysicalKey.Digit6 => EditTool.Zone,
+        PhysicalKey.Digit7 => EditTool.Line,
         _ => null,
     };
 

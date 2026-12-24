@@ -82,7 +82,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
-            if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
+            if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.LineMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
         };
     }
 
@@ -136,6 +136,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void Delete()
     {
         if (Session.IsZone) Session.ZoneDelete();
+        else if (Session.IsLine) Session.LineDelete();
         else Session.DeleteSelection();
     }
 
@@ -349,6 +350,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
     private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
 
+    private static readonly Hint[] LineHints = [new("Drag", "move a point or the gate"), new("Click the line", "add a point"), new("Del", "remove it"), new("Shift", "any length"), new("Ctrl+Z", "undo"), new("Esc", "done")];
+    private static readonly Hint[] LineDrawHints = [new("Click", "next corner"), new("Click the first", "close it"), new("Shift", "any length"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")];
+    private static readonly Hint[] LineAlongHints = [new("Drag along a road", "the line runs beside it"), new("Ctrl", "other side"), new("Esc", "cancel")];
+
     private static readonly Hint[] MapHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), new("M", "back to the scene")];
     private static readonly Hint[] MapToolHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("M", "back to the scene")];
 
@@ -425,6 +430,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Sculpt => SculptHints(),
         EditTool.Ground => PaintHints(),
         EditTool.Roads => RoadHints(),
+        EditTool.Line => Session.LineMode switch { LineMode.Draw => LineDrawHints, LineMode.AlongRoad => LineAlongHints, _ => LineHints },
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

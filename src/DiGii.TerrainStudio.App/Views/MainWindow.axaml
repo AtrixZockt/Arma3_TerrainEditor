@@ -158,10 +158,12 @@
             <MenuItem Header="Inspector" Command="{Binding ShowPanelCommand}" CommandParameter="Inspector" />
             <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
             <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
+            <MenuItem Header="Line" Command="{Binding ShowPanelCommand}" CommandParameter="Line" />
             <MenuItem Header="Terrain" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
             <MenuItem Header="Ground" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
             <MenuItem Header="Surfaces" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
+            <MenuItem Header="Line recipes" Command="{Binding ShowPanelCommand}" CommandParameter="LineRecipes" />
             <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
             <MenuItem Header="Build" Command="{Binding ShowPanelCommand}" CommandParameter="Build" />
             <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />

@@ -13,6 +13,7 @@ public partial class MapDocumentView : UserControl
         Brush.Viewport = Viewport;
         Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
+        Lines.Viewport = Viewport;
         Sculpting.Viewport = Viewport;
         Roads.Viewport = Viewport;
     }

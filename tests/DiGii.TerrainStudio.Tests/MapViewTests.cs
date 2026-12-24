@@ -401,6 +401,14 @@ public class MapViewTests
             double end = last.TranslatePoint(new Point(last.Bounds.Width, 0), options)!.Value.X;
             Assert.True(end <= options.Bounds.Width, $"at {width}: the last option ends at {end:0} of {options.Bounds.Width:0}");
             Assert.Equal(words, options.GetVisualDescendants().OfType<TextBlock>().Any(b => b.Text == "Surfaces" && b.IsEffectivelyVisible));
+            // The line tool has the most of them.
+            d.Session.Tool = EditTool.Line;
+            HeadlessUi.Pump(10);
+            var again = options.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().Last(b => b.IsEffectivelyVisible);
+            end = again.TranslatePoint(new Point(again.Bounds.Width, 0), options)!.Value.X;
+            Assert.True(end <= options.Bounds.Width, $"lines at {width}: the last option ends at {end:0} of {options.Bounds.Width:0}");
+            d.Session.Tool = EditTool.Move;
+            HeadlessUi.Pump(10);
         }
         d.Window.Close();
     });

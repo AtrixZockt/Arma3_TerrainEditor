@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.LineView"
+             x:DataType="vm:LineViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <Style Selector="TextBlock.value"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextTrimming" Value="CharacterEllipsis" /></Style>
+  </UserControl.Styles>
+  <DockPanel IsEnabled="{Binding HasTerrain}">
+    <DockPanel DockPanel.Dock="Top" Margin="8,8,8,0">
+      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Facts}" VerticalAlignment="Center" Margin="10,0,0,0" />
+      <c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" IsReadOnly="{Binding HasNone}" ToolTip.Tip="The line's name in the Hierarchy" />
+    </DockPanel>
+    <Border DockPanel.Dock="Top" Margin="8,6,8,8"><v:SavedListView x:Name="Recipe" DataContext="{Binding Saved}" /></Border>
+
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8">
+      <Panel>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding HasLine}">
+          <Button x:Name="SetAgain" Classes="primary fill" Height="24" Content="Set again" Command="{Binding SetAgainCommand}" ToolTip.Tip="Replaces what this line placed before (Enter in the scene). What you moved by hand stays." />
+          <Button x:Name="Release" Grid.Column="1" Height="24" Content="Release objects" Command="{Binding ReleaseCommand}" ToolTip.Tip="Keep the objects, forget the line" />
+        </Grid>
+        <Button x:Name="DrawLine" Classes="primary fill" Height="24" Content="Draw line" Command="{Binding DrawCommand}" IsVisible="{Binding HasNone}" />
+      </Panel>
+    </Border>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <WrapPanel x:Name="Sections" Orientation="Horizontal">
+        <c:Section Title="Pieces" IsVisible="{Binding HasMix}" Symbol="{Binding Symbol.Shape}" SymbolBrush="{Binding Symbol.Colour}">
+          <StackPanel>
+            <v:MixView x:Name="Pieces" DataContext="{Binding Mix}" />
+            <ItemsControl x:Name="Parts" ItemsSource="{Binding Parts}" IsVisible="{Binding IsJoined}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LinePartViewModel">
+                  <c:PropertyRow Label="{Binding Name}" Background="Transparent" IsChanged="{Binding IsChanged}" ResetCommand="{Binding $parent[ItemsControl].((vm:LineViewModel)DataContext).ResetCommand}" ResetParameter="{Binding Name}">
+                    <ComboBox ItemsSource="{Binding Models}" SelectedIndex="{Binding Index, Mode=TwoWay}" ToolTip.Tip="{Binding Tip}" />
+                  </c:PropertyRow>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Poles" IsVisible="{Binding IsWired}" Symbol="{Binding Symbol.Shape}" SymbolBrush="{Binding Symbol.Colour}">
+          <StackPanel>
+            <c:PropertyRow Label="Pole" IsChanged="{Binding PolesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="poles">
+              <ComboBox x:Name="PoleBox" ItemsSource="{Binding PoleSets}" SelectedIndex="{Binding PoleIndex, Mode=TwoWay}" ToolTip.Tip="Poles whose wires are known, with the wires that belong to them" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="First and last"><TextBlock Classes="value muted" Text="{Binding EndPole}" ToolTip.Tip="{Binding EndPole}" /></c:PropertyRow>
+            <c:PropertyRow Label="One every" IsChanged="{Binding SpacingChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="spacing">
+              <c:NumberField x:Name="PoleSpacing" Text="{Binding Spacing, Mode=TwoWay}" Slider="{Binding SpacingSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Between corners they stand a little closer or wider, so it comes out even" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding HasSpacingFact}"><TextBlock Classes="value muted" Text="{Binding SpacingFact}" /></c:PropertyRow>
+            <c:PropertyRow Label="Keep free" IsChanged="{Binding OffRoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="off roads">
+              <DockPanel><CheckBox IsChecked="{Binding OffRoads, Mode=TwoWay}" ToolTip.Tip="A pole that would stand on a road or in a house goes a little aside" /><TextBlock Classes="value muted" Text="off roads and houses" /></DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Wires" IsVisible="{Binding IsWired}">
+          <StackPanel>
+            <c:PropertyRow Label="Between poles" IsChanged="{Binding WiresChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="wires">
+              <DockPanel><CheckBox x:Name="WiresCheck" IsChecked="{Binding HasWires, Mode=TwoWay}" /><TextBlock Classes="value muted" Text="{Binding WiresText}" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding HasWiresFact}"><TextBlock Classes="value muted" Text="{Binding WiresFact}" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="How they stand" IsVisible="{Binding IsJoined}">
+          <StackPanel>
+            <c:PropertyRow Label="Lean with slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+              <DockPanel><CheckBox x:Name="SlopeCheck" IsChecked="{Binding Slope, Mode=TwoWay}" /><TextBlock Classes="value muted" Text="{Binding SlopeText}" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Front" IsChanged="{Binding FlipChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="flip">
+              <Button x:Name="TurnRound" Classes="fill" Content="Turn round" Command="{Binding TurnRoundCommand}" ToolTip.Tip="The other side of the pieces faces out" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="Closed" IsVisible="{Binding CanBeClosed}">
+              <DockPanel><CheckBox x:Name="ClosedCheck" IsChecked="{Binding Closed, Mode=TwoWay}" /><TextBlock Classes="value muted" Text="ends where it starts" /></DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="How they stand" IsVisible="{Binding IsSpaced}">
+          <StackPanel>
+            <c:PropertyRow Label="One every" IsChanged="{Binding SpacingChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="spacing">
+              <c:NumberField x:Name="RowSpacing" Text="{Binding Spacing, Mode=TwoWay}" Slider="{Binding SpacingSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Between corners they stand a little closer or wider, so it comes out even" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding HasSpacingFact}"><TextBlock Classes="value muted" Text="{Binding SpacingFact}" /></c:PropertyRow>
+            <c:PropertyRow Label="Out of line by" IsChanged="{Binding ScatterChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="scatter">
+              <c:NumberField Text="{Binding Scatter, Mode=TwoWay}" Slider="{Binding ScatterSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Up to this much along the line and across it" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="Random size" IsChanged="{Binding SizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
+              <UniformGrid Columns="2" ColumnSpacing="4">
+                <c:NumberField Text="{Binding ScaleMin, Mode=TwoWay}" Unit="to" />
+                <c:NumberField Text="{Binding ScaleMax, Mode=TwoWay}" />
+              </UniformGrid>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Random turn" IsChanged="{Binding RandomTurnChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="random turn">
+              <CheckBox IsChecked="{Binding RandomTurn, Mode=TwoWay}" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="Turned by" IsVisible="{Binding HasTurned}" IsChanged="{Binding TurnedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="turned">
+              <c:NumberField Text="{Binding Turned, Mode=TwoWay}" Unit="°" ToolTip.Tip="Against the line. 0: their front looks along it." />
+            </c:PropertyRow>
+            <c:PropertyRow Label="Keep free" IsChanged="{Binding OffRoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="off roads">
+              <DockPanel><CheckBox IsChecked="{Binding OffRoads, Mode=TwoWay}" ToolTip.Tip="One that would stand on a road or in a house goes a little aside, or is left out" /><TextBlock Classes="value muted" Text="off roads and houses" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Closed" IsVisible="{Binding CanBeClosed}">
+              <DockPanel><CheckBox IsChecked="{Binding Closed, Mode=TwoWay}" /><TextBlock Classes="value muted" Text="ends where it starts" /></DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Openings" IsVisible="{Binding IsJoined}" Note="{Binding GapsNote}">
+          <StackPanel>
+            <ItemsControl x:Name="GapRows" ItemsSource="{Binding Gaps}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:LineGapViewModel">
+                  <c:PropertyRow Label="{Binding Label}">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
+                      <c:NumberField Text="{Binding At, Mode=TwoWay}" Unit="m along" ToolTip.Tip="From the start of the line to its middle. In the scene it can be dragged." />
+                      <c:NumberField Grid.Column="1" Width="72" IsVisible="{Binding HasWidth}" Text="{Binding Width, Mode=TwoWay}" Unit="wide" />
+                      <Button Grid.Column="2" Content="Remove" Command="{Binding Remove}" />
+                    </Grid>
+                  </c:PropertyRow>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <c:PropertyRow Label="" IsVisible="{Binding HasLine}"><Button x:Name="AddOpening" Classes="fill" Content="Add opening" Command="{Binding AddGapCommand}" ToolTip.Tip="In the middle of the longest stretch without one; drag it along the line" /></c:PropertyRow>
+            <c:PropertyRow Label="At roads" IsChanged="{Binding OffRoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="off roads">
+              <DockPanel><CheckBox IsChecked="{Binding OffRoads, Mode=TwoWay}" /><TextBlock Classes="value muted" Text="{Binding OffRoadsText}" /></DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Binding PointTitle}" IsVisible="{Binding HasPoint}">
+          <StackPanel>
+            <c:PropertyRow Label="Position">
+              <UniformGrid Columns="2" ColumnSpacing="4">
+                <c:NumberField x:Name="PointXField" Text="{Binding PointX, Mode=TwoWay}" Prefix="X" PrefixBrush="#E8776F" />
+                <c:NumberField x:Name="PointYField" Text="{Binding PointY, Mode=TwoWay}" Prefix="Y" PrefixBrush="#97CC64" />
+              </UniformGrid>
+            </c:PropertyRow>
+            <c:PropertyRow Label=""><Button Classes="fill" Content="Delete" Command="{Binding RemovePointCommand}" IsEnabled="{Binding CanRemovePoint}" ToolTip.Tip="Takes the point out; the line runs on without it (Del)" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Beside a road" IsVisible="{Binding ShowsRoad}">
+          <StackPanel>
+            <c:PropertyRow Label="Follow" IsVisible="{Binding HasLine}"><ComboBox x:Name="RoadBox" ItemsSource="{Binding Roads}" SelectedIndex="{Binding RoadIndex, Mode=TwoWay}" ToolTip.Tip="It goes along when the road is moved" /></c:PropertyRow>
+            <c:PropertyRow Label="Side" IsVisible="{Binding Follows}"><ComboBox x:Name="SideBox" ItemsSource="{Binding Sides}" SelectedIndex="{Binding SideIndex, Mode=TwoWay}" /></c:PropertyRow>
+            <c:PropertyRow Label="Off its edge" IsVisible="{Binding ShowsFromRoad}" IsChanged="{Binding FromRoadChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="from road">
+              <c:NumberField x:Name="FromRoadField" Text="{Binding FromRoad, Mode=TwoWay}" Slider="{Binding FromRoadSlider, Mode=TwoWay}" Unit="m" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding Follows}"><Button x:Name="LetGo" Classes="fill" Content="Let go of the road" Command="{Binding LetGoCommand}" ToolTip.Tip="It stays where it is and gets points of its own" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Plants and rocks" IsVisible="{Binding ShowsClear}">
+          <StackPanel>
+            <c:PropertyRow Label="Clear the way" IsChanged="{Binding ClearChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="clear">
+              <DockPanel><CheckBox x:Name="ClearCheck" IsChecked="{Binding Clears, Mode=TwoWay}" ToolTip.Tip="Trees, bushes and rocks on the line go. Those in locked or hidden layers stay." /><TextBlock Classes="value muted" Text="{Binding ClearText}" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="Beside the line" IsVisible="{Binding Clears}" IsChanged="{Binding ClearBesideChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="clear beside">
+              <c:NumberField Text="{Binding ClearBeside, Mode=TwoWay}" Slider="{Binding ClearBesideSlider, Mode=TwoWay}" Unit="m" />
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="Objects" IsVisible="{Binding HasLine}">
+          <c:PropertyRow Label="Into layer"><ComboBox x:Name="LayerBox" ItemsSource="{Binding Layers}" SelectedIndex="{Binding LayerIndex, Mode=TwoWay}" ToolTip.Tip="The object layer they go into" /></c:PropertyRow>
+        </c:Section>
+      </WrapPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

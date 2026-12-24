@@ -320,7 +320,13 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null) return null;
         FinishPending();
         var work = new RoadWork(t.World, Index);
-        Record(step, steps => work.Change(RoadWork.Follow(t.World.RoadList, after), steps.Do, steps.Done, types, refit));
+        var (before, typesBefore) = (t.World.RoadList, t.World.RoadTypes);
+        PrepareLines(LineList.Select(l => l.Recipe));
+        Record(step, steps =>
+        {
+            work.Change(RoadWork.Follow(before, after), steps.Do, steps.Done, types, refit);
+            LinesAfterRoads(steps, before, typesBefore);
+        });
         return work;
     }
 

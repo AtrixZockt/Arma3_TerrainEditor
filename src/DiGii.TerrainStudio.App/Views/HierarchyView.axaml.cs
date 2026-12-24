@@ -45,6 +45,7 @@ public partial class HierarchyView : UserControl
     {
         if (RowOf(sender) is not { } row) return;
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.Line) Model?.FrameLineCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
         else Model?.ToggleOpenCommand.Execute(row);
@@ -64,6 +65,12 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.F2 when row.Zone is not null:
                 m.RenameZoneCommand.Execute(row);
+                break;
+            case Key.F2 when row.Line is not null:
+                m.RenameLineCommand.Execute(row);
+                break;
+            case Key.Delete when row.Line is not null:
+                m.DeleteLineCommand.Execute(row);
                 break;
             case Key.F2 when row.Road is not null:
                 m.RenameRoadCommand.Execute(row);
@@ -161,6 +168,17 @@ public partial class HierarchyView : UserControl
             Add("Rename…", m.RenameZoneCommand, row).InputGesture = new KeyGesture(Key.F2);
             Add(zone.KeepClear || row.CountText == "0" ? "Delete" : "Delete with its objects", m.DeleteZoneCommand, row).InputGesture = new KeyGesture(Key.Delete);
         }
+        else if (row.Line is not null)
+        {
+            Add("Show it in the scene", m.FrameLineCommand, row);
+            Add("Set again", m.SetLineAgainCommand, row);
+            if (row.CountText != "0") Add($"Select its {row.CountText} objects", m.SelectLineObjectsCommand, row);
+            Add("Release its objects", m.ReleaseLineCommand, row);
+            menu.Items.Add(new Separator());
+            Add("Rename…", m.RenameLineCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(row.CountText == "0" ? "Delete" : "Delete with its objects", m.DeleteLineCommand, row).InputGesture = new KeyGesture(Key.Delete);
+        }
+        else if (row.Key == "lines") Add("Draw a line", m.DrawLineCommand, null);
         else if (row.Key == "zones")
         {
             Add("Fill all zones", m.FillAllZonesCommand, null);

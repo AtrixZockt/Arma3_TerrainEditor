@@ -1,3 +1,5 @@
+using DiGii.TerrainStudio.Editing;
+using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Checks;
 using System.Diagnostics;
 using System.Globalization;
@@ -513,6 +515,7 @@ switch (args[0])
         var target = new System.Numerics.Vector3(at[0], loaded.World.Heights.Sample(at[0], at[1]), at[1]);
 
         if (Option("--sculpt") is { } strokes) Sculpt(loaded.World, strokes);
+        if (Option("--lines") is { } lineFile) foreach (var l in File.ReadAllLines(lineFile).Where(l => l.Contains('|'))) Line(loaded.World, loaded.Drive!, l);
 
         using var gpu = GpuDevice.Create();
         Console.WriteLine($"GPU          {gpu.AdapterName} ({gpu.FeatureLevel})");
@@ -653,6 +656,13 @@ switch (args[0])
 
         void Ring(string ring)
         {
+            if (ring.StartsWith("pts "))
+            {
+                // Where places on the ground lie in the picture.
+                var vp = camera.ViewProjection(w / (float)hgt);
+                Console.WriteLine($"Places       {string.Join(",", ring[4..].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split(',').Select(float.Parse).ToArray()).Select(p => System.Numerics.Vector4.Transform(new System.Numerics.Vector4(p[0], loaded.World.Heights.SurfaceHeight(p[0], p[1]), p[1], 1), vp)).Select(q => $"{(q.X / q.W + 1) / 2 * w:0.0} {(1 - q.Y / q.W) / 2 * hgt:0.0}"))}");
+                return;
+            }
             // Where a circle on the ground (x,z,radius) lies in the picture, as an SVG path.
             var c = ring.Split(',').Select(float.Parse).ToArray();
             var m = camera.ViewProjection(w / (float)hgt);
@@ -874,6 +884,48 @@ RoadTry Road(DiGii.TerrainStudio.World.TerrainWorld world, string text)
     Console.WriteLine($"Road         {length:0} m, {line.Length} points from {points.Length}, sharpest curve {DiGii.TerrainStudio.Roads.RoadCurve.Tightest(line):0} m, steepest {natural.Steepest[0]:0.0} % -> {bed.Steepest[0]:0.0} %, cut {bed.Cut:0.0} m / {bed.CutVolume:0} m3, fill {bed.Fill:0.0} m / {bed.FillVolume:0} m3, {took.ElapsedMilliseconds} ms");
     Console.WriteLine("Points       " + string.Join(" ", points.Select(p => $"{p.X:0.0},{p.Y:0.0}")));
     return made;
+}
+
+// Sets a line of objects: "Stone wall|x,z x,z ...|gap=12,4 smooth beside=1.5 side=1 from=0 to=300 spacing=40 scatter=1"; beside puts it along the road nearest to the first place.
+void Line(DiGii.TerrainStudio.World.TerrainWorld world, ProjectDrive drive, string text)
+{
+    var parts = text.Split('|');
+    var options = parts[2].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    string? Get(string key) => options.FirstOrDefault(o => o.StartsWith(key + "="))?[(key.Length + 1)..];
+    var recipe = LineRecipe.Ready.First(r => r.Name == parts[0]);
+    if (Get("spacing") is { } spacing) recipe = recipe with { Spacing = float.Parse(spacing) };
+    if (options.Contains("flip")) recipe = recipe with { Flip = true };
+    var points = parts[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(p => p.Split(',')).Select(p => new Vector2(float.Parse(p[0]), float.Parse(p[1]))).ToArray();
+    var way = options.Contains("smooth") ? DiGii.TerrainStudio.Roads.RoadCurve.Through(points) : points;
+    if (Get("beside") is { } beside)
+    {
+        var road = world.Roads!.Roads.MinBy(r => DiGii.TerrainStudio.Roads.RoadLines.Nearest(r.Points, points[0]).Distance)!;
+        var every = DiGii.TerrainStudio.Roads.RoadCurve.Every(road.Points, 2).Points;
+        float here = DiGii.TerrainStudio.Roads.RoadLines.Along(every, points[0]);
+        int from = Math.Clamp((int)((here + float.Parse(Get("from") ?? "0")) / 2), 0, every.Length - 2), to = Math.Clamp((int)((here + float.Parse(Get("to") ?? "100000")) / 2), from + 2, every.Length);
+        way = LinePlacer.Beside(every[from..to], road.Width, float.Parse(beside), int.Parse(Get("side") ?? "1"));
+    }
+    var gaps = options.Where(o => o.StartsWith("gap=")).Select(o => o[4..].Split(',')).Select(g => new LineGap(float.Parse(g[0]), float.Parse(g[1]))).ToArray();
+    var known = new Dictionary<string, (ModelInfo? Model, PieceEnds.Ends? Ends)>();
+    (ModelInfo? Model, PieceEnds.Ends? Ends) Of(string path)
+    {
+        if (known.TryGetValue(path, out var k)) return k;
+        var m = new ModelInfo(path);
+        ModelBoundsReader.Read(m, drive);
+        if (!m.HasBounds) { Console.WriteLine($"No model     {path}: {m.Problem}"); return known[path] = (null, null); }
+        return known[path] = (m, PieceEnds.IsPiece(m) ? PieceEnds.Of(m, new ModelSurface(new ModelAssetReader(drive).LoadMesh(path))) : null);
+    }
+    var took = Stopwatch.StartNew();
+    var made = new LinePlacer(world.Heights, p => Of(p).Model, m => Of(m.Path).Ends, world.Roads).Place(recipe, way, gaps, 7);
+    Console.WriteLine($"Line         {recipe.Name}: {made.Length:0} m, {made.Objects.Count} objects ({string.Join(", ", made.Objects.GroupBy(o => Path.GetFileNameWithoutExtension(o.Path)).Select(g => $"{g.Count()} {g.Key}"))}), {made.Openings.Count} openings, {took.ElapsedMilliseconds} ms{string.Concat(made.Notes.Select(n => "; " + n))}");
+    if (options.Contains("clear"))
+    {
+        var gone = DiGii.TerrainStudio.Roads.RoadClearing.InTheWay(world, new ObjectIndex(world), way, 1, 0.5f).ToArray();
+        new DeleteObjects(gone).Apply(world);
+        Console.WriteLine($"Cleared      {gone.Length}");
+    }
+    Console.WriteLine($"Way          {string.Join(" ", way.Select(p => $"{p.X:0.0},{p.Y:0.0}"))}");
+    foreach (var o in made.Objects) world.Objects.Add(new WorldObject(world.NewObjectId(), world.Models.Adopt(Of(o.Path).Model!), o.Transform));
 }
 
 // Strokes on the surface mask: "surface x,z x,z r=12 soft=0.4 cover=1 grain=6; blend ...; roads surface ..."

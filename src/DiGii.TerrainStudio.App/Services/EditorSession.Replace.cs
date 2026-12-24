@@ -95,7 +95,7 @@ public sealed partial class EditorSession
         string by = with.Count == 1 ? with[0].Template?.Name ?? fresh[0].Name : $"{with.Count} models";
         History.Do(new ReplaceModels($"Replace {what}", indices.ToArray(), models.ToArray(), transforms.ToArray()));
         Info($"Replaced {what} with {by}.");
-        if (fromZones > 0) Info($"{fromZones:N0} of them came from a zone and now stand on their own; filling the zone again leaves them alone. To change what it fills with, change its models in the Zone panel.");
+        if (fromZones > 0) Info($"{fromZones:N0} of them came from a zone or a line and now stand on their own; filling or setting it again leaves them alone. To change what it is made of, change the models in its panel.");
         if (grounded > 0) Warn($"{grounded:N0} had a missing model, so the height they stood at is unknown: they were put on the ground.");
         return true;
     }

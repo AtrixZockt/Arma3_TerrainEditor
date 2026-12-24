@@ -20,10 +20,11 @@ public abstract partial class ToolDocumentViewModel : Document
     public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
     public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SceneKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
 
-    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road, string name)
+    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road, string name)
     {
         Session = session;
         Brush = brush;
+        Line = line;
         Sculpt = sculpt;
         Ground = ground;
         Road = road;
@@ -35,7 +36,7 @@ public abstract partial class ToolDocumentViewModel : Document
         {
             if (e.PropertyName == nameof(EditorSession.Tool))
             {
-                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone) }) OnPropertyChanged(name);
+                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine) }) OnPropertyChanged(name);
             }
             else if (e.PropertyName == nameof(EditorSession.BrushErases))
             {
@@ -46,6 +47,10 @@ public abstract partial class ToolDocumentViewModel : Document
             {
                 foreach (var name in new[] { nameof(ZoneEdits), nameof(ZoneDraws), nameof(ZoneClears) }) OnPropertyChanged(name);
             }
+            else if (e.PropertyName == nameof(EditorSession.LineMode))
+            {
+                foreach (var name in new[] { nameof(LineEdits), nameof(LineDraws), nameof(LineAlong) }) OnPropertyChanged(name);
+            }
         };
     }
 
@@ -53,6 +58,9 @@ public abstract partial class ToolDocumentViewModel : Document
 
     /// <summary>The brush's panel: its radius and layer are also in the scene's tool options.</summary>
     public ObjectBrushViewModel Brush { get; }
+
+    /// <summary>The Line panel: what lines are made of.</summary>
+    public LineViewModel Line { get; }
 
     /// <summary>The Terrain panel: the height brushes, their size and layer.</summary>
     public SculptViewModel Sculpt { get; }
@@ -69,6 +77,7 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool ToolScale => Session.Tool == EditTool.Scale;
     public bool ToolBrush => Session.Tool == EditTool.Brush;
     public bool ToolZone => Session.Tool == EditTool.Zone;
+    public bool ToolLine => Session.Tool == EditTool.Line;
 
     [RelayCommand]
     private void SetTool(EditTool tool) => Session.Tool = tool;
@@ -82,6 +91,16 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool ZoneDraws { get => Session.ZoneMode == ZoneMode.Draw; set => SetZoneMode(value ? ZoneMode.Draw : ZoneMode.Edit); }
     public bool ZoneClears { get => Session.ZoneMode == ZoneMode.DrawClearing; set => SetZoneMode(value ? ZoneMode.DrawClearing : ZoneMode.Edit); }
 
+    public bool LineEdits { get => Session.LineMode == LineMode.Edit; set => SetLineMode(LineMode.Edit); }
+    public bool LineDraws { get => Session.LineMode == LineMode.Draw; set => SetLineMode(value ? LineMode.Draw : LineMode.Edit); }
+    public bool LineAlong { get => Session.LineMode == LineMode.AlongRoad; set => SetLineMode(value ? LineMode.AlongRoad : LineMode.Edit); }
+
+    private void SetLineMode(LineMode mode)
+    {
+        Session.LineMode = mode;
+        foreach (var name in new[] { nameof(LineEdits), nameof(LineDraws), nameof(LineAlong) }) OnPropertyChanged(name);
+    }
+
     private void SetZoneMode(ZoneMode mode)
     {
         Session.ZoneMode = mode;
@@ -90,12 +109,12 @@ public abstract partial class ToolDocumentViewModel : Document
 }
 
 /// <summary>The terrain in 3D.</summary>
-public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : ToolDocumentViewModel(session, brush, sculpt, ground, road, "Scene");
+public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : ToolDocumentViewModel(session, brush, line, sculpt, ground, road, "Scene");
 
 /// <summary>The terrain from above.</summary>
 public sealed class MapDocumentViewModel : ToolDocumentViewModel
 {
-    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : base(session, brush, sculpt, ground, road, "Map")
+    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : base(session, brush, line, sculpt, ground, road, "Map")
     {
         session.Map.PropertyChanged += (_, e) =>
         {

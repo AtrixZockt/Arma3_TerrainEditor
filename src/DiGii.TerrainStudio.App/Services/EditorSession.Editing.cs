@@ -8,12 +8,12 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.App.Services;
 
 /// <summary>
-/// The tool the left mouse button uses in the scene (keys 1 to 6, see <see cref="Controls.SceneKeys"/>). Sculpt is the Terrain
+/// The tool the left mouse button uses in the scene (keys 1 to 7, see <see cref="Controls.SceneKeys"/>). Sculpt is the Terrain
 /// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>. Ground is the
 /// mode that paints surfaces, with the brush in <see cref="SurfaceSettings.Tool"/>. Roads is the mode for roads, with what a click does in
 /// <see cref="EditorSession.RoadTool"/>.
 /// </summary>
-public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Sculpt, Ground, Roads }
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Line, Sculpt, Ground, Roads }
 
 public enum SelectMode
 {
@@ -125,9 +125,11 @@ public sealed partial class EditorSession
         SaveBrush();
         BrushErases = false;
         LeaveZoneTool();
+        LeaveLines();
         LeaveRoads();
         OnPropertyChanged(nameof(IsBrush));
         OnPropertyChanged(nameof(IsZone));
+        OnPropertyChanged(nameof(IsLine));
         OnPropertyChanged(nameof(IsSculpt));
         OnPropertyChanged(nameof(IsGround));
         OnPropertyChanged(nameof(IsRoads));
@@ -144,13 +146,13 @@ public sealed partial class EditorSession
     public bool IsTransformTool => Tool is EditTool.Select or EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
-    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges || HasHeightChanges || HasRoadChanges;
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges || HasLineChanges || HasHeightChanges || HasRoadChanges;
 
     public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
     public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
     public string UndoTip => UndoText + " (Ctrl+Z)";
     public string RedoTip => RedoText + " (Ctrl+Y)";
-    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges || HasHeightChanges || HasRoadChanges;
+    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges || HasLineChanges || HasHeightChanges || HasRoadChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
@@ -164,6 +166,7 @@ public sealed partial class EditorSession
         }
         ForgetBrushTerrain();
         ForgetZones();
+        ForgetLines();
         ForgetChecks();
         ForgetSurfaces();
         ForgetLibraries();
@@ -189,6 +192,7 @@ public sealed partial class EditorSession
         if (change.Structure && SelectedObject >= 0 && Terrain is { } now) SelectedModel = now.World.Objects[SelectedObject].ModelIndex;
         ObjectsChanged?.Invoke(change);
         ZonesChangedBy(change);
+        LinesChangedBy(change);
         LibrariesChangedBy(change);
         HeightsChangedBy(change);
         SurfacesChangedBy(change);

@@ -24,7 +24,7 @@ public struct WorldObject
     public bool Deleted;
 
     /// <summary>
-    /// The zone that placed the object and replaces it when it is filled again; 0 for none. Moving an object by
+    /// The zone or line that placed the object and replaces it when it is filled or set again; 0 for none. Moving an object by
     /// hand takes it out of its zone, so it stays where it was put.
     /// </summary>
     public int Zone;

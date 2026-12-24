@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:l="using:DiGii.TerrainStudio.Lines"
+             x:Class="DiGii.TerrainStudio.App.Views.LineRecipesView"
+             x:DataType="vm:LineRecipesViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="NewRecipe" Content="New recipe">
+            <Button.Flyout>
+              <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                <MenuItem Header="End to end: wall, fence, barrier" Command="{Binding NewCommand}" CommandParameter="{x:Static l:LineKind.Joined}" />
+                <MenuItem Header="At a distance: lamps, posts, trees" Command="{Binding NewCommand}" CommandParameter="{x:Static l:LineKind.Spaced}" />
+                <MenuItem Header="Poles with wires" Command="{Binding NewCommand}" CommandParameter="{x:Static l:LineKind.Wired}" />
+              </MenuFlyout>
+            </Button.Flyout>
+          </Button>
+          <Button x:Name="ImportRecipes" Content="Import…" Command="{Binding ImportCommand}" ToolTip.Tip="Recipes exported here or by somebody else (right-click one to export it)" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <ListBox x:Name="Recipes" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:LineRecipeItem">
+          <StackPanel Width="86" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+            <StackPanel.ContextFlyout>
+              <MenuFlyout>
+                <MenuItem Header="Export…" Command="{Binding Owner.ExportCommand}" CommandParameter="{Binding}" />
+                <MenuItem Header="Delete…" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
+              </MenuFlyout>
+            </StackPanel.ContextFlyout>
+            <Border Width="66" Height="66" HorizontalAlignment="Center" CornerRadius="2" Background="#414141" ClipToBounds="True">
+              <Image Source="{Binding Picture}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+            <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="tile muted" Text="{Binding Kind}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

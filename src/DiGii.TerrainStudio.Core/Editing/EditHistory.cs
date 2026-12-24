@@ -11,7 +11,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Ground">The height samples that changed, and with them the height layers; null when none did.</param>
 /// <param name="Satellite">The terrain has another satellite picture.</param>
 /// <param name="Roads">The roads changed.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false)
+/// <param name="Lines">The lines objects are set along changed, or which there are.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

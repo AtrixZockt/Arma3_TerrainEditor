@@ -2,7 +2,9 @@ using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
+using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Objects;
 using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
@@ -41,13 +43,13 @@ public sealed record ProjectHeader
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture) and 9 (no roads) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads) and 10 (no lines) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 10;
+    public const int FormatVersion = 11;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -78,6 +80,7 @@ public static class ProjectFile
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE lines(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE roads(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE road_types(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
@@ -229,6 +232,15 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
 
+            using (var cmd = Command(db, tx, "INSERT INTO lines(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c"))
+                for (int i = 0; i < world.Lines.Count; i++)
+                {
+                    cmd.Parameters[0].Value = i;
+                    cmd.Parameters[1].Value = MemoryMarshal.AsBytes(world.Lines[i].Points.AsSpan()).ToArray();
+                    cmd.Parameters[2].Value = JsonSerializer.Serialize(world.Lines[i], Json);
+                    cmd.ExecuteNonQuery();
+                }
+
             if (world.RoadsAreOwn)
             {
                 using var cmd = Command(db, tx, "INSERT INTO roads(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c");
@@ -367,6 +379,17 @@ public static class ProjectFile
         }
 
         if (version >= 10) LoadRoads(db, world, header);
+        if (version >= 11)
+        {
+            using var cmd = new SqliteCommand("SELECT points, content FROM lines ORDER BY id", db);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                var line = JsonSerializer.Deserialize<ObjectLine>(r.GetString(1), Json)!;
+                line = line with { Points = MemoryMarshal.Cast<byte, Vector2>((byte[])r[0]).ToArray(), Recipe = line.Recipe.Clamped() };
+                world.Lines.Add(line with { Target = LineWork.TargetOf(world, line) });
+            }
+        }
 
         if (version >= 4)
         {

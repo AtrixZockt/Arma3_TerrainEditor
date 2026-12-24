@@ -120,14 +120,21 @@ public sealed class TerrainWorld
     /// </summary>
     public List<Zone> Zones { get; } = new();
 
+    /// <summary>
+    /// Walls, power lines and rows of trees set along lines. As with zones, one in this list is only ever replaced
+    /// (<see cref="Editing.ChangeLines"/>).
+    /// </summary>
+    public List<Lines.ObjectLine> Lines { get; } = new();
+
     /// <summary>What the checks found and the owner of the terrain means to be so. Changed only by <see cref="Checks.IgnoreFindings"/>.</summary>
     public HashSet<Checks.IgnoredFinding> IgnoredFindings { get; } = new();
 
-    /// <summary>An id for a new zone: above those of all zones and of all objects, so undo never finds it taken.</summary>
+    /// <summary>An id for a new zone or line: above those of all of them and of all objects, so undo never finds it taken.</summary>
     public int NewZoneId()
     {
         int id = 0;
         foreach (var z in Zones) id = Math.Max(id, z.Id);
+        foreach (var l in Lines) id = Math.Max(id, l.Id);
         foreach (var o in Objects) id = Math.Max(id, o.Zone);
         return id + 1;
     }
@@ -173,6 +180,7 @@ public sealed class TerrainWorld
         copy.Libraries.AddRange(Libraries);
         foreach (var (file, print) in LibraryFiles) copy.LibraryFiles[file] = print;
         copy.Zones.AddRange(Zones);
+        copy.Lines.AddRange(Lines);
         copy.IgnoredFindings.UnionWith(IgnoredFindings);
         return copy;
     }

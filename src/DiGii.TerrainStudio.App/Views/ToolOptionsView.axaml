@@ -7,8 +7,9 @@
              x:Class="DiGii.TerrainStudio.App.Views.ToolOptionsView"
              x:DataType="vm:ToolDocumentViewModel">
   <UserControl.Styles>
-    <!-- Little room: these three keep their icons and tips. -->
+    <!-- Little room: these keep their icons, values and tips. -->
     <Style Selector="v|ToolOptionsView.narrow TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="v|ToolOptionsView.medium StackPanel.long TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
   <Panel ClipToBounds="True">
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
@@ -28,9 +29,9 @@
       <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Moved objects lean with the slope: for rocks, not for houses">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Classes="word" Text="Slope" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <TextBlock Classes="muted" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <TextBlock Classes="muted word" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
       <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite." />
-      <TextBlock Classes="muted" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <TextBlock Classes="muted word" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
       <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="Step while turning. Hold Ctrl to do the opposite." />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsBrush}">
@@ -58,6 +59,25 @@
       <Border Classes="vsep" Margin="4,0" />
       <ToggleButton IsChecked="{Binding Session.RefillZones, Mode=TwoWay}" ToolTip.Tip="Fill the zone again after each change of its outline or settings">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="Refill as I edit" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
+    <StackPanel Classes="long" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsLine}">
+      <ToggleButton IsChecked="{Binding LineEdits, Mode=TwoWay}" ToolTip.Tip="Pick a line, drag its points and gates, click the line to add a point">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="Edit points" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding LineDraws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; Enter or a double click ends the line, a click on the first point closes it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Pen}" /><TextBlock Classes="word" Text="Draw line" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding LineAlong, Mode=TwoWay}" ToolTip.Tip="Drag along a road: the line runs beside it, and goes along when the road is moved">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Along}" /><TextBlock Classes="word" Text="Along a road" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ComboBox x:Name="LineRecipe" Width="150" Margin="4,0,0,0" ItemsSource="{Binding Line.Saved.Names}" SelectedItem="{Binding Line.Saved.SavedName, Mode=TwoWay}" PlaceholderText="{Binding Line.Saved.ShownName}" ToolTip.Tip="Recipe: what the line picked is made of, or the next one drawn" />
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsVisible="{Binding Line.IsJoined}" IsChecked="{Binding Session.WholePieces, Mode=TwoWay}" ToolTip.Tip="Points go where whole pieces fill the sides, so corners close without a piece that sticks out. Hold Shift to do without.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="Whole pieces" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Session.ResetLines, Mode=TwoWay}" ToolTip.Tip="Set the objects again after each change of the line or its settings">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="word" Text="Set again as I edit" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSculpt}">

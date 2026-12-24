@@ -109,7 +109,7 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the status bar says: with the brush what it would place, with a zone what it holds, else the newest message.</summary>
     public string StatusText => BuildText ?? ToolText ?? LastMessage;
-    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : null;
+    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsLine && LineText.Length > 0 ? LineText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : null;
     public bool StatusIsWarning => BuildText is null && ToolText is null && LastEntry?.IsWarning == true;
     public bool StatusIsError => BuildText is null && ToolText is null && LastIsError;
     public bool LastIsError => LastEntry?.IsError == true;
@@ -247,6 +247,7 @@ public sealed partial class EditorSession : ObservableObject
     public void FocusSelected()
     {
         if (IsZone && SelectedZone is { } zone) { FocusZone(zone); return; }
+        if (IsLine && SelectedLine is { } line) { FocusLine(line); return; }
         if (Terrain is null || SelectedObject < 0) return;
         var o = Terrain.World.Objects[SelectedObject];
         var m = Terrain.World.Models[o.ModelIndex];

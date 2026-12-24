@@ -8,9 +8,16 @@ public partial class ToolOptionsView : UserControl
     /// <summary>What the options of the move tool need with all their words.</summary>
     private const double Wide = 660;
 
+    /// <summary>The line tool has more of them.</summary>
+    private const double WideForLines = 725;
+
     public ToolOptionsView()
     {
         InitializeComponent();
-        SizeChanged += (_, e) => Classes.Set("narrow", e.NewSize.Width < Wide);
+        SizeChanged += (_, e) =>
+        {
+            Classes.Set("narrow", e.NewSize.Width < Wide);
+            Classes.Set("medium", e.NewSize.Width < WideForLines);
+        };
     }
 }
