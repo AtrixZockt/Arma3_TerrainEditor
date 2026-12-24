@@ -10,6 +10,9 @@ public partial class HierarchyView : UserControl
 {
     private HierarchyViewModel? shown;
 
+    /// <summary>The menu shown last, for tests.</summary>
+    internal MenuFlyout? Menu { get; private set; }
+
     public HierarchyView()
     {
         InitializeComponent();
@@ -47,6 +50,7 @@ public partial class HierarchyView : UserControl
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Line) Model?.FrameLineCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
+        else if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit) Model?.ShowPlaceCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
         else Model?.ToggleOpenCommand.Execute(row);
     }
@@ -65,6 +69,12 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.F2 when row.Zone is not null:
                 m.RenameZoneCommand.Execute(row);
+                break;
+            case Key.F2 when row.Place is not null || row.Summit is not null:
+                m.NamePlaceCommand.Execute(row);
+                break;
+            case Key.Delete when row.Place is not null:
+                m.DeletePlaceCommand.Execute(row);
                 break;
             case Key.F2 when row.Line is not null:
                 m.RenameLineCommand.Execute(row);
@@ -93,16 +103,48 @@ public partial class HierarchyView : UserControl
         e.Handled = true;
     }
 
-    /// <summary>The menu of the row under the mouse, with only what applies to it.</summary>
+    /// <summary>The menu of the row under the mouse, with only what applies to it; beside the rows, what can be added.</summary>
     private void OnMenu(object? sender, ContextRequestedEventArgs e)
     {
-        if (Model is not { } m || RowOf(e.Source) is not { } row) return;
-        var menu = new MenuFlyout();
+        if (Model is not { } m || !m.HasTerrain) return;
+        var menu = Menu = new MenuFlyout();
         MenuItem Add(string text, System.Windows.Input.ICommand command, object? parameter)
         {
             var item = new MenuItem { Header = text, Command = command, CommandParameter = parameter };
             menu.Items.Add(item);
             return item;
+        }
+        void Show()
+        {
+            menu.ShowAt(List, true);
+            e.Handled = true;
+        }
+        if (RowOf(e.Source) is not { } row)
+        {
+            Add("New layer…", m.NewLayerCommand, null);
+            menu.Items.Add(new Separator());
+            Add("Draw a zone", m.DrawZoneCommand, null);
+            Add("Draw a line", m.DrawLineCommand, null);
+            Add("Draw a road", m.DrawRoadCommand, null);
+            Add("Add a place name", m.AddNameCommand, null);
+            Add("New height layer…", m.NewHeightLayerCommand, null);
+            Show();
+            return;
+        }
+        if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit or HierarchyKind.PlaceGroup || row.Key == "places")
+        {
+            if (row.Place is not null || row.Summit is not null)
+            {
+                Add("Show it", m.ShowPlaceCommand, row);
+                Add("Show it in 3D", m.ShowPlaceInSceneCommand, row);
+                menu.Items.Add(new Separator());
+                Add(row.Place is null ? "Name it" : "Rename", m.NamePlaceCommand, row).InputGesture = new KeyGesture(Key.F2);
+                if (row.Place is not null) Add("Delete", m.DeletePlaceCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+            }
+            Add("Add a name", m.AddNameCommand, null);
+            Show();
+            return;
         }
         if (row.Kind == HierarchyKind.Heights || row.Key == "heights")
         {
@@ -204,6 +246,9 @@ public partial class HierarchyView : UserControl
             menu.Items.Add(new Separator());
             Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
             Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
+        }
+        if (row.HasSwitches || row.Kind == HierarchyKind.Model)
+        {
             menu.Items.Add(new Separator());
             Add("New layer…", m.NewLayerCommand, null);
         }

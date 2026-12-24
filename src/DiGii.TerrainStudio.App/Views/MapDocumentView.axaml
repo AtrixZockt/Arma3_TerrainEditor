@@ -28,7 +28,7 @@
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Shapes, Mode=TwoWay}" ToolTip.Tip="Objects as coloured shapes, also close up"><c:Glyph Data="{x:Static c:Icons.Shapes}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Objects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Roads, Mode=TwoWay}" ToolTip.Tip="Roads"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="Place names, from the terrain's config.cpp"><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="Place names. With their tool (8) they are always shown."><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Grid, Mode=TwoWay}" ToolTip.Tip="Grid"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
         </StackPanel>
       </Grid>
@@ -43,6 +43,7 @@
       <c:LineOverlay x:Name="Lines" />
       <c:SculptOverlay x:Name="Sculpting" />
       <c:RoadOverlay x:Name="Roads" />
+      <c:NameOverlay x:Name="Names" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

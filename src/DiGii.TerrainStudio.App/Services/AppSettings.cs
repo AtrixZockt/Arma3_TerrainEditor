@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DiGii.TerrainStudio.App.Docking;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Zones;
@@ -56,6 +57,12 @@ public sealed class AppSettings
     /// <summary>Points of walls go where whole pieces fill the sides.</summary>
     public bool WholePieces { get; set; } = true;
 
+    /// <summary>The place names tool draws the area of every name, not only of the one picked.</summary>
+    public bool NameAreas { get; set; }
+
+    /// <summary>It marks clear summits that have no name.</summary>
+    public bool NameSummits { get; set; } = true;
+
     /// <summary>Folders with compositions besides those of the profiles and the Workshop.</summary>
     public List<string> CompositionFolders { get; set; } = new();
 
@@ -92,6 +99,15 @@ public sealed class AppSettings
     /// <summary>Who made the terrains, for config.cpp.</summary>
     public string Author { get; set; } = "";
 
+    /// <summary>How the panels lay when the window was last closed; null: as at the first start.</summary>
+    public PanelLayout? Layout { get; set; }
+
+    /// <summary>The saved layout in use; empty: the default one.</summary>
+    public string LayoutName { get; set; } = "";
+
+    /// <summary>Layouts saved under names.</summary>
+    public List<NamedLayout> Layouts { get; set; } = [];
+
     /// <summary>What the map shows.</summary>
     public MapOptions Map { get; set; } = new();
 
@@ -113,6 +129,8 @@ public sealed class AppSettings
                     (s.Build ??= new()).Clamp();
                     (s.Satellite ??= new()).Clamp();
                     (s.Generator ??= new()).Clamp();
+                    s.Layouts = [.. (s.Layouts ?? []).Where(l => l is { Name.Length: > 0, Layout.Main: not null })];
+                    if (s.Layout?.Main is null) s.Layout = null;
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     s.LineRecipes = [.. (s.LineRecipes ?? []).OfType<LineRecipe>().Select(r => r.Clamped())];

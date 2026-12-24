@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.PlaceView"
+             x:DataType="vm:PlaceViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.value"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Button.kind">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Margin" Value="0,0,4,4" />
+      <Setter Property="Focusable" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer IsEnabled="{Binding HasTerrain}" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel>
+      <StackPanel Margin="8,8,8,4">
+        <DockPanel Height="22">
+          <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding About}" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding CanBeNamed}" />
+          <Panel>
+            <TextBox x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Binding NameHint}" IsVisible="{Binding CanBeNamed}" />
+            <TextBlock Classes="muted" Text="{Binding About}" VerticalAlignment="Center" IsVisible="{Binding HasNothing}" ToolTip.Tip="The kind the next name gets" />
+          </Panel>
+        </DockPanel>
+        <ItemsControl x:Name="Kinds" ItemsSource="{Binding Kinds}" Margin="0,8,-4,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PlaceKindItem">
+              <Button Classes="kind" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:PlaceViewModel)DataContext).PickKindCommand}" CommandParameter="{Binding Type}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:Glyph Size="13" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" />
+                  <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Border Height="64" Margin="0,4,0,4" CornerRadius="2" Background="#DCD8C4" ClipToBounds="True" ToolTip.Tip="About how the game writes it on its map">
+          <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Ellipse Width="5" Height="5" Fill="{Binding PreviewInk}" IsVisible="{Binding PreviewDot}" />
+            <TextBlock Text="{Binding PreviewText}" FontFamily="Tahoma" FontWeight="Bold" FontSize="{Binding PreviewSize}" Foreground="{Binding PreviewInk}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <c:Section Title="Position" IsVisible="{Binding HasPlace}">
+        <StackPanel>
+          <c:PropertyRow Label="Middle">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <c:NumberField x:Name="XField" Text="{Binding X, Mode=TwoWay}" Prefix="X" PrefixBrush="#E8776F" />
+              <c:NumberField x:Name="YField" Text="{Binding Y, Mode=TwoWay}" Prefix="Y" PrefixBrush="#97CC64" />
+            </UniformGrid>
+          </c:PropertyRow>
+          <c:PropertyRow Label="">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button Classes="fill" Content="Show in 3D" Command="{Binding ShowCommand}" />
+              <Button x:Name="DeleteName" Classes="fill" Content="Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Takes the name off the terrain (Del)" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="Area" IsVisible="{Binding HasPlace}">
+        <StackPanel>
+          <c:PropertyRow Label="Along"><c:NumberField x:Name="AlongField" Text="{Binding Along, Mode=TwoWay}" Slider="{Binding AlongSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the middle to the end, along the way it is turned (radiusA)" /></c:PropertyRow>
+          <c:PropertyRow Label="Across"><c:NumberField Text="{Binding Across, Mode=TwoWay}" Slider="{Binding AcrossSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the middle to the side (radiusB)" /></c:PropertyRow>
+          <c:PropertyRow Label="Turned"><c:NumberField Text="{Binding Turned, Mode=TwoWay}" Slider="{Binding TurnedSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="Clockwise, 0: along lies east and west" /></c:PropertyRow>
+          <c:PropertyRow Label=""><TextBlock Classes="value muted" Text="not drawn in the game; scripts and modules read it" /></c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="{Binding FileTitle}" Note="{Binding CountText}">
+        <StackPanel>
+          <c:PropertyRow Label="In the file"><TextBlock x:Name="FileText" Classes="value muted" Text="{Binding FileText}" ToolTip.Tip="{Binding FileTip}" /></c:PropertyRow>
+          <c:PropertyRow Label="">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <Button x:Name="WriteNames" Classes="fill" Content="Write…" Command="{Binding WriteCommand}" IsVisible="{Binding IsYours}" IsEnabled="{Binding CanWrite}" ToolTip.Tip="Only the names that changed. It asks first, and keeps a copy of the file." />
+              <Button Classes="fill" Content="Copy as text" Command="{Binding CopyTextCommand}" IsEnabled="{Binding CanCopy}" ToolTip.Tip="All names as they go into class Names, to paste in yourself" />
+            </StackPanel>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

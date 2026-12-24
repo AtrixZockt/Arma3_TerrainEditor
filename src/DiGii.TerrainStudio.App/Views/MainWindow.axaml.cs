@@ -219,6 +219,48 @@ public partial class MainWindow : Window, IFileDialogs
 
     private void OnExit(object? sender, RoutedEventArgs e) => Close();
 
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (Model is { } m) m.Factory.PlaceOnScreen = PlaceOnScreen;
+    }
+
+    /// <summary>The menu of layouts shown last, for tests.</summary>
+    internal MenuFlyout? LayoutMenu { get; private set; }
+
+    /// <summary>The layouts to choose from, and what can be done with the one in use.</summary>
+    private void OnLayouts(object? sender, RoutedEventArgs e)
+    {
+        if (Model is not { } m) return;
+        var menu = LayoutMenu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight };
+        MenuItem Add(string text, System.Windows.Input.ICommand command, object? parameter = null)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = text }, Command = command, CommandParameter = parameter }; // a name may hold an underscore
+            menu.Items.Add(item);
+            return item;
+        }
+        foreach (var name in m.LayoutNames.Prepend(""))
+        {
+            var item = Add(name.Length > 0 ? name : "Default layout", m.SwitchLayoutCommand, name);
+            if (name == m.LayoutName) item.Icon = new Glyph { Data = Icons.Tick, Size = 12 };
+        }
+        menu.Items.Add(new Separator());
+        Add("Save layout as…", m.SaveLayoutAsCommand);
+        if (m.LayoutName.Length > 0)
+        {
+            Add($"Save the changes to “{m.LayoutName}”", m.SaveLayoutOverCommand);
+            Add($"Delete “{m.LayoutName}”…", m.DeleteLayoutCommand);
+        }
+        menu.ShowAt(LayoutButton);
+    }
+
+    /// <summary>Where a floating window goes: where it was, or over this window if that screen is gone.</summary>
+    private (double X, double Y) PlaceOnScreen(double x, double y, double width, double height)
+    {
+        var at = new PixelRect((int)x, (int)y, (int)Math.Max(width, 100), 40);
+        return Screens.All.Any(s => s.WorkingArea.Intersects(at)) ? (x, y) : (Position.X + 80, Position.Y + 80);
+    }
+
     private bool closeConfirmed;
 
     /// <summary>Unsaved changes are asked about before the window closes.</summary>
@@ -229,11 +271,13 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.SaveBrush();
         Model?.Session.CommitZone();
         Model?.Session.CommitLine();
+        Model?.Session.CommitPlace();
         Model?.Session.EndSculpt();
         Model?.Session.EndPaint();
         Model?.Session.SavePaint();
         Model?.Session.CommitHeights();
         Model?.Session.SaveSculpt();
+        Model?.KeepLayout();
         if (closeConfirmed || Model is not { } m || !m.Session.IsDirty && !m.Session.IsBuilding) return;
         e.Cancel = true;
         if (await m.ConfirmDiscardAsync())

@@ -34,6 +34,10 @@ public sealed record ProjectHeader
     public bool OwnRoads { get; init; }
     public string? RoadsPrint { get; init; }
 
+    /// <summary>The names on the map, and those the terrain's config had when it was last read or written.</summary>
+    public IReadOnlyList<PlaceName> Places { get; init; } = [];
+    public IReadOnlyList<PlaceName>? FilePlaces { get; init; }
+
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
 }
@@ -43,13 +47,13 @@ public sealed record ProjectHeader
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads) and 10 (no lines) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) and 11 (names only in the config) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 11;
+    public const int FormatVersion = 12;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -94,7 +98,7 @@ public static class ProjectFile
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
-                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint,
+                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -321,6 +325,8 @@ public static class ProjectFile
             Mapframe = header.Mapframe,
             HeightSource = header.HeightSource,
             Game = header.Game,
+            Places = header.Places,
+            FilePlaces = header.FilePlaces,
         };
 
         if (version >= 6) LoadHeightLayers(db, world);

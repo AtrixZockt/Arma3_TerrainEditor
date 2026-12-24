@@ -66,8 +66,8 @@ public sealed partial class TerrainViewport : Control
     private readonly GizmoState gizmo = new();
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
-    // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, or a road's point.
-    private enum DragKind { None, Handle, Body, Box, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along }
+    // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, a road's point, or a place name.
+    private enum DragKind { None, Handle, Body, Box, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name }
     private DragKind dragKind;
     private GizmoHandle dragHandle;
     private TransformDrag? drag;
@@ -311,6 +311,7 @@ public sealed partial class TerrainViewport : Control
             UnsubscribeGround(subscribed);
             UnsubscribeRoads(subscribed);
             UnsubscribeLines(subscribed);
+            UnsubscribeNames(subscribed);
             if (IsMap) UnsubscribeMap(subscribed);
         }
         subscribed = s;
@@ -335,6 +336,7 @@ public sealed partial class TerrainViewport : Control
             SubscribeGround(s);
             SubscribeRoads(s);
             SubscribeLines(s);
+            SubscribeNames(s);
             if (IsMap) SubscribeMap(s);
             s.Shared.Attached(Kind);
             FitMap();
@@ -573,6 +575,7 @@ public sealed partial class TerrainViewport : Control
         else if (Session is { IsZone: true } zones) ZoneMoved(zones, lastPointer);
         else if (Session is { IsRoads: true } roads) RoadMovedTo(roads, lastPointer);
         else if (Session is { IsLine: true } lines) LineMovedTo(lines, lastPointer);
+        else if (Session is { IsNames: true } names) NameMovedTo(names, lastPointer);
         else if (!leftDown) UpdateHot(lastPointer);
     }
 
@@ -653,6 +656,12 @@ public sealed partial class TerrainViewport : Control
                 e.Handled = true;
                 return;
             }
+            if (Session is { IsNames: true } n)
+            {
+                NamePressed(n, p.Position, e.ClickCount);
+                e.Handled = true;
+                return;
+            }
             if (IsMap && e.ClickCount == 2 && GoToInScene(p.Position)) { leftDown = false; e.Pointer.Capture(null); e.Handled = true; return; }
             // A handle under the pointer starts its drag at once; anything else waits to see click or drag.
             var handle = HandleAt(p.Position);
@@ -696,6 +705,9 @@ public sealed partial class TerrainViewport : Control
                 case DragKind.Along:
                     EndAlongRoad(cancel: false);
                     break;
+                case DragKind.Name:
+                    EndName(cancel: false);
+                    break;
                 case DragKind.Box:
                     dragKind = DragKind.None;
                     MarqueeChanged?.Invoke(null);
@@ -736,6 +748,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind == DragKind.RoadPoint) EndRoadPoint(cancel: false);
         if (dragKind == DragKind.LinePoint) EndLinePoint(cancel: false);
         if (dragKind == DragKind.Along) EndAlongRoad(cancel: false);
+        if (dragKind == DragKind.Name) EndName(cancel: false);
         leftDown = false;
     }
 
@@ -809,6 +822,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsGround: true } painting) PaintMovedTo(painting);
         if (Session is { IsRoads: true } roads && !looking && !panning) RoadMovedTo(roads, pos);
         if (Session is { IsLine: true } lines && !looking && !panning) { SetLineKeys(e.KeyModifiers); LineMovedTo(lines, pos); }
+        if (Session is { IsNames: true } names && !looking && !panning) NameMovedTo(names, pos);
         if (Session is { IsBrush: true } session)
         {
             if (dragKind == DragKind.Brush) { if (session.CursorGround is { } at) session.StrokeTo(at); }
@@ -898,12 +912,14 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.RoadPoint) { leftDown = false; EndRoadPoint(cancel: true); }
             else if (dragKind == DragKind.LinePoint) { leftDown = false; EndLinePoint(cancel: true); }
             else if (dragKind == DragKind.Along) { leftDown = false; EndAlongRoad(cancel: true); }
+            else if (dragKind == DragKind.Name) { leftDown = false; EndName(cancel: true); }
             else if (Session.IsPickingHeight) Session.IsPickingHeight = false;
             else if (Session.IsSculpt) Session.SwitchMode();
             else if (Session.IsGround) Session.SwitchGround();
             else if (Session.IsRoads) Session.RoadEscape();
             else if (Session.IsZone) Session.ZoneEscape();
             else if (Session.IsLine) Session.LineEscape();
+            else if (Session.IsNames) Session.NamesEscape();
             else if (Session.IsBrush) Session.Tool = EditTool.Select;
             else Session.ClearSelection();
             e.Handled = true;
@@ -914,6 +930,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsGround: true } surfaces && PaintKey(surfaces, e)) { e.Handled = true; return; }
         if (Session is { IsRoads: true } roads && RoadKey(roads, e)) { e.Handled = true; return; }
         if (Session is { IsLine: true } lines && LineKey(lines, e)) { e.Handled = true; return; }
+        if (Session is { IsNames: true } names && NameKey(names, e)) { e.Handled = true; return; }
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {

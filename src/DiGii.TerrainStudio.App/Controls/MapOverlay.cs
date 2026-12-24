@@ -80,7 +80,7 @@ public sealed class MapOverlay : Control
         if (o.Contours) DrawHeights(context, map, world.Heights, light ? HeightOnLight : HeightOnPhoto);
         DrawSelection(context, map, world, session);
         DrawCamera(context, map, session.Shared.SceneCamera);
-        if (o.Names) DrawNames(context, map, world, light);
+        if (o.Names && !session.IsNames) DrawNames(context, map, world, light);
         DrawScale(context, map);
         if (light) Legend.Draw(context, Bounds.Size, o.Ground, world);
     }
@@ -168,7 +168,7 @@ public sealed class MapOverlay : Control
     }
 
     /// <summary>How a kind of place is written, the important ones first: they keep their room.</summary>
-    private static (int Rank, double Size, Typeface Face) LookOf(string type) => type switch
+    internal static (int Rank, double Size, Typeface Face) LookOf(string type) => type switch
     {
         "NameCityCapital" => (0, 17, Bold),
         "NameCity" => (1, 15, Bold),

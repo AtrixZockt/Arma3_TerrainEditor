@@ -30,10 +30,10 @@
     <Border DockPanel.Dock="Top" Classes="strip">
       <DockPanel>
         <Button DockPanel.Dock="Left" Classes="icon" Command="{Binding NewLayerCommand}" Margin="0,0,4,0" ToolTip.Tip="New layer"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
-        <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search zones, layers, models" />
+        <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search names, layers, models" />
       </DockPanel>
     </Border>
-    <ListBox x:Name="List" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
+    <ListBox x:Name="List" Background="Transparent" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:HierarchyRow">
           <DockPanel Background="Transparent" Height="20" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="800" DoubleTapped="OnRowDoubleTapped">

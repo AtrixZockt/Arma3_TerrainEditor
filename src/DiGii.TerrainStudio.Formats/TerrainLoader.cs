@@ -142,8 +142,9 @@ public static class TerrainLoader
         }
         try
         {
-            world.Places = PlaceNames.Find(world, drive);
-            if (world.Places.Count > 0) log.Add($"Place names: {world.Places.Count:N0} from config.cpp");
+            PlaceNames.Refresh(world, drive, out var both);
+            if (both.Count > 0) log.Add($"Place names changed here and in the terrain's config too, kept as they are here: {string.Join(", ", both)}");
+            if (world.Places.Count > 0) log.Add($"Place names: {world.Places.Count:N0}");
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {

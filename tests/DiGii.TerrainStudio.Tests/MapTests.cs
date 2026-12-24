@@ -115,7 +115,7 @@ public sealed class MapTests
                 """);
             File.WriteAllText(Path.Combine(folder, "names.hpp"), "class Item0 { name = \"Chora } town\"; position[]={6600.00,5500.00}; type=\"NameCityCapital\"; };");
             var names = PlaceNames.Read(Path.Combine(folder, "config.cpp"));
-            Assert.Equal([new PlaceName("Chora } town", "NameCityCapital", 6600, 5500), new PlaceName("Port", "NameMarine", 30, 40)], names);
+            Assert.Equal([new PlaceName("Chora } town", "NameCityCapital", 6600, 5500) { Id = 1, Class = "Item0" }, new PlaceName("Port", "NameMarine", 30, 40) { Id = 2, Class = "Port" }], names);
         }
         finally { Directory.Delete(folder, true); }
     }

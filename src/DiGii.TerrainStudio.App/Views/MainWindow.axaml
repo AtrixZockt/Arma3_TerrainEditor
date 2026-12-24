@@ -159,6 +159,7 @@
             <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
             <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
             <MenuItem Header="Line" Command="{Binding ShowPanelCommand}" CommandParameter="Line" />
+            <MenuItem Header="Place" Command="{Binding ShowPanelCommand}" CommandParameter="Place" />
             <MenuItem Header="Terrain" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
             <MenuItem Header="Ground" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
@@ -168,6 +169,7 @@
             <MenuItem Header="Build" Command="{Binding ShowPanelCommand}" CommandParameter="Build" />
             <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
             <Separator />
+            <MenuItem Header="Save layout as…" Command="{Binding SaveLayoutAsCommand}" ToolTip.Tip="Keeps where the panels are under a name; the button at the top right switches" />
             <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
           </MenuItem>
           <MenuItem Header="_Help">
@@ -220,6 +222,10 @@
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
           <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Session.UndoTip}"><c:Glyph Data="{x:Static c:Icons.Undo}" /></Button>
           <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding Session.RedoTip}"><c:Glyph Data="{x:Static c:Icons.Redo}" /></Button>
+          <Border Classes="vsep" Margin="4,0" />
+          <Button x:Name="LayoutButton" Height="26" MaxWidth="200" Click="OnLayouts" ToolTip.Tip="Layout: where the panels are. Save your own, and switch between them.">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Windows}" /><TextBlock Text="{Binding LayoutText}" MaxWidth="130" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /><c:Glyph Size="11" Data="{x:Static c:Icons.Down}" /></StackPanel>
+          </Button>
         </StackPanel>
       </Panel>
     </Border>

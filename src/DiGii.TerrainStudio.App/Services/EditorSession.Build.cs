@@ -347,7 +347,7 @@ public sealed partial class EditorSession
             if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, "The ground tiles were left as they are", t.World.NewSatellite?.Sheet is not null ? "The new satellite picture is not in them." : "What was painted since they were written is not in them."));
 
             if (!await Step(BuildStepKind.World, _ => WriteWorldAsync(t, run, tools, folder, Fail))) return false;
-            if (!await Step(BuildStepKind.Files, async _ => await WriteRoadsAsync(t, run, folder, Fail) && await WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
+            if (!await Step(BuildStepKind.Files, async _ => await WriteRoadsAsync(t, run, folder, Fail) && await WriteNamesAsync(t, run) && await WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
             if (!await Step(BuildStepKind.Pack, _ => PackAsync(t, run, tools, stop, Fail))) return false;
         }
 
@@ -491,6 +491,19 @@ public sealed partial class EditorSession
         }
     }
 
+    /// <summary>The names into a file somebody else wrote. Not a reason to stop: the terrain is packed with the file as it is.</summary>
+    private async Task<bool> WriteNamesAsync(LoadedTerrain t, BuildRun run)
+    {
+        switch (await WriteNamesAsync(packing: true, run.Say))
+        {
+            case NamesWritten.Cancelled: throw new OperationCanceledException();
+            case NamesWritten.Left: run.Messages.Add(new(BuildLevel.Warning, "The place names were packed as they were", "The names you changed here are not in them.")); break;
+            case NamesWritten.Written: run.Messages.Add(new(BuildLevel.Good, $"Place names written: {t.World.Places.Count:N0}", "Only what you changed. The file before was copied first.")); break;
+            case NamesWritten.Failed: run.Messages.Add(new(BuildLevel.Warning, "The names you changed are not in the config", $"{namesProblem} “Copy as text” in the Place panel gives them to paste.")); break;
+        }
+        return true;
+    }
+
     private async Task<bool> WriteGameFilesAsync(LoadedTerrain t, BuildRun run, string folder, Func<BuildStepKind, BuildMessage, bool> fail, CancellationToken stop)
     {
         var config = Path.Combine(folder, GameFiles.Config);
@@ -502,12 +515,15 @@ public sealed partial class EditorSession
         try
         {
             var settings = GameSettings;
+            var names = t.World.Places;
             var (plan, made) = await Task.Run(() =>
             {
                 var p = PlanGameFiles(t, settings, needed);
                 return (p, p.Write());
             }, stop);
             foreach (var f in made) run.Say("Wrote " + Path.Combine(folder, f));
+            if (plan.Files.Any(f => f.Name == GameFiles.Names && f.State != GameFileState.Yours)) t.World.FilePlaces = names;
+            await SyncNamesAsync();
             if (lacking.Count > 0 && plan.ConfigIsYours)
                 run.Messages.Add(new(BuildLevel.Warning, lacking.Count == 1 ? "config.cpp does not require an addon the terrain uses" : $"config.cpp does not require {lacking.Count} addons the terrain uses",
                     string.Join(", ", lacking.Take(5)) + (lacking.Count > 5 ? " and others" : "") + ". The file is yours, so add them yourself.", BuildAction.UsedContent));

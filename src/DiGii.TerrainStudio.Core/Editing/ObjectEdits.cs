@@ -286,5 +286,6 @@ public sealed class CompositeEdit(string name, params IEdit[] edits) : IEdit
         changes.Aggregate((Terrain.PixelArea?)null, (all, c) => c.Surface is { } s ? (all ?? Terrain.PixelArea.Empty).With(s) : all),
         changes.Any(c => c.Satellite),
         changes.Any(c => c.Roads),
-        changes.Any(c => c.Lines));
+        changes.Any(c => c.Lines),
+        changes.Any(c => c.Places));
 }

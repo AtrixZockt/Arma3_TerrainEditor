@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using DiGii.TerrainStudio.Formats.Config;
 using DiGii.TerrainStudio.Formats.Textures;
 using DiGii.TerrainStudio.Formats.Roads;
 using DiGii.TerrainStudio.Terrain;
@@ -311,31 +312,7 @@ public sealed partial class GameFiles
             """;
     }
 
-    private static string NamesText(TerrainWorld world)
-    {
-        var text = new StringBuilder("// The names on the map.\n");
-        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var p in world.Places)
-        {
-            var name = Regex.Replace(p.Name, "[^A-Za-z0-9_]", "_").Trim('_');
-            if (name.Length == 0 || char.IsAsciiDigit(name[0])) name = "Place_" + name;
-            var free = name;
-            for (int n = 2; !used.Add(free); n++) free = $"{name}_{n}";
-            text.Append($$"""
-                class {{free}}
-                {
-                    name = {{Quoted(p.Name)}};
-                    position[] = { {{F($"{p.X:0.0}")}}, {{F($"{p.Z:0.0}")}} };
-                    type = {{Quoted(p.Type)}};
-                    radiusA = 100;
-                    radiusB = 100;
-                    angle = 0;
-                };
-
-                """);
-        }
-        return text.ToString();
-    }
+    private static string NamesText(TerrainWorld world) => "// The names on the map.\n" + PlaceNames.Text(world.Places);
 
     private static string SurfacesText(IReadOnlyList<string> textures)
     {

@@ -23,7 +23,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Session = session;
         this.dialogs = dialogs;
         Factory = new StudioDockFactory(session);
-        layout = Factory.CreateLayout();
+        // Windows of their own come once a terrain is shown, not over the start page.
+        if (session.Settings.Layout is { } kept)
+        {
+            layout = Factory.CreateLayout(new() { Main = kept.Main });
+            if (kept.Windows.Count > 0) windowsWait = kept;
+        }
+        else layout = Factory.CreateLayout();
         Factory.InitLayout(layout);
         session.Dialogs = dialogs;
         session.Shared.UsedChanged += () =>
@@ -47,6 +53,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(ShowStart));
                 OnPropertyChanged(nameof(ShowEditor));
                 OnPropertyChanged(nameof(CanGoBack));
+                if (ShowEditor && windowsWait is { } wait) UseLayout(wait);
                 SaveCommand.NotifyCanExecuteChanged();
                 SaveAsCommand.NotifyCanExecuteChanged();
                 CloseTerrainCommand.NotifyCanExecuteChanged();
@@ -82,7 +89,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
-            if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.LineMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
+            if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.LineMode) or nameof(EditorSession.NameMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
         };
     }
 
@@ -137,6 +144,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Session.IsZone) Session.ZoneDelete();
         else if (Session.IsLine) Session.LineDelete();
+        else if (Session.IsNames) { if (Session.SelectedPlace is { } p) Session.DeletePlace(p.Id); }
         else Session.DeleteSelection();
     }
 
@@ -354,6 +362,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private static readonly Hint[] LineDrawHints = [new("Click", "next corner"), new("Click the first", "close it"), new("Shift", "any length"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")];
     private static readonly Hint[] LineAlongHints = [new("Drag along a road", "the line runs beside it"), new("Ctrl", "other side"), new("Esc", "cancel")];
 
+    private static readonly Hint[] NameHints = [new("Drag", "move a name"), new("Double-click", "type its name"), new("Del", "remove it"), new("Ctrl+Z", "undo"), new("Esc", "done")];
+    private static readonly Hint[] NameAddHints = [new("Click", "a name there"), new("Esc", "cancel")];
+
     private static readonly Hint[] MapHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), new("M", "back to the scene")];
     private static readonly Hint[] MapToolHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("M", "back to the scene")];
 
@@ -431,6 +442,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Ground => PaintHints(),
         EditTool.Roads => RoadHints(),
         EditTool.Line => Session.LineMode switch { LineMode.Draw => LineDrawHints, LineMode.AlongRoad => LineAlongHints, _ => LineHints },
+        EditTool.Names => Session.NameMode == NameMode.Add ? NameAddHints : NameHints,
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });
@@ -462,12 +474,90 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void FrameSelection() => Session.FocusSelected();
 
-    /// <summary>Puts every panel back where the default layout has it.</summary>
-    [RelayCommand]
-    private void ResetLayout()
+    // ---- Layouts ----
+
+    private PanelLayout? windowsWait; // the layout as it was kept, until its windows are shown
+
+    /// <summary>The names of the saved layouts.</summary>
+    public IReadOnlyList<string> LayoutNames => [.. Session.Settings.Layouts.Select(l => l.Name)];
+
+    /// <summary>The layout in use; empty: the default one. The panels may have been moved since.</summary>
+    public string LayoutName => Session.Settings.LayoutName;
+    public string LayoutText => LayoutName.Length > 0 ? LayoutName : "Default layout";
+
+    private void UseLayout(PanelLayout wanted)
     {
-        var fresh = Factory.CreateLayout();
+        windowsWait = null;
+        Factory.Leave(Layout);
+        var fresh = Factory.CreateLayout(wanted);
         Factory.InitLayout(fresh);
         Layout = fresh;
+        Factory.ShowPanelOf(Session.Tool);
+    }
+
+    private void LayoutChanged(string name)
+    {
+        Session.Settings.LayoutName = name;
+        Session.Settings.Save();
+        OnPropertyChanged(nameof(LayoutName));
+        OnPropertyChanged(nameof(LayoutText));
+        OnPropertyChanged(nameof(LayoutNames));
+    }
+
+    /// <summary>Puts the panels where a saved layout has them; an empty name is the default one.</summary>
+    [RelayCommand]
+    private void SwitchLayout(string name)
+    {
+        var saved = Session.Settings.Layouts.Find(l => l.Name == name);
+        UseLayout(saved?.Layout ?? StudioDockFactory.Default);
+        LayoutChanged(saved?.Name ?? "");
+    }
+
+    /// <summary>Puts every panel back where the default layout has it.</summary>
+    [RelayCommand]
+    private void ResetLayout() => SwitchLayout("");
+
+    [RelayCommand]
+    private async Task SaveLayoutAs()
+    {
+        if (dialogs is null) return;
+        var name = (await dialogs.AskTextAsync("Save layout", "Name of the layout", LayoutName.Length > 0 ? LayoutName : "My layout"))?.Trim();
+        if (string.IsNullOrEmpty(name)) return;
+        if (Session.Settings.Layouts.Find(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } there)
+        {
+            if (there.Name != LayoutName && !await dialogs.ConfirmAsync("Save layout", $"There is a layout \u201c{there.Name}\u201d already. Replace it?", "Replace")) return;
+            name = there.Name;
+        }
+        SaveLayout(name);
+    }
+
+    /// <summary>Keeps how the panels lie now under the name in use.</summary>
+    [RelayCommand]
+    private void SaveLayoutOver() { if (LayoutName.Length > 0) SaveLayout(LayoutName); }
+
+    private void SaveLayout(string name)
+    {
+        var (all, made) = (Session.Settings.Layouts, new NamedLayout(name, Factory.Capture(Layout)));
+        if (all.FindIndex(l => l.Name == name) is >= 0 and var i) all[i] = made;
+        else all.Add(made);
+        LayoutChanged(name);
+        Session.Info($"Saved the layout \u201c{name}\u201d.");
+    }
+
+    /// <summary>Forgets a saved layout; the panels stay where they are.</summary>
+    [RelayCommand]
+    private async Task DeleteLayout()
+    {
+        if (LayoutName.Length == 0 || dialogs is null || !await dialogs.ConfirmAsync("Delete layout", $"Delete the layout \u201c{LayoutName}\u201d? The panels stay where they are.", "Delete")) return;
+        Session.Settings.Layouts.RemoveAll(l => l.Name == LayoutName);
+        LayoutChanged("");
+    }
+
+    /// <summary>Remembers how the panels lie, for the next start.</summary>
+    public void KeepLayout()
+    {
+        if (windowsWait is not null) return; // never shown: as it was
+        Session.Settings.Layout = Factory.Capture(Layout);
+        Session.Settings.Save();
     }
 }

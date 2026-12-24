@@ -104,6 +104,10 @@ terrain is saved where the form says (by default `<project drive>\DiGii Terrain 
 addon folder so the packer never picks it up); a WRP becomes a project with File › Save. Settings and the
 recent list live in `%LOCALAPPDATA%\DiGii Terrain Studio\settings.json`.
 
+**Panels** can be dragged to any edge, onto each other as tabs, or out into a window of their own. The panels of a tool are there while it is in
+use, unless you gave one a place of its own. The button at the right of the toolbar keeps the arrangement under a name and switches between
+layouts; "Default layout" puts everything back. The next start finds the panels where they were.
+
 The camera starts over the most built-up place of the terrain; Home shows the whole terrain.
 
 Camera and tools have the keys of the Eden editor. W A S D (or the arrow keys) fly at any time, Q goes up and Z down (Y on a
@@ -119,7 +123,7 @@ dragged to an edge to see both at once. Every tool works on it as in the scene, 
   shows the whole terrain. A double-click with one of the tools 1 to 4 sends the camera of the scene there; a blue marker shows where it stands.
 - **Ground:** the satellite picture, coloured by height, or coloured by slope, with a legend.
 - **On top, each with its own switch:** contour lines with their heights, objects (small ones as coloured shapes: buildings
-  beige, plants green), roads from `roads.shp`, place names from `class Names` of the terrain's `config.cpp` (only read), grid.
+  beige, plants green), roads from `roads.shp`, place names, grid.
 
 **Shaping the ground.** T, or Terrain at the left of the toolbar, swaps the tools for objects for eight brushes; T again goes
 back. They work in the scene and on the map.
@@ -181,7 +185,7 @@ back. They work in the scene and on the map.
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
   empty ground draws a box that selects every object whose middle is inside it. Escape clears the selection.
-- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines. The same tools stand at the left edge of the scene.
+- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines, 8 place names. The same tools stand at the left edge of the scene.
 - **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
   object itself (it follows the ground under the mouse). You can fly on while you drag; the object comes along.
 - **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
@@ -204,7 +208,7 @@ back. They work in the scene and on the map.
   (Terrain Builder's X is shown below with the easting added). Z is the height of the model's zero point over
   the ground, the value Terrain Builder writes. Type a value and press Enter. Buttons put objects on the
   ground, upright, or along the slope. Several objects show what they are, with Delete.
-- **Layers** (right-click in the Hierarchy): new, rename, lock, delete (undoable), move the selection into a
+- **Layers** (right-click in the Hierarchy, also on its empty space): new, rename, lock, delete (undoable), move the selection into a
   layer, select all of a layer or of a model. Objects of a locked layer can be selected but not changed.
 
 **Placing models:** drag a model or template from the Assets panel into the scene. It stands on the ground, or on the floor
@@ -326,6 +330,19 @@ sea, and gaps under buildings.
 - **Recipes:** ten to start with (Line recipes panel, below the scene). Your own are saved like brushes, for every terrain, and can
   be exported to a file (right-click) and imported.
 - **What is yours stays:** setting a line again replaces only what the line placed. "Release objects" turns all of them into ordinary objects.
+
+**Place names** (8) are the names on the game's map: towns, hills, bays. The tool works in the scene and on the map.
+
+- **Add name:** click where it belongs and type it. The Place panel holds the kind: capital, city, village, local name, hill, water,
+  airport or viewpoint, and shows about how the game writes it.
+- **Pick and move:** drag a name to move it, double-click it (or press Enter) to type another one, Delete removes it. Where two names would
+  overlap, the more important one is written and the other is a dot until you zoom in.
+- **Summits without a name** are marked with triangles: clear summits with no name within 500 m. Click one and type.
+- **Area:** each name has one, turned and sized in the panel. The game does not draw it, but scripts and modules read it. New names start
+  with the usual size of their kind on the game's own maps.
+- **Into the game:** on a terrain made here, packing writes `names.hpp`. A file you wrote by hand is only changed after a question ("Write…" in the
+  panel, or when you pack), it is copied to the backups first, and only the names you changed are touched. "Copy as text" gives all of them to
+  paste in yourself. What you change in the file is taken over here.
 
 **Packing and playing.** Pack (F8) and Play in Arma (F5) are in the middle of the toolbar. The first time for a terrain they open the Build tab,
 so you can check the packer, mod folder and start options; the second click builds. Both check the terrain, write the ground

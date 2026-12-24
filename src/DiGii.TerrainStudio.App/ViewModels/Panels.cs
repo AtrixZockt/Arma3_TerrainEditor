@@ -36,7 +36,7 @@ public abstract partial class ToolDocumentViewModel : Document
         {
             if (e.PropertyName == nameof(EditorSession.Tool))
             {
-                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine) }) OnPropertyChanged(name);
+                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine), nameof(ToolNames) }) OnPropertyChanged(name);
             }
             else if (e.PropertyName == nameof(EditorSession.BrushErases))
             {
@@ -46,6 +46,10 @@ public abstract partial class ToolDocumentViewModel : Document
             else if (e.PropertyName == nameof(EditorSession.ZoneMode))
             {
                 foreach (var name in new[] { nameof(ZoneEdits), nameof(ZoneDraws), nameof(ZoneClears) }) OnPropertyChanged(name);
+            }
+            else if (e.PropertyName == nameof(EditorSession.NameMode))
+            {
+                foreach (var name in new[] { nameof(NamesEdit), nameof(NamesAdd) }) OnPropertyChanged(name);
             }
             else if (e.PropertyName == nameof(EditorSession.LineMode))
             {
@@ -78,6 +82,7 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool ToolBrush => Session.Tool == EditTool.Brush;
     public bool ToolZone => Session.Tool == EditTool.Zone;
     public bool ToolLine => Session.Tool == EditTool.Line;
+    public bool ToolNames => Session.Tool == EditTool.Names;
 
     [RelayCommand]
     private void SetTool(EditTool tool) => Session.Tool = tool;
@@ -94,6 +99,16 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool LineEdits { get => Session.LineMode == LineMode.Edit; set => SetLineMode(LineMode.Edit); }
     public bool LineDraws { get => Session.LineMode == LineMode.Draw; set => SetLineMode(value ? LineMode.Draw : LineMode.Edit); }
     public bool LineAlong { get => Session.LineMode == LineMode.AlongRoad; set => SetLineMode(value ? LineMode.AlongRoad : LineMode.Edit); }
+
+    // Two buttons, one of them always down.
+    public bool NamesEdit { get => Session.NameMode == NameMode.Edit; set => SetNameMode(NameMode.Edit); }
+    public bool NamesAdd { get => Session.NameMode == NameMode.Add; set => SetNameMode(value ? NameMode.Add : NameMode.Edit); }
+
+    private void SetNameMode(NameMode mode)
+    {
+        Session.NameMode = mode;
+        foreach (var name in new[] { nameof(NamesEdit), nameof(NamesAdd) }) OnPropertyChanged(name);
+    }
 
     private void SetLineMode(LineMode mode)
     {

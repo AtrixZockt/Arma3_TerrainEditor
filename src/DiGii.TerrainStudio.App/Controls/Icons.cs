@@ -90,6 +90,10 @@ public static class Icons
     public static Geometry Rules { get; } = Geometry.Parse("M2 4h7M12.500 4H14M2 8h2.500M8 8h6M2 12h6M11.500 12H14M11 2.500v3M6 6.500v3M10 10.500v3");
     public static Geometry Tiles { get; } = Geometry.Parse("M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z");
     public static Geometry EyeOff { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM3 13L13 3");
+    public static Geometry PlaceName { get; } = Geometry.Parse("M2 3h12v7.500H9.800L8 13.500l-1.800-3H2zM5 6.800h6");
+    public static Geometry Oval { get; } = Geometry.Parse("M8 4c3.600 0 6 1.800 6 4s-2.400 4-6 4-6-1.800-6-4 2.400-4 6-4z");
+    public static Geometry Peak { get; } = Geometry.Parse("M1.500 13L6 5l3 4.500L10.500 7l4 6zM12.500 1.500v4M10.500 3.500h4");
+    public static Geometry Windows { get; } = Geometry.Parse("M2 3h12v10H2zM6 3v10M6 9.500h8");
 }
 
 /// <summary>A filled map symbol with its colour: what a layer holds is seen without reading its name.</summary>
@@ -115,4 +119,23 @@ public sealed record MapSymbol(Geometry Shape, IBrush Colour)
     public static MapSymbol Line { get; } = new(Geometry.Parse("M1.500 11.500L6 5.500l4 4 4-6.500 1 .7-5 8-4-4-3.400 4.600z"), new ImmutableSolidColorBrush(Color.Parse("#FF9D3C")));
     public static MapSymbol Zone { get; } = new(Geometry.Parse("M3 5l6.500-2.500L13.500 8l-3 5L3 12z"), new ImmutableSolidColorBrush(Color.Parse("#ff9d3c")));
     public static MapSymbol Glade { get; } = new(Geometry.Parse("M8 3.500c3.600 0 6 2 6 4.500s-2.400 4.500-6 4.500S2 10.500 2 8s2.400-4.500 6-4.500zm0 1.500C5.400 5 3.500 6.300 3.500 8S5.400 11 8 11s4.500-1.300 4.500-3S10.600 5 8 5z"), new ImmutableSolidColorBrush(Color.Parse("#dcdcdc")));
+    public static MapSymbol Capital { get; } = new(Geometry.Parse("M8 1.500l1.900 4.200 4.600.5-3.400 3 1 4.500L8 11.400l-4.100 2.300 1-4.500-3.400-3 4.600-.5z"), new ImmutableSolidColorBrush(Color.Parse("#d9b36a")));
+    public static MapSymbol City { get; } = new(Geometry.Parse("M2 13.500V7h4V2.500h5V6h3v7.500z"), new ImmutableSolidColorBrush(Color.Parse("#d08a70")));
+    public static MapSymbol Pin { get; } = new(Geometry.Parse("M8 1.500a4.300 4.300 0 0 1 4.300 4.300C12.300 9 8 14.500 8 14.500S3.700 9 3.700 5.800A4.300 4.300 0 0 1 8 1.500zM8 4.200a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z"), new ImmutableSolidColorBrush(Color.Parse("#c2bba9")));
+    public static MapSymbol Sea { get; } = new(Geometry.Parse("M1.500 5.500c2-2 3.500-2 5 0s3 2 4.500 0 2.500-1.500 3.500-.5v2c-1-1-2-1-3.500.5s-3 2-4.500 0-3-2-5 0zM1.500 10.500c2-2 3.500-2 5 0s3 2 4.500 0 2.500-1.500 3.500-.5v2c-1-1-2-1-3.500.5s-3 2-4.500 0-3-2-5 0z"), new ImmutableSolidColorBrush(Color.Parse("#7fb0cc")));
+    public static MapSymbol View { get; } = new(Geometry.Parse("M8 3.500C4.500 3.500 2 6 1 8c1 2 3.500 4.500 7 4.500S14 10 15 8c-1-2-3.500-4.500-7-4.500zM8 5.500a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5z"), new ImmutableSolidColorBrush(Color.Parse("#c97a72")));
+    public static MapSymbol Names { get; } = new(Geometry.Parse("M2 3h12v7H9.500L8 13l-1.500-3H2z"), new ImmutableSolidColorBrush(Color.Parse("#c2bba9")));
+
+    /// <summary>The symbol of a kind of place, by Arma's type.</summary>
+    public static MapSymbol OfPlace(string type) => type.ToLowerInvariant() switch
+    {
+        "namecitycapital" => Capital,
+        "namecity" => City,
+        "namevillage" => House,
+        "namemarine" => Sea,
+        "airport" => Plane,
+        "hill" => Heights,
+        "viewpoint" => View,
+        _ => Pin,
+    };
 }

@@ -80,6 +80,21 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="word" Text="Set again as I edit" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
+    <StackPanel Classes="long" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsNames}">
+      <ToggleButton IsChecked="{Binding NamesEdit, Mode=TwoWay}" ToolTip.Tip="Pick a name, drag it to move it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="Pick and move" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding NamesAdd, Mode=TwoWay}" ToolTip.Tip="Click where the name belongs, then type it. The panel holds its kind.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.PlaceName}" /><TextBlock Classes="word" Text="Add name" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsChecked="{Binding Session.NameAreas, Mode=TwoWay}" ToolTip.Tip="The areas of all names; that of the one picked is always shown">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Oval}" /><TextBlock Classes="word" Text="Areas" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Session.NameSummits, Mode=TwoWay}" ToolTip.Tip="Clear summits that no name stands near. Click one to name it.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Peak}" /><TextBlock Classes="word" Text="Summits without a name" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSculpt}">
       <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="Raise the ground; Ctrl lowers it">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="Raise" VerticalAlignment="Center" /></StackPanel>

@@ -72,7 +72,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights, Ground, RoadType, Road, Line }
+public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit }
 
 /// <summary>
 /// A row as the hierarchy shows it. Layers whose names begin alike (City_chora, City_kalamia) stand under one
@@ -95,6 +95,12 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The line of objects the row stands for.</summary>
     public ObjectLine? Line { get; set; }
+
+    /// <summary>The place name the row stands for.</summary>
+    public PlaceName? Place { get; set; }
+
+    /// <summary>The summit without a name the row stands for.</summary>
+    public Summit? Summit { get; set; }
 
     /// <summary>The road the row stands for.</summary>
     public Road? Road { get; set; }
@@ -155,6 +161,11 @@ public sealed partial class HierarchyViewModel : Tool
             byLine = session.IsLine && session.SelectedLine is not null;
             if (!rebuildPosted) ShowSelectedRow();
         };
+        session.PlacesChanged += () =>
+        {
+            byPlace = session.IsNames;
+            if (!rebuildPosted) BuildRows();
+        };
         session.ZoneChanged += () =>
         {
             byZone = session.IsZone && session.SelectedZone is not null;
@@ -179,6 +190,8 @@ public sealed partial class HierarchyViewModel : Tool
     }
 
     // ---- The rows' menus ----
+
+    public bool HasTerrain => session.Terrain is not null;
 
     [RelayCommand]
     private async Task NewLayer()
@@ -270,9 +283,10 @@ public sealed partial class HierarchyViewModel : Tool
     private bool byZone; // the zone tool is in use: its zone is the row marked
     private bool byHeights; // the ground is being shaped: so is the height layer
     private bool byRoad; // roads are worked on: the one picked is the row marked
+    private bool byPlace; // names are worked on: so is the one picked, or the summit
     private bool byLine; // so is the line of the line tool
     private readonly HashSet<string> openInMode = []; // zones and lines are folded in the modes that are not for objects until opened there
-    private bool FoldsInMode(string key) => key is "zones" or "lines" && !session.IsObjects;
+    private bool FoldsInMode(string key) => key is "zones" or "lines" && !session.IsObjects || key == "places" && !session.IsNames;
     private bool IsClosed(string key) => FoldsInMode(key) ? !openInMode.Contains(key) : closed.Contains(key);
     private List<(Zone Zone, int Count)> zones = new();
     private List<(int Id, int Count)> lines = new();
@@ -296,6 +310,17 @@ public sealed partial class HierarchyViewModel : Tool
                 session.SelectRoad(road.Id);
                 return;
             }
+            if (value.Place is { } place)
+            {
+                session.Tool = EditTool.Names;
+                session.SelectPlace(place.Id);
+                return;
+            }
+            if (value.Summit is { } summit)
+            {
+                session.SelectSummit(summit);
+                return;
+            }
             if (value.Line is { } line)
             {
                 session.Tool = EditTool.Line;
@@ -311,7 +336,7 @@ public sealed partial class HierarchyViewModel : Tool
                 return;
             }
             if (value.Node is not { } n) return;
-            byZone = byHeights = byRoad = byLine = false;
+            byZone = byHeights = byRoad = byLine = byPlace = false;
             if (n.IsLayer) openedForSelection = null;
             Selected = n;
         }
@@ -324,13 +349,15 @@ public sealed partial class HierarchyViewModel : Tool
     {
         var row = byHeights && session.IsSculpt ? Rows.FirstOrDefault(r => r.Heights is { } h && h.Id == session.ActiveHeightLayer?.Id)
             : byRoad && session.IsRoads ? session.SelectedRoad is { } road ? Rows.FirstOrDefault(r => r.Road?.Id == road.Id) : null
+            : byPlace && session.IsNames ? session.SelectedPlace is { } place ? Rows.FirstOrDefault(r => r.Place?.Id == place.Id)
+                : session.SelectedSummit is { } summit ? Rows.FirstOrDefault(r => r.Summit == summit) : null
             : byLine && session.SelectedLine is { } line ? Rows.FirstOrDefault(r => r.Line?.Id == line.Id)
             : byZone && session.SelectedZone is { } zone ? Rows.FirstOrDefault(r => r.Zone?.Id == zone.Id)
             : selected is null ? null : Rows.FirstOrDefault(r => r.Node == selected);
         if (row == selectedRow) return;
         selectedRow = row;
         OnPropertyChanged(nameof(SelectedRow));
-        if (row?.Road is not null) BringIntoView?.Invoke(row);
+        if (row?.Road is not null || row?.Place is not null || row?.Summit is not null) BringIntoView?.Invoke(row);
     }
 
     /// <summary>An object picked in the scene is marked here too: its layer opens, the one opened before for this closes.</summary>
@@ -463,6 +490,38 @@ public sealed partial class HierarchyViewModel : Tool
     private Task ImportRoads() => session.AskImportRoadsAsync();
     [RelayCommand]
     private Task ExportRoads() => session.AskExportRoadsAsync();
+
+    // ---- The menu of place names ----
+
+    [RelayCommand]
+    private void ShowPlace(HierarchyRow? row)
+    {
+        if (row is null) return;
+        SelectedRow = row;
+        session.FocusPlace();
+    }
+    [RelayCommand]
+    private void ShowPlaceInScene(HierarchyRow? row)
+    {
+        if (row is null) return;
+        SelectedRow = row;
+        session.ShowPlaceInScene();
+    }
+    [RelayCommand]
+    private void NamePlace(HierarchyRow? row)
+    {
+        if (row is null) return;
+        SelectedRow = row;
+        session.WantPlaceName();
+    }
+    [RelayCommand]
+    private void DeletePlace(HierarchyRow? row) { if (row?.Place is { } p) session.DeletePlace(p.Id); }
+    [RelayCommand]
+    private void AddName()
+    {
+        session.Tool = EditTool.Names;
+        session.NameMode = NameMode.Add;
+    }
 
     // ---- The menu of lines ----
 
@@ -618,6 +677,47 @@ public sealed partial class HierarchyViewModel : Tool
                 }
         }
 
+        var places = session.PlaceList.Where(p => !searching || Hit(p.Name)).ToList();
+        if (session.Terrain is not null && (session.IsNames || places.Count > 0))
+        {
+            var head = Row("places", HierarchyKind.Section, 0);
+            bool open = searching || !IsClosed("places");
+            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Place names", session.PlaceList.Count == 0 ? "" : session.PlaceList.Count.ToString("N0", Inv), MapSymbol.Names, true, open);
+            list.Add(head);
+            if (open)
+            {
+                foreach (var kind in places.GroupBy(GroupOf).OrderBy(g => g.Key))
+                {
+                    var g = Row($"places {kind.Key}", HierarchyKind.PlaceGroup, 1);
+                    var (title, symbol) = kind.Key switch { 0 => ("Towns and villages", MapSymbol.City), 1 => ("Land", MapSymbol.Pin), _ => ("Water", MapSymbol.Sea) };
+                    (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = (title, kind.Count().ToString("N0", Inv), symbol, true, searching || !IsClosed(g.Key));
+                    list.Add(g);
+                    if (!g.IsOpen) continue;
+                    foreach (var p in kind.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
+                    {
+                        var r = Row("place " + p.Id, HierarchyKind.Place, 2);
+                        (r.Place, r.Name, r.Symbol, r.Tip) = (p, p.Name.Length > 0 ? p.Name : "…", MapSymbol.OfPlace(p.Type), PlaceKind.Of(p.Type)?.Title ?? p.Type);
+                        list.Add(r);
+                    }
+                }
+                if (session.IsNames && !searching && session.FreeSummits.Count > 0)
+                {
+                    var g = Row("summits", HierarchyKind.PlaceGroup, 1);
+                    (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = ("Summits without a name", session.FreeSummits.Count.ToString("N0", Inv), MapSymbol.Heights, true, !IsClosed("summits"));
+                    list.Add(g);
+                    if (g.IsOpen)
+                        foreach (var s in session.FreeSummits.OrderByDescending(s => s.Height))
+                        {
+                            var r = Row(string.Create(Inv, $"summit {s.X} {s.Z}"), HierarchyKind.Summit, 2);
+                            (r.Summit, r.Name, r.Symbol) = (s, $"{s.Height.ToString("0", Inv)} m", MapSymbol.Heights);
+                            list.Add(r);
+                        }
+                }
+            }
+        }
+
+        static int GroupOf(PlaceName p) => p.Type.ToLowerInvariant() switch { "namecitycapital" or "namecity" or "namevillage" or "airport" => 0, "namemarine" => 2, _ => 1 };
+
         var drawn = lines.Select(n => (Line: session.LineList.FirstOrDefault(l => l.Id == n.Id), n.Count)).Where(l => l.Line is not null && (!searching || Hit(l.Line.Name))).ToList();
         if (drawn.Count > 0)
         {
@@ -751,6 +851,7 @@ public sealed partial class HierarchyViewModel : Tool
             openInMode.Clear();
             BuildRows();
         }
+        else if (e.PropertyName == nameof(EditorSession.IsNames)) BuildRows();
         else if (e.PropertyName is nameof(EditorSession.IsGround) or nameof(EditorSession.IsRoads))
         {
             byRoad = session.IsRoads;
