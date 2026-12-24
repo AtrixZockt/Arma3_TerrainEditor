@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.World;
 using DiGii.TerrainStudio.Zones;
@@ -27,6 +28,10 @@ public sealed record ProjectHeader
     public string? HeightSource { get; init; }
     public GameSettings? Game { get; init; }
 
+    /// <summary>The project keeps the roads; else they are those of roads.shp.</summary>
+    public bool OwnRoads { get; init; }
+    public string? RoadsPrint { get; init; }
+
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
 }
@@ -36,13 +41,13 @@ public sealed record ProjectHeader
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles) and 8 (no new satellite picture) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture) and 9 (no roads) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 9;
+    public const int FormatVersion = 10;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -73,6 +78,8 @@ public static class ProjectFile
                 CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE roads(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE road_types(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
                 CREATE TABLE objects(object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL DEFAULT 0);
                 """);
@@ -84,6 +91,7 @@ public static class ProjectFile
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
+                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -117,7 +125,7 @@ public static class ProjectFile
                 {
                     var l = world.HeightLayers[i];
                     layer.Parameters[0].Value = i; // their order, the lowest first; the layer's own id is in the content
-                    layer.Parameters[1].Value = JsonSerializer.Serialize(new HeightLayerHeader(l.Id, l.Name, l.Visible, l.Locked, l.Strength), Json);
+                    layer.Parameters[1].Value = JsonSerializer.Serialize(new HeightLayerHeader(l.Id, l.Name, l.Visible, l.Locked, l.Strength, l.OfRoads), Json);
                     layer.ExecuteNonQuery();
                     var parts = l.Tiles.ToArray();
                     var blobs = new byte[parts.Length][];
@@ -220,6 +228,29 @@ public static class ProjectFile
                     cmd.Parameters[2].Value = JsonSerializer.Serialize(world.Zones[i], Json);
                     cmd.ExecuteNonQuery();
                 }
+
+            if (world.RoadsAreOwn)
+            {
+                using var cmd = Command(db, tx, "INSERT INTO roads(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c");
+                for (int i = 0; i < world.RoadList.Count; i++)
+                {
+                    var r = world.RoadList[i];
+                    cmd.Parameters[0].Value = i; // their order; the road's own id is in the content
+                    cmd.Parameters[1].Value = MemoryMarshal.AsBytes(r.Points.AsSpan()).ToArray();
+                    cmd.Parameters[2].Value = JsonSerializer.Serialize(new RoadHeader(r.Id, r.Name, r.Type, r.Order, r.Smooth, r.Fit, r.Bed, r.Clear, r.Beside, r.Paint, r.PaintBeside), Json);
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            if (world.HasOwnRoadTypes)
+            {
+                using var cmd = Command(db, tx, "INSERT INTO road_types(id, content) VALUES($i, $c)", "$i", "$c");
+                foreach (var t in world.RoadTypes.Values)
+                {
+                    cmd.Parameters[0].Value = t.Id;
+                    cmd.Parameters[1].Value = JsonSerializer.Serialize(t, Json);
+                    cmd.ExecuteNonQuery();
+                }
+            }
 
             using (var cmd = Command(db, tx, "INSERT INTO ignored(object_id, kind) VALUES($i, $k)", "$i", "$k"))
                 foreach (var f in world.IgnoredFindings)
@@ -335,6 +366,8 @@ public static class ProjectFile
             }
         }
 
+        if (version >= 10) LoadRoads(db, world, header);
+
         if (version >= 4)
         {
             using var cmd = new SqliteCommand("SELECT object_id, kind FROM ignored", db);
@@ -398,7 +431,34 @@ public static class ProjectFile
         return new(head.Size, head.Resolution, new TileLayout(head.TileSize, head.Overlap, head.Step, head.Tiles, 0), head.Surfaces, head.Source, pixels, Blocks("mask_painted"), hasShown ? Blocks("mask_shown") : null, head.ShownFiles);
     }
 
-    private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength);
+    private sealed record RoadHeader(int Id, string Name, int Type, int Order, bool Smooth, bool Fit, BedSettings Bed, bool Clear, float Beside, string? Paint, float PaintBeside);
+
+    private static void LoadRoads(SqliteConnection db, TerrainWorld world, ProjectHeader header)
+    {
+        world.RoadsPrint = header.RoadsPrint;
+        var types = new Dictionary<int, RoadType>();
+        using (var cmd = new SqliteCommand("SELECT content FROM road_types ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read()) if (JsonSerializer.Deserialize<RoadType>(r.GetString(0), Json) is { } t) types[t.Id] = t;
+        if (types.Count > 0) world.RoadTypes = types;
+        if (!header.OwnRoads) return;
+        var roads = new List<Road>();
+        using (var cmd = new SqliteCommand("SELECT points, content FROM roads ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                var h = JsonSerializer.Deserialize<RoadHeader>(r.GetString(1), Json)!;
+                roads.Add(new Road
+                {
+                    Id = h.Id, Name = h.Name, Type = h.Type, Order = h.Order, Smooth = h.Smooth, Fit = h.Fit, Bed = h.Bed, Clear = h.Clear, Beside = h.Beside, Paint = h.Paint, PaintBeside = h.PaintBeside,
+                    Points = MemoryMarshal.Cast<byte, Vector2>((byte[])r[0]).ToArray(),
+                });
+            }
+        world.RoadsAreOwn = true;
+        world.SetRoads(roads);
+    }
+
+    private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength, bool OfRoads = false);
 
     private static void LoadHeightLayers(SqliteConnection db, TerrainWorld world)
     {
@@ -418,7 +478,7 @@ public static class ProjectFile
                 if (tiles.TryGetValue(r.GetInt32(0), out var of)) of[r.GetInt32(1)] = new HeightTile(both[..n], both[n..]);
             }
         foreach (var (row, h) in heads)
-            world.HeightLayers.Add(new HeightLayer { Id = h.Id, Name = h.Name, Visible = h.Visible, Locked = h.Locked, Strength = h.Strength, Tiles = tiles[row] });
+            world.HeightLayers.Add(new HeightLayer { Id = h.Id, Name = h.Name, Visible = h.Visible, Locked = h.Locked, Strength = h.Strength, OfRoads = h.OfRoads, Tiles = tiles[row] });
         world.BaseHeights = world.Heights.Heights.ToArray();
         HeightLayers.Compose(world, GridArea.Whole(world.Heights));
         world.Heights.RecomputeRange();

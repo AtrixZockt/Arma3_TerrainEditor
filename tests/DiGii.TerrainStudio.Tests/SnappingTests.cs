@@ -22,18 +22,18 @@ namespace DiGii.TerrainStudio.Tests;
 /// <summary>Standing on floors and roofs, vertical mode, and walls that join end to end.</summary>
 public class SnappingTests
 {
-    private const string House = @"my\house.p3d", Table = @"my\table.p3d", Crate = @"my\crate.p3d", Tree = @"a3\plants_f\tree\t_oak.p3d";
+    internal const string House = @"my\house.p3d", Table = @"my\table.p3d", Crate = @"my\crate.p3d", Tree = @"a3\plants_f\tree\t_oak.p3d";
     private const string Stone = @"a3\structures_f\walls\stone_8m_f.p3d", Plank = @"my\walls\plank.p3d";
     private static readonly float StoneLength = PieceEnds.MeasuredLength(Stone)!.Value; // about 8 m
 
     /// <summary>A terrain whose models are real files: a house 3 m high, a table of 1 m, a crate, a tree and two walls.</summary>
     internal sealed class Yard
     {
-        public Yard(TempFolder t, float slope = 0)
+        public Yard(TempFolder t, float slope = 0, Func<float, float, float>? height = null)
         {
             const int n = 129;
             var heights = new float[n * n];
-            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) heights[z * n + x] = 5 + x * 10 * slope;
+            for (int z = 0; z < n; z++) for (int x = 0; x < n; x++) heights[z * n + x] = height?.Invoke(x * 10, z * 10) ?? 5 + x * 10 * slope;
             World = new TerrainWorld("Yard", new HeightField(n, n, 10, heights));
             World.Layers.Add(new ObjectLayer("things"));
             Drive = new ProjectDrive(t.File("P"));

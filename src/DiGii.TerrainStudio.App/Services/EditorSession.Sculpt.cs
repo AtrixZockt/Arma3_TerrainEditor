@@ -117,7 +117,7 @@ public sealed partial class EditorSession
     private HeightStroke StrokeWith(HeightBrush brush)
     {
         var world = Terrain!.World;
-        var create = world.HeightLayers.Count == 0 ? new HeightLayer { Id = 1, Name = "By hand" } : null;
+        var create = HeightLayers.Count == 0 ? new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = "By hand" } : null;
         sculptBrush = brush;
         return new HeightStroke(world, Index, brush, ActiveHeightIndex, Sculpt.Protection, Sculpt.ObjectsFollow, create);
     }

@@ -76,7 +76,7 @@ public sealed class MapOverlay : Control
         var map = new Sheet(v.Camera, (float)Bounds.Width, (float)Bounds.Height, v.MapScale);
         var o = session.Map;
         bool light = !session.IsGround && o.Ground != GroundColour.Satellite;
-        if (o.Roads && world.Roads is { } roads) DrawRoads(context, map, roads);
+        if (v.ShowsRoads && world.Roads is { } roads) DrawRoads(context, map, roads);
         if (o.Contours) DrawHeights(context, map, world.Heights, light ? HeightOnLight : HeightOnPhoto);
         DrawSelection(context, map, world, session);
         DrawCamera(context, map, session.Shared.SceneCamera);

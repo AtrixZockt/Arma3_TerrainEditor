@@ -26,8 +26,8 @@ public sealed partial class EditorSession
     /// <summary>The left mouse button paints surfaces: the Ground mode.</summary>
     public bool IsGround => Tool == EditTool.Ground;
 
-    /// <summary>The left mouse button works on objects: neither the Terrain nor the Ground mode.</summary>
-    public bool IsObjects => !IsSculpt && !IsGround;
+    /// <summary>The left mouse button works on objects: none of the modes for the terrain, the ground and the roads.</summary>
+    public bool IsObjects => !IsSculpt && !IsGround && !IsRoads;
 
     /// <summary>A brush, one of its settings, or what the views show while painting changed.</summary>
     public event Action? PaintChanged;
@@ -212,7 +212,7 @@ public sealed partial class EditorSession
         if (Mask is not { } mask) { _ = EnsureMaskAsync(); return false; }
         FinishPending();
         paintTool = restore && Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Roads) ? SurfaceTool.Restore : Paint.Tool;
-        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = "This terrain has no roads.shp"; return false; }
+        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = "This terrain has no roads yet: draw one first (R)"; return false; }
         paint = new SurfaceStroke(t.World, mask, Paint.Brush(paintTool, mask, ActiveSurface));
         GroundText = "";
         Painted(paint.Begin(new(ground.X, ground.Z)));

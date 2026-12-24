@@ -32,6 +32,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             OnPropertyChanged(nameof(SwitchViewText));
         };
         session.PaintChanged += () => { if (session.IsGround) OnPropertyChanged(nameof(Hints)); };
+        session.RoadsChanged += () => { if (session.IsRoads) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
@@ -64,7 +65,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 GenerateHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
-                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, SatelliteCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, ImportRoadsCommand, ExportRoadsCommand, AddSurfaceCommand, SatelliteCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
@@ -78,6 +79,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(Hints));
                 OnPropertyChanged(nameof(SwitchModeText));
                 OnPropertyChanged(nameof(SwitchGroundText));
+                OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
             if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
@@ -265,6 +267,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Session.IsSculpt) Session.SwitchMode();
         else if (Session.IsGround) Session.SwitchGround();
+        else if (Session.IsRoads) Session.SwitchRoads();
     }
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void TerrainMode() => Session.Tool = EditTool.Sculpt;
@@ -297,6 +300,21 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task ImportMask() => Session.AskImportMaskAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportMask() => Session.AskExportMaskAsync();
+
+    // ---- Roads ----
+
+    public string SwitchRoadsText => Session.IsRoads ? "Back to objects" : "Roads";
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void SwitchRoads() => Session.SwitchRoads();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void RoadsMode() => Session.Tool = EditTool.Roads;
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void RoadTool(RoadTool tool) => Session.SetRoadTool(tool);
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ImportRoads() => Session.AskImportRoadsAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportRoads() => Session.AskExportRoadsAsync();
 
     /// <summary>Looks through the whole terrain for mistakes and shows what it found.</summary>
     [RelayCommand(CanExecute = nameof(HasTerrain))]
@@ -371,6 +389,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return [.. hints, new("Ctrl+Z", "undo"), new("G", "back to objects")];
     }
 
+    private Hint[] RoadHints() => Session.RoadTool switch
+    {
+        Services.RoadTool.Draw => [new("Click", "next point"), new("Click a road", "join it"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")],
+        Services.RoadTool.Way => [new("Click", "start, then end"), new("Drag an end", "look again"), new("Enter", "take it"), new("Esc", "cancel")],
+        Services.RoadTool.Cut => [new("Click the road", "cut it there"), new("Esc", "done")],
+        _ when Session.SelectedRoad is null => [new("Click a road", "pick it"), new("2", "draw one"), new("3", "find a gentle way"), new("R", "back to objects")],
+        _ => [new("Drag", "move a point"), new("Click the line", "add a point"), new("Del", Session.SelectedRoadPoint >= 0 ? "remove it" : "delete the road"), new("Ctrl+Z", "undo"), new("R", "back to objects")],
+    };
+
     private bool OnMap => Session.Shared.Used == ViewKind.Map;
 
     /// <summary>The camera's keys are other ones on the map.</summary>
@@ -397,6 +424,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Brush => BrushHints,
         EditTool.Sculpt => SculptHints(),
         EditTool.Ground => PaintHints(),
+        EditTool.Roads => RoadHints(),
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

@@ -118,8 +118,23 @@ public static class TerrainLoader
 
         try
         {
-            world.Roads = RoadShapes.Find(world, drive);
-            if (world.Roads is { } roads) log.Add($"Roads: {roads.Roads.Count:N0} from {roads.SourcePath}");
+            var shape = RoadShapes.FileOf(world, drive);
+            var print = shape is null ? null : RoadShapes.Print(shape);
+            if (world.RoadsAreOwn)
+            {
+                // The project's roads count. What kinds there are, the file beside roads.shp says.
+                if (shape is not null && RoadShapes.FindLibrary(shape) is { } kinds) world.FileRoadTypes = kinds;
+                world.SetRoads(world.RoadList);
+                log.Add($"Roads: {world.RoadList.Count:N0} from the project");
+                if (print is not null && print != world.RoadsPrint) log.Add($"  {shape} was changed by another program since. The project keeps its own roads; Import shapefile in the Road panel takes the others over.");
+            }
+            else
+            {
+                world.Roads = RoadShapes.Find(world, drive);
+                if (world.Roads is { } roads) log.Add($"Roads: {roads.Roads.Count:N0} from {roads.SourcePath}");
+                else if (shape is not null && RoadShapes.FindLibrary(shape) is { } kinds) world.FileRoadTypes = kinds;
+            }
+            world.RoadsPrint = print;
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {

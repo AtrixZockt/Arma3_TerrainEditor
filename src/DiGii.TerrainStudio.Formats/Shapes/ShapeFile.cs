@@ -26,7 +26,7 @@ public sealed record ShapePart(int Record, (double X, double Y)[] Points)
     public Vector2[] OnMap(double easting, double northing) => Points.Select(p => new Vector2((float)(p.X - easting), (float)(p.Y - northing))).ToArray();
 }
 
-/// <summary>Reads the shapes of an ESRI shapefile (.shp): lines and areas, also those with heights or measures.</summary>
+/// <summary>Reads the shapes of an ESRI shapefile (.shp): lines and areas, also those with heights or measures. Writes lines.</summary>
 public static class ShapeFile
 {
     /// <summary>The lines (roads) of a file.</summary>
@@ -35,6 +35,53 @@ public static class ShapeFile
     /// <summary>The rings (areas and the holes in them) of a file, without the closing point that repeats the first.</summary>
     public static List<ShapePart> Areas(string path) => Read(path, 5, 4)
         .Select(p => p.Points[0] == p.Points[^1] ? p with { Points = p.Points[..^1] } : p).ToList();
+
+    /// <summary>A shapefile with one line a record, and its index (.shx).</summary>
+    public static (byte[] Shapes, byte[] Index) WriteLines(IReadOnlyList<(double X, double Y)[]> lines)
+    {
+        int Size(int points) => 48 + points * 16; // of a record's contents
+        var shp = new byte[100 + lines.Sum(l => 8 + Size(l.Length))];
+        var shx = new byte[100 + lines.Count * 8];
+        var all = lines.SelectMany(l => l).ToList();
+        (double, double, double, double) Box(IReadOnlyCollection<(double X, double Y)> p) => p.Count == 0 ? default : (p.Min(q => q.X), p.Min(q => q.Y), p.Max(q => q.X), p.Max(q => q.Y));
+        foreach (var file in (byte[][])[shp, shx])
+        {
+            BinaryPrimitives.WriteInt32BigEndian(file, 9994);
+            BinaryPrimitives.WriteInt32BigEndian(file.AsSpan(24), file.Length / 2);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(28), 1000);
+            BinaryPrimitives.WriteInt32LittleEndian(file.AsSpan(32), 3);
+            Put(file.AsSpan(36), Box(all));
+        }
+        int at = 100;
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var (line, size) = (lines[i], Size(lines[i].Length));
+            BinaryPrimitives.WriteInt32BigEndian(shx.AsSpan(100 + i * 8), at / 2);
+            BinaryPrimitives.WriteInt32BigEndian(shx.AsSpan(104 + i * 8), size / 2);
+            BinaryPrimitives.WriteInt32BigEndian(shp.AsSpan(at), i + 1);
+            BinaryPrimitives.WriteInt32BigEndian(shp.AsSpan(at + 4), size / 2);
+            var body = shp.AsSpan(at + 8);
+            BinaryPrimitives.WriteInt32LittleEndian(body, 3);
+            Put(body[4..], Box(line));
+            BinaryPrimitives.WriteInt32LittleEndian(body[36..], 1);
+            BinaryPrimitives.WriteInt32LittleEndian(body[40..], line.Length);
+            for (int k = 0; k < line.Length; k++)
+            {
+                BinaryPrimitives.WriteDoubleLittleEndian(body[(48 + k * 16)..], line[k].X);
+                BinaryPrimitives.WriteDoubleLittleEndian(body[(56 + k * 16)..], line[k].Y);
+            }
+            at += 8 + size;
+        }
+        return (shp, shx);
+
+        static void Put(Span<byte> to, (double A, double B, double C, double D) box)
+        {
+            BinaryPrimitives.WriteDoubleLittleEndian(to, box.A);
+            BinaryPrimitives.WriteDoubleLittleEndian(to[8..], box.B);
+            BinaryPrimitives.WriteDoubleLittleEndian(to[16..], box.C);
+            BinaryPrimitives.WriteDoubleLittleEndian(to[24..], box.D);
+        }
+    }
 
     private static List<ShapePart> Read(string path, int wanted, int fewest)
     {

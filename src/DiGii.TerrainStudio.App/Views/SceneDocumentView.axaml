@@ -26,6 +26,11 @@
             <Border Classes="vsep" Margin="4,0" />
             <ToggleButton Classes="icon" IsChecked="{Binding Ground.Tiles, Mode=TwoWay}" IsEnabled="{Binding !Ground.GroundSatellite}" ToolTip.Tip="Borders of the tiles: how full each is"><c:Glyph Data="{x:Static c:Icons.Tiles}" /></ToggleButton>
           </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Session.IsRoads}">
+            <ToggleButton IsChecked="{Binding Road.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
+            <ToggleButton IsChecked="{Binding Road.GroundSlope, Mode=TwoWay}" ToolTip.Tip="Coloured by how steep it is" Content="Slope" />
+            <Border Classes="vsep" Margin="4,0" />
+          </StackPanel>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" ToolTip.Tip="Water"><c:Glyph Data="{x:Static c:Icons.Water}" /></ToggleButton>
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsSculpt}" IsChecked="{Binding Sculpt.Roads, Mode=TwoWay}" ToolTip.Tip="Roads around the brush"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
@@ -41,6 +46,7 @@
       <c:BrushOverlay x:Name="Brush" />
       <c:ZoneOverlay x:Name="Zones" />
       <c:SculptOverlay x:Name="Sculpting" />
+      <c:RoadOverlay x:Name="Roads" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

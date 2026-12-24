@@ -10,7 +10,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Libraries">The template libraries changed.</param>
 /// <param name="Ground">The height samples that changed, and with them the height layers; null when none did.</param>
 /// <param name="Satellite">The terrain has another satellite picture.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false)
+/// <param name="Roads">The roads changed.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

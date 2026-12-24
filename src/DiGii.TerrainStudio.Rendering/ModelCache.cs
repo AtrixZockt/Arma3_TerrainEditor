@@ -309,7 +309,7 @@ public sealed class ModelCache : IDisposable
         return new GpuModel(vbuf, ibuf, gpuLods, (long)vertexCount * MeshVertex.Size + indexCount * 4L);
     }
 
-    private ID3D11ShaderResourceView? Texture(string path, int maxSize)
+    internal ID3D11ShaderResourceView? Texture(string path, int maxSize)
     {
         Lazy<ID3D11ShaderResourceView?> entry;
         var key = path + "|" + maxSize;

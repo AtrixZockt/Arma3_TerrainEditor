@@ -56,7 +56,7 @@ public sealed class SculptOverlay : Control
     public override void Render(DrawingContext context)
     {
         Rings = 0;
-        if (viewport is not { Session: { IsObjects: false, Terrain.World: { } world } session } v || Bounds.Width < 2 || Bounds.Height < 2) return;
+        if (viewport is not { Session: { IsObjects: false, IsRoads: false, Terrain.World: { } world } session } v || Bounds.Width < 2 || Bounds.Height < 2) return;
         if (session.IsGround) { DrawPaint(context, v, session, world); return; }
         var settings = session.Sculpt;
         if (!v.IsMap && settings.Ground != GroundColour.Satellite) Legend.Draw(context, Bounds.Size, settings.Ground, world);

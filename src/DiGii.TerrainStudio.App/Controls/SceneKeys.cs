@@ -8,7 +8,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// The keys of the 3D view, laid out as in the Eden editor: W A S D fly, Q and the key left of X go up and down, the
-/// number row picks the tool, T switches between objects and the terrain, G between objects and the ground. All by position. What is printed on them differs (' \ and Z on an American keyboard are Ä # and Y
+/// number row picks the tool, T switches between objects and the terrain, G between objects and the ground, R between objects and the roads. All by position. What is printed on them differs (' \ and Z on an American keyboard are Ä # and Y
 /// on a German one), so the program asks Windows how they are called.
 /// </summary>
 public static class SceneKeys
@@ -52,6 +52,9 @@ public static class SceneKeys
     /// <summary>In the Ground mode they pick the surface tool, in the order of its buttons.</summary>
     public static SurfaceTool? SurfaceToolFor(PhysicalKey key) => key is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit6 ? SurfaceSettings.Tools[key - PhysicalKey.Digit1] : null;
 
+    /// <summary>In the Roads mode they pick what a click does.</summary>
+    public static RoadTool? RoadToolFor(PhysicalKey key) => key is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit4 ? (RoadTool)(key - PhysicalKey.Digit1) : null;
+
     /// <summary>A letter that moves the camera.</summary>
     public static bool IsFlyLetter(PhysicalKey key) => key is PhysicalKey.W or PhysicalKey.A or PhysicalKey.S or PhysicalKey.D or Up or Down;
 
@@ -65,7 +68,7 @@ public static class SceneKeys
     {
         if (e.KeyModifiers is not (KeyModifiers.None or KeyModifiers.Shift)) return false;
         if (IsFlyLetter(e.PhysicalKey) || e.PhysicalKey is VerticalMode or SurfaceSnapping) return true;
-        return e.KeyModifiers == KeyModifiers.None && (HeightToolFor(e.PhysicalKey) is not null || e.Key is Key.F or Key.M or Key.T or Key.G);
+        return e.KeyModifiers == KeyModifiers.None && (HeightToolFor(e.PhysicalKey) is not null || e.Key is Key.F or Key.M or Key.T or Key.G or Key.R);
     }
 
     private static string NameOf(int scanCode, string otherwise)

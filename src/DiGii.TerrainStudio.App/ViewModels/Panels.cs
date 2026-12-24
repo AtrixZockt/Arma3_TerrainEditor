@@ -20,12 +20,13 @@ public abstract partial class ToolDocumentViewModel : Document
     public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
     public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SceneKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
 
-    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, string name)
+    protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road, string name)
     {
         Session = session;
         Brush = brush;
         Sculpt = sculpt;
         Ground = ground;
+        Road = road;
         Id = name;
         Title = name;
         CanClose = false;
@@ -59,6 +60,9 @@ public abstract partial class ToolDocumentViewModel : Document
     /// <summary>The Ground panel: the surface tools, their size and surface.</summary>
     public GroundViewModel Ground { get; }
 
+    /// <summary>The Road panel: the road tools, and what the road picked or the next one gets.</summary>
+    public RoadViewModel Road { get; }
+
     public bool ToolSelect => Session.Tool == EditTool.Select;
     public bool ToolMove => Session.Tool == EditTool.Move;
     public bool ToolRotate => Session.Tool == EditTool.Rotate;
@@ -86,12 +90,12 @@ public abstract partial class ToolDocumentViewModel : Document
 }
 
 /// <summary>The terrain in 3D.</summary>
-public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground) : ToolDocumentViewModel(session, brush, sculpt, ground, "Scene");
+public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : ToolDocumentViewModel(session, brush, sculpt, ground, road, "Scene");
 
 /// <summary>The terrain from above.</summary>
 public sealed class MapDocumentViewModel : ToolDocumentViewModel
 {
-    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground) : base(session, brush, sculpt, ground, "Map")
+    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : base(session, brush, sculpt, ground, road, "Map")
     {
         session.Map.PropertyChanged += (_, e) =>
         {

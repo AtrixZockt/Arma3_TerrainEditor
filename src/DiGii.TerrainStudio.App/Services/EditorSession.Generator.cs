@@ -34,8 +34,8 @@ public sealed partial class EditorSession
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
             var made = await Task.Run(() => TerrainGenerator.Make(what.Settings, h.SamplesX, h.CellSize, progress: progress));
             if (Terrain != t) return false;
-            SetHeightLayers("Generate terrain", t.World.HeightLayers.ToArray(), GridArea.Whole(h), made.Heights.Heights.ToArray(), SourceOf(what));
-            Info($"Generated the heights: {what.Text}{(t.World.HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
+            SetBaseHeights("Generate terrain", made.Heights.Heights.ToArray(), SourceOf(what));
+            Info($"Generated the heights: {what.Text}{(HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
             TellAirfield(what.Settings, made.Airfield);
             return true;
         }

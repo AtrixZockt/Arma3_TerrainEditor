@@ -32,7 +32,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t) return false;
         FinishPending();
-        if (!await AskLayersAsync() || Terrain != t) return false;
+        if (!await AskLayersAsync() || Terrain != t || !await AskRoadsAsync() || Terrain != t) return false;
         var world = t.World.Snapshot(); // editing may go on meanwhile
         var backups = BackupFolder;
         try

@@ -56,7 +56,7 @@ public sealed partial class EditorSession
     private TransformDrag? activeDrag;
 
     /// <summary>
-    /// What is still in progress becomes its step now: a drag, a brush stroke, a zone's changed settings. Comes before
+    /// What is still in progress becomes its step now: a drag, a brush stroke, the changed settings of a zone or a road. Comes before
     /// every other step, undo included, and before saving.
     /// </summary>
     private void FinishPending()
@@ -67,6 +67,7 @@ public sealed partial class EditorSession
         EndSculpt();
         CommitHeights();
         EndPaint();
+        CommitRoad();
     }
 
     /// <summary>

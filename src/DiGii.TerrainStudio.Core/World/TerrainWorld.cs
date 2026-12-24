@@ -1,4 +1,5 @@
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.Zones;
 
@@ -44,8 +45,55 @@ public sealed class TerrainWorld
     /// <summary>The satellite picture since it was changed here; null as long as the tiles are all there is.</summary>
     public NewSatellite? NewSatellite { get; set; }
 
-    /// <summary>The roads of the terrain's roads.shp, when it has one. Only read, never written.</summary>
-    public RoadNetwork? Roads { get; set; }
+    private RoadNetwork? roads;
+    private IReadOnlyList<Road>? roadList;
+
+    /// <summary>The roads as lines, for drawing and for the tools that keep off them; null when the terrain has none. Setting them (as roads.shp has them) makes the list anew.</summary>
+    public RoadNetwork? Roads
+    {
+        get => roads;
+        set
+        {
+            (roads, roadList) = (value, null);
+            if (value is { Library.Count: > 0 }) FileRoadTypes = value.Library;
+        }
+    }
+
+    /// <summary>The roads one by one, as they are worked on. Changed only by <see cref="Editing.ChangeRoads"/>.</summary>
+    public IReadOnlyList<Road> RoadList => roadList ??= roads is null ? [] : [.. roads.Roads.Select((r, i) => new Road { Id = i + 1, Name = r.Name, Type = r.Type, Order = r.Order, Points = r.Points })];
+
+    /// <summary>The roads were changed here: the project keeps them, whatever roads.shp holds.</summary>
+    public bool RoadsAreOwn { get; set; }
+
+    /// <summary>The kinds of road; the ones every terrain can start with as long as no roadslib.cfg names others.</summary>
+    public IReadOnlyDictionary<int, RoadType> RoadTypes
+    {
+        get => roadTypes ?? FileRoadTypes ?? StandardRoads.Types;
+        set => roadTypes = value;
+    }
+
+    /// <summary>The kinds roadslib.cfg has; null when there is none.</summary>
+    public IReadOnlyDictionary<int, RoadType>? FileRoadTypes { get; set; }
+
+    /// <summary>A fingerprint of roads.shp as it was last read or written, to tell whether another program changed it.</summary>
+    public string? RoadsPrint { get; set; }
+    private IReadOnlyDictionary<int, RoadType>? roadTypes;
+
+    /// <summary>The kinds were changed here and roadslib.cfg has to be written.</summary>
+    public bool HasOwnRoadTypes => roadTypes is not null;
+
+    /// <summary>Other roads, or the same with other kinds.</summary>
+    public void SetRoads(IReadOnlyList<Road> list, IReadOnlyDictionary<int, RoadType>? types = null)
+    {
+        if (types is not null) roadTypes = types;
+        var kinds = RoadTypes;
+        roads = list.Count == 0 && roads is null && !HasOwnRoadTypes ? null
+            : new RoadNetwork([.. list.Select(r => new RoadLine(r.Line, WidthOf(r.Type), r.Type) { Name = r.Name, Order = r.Order })], roads?.SourcePath)
+              { Library = kinds, Textures = kinds.Values.Where(t => t.Texture is not null).ToDictionary(t => t.Id, t => t.Texture!) };
+        roadList = list;
+    }
+
+    public float WidthOf(int type) => RoadTypes.TryGetValue(type, out var t) ? t.Width : RoadType.UnknownWidth;
 
     /// <summary>The names on the map, as the terrain's config has them.</summary>
     public IReadOnlyList<PlaceName> Places { get; set; } = [];
@@ -113,7 +161,7 @@ public sealed class TerrainWorld
     {
         var copy = new TerrainWorld(Name, BaseHeights is null ? Heights : Heights.Copy())
         {
-            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
             SavedMask = SavedMask, Game = Game, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };

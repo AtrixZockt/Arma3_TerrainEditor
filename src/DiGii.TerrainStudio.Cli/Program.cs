@@ -590,7 +590,20 @@ switch (args[0])
                 view.ShowTiles = job[3].EndsWith('t');
                 view.ContourStep = float.Parse(job[3].TrimEnd('t'));
                 var moved = Enumerable.Empty<int>();
+                RoadTry? road = null;
+                float[] natural = [];
                 Action? back = null;
+                if (job[4].StartsWith("road "))
+                {
+                    var before = loaded.World.Heights.Heights.ToArray();
+                    var made = road = Road(loaded.World, job[4][5..]);
+                    var was = new HeightField(loaded.World.Heights.SamplesX, loaded.World.Heights.SamplesZ, loaded.World.Heights.CellSize, before);
+                    natural = DiGii.TerrainStudio.Roads.RoadCurve.Every(loaded.World.Roads!.Roads[^1].Points, 6).Points.Select(p => was.Sample(p.X, p.Y)).ToArray();
+                    moved = made.SelectMany(e => e.Change.Objects).ToHashSet();
+                    var roadsBefore = made.Roads;
+                    back = () => { for (int k = made.Count - 1; k >= 0; k--) made[k].Edit.Revert(loaded.World); loaded.World.HeightLayers.Clear(); loaded.World.Roads = roadsBefore; };
+                }
+                else
                 if (job[4].StartsWith("paint "))
                 {
                     var made = Paint(loaded.World, job[4][6..]);
@@ -606,6 +619,21 @@ switch (args[0])
                 Draw();
                 PngWriter.WriteBgra(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, job[0] + ".png"), target2.ReadPixels(gpu), w, hgt);
                 Console.WriteLine($"Written      {job[0]}.png");
+                if (road is not null)
+                {
+                    // Where the road's points and its middle line lie in the picture, and its heights before and now.
+                    var m = camera.ViewProjection(w / (float)hgt);
+                    var (line, _) = DiGii.TerrainStudio.Roads.RoadCurve.Every(loaded.World.Roads!.Roads[^1].Points, 6);
+                    string At(Vector2 p)
+                    {
+                        var q = System.Numerics.Vector4.Transform(new System.Numerics.Vector4(p.X, loaded.World.Heights.SurfaceHeight(p.X, p.Y), p.Y, 1), m);
+                        return $"{(q.X / q.W + 1) / 2 * w:0.0} {(1 - q.Y / q.W) / 2 * hgt:0.0}";
+                    }
+                    Console.WriteLine($"Handles      {string.Join(",", road.Points.Select(At))}");
+                    Console.WriteLine($"Middle       {string.Join(",", line.Select(At))}");
+                    Console.WriteLine($"Natural      {string.Join(",", natural.Select(v => v.ToString("0.0")))}");
+                    Console.WriteLine($"Now          {string.Join(",", line.Select(p => loaded.World.Heights.Sample(p.X, p.Y).ToString("0.0")))}");
+                }
                 foreach (var ring in job.Skip(5).Where(r => r.Length > 0)) Ring(ring);
                 if (back is not null) { back(); Draw(); }
 
@@ -796,6 +824,58 @@ List<DiGii.TerrainStudio.Editing.ChangeHeights> Sculpt(DiGii.TerrainStudio.World
     return edits;
 }
 
+// Lays a road: "type=3 x,z x,z ... [bed] steep=12 [clear]"; a first or last point near another road goes onto its middle line.
+RoadTry Road(DiGii.TerrainStudio.World.TerrainWorld world, string text)
+{
+    var made = new RoadTry(world.Roads!);
+    var parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    float Get(string key, float otherwise) => parts.FirstOrDefault(p => p.StartsWith(key + "=")) is { } p ? float.Parse(p[(key.Length + 1)..]) : otherwise;
+    var points = parts.Where(p => p.Contains(',')).Select(p => p.Split(',')).Select(p => new Vector2(float.Parse(p[0]), float.Parse(p[1]))).ToArray();
+    foreach (int e in new[] { 0, points.Length - 1 })
+        if (made.Roads.Near(points[e].X, points[e].Y, 25) is { Count: > 0 } near)
+            points[e] = near.Select(n => { var ab = n.B - n.A; return n.A + ab * Math.Clamp(Vector2.Dot(points[e] - n.A, ab) / ab.LengthSquared(), 0, 1); }).MinBy(q => Vector2.Distance(q, points[e]));
+    int type = (int)Get("type", 3);
+    if (parts.Contains("route"))
+    {
+        var search = Stopwatch.StartNew();
+        var things = new ObjectIndex(world);
+        bool Blocked(Vector2 p)
+        {
+            bool found = false;
+            things.Near(p.X, p.Y, 12, k => !(found |= !world.Objects[k].Deleted && DiGii.TerrainStudio.Editing.HeightGuard.Holds(world.Models[world.Objects[k].ModelIndex], DiGii.TerrainStudio.Objects.Footprint.Of(world.Models[world.Objects[k].ModelIndex], world.Objects[k].Transform).Radius)));
+            return found;
+        }
+        points = DiGii.TerrainStudio.Roads.RoadRoute.Find(world.Heights, points[0], points[^1], Get("steep", 12), Blocked) ?? points;
+        Console.WriteLine($"Way found    {points.Length} points in {search.ElapsedMilliseconds} ms");
+    }
+    float width = made.Roads.Library[type].Width;
+    var line = DiGii.TerrainStudio.Roads.RoadCurve.Through(points);
+    var took = Stopwatch.StartNew();
+    var index = new ObjectIndex(world);
+    if (parts.Contains("clear"))
+    {
+        var gone = DiGii.TerrainStudio.Roads.RoadClearing.InTheWay(world, index, line, width, Get("beside", 2.5f)).ToArray();
+        var edit = new DiGii.TerrainStudio.Editing.DeleteObjects(gone);
+        made.Add((edit, edit.Apply(world)));
+        Console.WriteLine($"Cleared      {gone.Length} plants and rocks");
+    }
+    var settings = new DiGii.TerrainStudio.Roads.BedSettings { Steepest = Get("steep", 12), Smooth = Get("smooth", 40) };
+    var guard = new DiGii.TerrainStudio.Editing.HeightGuard(world, index, new());
+    var bed = DiGii.TerrainStudio.Roads.RoadBed.Make(world.Heights, [(line, width, settings)], p => made.Roads.IsNear(p.X, p.Y, 0) ? world.Heights.Sample(p.X, p.Y) : null, (i, j) => guard[i, j]);
+    var natural = DiGii.TerrainStudio.Roads.RoadBed.Make(world.Heights, [(line, width, settings with { Steepest = 1000, Smooth = 1 })]);
+    if (parts.Contains("bed"))
+    {
+        var edit = DiGii.TerrainStudio.Editing.ChangeHeights.To(world, "Road", [.. world.HeightLayers, new HeightLayer { Id = 9, Name = "Roads", Tiles = bed.Tiles }], bed.Area);
+        made.Add((edit, edit.Apply(world)));
+    }
+    made.Points = points;
+    world.Roads = new RoadNetwork([.. made.Roads.Roads, new RoadLine(line, width, type)], made.Roads.SourcePath) { Library = made.Roads.Library, Textures = made.Roads.Textures };
+    float length = line.Zip(line.Skip(1), Vector2.Distance).Sum();
+    Console.WriteLine($"Road         {length:0} m, {line.Length} points from {points.Length}, sharpest curve {DiGii.TerrainStudio.Roads.RoadCurve.Tightest(line):0} m, steepest {natural.Steepest[0]:0.0} % -> {bed.Steepest[0]:0.0} %, cut {bed.Cut:0.0} m / {bed.CutVolume:0} m3, fill {bed.Fill:0.0} m / {bed.FillVolume:0} m3, {took.ElapsedMilliseconds} ms");
+    Console.WriteLine("Points       " + string.Join(" ", points.Select(p => $"{p.X:0.0},{p.Y:0.0}")));
+    return made;
+}
+
 // Strokes on the surface mask: "surface x,z x,z r=12 soft=0.4 cover=1 grain=6; blend ...; roads surface ..."
 List<DiGii.TerrainStudio.Editing.ChangeSurfaces> Paint(DiGii.TerrainStudio.World.TerrainWorld world, string strokes)
 {
@@ -824,4 +904,10 @@ List<DiGii.TerrainStudio.Editing.ChangeSurfaces> Paint(DiGii.TerrainStudio.World
         if (edit is not null) made.Add(edit);
     }
     return made;
+}
+
+sealed class RoadTry(RoadNetwork roads) : List<(DiGii.TerrainStudio.Editing.IEdit Edit, DiGii.TerrainStudio.Editing.ObjectChange Change)>
+{
+    public RoadNetwork Roads => roads;
+    public Vector2[] Points { get; set; } = [];
 }

@@ -14,6 +14,7 @@ public partial class MapDocumentView : UserControl
         Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
         Sculpting.Viewport = Viewport;
+        Roads.Viewport = Viewport;
     }
 
     private void OnCloser(object? sender, RoutedEventArgs e) => Viewport.ZoomMap(2);

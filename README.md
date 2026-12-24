@@ -13,7 +13,7 @@ selected, moved, turned, scaled, copied, replaced, placed, painted with a brush 
 and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
 The satellite picture comes from a file or is made from the ground.
 The Build panel packs the terrain with pboProject or HEMTT and starts Arma 3 on it.
-Not there yet: drawing roads and place names. See
+Roads are drawn as curves, with the ground fitted to them. Not there yet: place names, and fences, walls and power lines along a line. See
 [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
 
 ## Building
@@ -69,7 +69,7 @@ in use was renamed or deleted: a Terrain Builder project using that file would l
 first, and replace the boxes one by one (the status bar counts the ones still loading). Each model is drawn
 with the LOD that fits its size on screen. View › Objects as models switches back to boxes. Without a project drive
 (the WRP opened from somewhere else) objects stay boxes and the console says why. Not drawn yet: normal and
-specular maps, shadows, doors in other positions, the road surfaces from `roads.shp`.
+specular maps, shadows, doors in other positions.
 
 **New terrain.** The New terrain window (Ctrl+N) holds Terrain Builder's mapframe: terrain size, height grid and
 cell, texture layer, satellite resolution, tile size, easting and northing. Any size can be typed; Arma needs
@@ -151,6 +151,20 @@ back. They work in the scene and on the map.
   with the painted colour in the satellite picture. Files that are replaced are copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first. Terrain Builder is not needed for it, and knows nothing of it: its next
   "Generate layers" writes its own mask over them.
+
+**Roads.** R, or Roads in the toolbar, swaps the tools for four road tools, in the scene and on the map; R again goes back.
+
+- **Tools** (1 to 4): edit points, draw a road, find a gentle way, cut in two. To draw, click point after point and press Enter or
+  double-click; Backspace takes the last point back. An end near another road goes onto its middle line and stays there when that road moves.
+- **Find a gentle way:** click a start and an end. The way found is no steeper than the limit above the scene where that can be done,
+  and goes around buildings. Drag an end to look again, Enter takes it.
+- **Ground:** it is made level across the road, no steeper along it than wanted, with banks at the sides. This is a height layer of
+  its own that follows the roads; taking a road away brings the old ground back. The Height profile panel shows cuts and banks.
+- **Plants and rocks** on the road are taken away, and come back when the road goes. "Paint beside it" paints a surface along the road.
+- **Kinds of road** come from the terrain's `roadslib.cfg`. A new terrain starts with the usual ones and can have more (Road types
+  panel). A `roadslib.cfg` written by hand is only read.
+- **Into the game:** a pack or Export WRP writes `roads.shp` only when roads were changed here, asks before it goes over a file the
+  editor did not write, and copies that file first. Import and Export in the Terrain menu take any shapefile with lines.
 
 **Satellite picture** (Terrain › Satellite picture…): the old picture is left of the line in the preview, the new one right; drag the line.
 
@@ -252,7 +266,7 @@ Its panel is a tab beside the Inspector, so the Assets stay in view to drag from
 - **Density** is in objects per hectare (100 × 100 m). For comparison: about 40 in open woodland, 110 to 140 trees in
   the forests of Stratis and Altis.
 - **Random turn, scale and lean** come on top of what a template asks for.
-- **Only where:** slope range, distance from roads (read from the terrain's `roads.shp` and `RoadsLib.cfg`, shown as
+- **Only where:** slope range, distance from roads (shown as
   light strips around the brush), distance from what houses, walls, rocks and other solid objects cover, and height
   above the sea. It can also keep to
   chosen surfaces, such as trees only on forest ground. Zones have the same rules.

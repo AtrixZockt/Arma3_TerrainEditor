@@ -67,6 +67,9 @@ public sealed class AppSettings
     /// <summary>The surface brushes and what the views show while the ground is painted.</summary>
     public SurfaceSettings Paint { get; set; } = new();
 
+    /// <summary>What a new road gets, and how the ground looks while roads are worked on.</summary>
+    public RoadSettings Roads { get; set; } = new();
+
     /// <summary>How the satellite picture was last made from the ground.</summary>
     public SatelliteSettings Satellite { get; set; } = new();
 
@@ -96,6 +99,7 @@ public sealed class AppSettings
                     s.Brush.Clamp();
                     s.Sculpt.Clamp();
                     (s.Paint ??= new()).Clamp();
+                    (s.Roads ??= new()).Clamp();
                     (s.Build ??= new()).Clamp();
                     (s.Satellite ??= new()).Clamp();
                     (s.Generator ??= new()).Clamp();

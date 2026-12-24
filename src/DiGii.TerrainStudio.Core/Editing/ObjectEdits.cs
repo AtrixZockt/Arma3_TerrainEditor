@@ -75,6 +75,15 @@ public sealed class DeleteObjects(int[] indices, string verb = "Delete") : IEdit
     }
 }
 
+/// <summary>Brings deleted objects back.</summary>
+public sealed class RestoreObjects(int[] indices) : IEdit
+{
+    private readonly DeleteObjects other = new(indices);
+    public string Name => indices.Length == 1 ? "Restore object" : $"Restore {indices.Length:N0} objects";
+    public ObjectChange Apply(TerrainWorld world) => other.Revert(world);
+    public ObjectChange Revert(TerrainWorld world) => other.Apply(world);
+}
+
 /// <summary>Adds objects (copies, pasted or placed ones) at the end of the list. Undo marks them deleted.</summary>
 public sealed class AddObjects : IEdit
 {
@@ -272,5 +281,9 @@ public sealed class CompositeEdit(string name, params IEdit[] edits) : IEdit
         changes.Any(c => c.Structure),
         changes.Any(c => c.Layers),
         changes.Any(c => c.Zones),
-        changes.Any(c => c.Libraries));
+        changes.Any(c => c.Libraries),
+        changes.Aggregate((Terrain.GridArea?)null, (all, c) => c.Ground is { } g ? (all ?? Terrain.GridArea.Empty).With(g) : all),
+        changes.Aggregate((Terrain.PixelArea?)null, (all, c) => c.Surface is { } s ? (all ?? Terrain.PixelArea.Empty).With(s) : all),
+        changes.Any(c => c.Satellite),
+        changes.Any(c => c.Roads));
 }

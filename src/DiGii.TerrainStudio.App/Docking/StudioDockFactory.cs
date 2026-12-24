@@ -33,17 +33,22 @@ public sealed class StudioDockFactory : Factory
         var sculpt = new SculptViewModel(session);
         var ground = new GroundViewModel(session);
         var surfaces = new SurfacesViewModel(session);
+        var road = new RoadViewModel(session);
+        var profile = new RoadProfileViewModel(session);
+        var types = new RoadTypesViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var build = new BuildViewModel(session);
         var setup = new BuildSetupViewModel(session);
         var console = new ConsoleViewModel(session);
-        var scene = new SceneDocumentViewModel(session, brush, sculpt, ground);
-        var map = new MapDocumentViewModel(session, brush, sculpt, ground);
+        var scene = new SceneDocumentViewModel(session, brush, sculpt, ground, road);
+        var map = new MapDocumentViewModel(session, brush, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, sculpt, ground, setup, assets, surfaces, checks, build, console];
-        (inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, setupPanel) = (inspector, brush, zone, sculpt, ground, surfaces, setup);
-        beforeSurfaces = null;
+        panels = [hierarchy, inspector, brush, zone, sculpt, ground, road, setup, assets, surfaces, profile, types, checks, build, console];
+        (inspectorPanel, setupPanel) = (inspector, setup);
+        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
+        belowOf = new() { [EditTool.Ground] = [surfaces], [EditTool.Roads] = [profile, types] };
+        before = null;
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
 
@@ -59,10 +64,10 @@ public sealed class StudioDockFactory : Factory
         var right = new ToolDock
         {
             Id = "Right",
-            Proportion = 368 / 1594.0, // six tabs beside each other
+            Proportion = 424 / 1594.0, // seven tabs beside each other
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Right,
-            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground, setup),
+            VisibleDockables = CreateList<IDockable>(inspector, brush, zone, sculpt, ground, road, setup),
             ActiveDockable = inspector,
         };
         var bottom = new ToolDock
@@ -71,7 +76,7 @@ public sealed class StudioDockFactory : Factory
             Proportion = 252 / 850.0,
             GripMode = GripMode.Hidden,
             Alignment = Alignment.Bottom,
-            VisibleDockables = CreateList<IDockable>(assets, surfaces, checks, build, console),
+            VisibleDockables = CreateList<IDockable>(assets, surfaces, profile, types, checks, build, console),
             ActiveDockable = assets,
         };
         var documents = new DocumentDock
@@ -104,7 +109,9 @@ public sealed class StudioDockFactory : Factory
         return root;
     }
 
-    private IDockable? inspectorPanel, brushPanel, zonePanel, sculptPanel, groundPanel, surfacesPanel, setupPanel, beforeSurfaces;
+    private IDockable? inspectorPanel, setupPanel, before;
+    private Dictionary<EditTool, IDockable> ofTools = [];
+    private Dictionary<EditTool, IDockable[]> belowOf = []; // what comes to the front below the scene
     private IDockable[] panels = [];
     private IDockable[] views = []; // by ViewKind
 
@@ -131,25 +138,25 @@ public sealed class StudioDockFactory : Factory
     private const double ChecksHeight = 316 / 850.0;
 
     /// <summary>
-    /// Brings the panel of the brush, the zone, the terrain or the ground to the front with its tool. With another tool the
-    /// inspector comes back in its place, if they share one. The surfaces come and go with the Ground mode in the same way.
+    /// Brings the panel of the tool to the front with it. With another tool the inspector comes back in its place, if they share
+    /// one. The surfaces and the height profile of roads come and go below the scene in the same way.
     /// </summary>
     public void ShowPanelOf(EditTool tool)
     {
-        var wanted = tool switch { EditTool.Brush => brushPanel, EditTool.Zone => zonePanel, EditTool.Sculpt => sculptPanel, EditTool.Ground => groundPanel, _ => null };
-        if (wanted is not null) SetActiveDockable(wanted);
-        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == brushPanel || front == zonePanel || front == sculptPanel || front == groundPanel || front == setupPanel)) SetActiveDockable(inspectorPanel);
+        if (ofTools.TryGetValue(tool, out var wanted)) SetActiveDockable(wanted);
+        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == setupPanel || ofTools.ContainsValue(front))) SetActiveDockable(inspectorPanel);
 
-        if (surfacesPanel?.Owner is not IDock below) return;
-        if (tool == EditTool.Ground && below.ActiveDockable != surfacesPanel)
+        var now = belowOf.GetValueOrDefault(tool);
+        if (now is [{ Owner: IDock below } first, ..])
         {
-            beforeSurfaces = below.ActiveDockable;
-            SetActiveDockable(surfacesPanel);
+            if (below.ActiveDockable is not { } shown || now.Contains(shown)) return;
+            if (!belowOf.Values.Any(p => p.Contains(shown))) before = shown; // not the one of the mode before
+            SetActiveDockable(first);
         }
-        else if (tool != EditTool.Ground && beforeSurfaces is { } before)
+        else if (now is null && before is { } was)
         {
-            beforeSurfaces = null;
-            if (below.ActiveDockable == surfacesPanel && before.Owner == below) SetActiveDockable(before);
+            before = null;
+            if (was.Owner is IDock back && back.ActiveDockable is { } shown && belowOf.Values.Any(p => p.Contains(shown))) SetActiveDockable(was);
         }
     }
 

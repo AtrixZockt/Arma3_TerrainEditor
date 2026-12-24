@@ -149,8 +149,15 @@ public class CameraKeysTests
             Assert.Equal(tool, d.Session.Tool);
         }
         // The letters they had before do nothing to the tool.
-        foreach (var key in new[] { PhysicalKey.W, PhysicalKey.E, PhysicalKey.R, PhysicalKey.B, PhysicalKey.Z }) { d.Press(key); d.Release(key); }
+        foreach (var key in new[] { PhysicalKey.W, PhysicalKey.E, PhysicalKey.B, PhysicalKey.Z }) { d.Press(key); d.Release(key); }
         Assert.Equal(EditTool.Select, d.Session.Tool);
+        // R, once the scale tool, is the roads and back.
+        foreach (var tool in new[] { EditTool.Roads, EditTool.Select })
+        {
+            d.Press(PhysicalKey.R);
+            d.Release(PhysicalKey.R);
+            Assert.Equal(tool, d.Session.Tool);
+        }
         // While flying too.
         d.Press(PhysicalKey.W);
         d.Press(PhysicalKey.Digit2);

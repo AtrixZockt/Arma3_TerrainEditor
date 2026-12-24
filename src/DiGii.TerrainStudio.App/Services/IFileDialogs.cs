@@ -36,6 +36,9 @@ public interface IFileDialogs
     /// <summary>The window that adds or changes a ground surface; what came of it is in its Result.</summary>
     Task SurfaceAsync(ViewModels.SurfaceFormViewModel form);
 
+    /// <summary>Adds a kind of road, or changes one.</summary>
+    Task RoadTypeAsync(ViewModels.RoadTypeFormViewModel form);
+
     /// <summary>A folder, or null when cancelled.</summary>
     Task<string?> OpenFolderAsync(string title);
 

@@ -58,6 +58,9 @@ public sealed record HeightLayer
     public bool Visible { get; init; } = true;
     public bool Locked { get; init; }
 
+    /// <summary>The ground fitted to the roads. No brush works on this layer: it follows the roads.</summary>
+    public bool OfRoads { get; init; }
+
     /// <summary>How much of the layer counts, 0 to 1.</summary>
     public float Strength { get; init; } = 1;
 
@@ -139,6 +142,24 @@ public static class HeightLayers
         var to = world.Heights.HeightsMutable;
         for (int j = area.Z0; j <= area.Z1; j++)
             values.AsSpan((j - area.Z0) * width, width).CopyTo(to.Slice(area.X0 + j * world.Heights.SamplesX, width));
+    }
+
+    /// <summary>The index of the layer with the ground of the roads, or -1. It is always the topmost.</summary>
+    public static int OfRoads(TerrainWorld world) => world.HeightLayers.FindIndex(l => l.OfRoads);
+
+    /// <summary>The ground without what the roads made of it.</summary>
+    public static HeightField WithoutRoads(TerrainWorld world)
+    {
+        int k = OfRoads(world);
+        if (k < 0 || !world.HeightLayers[k].Counts) return world.Heights;
+        var made = world.Heights.Heights.ToArray();
+        var h = world.Heights;
+        var area = world.HeightLayers[k].Area(h);
+        int width = area.X1 - area.X0 + 1;
+        var values = new float[width * (area.Z1 - area.Z0 + 1)];
+        Read(world, k - 1, area, values);
+        for (int j = area.Z0; j <= area.Z1; j++) values.AsSpan((j - area.Z0) * width, width).CopyTo(made.AsSpan(area.X0 + j * h.SamplesX, width));
+        return new HeightField(h.SamplesX, h.SamplesZ, h.CellSize, made);
     }
 
     /// <summary>What the ground at a place is with the layers up to <paramref name="last"/>; -1 for the imported heights.</summary>

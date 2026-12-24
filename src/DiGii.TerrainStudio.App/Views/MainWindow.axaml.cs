@@ -176,6 +176,7 @@ public partial class MainWindow : Window, IFileDialogs
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
     public Task SurfaceAsync(SurfaceFormViewModel form) => new SurfaceWindow { DataContext = form }.ShowDialog(this);
+    public Task RoadTypeAsync(RoadTypeFormViewModel form) => new RoadTypeWindow { DataContext = form }.ShowDialog(this);
 
     public Task ReplaceAsync(ReplaceViewModel form) => new ReplaceWindow { DataContext = form }.ShowDialog(this);
 

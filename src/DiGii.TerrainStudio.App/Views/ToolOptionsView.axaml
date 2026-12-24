@@ -82,5 +82,23 @@
         <ComboBox Width="130" ItemsSource="{Binding Ground.Surfaces}" SelectedIndex="{Binding Ground.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What is painted. Ctrl and a click pick it from the ground." />
       </StackPanel>
     </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsRoads}">
+      <TextBlock Classes="muted" Text="Type" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="RoadType" Width="140" ItemsSource="{Binding Road.Types}" SelectedIndex="{Binding Road.TypeIndex, Mode=TwoWay}" ToolTip.Tip="Of the road picked, or of the next one drawn" />
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Road.IsWay}">
+        <TextBlock Classes="muted" Text="Up to" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField x:Name="WaySteepest" Width="90" Text="{Binding Road.Steepest, Mode=TwoWay}" Slider="{Binding Road.SteepestSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How steep the way may be" />
+      </StackPanel>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsChecked="{Binding Road.Join, Mode=TwoWay}" ToolTip.Tip="Ends snap to the middle of a road near them">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Magnet}" /><TextBlock Classes="word" Text="Join roads" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Road.Fit, Mode=TwoWay}" ToolTip.Tip="Level the ground under the road, with soft sides">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Classes="word" Text="Fit ground" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton IsChecked="{Binding Road.Clear, Mode=TwoWay}" ToolTip.Tip="Take trees, bushes and rocks off the road">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Classes="word" Text="Clear plants" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
   </Panel>
 </UserControl>

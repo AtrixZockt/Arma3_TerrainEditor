@@ -16,7 +16,8 @@ public sealed partial class EditorSession
     /// <summary>The height layers changed: which there are, their order, names, switches or contents.</summary>
     public event Action? HeightLayersChanged;
 
-    public IReadOnlyList<HeightLayer> HeightLayers => Terrain?.World.HeightLayers ?? [];
+    /// <summary>The layers to work with. The one the roads make lies above them all and follows the roads alone, so it is not among them.</summary>
+    public IReadOnlyList<HeightLayer> HeightLayers => Terrain?.World.HeightLayers is not { } all ? [] : all.Any(l => l.OfRoads) ? all.Where(l => !l.OfRoads).ToList() : all;
 
     /// <summary>The layer the brushes work on: the one picked, else the topmost. Null when there is none yet.</summary>
     public HeightLayer? ActiveHeightLayer => HeightLayers.FirstOrDefault(l => l.Id == activeHeights) ?? HeightLayers.LastOrDefault();
@@ -97,7 +98,7 @@ public sealed partial class EditorSession
         FinishPending();
         var layers = t.World.HeightLayers.ToList();
         int i = layers.FindIndex(l => l.Id == id), to = i + by;
-        if (i < 0 || to < 0 || to >= layers.Count || by == 0) return;
+        if (i < 0 || to < 0 || to >= HeightLayers.Count || by == 0) return;
         var layer = layers[i];
         layers.RemoveAt(i);
         layers.Insert(to, layer);
@@ -187,6 +188,20 @@ public sealed partial class EditorSession
     private void SetHeightLayers(string name, IReadOnlyList<HeightLayer> layers, GridArea area, float[]? ground = null, string? source = null) =>
         History?.Do(ChangeHeights.To(Terrain!.World, name, layers, area, ground, Sculpt.ObjectsFollow, source));
 
+    /// <summary>Other heights below the layers. Fitted roads are fitted to them anew, as part of the same step.</summary>
+    private void SetBaseHeights(string name, float[] ground, string source)
+    {
+        var world = Terrain!.World;
+        var area = GridArea.Whole(world.Heights);
+        if (!world.RoadList.Any(r => r.Fit)) { SetHeightLayers(name, world.HeightLayers.ToArray(), area, ground, source); return; }
+        FinishPending();
+        Record(name, steps =>
+        {
+            steps.Do(ChangeHeights.To(world, name, world.HeightLayers.ToArray(), area, ground, Sculpt.ObjectsFollow, source));
+            new RoadWork(world, Index).Change(world.RoadList, steps.Do, steps.Done, refit: true);
+        });
+    }
+
     /// <summary>After a step, an undo or a redo.</summary>
     private void HeightsChangedBy(ObjectChange change)
     {
@@ -248,11 +263,11 @@ public sealed partial class EditorSession
             if (Terrain != t) return false;
             FinishPending();
             var before = t.World.BaseHeights ?? h.Heights.ToArray();
-            SetHeightLayers("Import heights", t.World.HeightLayers.ToArray(), GridArea.Whole(h), made.Heights.ToArray(), name);
+            SetBaseHeights("Import heights", made.Heights.ToArray(), name);
             foreach (var n in notes) Info("Heights: " + n);
             int differ = 0;
             for (int k = 0; k < before.Length; k++) if (MathF.Abs(before[k] - made.Heights[k]) > 0.005f) differ++;
-            Info($"Imported the heights of {name}: {(differ == 0 ? "the same as before" : $"{differ:N0} of {before.Length:N0} points are other ones")}{(t.World.HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
+            Info($"Imported the heights of {name}: {(differ == 0 ? "the same as before" : $"{differ:N0} of {before.Length:N0} points are other ones")}{(HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
             return true;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException or OverflowException)

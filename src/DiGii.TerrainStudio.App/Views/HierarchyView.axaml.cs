@@ -46,6 +46,7 @@ public partial class HierarchyView : UserControl
         if (RowOf(sender) is not { } row) return;
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
         else Model?.ToggleOpenCommand.Execute(row);
     }
 
@@ -63,6 +64,12 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.F2 when row.Zone is not null:
                 m.RenameZoneCommand.Execute(row);
+                break;
+            case Key.F2 when row.Road is not null:
+                m.RenameRoadCommand.Execute(row);
+                break;
+            case Key.Delete when row.Road is not null:
+                m.DeleteRoadCommand.Execute(row);
                 break;
             case Key.F2 when row.Heights is not null:
                 m.RenameHeightsCommand.Execute(row);
@@ -107,6 +114,27 @@ public partial class HierarchyView : UserControl
             }
             else if (row.Key == HierarchyRow.ImportedKey) Add("Import again…", m.ImportHeightsCommand, null);
             Add("New height layer…", m.NewHeightLayerCommand, null);
+            menu.ShowAt(List, true);
+            e.Handled = true;
+            return;
+        }
+        if (row.Kind is HierarchyKind.Road or HierarchyKind.RoadType || row.Key == "roads")
+        {
+            if (row.Road is not null)
+            {
+                Add("Show it in the scene", m.FrameRoadCommand, row);
+                Add("Rename…", m.RenameRoadCommand, row).InputGesture = new KeyGesture(Key.F2);
+                Add("Delete", m.DeleteRoadCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+            }
+            Add("Draw a road", m.DrawRoadCommand, null);
+            if (row.Road is null)
+            {
+                Add("Fit the ground to them again", m.FitRoadsCommand, null);
+                menu.Items.Add(new Separator());
+                Add("Import shapefile…", m.ImportRoadsCommand, null);
+                Add("Export…", m.ExportRoadsCommand, null);
+            }
             menu.ShowAt(List, true);
             e.Handled = true;
             return;

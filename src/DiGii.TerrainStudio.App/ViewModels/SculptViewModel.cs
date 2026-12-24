@@ -262,7 +262,7 @@ public sealed partial class SculptViewModel : Tool
             float now = world.Heights.SurfaceHeight(g.X, g.Z), by = 0;
             int k = session.ActiveHeightIndex;
             if (k >= 0) by = HeightLayers.HeightAt(world, k, g.X, g.Z) - HeightLayers.HeightAt(world, k - 1, g.X, g.Z);
-            bool imported = world.HeightLayers.Count == 0 || MathF.Abs(now - HeightLayers.HeightAt(world, -1, g.X, g.Z)) < 0.05f;
+            bool imported = world.HeightLayers.All(l => l.OfRoads) || MathF.Abs(now - HeightLayers.HeightAt(world, -1, g.X, g.Z)) < 0.05f;
             CursorHeight = string.Create(Inv, $"{now:0.0} m, ") + (MathF.Abs(by) >= 0.05f ? string.Create(Inv, $"{(by > 0 ? "+" : "−")}{MathF.Abs(by):0.0} m by this layer")
                 : imported ? "as imported" : "not by this layer");
             CursorSlope = string.Create(Inv, $"{MathF.Acos(Math.Clamp(world.Heights.Normal(g.X, g.Z).Y, -1, 1)) * 180 / MathF.PI:0.0}°");

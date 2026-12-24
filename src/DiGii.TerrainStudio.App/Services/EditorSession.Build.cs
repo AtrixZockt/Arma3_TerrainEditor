@@ -347,7 +347,7 @@ public sealed partial class EditorSession
             if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, "The ground tiles were left as they are", t.World.NewSatellite?.Sheet is not null ? "The new satellite picture is not in them." : "What was painted since they were written is not in them."));
 
             if (!await Step(BuildStepKind.World, _ => WriteWorldAsync(t, run, tools, folder, Fail))) return false;
-            if (!await Step(BuildStepKind.Files, _ => WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
+            if (!await Step(BuildStepKind.Files, async _ => await WriteRoadsAsync(t, run, folder, Fail) && await WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
             if (!await Step(BuildStepKind.Pack, _ => PackAsync(t, run, tools, stop, Fail))) return false;
         }
 
@@ -467,6 +467,28 @@ public sealed partial class EditorSession
             left -= n;
         }
         return true;
+    }
+
+    /// <summary>roads.shp, before the game files: config.cpp names it once it is there.</summary>
+    private async Task<bool> WriteRoadsAsync(LoadedTerrain t, BuildRun run, string folder, Func<BuildStepKind, BuildMessage, bool> fail)
+    {
+        if (RoadFile is not { } shape) return true;
+        try
+        {
+            switch (await WriteRoadsAsync(new(t.World, shape), run.Say))
+            {
+                case RoadsWritten.Cancelled: throw new OperationCanceledException();
+                case RoadsWritten.Left: run.Messages.Add(new(BuildLevel.Warning, "roads.shp was packed as it was", "The roads you changed here are not in it.")); break;
+                case RoadsWritten.Written: run.Messages.Add(new(BuildLevel.Good, $"Roads written: {t.World.RoadList.Count:N0}", "They are in " + Path.GetRelativePath(folder, shape) + ".")); break;
+            }
+            if (RoadsLackInConfig(t.World, folder) is { } line)
+                run.Messages.Add(new(BuildLevel.Warning, "config.cpp names no roads, so the game shows none", $"The file is yours. Add this line to the terrain’s class: {line}"));
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return fail(BuildStepKind.Files, new(BuildLevel.Bad, "roads.shp could not be written", e.Message));
+        }
     }
 
     private async Task<bool> WriteGameFilesAsync(LoadedTerrain t, BuildRun run, string folder, Func<BuildStepKind, BuildMessage, bool> fail, CancellationToken stop)

@@ -51,7 +51,7 @@ public sealed partial class TerrainViewport
     internal float MapScale => camera.MapHeight / Math.Max(1, (float)Bounds.Height);
 
     /// <summary>The roads are drawn already.</summary>
-    internal bool ShowsRoads => IsMap && Session is { Map.Roads: true };
+    internal bool ShowsRoads => IsMap && Session is { } s && (s.Map.Roads || s.IsRoads);
 
     /// <summary>The metres from bottom to top that show all of the terrain.</summary>
     private float WholeMap(TerrainWorld world) =>

@@ -199,6 +199,48 @@ public class BuildPanelTests
     });
 
     [Fact]
+    public Task Roads_drawn_here_are_packed_and_those_of_another_program_asked_about() => HeadlessUi.Run(async () =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        var shape = Path.Combine(d.F.Source, "data", "roads", "roads.shp");
+        d.Session.RoadTool = RoadTool.Draw;
+        d.Session.AddRoad([new(200, 200), new(500, 260), new(700, 200)]);
+        await d.Session.BuildAsync(BuildWish.Pack);
+        Assert.True(d.Run.Success, d.Heads);
+        Assert.Contains(d.Run.Messages, m => m.Head == "Roads written: 1");
+        Assert.True(File.Exists(shape));
+        Assert.Contains("class Road0003", File.ReadAllText(Path.Combine(d.F.Source, "data", "roads", "roadslib.cfg")));
+        Assert.Contains(@"newRoadsShape = ""z\t\addons\yard\data\roads\roads.shp""", File.ReadAllText(d.Config));
+        await d.Session.BuildAsync(BuildWish.Pack);
+        Assert.DoesNotContain(d.Run.Messages, m => m.Head.StartsWith("Roads written"));
+
+        // Terrain Builder wrote it meanwhile: it stays when the answer is no, and is kept when it is yes.
+        File.WriteAllBytes(shape, [1, 2, 3]);
+        d.Dialogs.Choices.Enqueue(false);
+        await d.Session.BuildAsync(BuildWish.Pack);
+        Assert.Equal(3, new FileInfo(shape).Length);
+        Assert.Contains(d.Run.Messages, m => m.Head == "roads.shp was packed as it was");
+        d.Dialogs.Choices.Enqueue(true);
+        await d.Session.BuildAsync(BuildWish.Pack);
+        Assert.True(new FileInfo(shape).Length > 100);
+        Assert.Contains(d.Run.Messages, m => m.Head == "Roads written: 1");
+        Assert.Contains(Directory.GetFiles(d.Session.BackupFolder, "*", SearchOption.AllDirectories), f => f.EndsWith(".shp") && new FileInfo(f).Length == 3);
+        d.Close();
+
+        // A config.cpp written by hand that names no roads is not changed, but said.
+        using var t2 = new TempFolder();
+        var e = new Desk(t2, fresh: false);
+        e.Session.RoadTool = RoadTool.Draw;
+        e.Session.AddRoad([new(200, 200), new(500, 260)]);
+        Assert.NotNull(e.Session.RoadTypesProblem());
+        await e.Session.BuildAsync(BuildWish.Pack);
+        Assert.Contains(e.Run.Messages, m => m.Head.StartsWith("config.cpp names no roads"));
+        Assert.Equal(Desk.Mine, File.ReadAllText(e.Config));
+        e.Close();
+    });
+
+    [Fact]
     public Task Playing_starts_the_game_at_the_camera() => HeadlessUi.Run(async () =>
     {
         using var t = new TempFolder();

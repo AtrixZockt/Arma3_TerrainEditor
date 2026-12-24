@@ -11,6 +11,7 @@ namespace DiGii.TerrainStudio.App.Services;
 public static class SurfacePictures
 {
     private const int Size = 128;
+    private static readonly byte[] Bare = [58, 54, 36];
     private static readonly byte[] Lighter = [.. Enumerable.Range(0, 256).Select(v => (byte)Math.Round(255 * Math.Pow(v / 255.0, 0.62)))];
 
     /// <summary>From the pictures the views draw; null when there is none.</summary>
@@ -27,7 +28,10 @@ public static class SurfacePictures
     /// <summary>A picture of the game as it is, not brightened; null when it cannot be read.</summary>
     public static Bitmap? ReadPlain(string file) => Read(file, 512, light: false);
 
-    private static Bitmap? Read(string file, int size, bool light)
+    /// <summary>A road: its edges are see-through, so it is laid on bare ground.</summary>
+    public static Bitmap? ReadRoad(ProjectDrive drive, string texture) => Read(drive.Resolve(texture), Size, light: true, onGround: true);
+
+    private static Bitmap? Read(string file, int size, bool light, bool onGround = false)
     {
         try
         {
@@ -35,7 +39,11 @@ public static class SurfacePictures
             if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) return null;
             int level = Math.Clamp((int)Math.Log2(Math.Max(1, paa.Width / size)), 0, paa.Mips.Count - 1);
             int width = Math.Max(1, paa.Width >> level), height = Math.Max(1, paa.Height >> level);
-            return Make(BlockColours.Decode(paa.Mips[level], width, height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3), width, height, light);
+            var rgba = BlockColours.Decode(paa.Mips[level], width, height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3);
+            if (onGround)
+                for (int i = 0; i < rgba.Length; i += 4)
+                    for (int k = 0; k < 3; k++) rgba[i + k] = (byte)((rgba[i + k] * rgba[i + 3] + Bare[k] * (255 - rgba[i + 3])) / 255);
+            return Make(rgba, width, height, light);
         }
         catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or ArgumentException or IndexOutOfRangeException) { return null; }
     }

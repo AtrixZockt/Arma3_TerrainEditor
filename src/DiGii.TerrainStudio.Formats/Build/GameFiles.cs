@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using DiGii.TerrainStudio.Formats.Textures;
+using DiGii.TerrainStudio.Formats.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.World;
 
@@ -94,7 +95,7 @@ public sealed partial class GameFiles
             Text(Names, NamesText(world)),
             own.Count == 0 && !Exists(Surfaces) ? new(Surfaces, GameFileState.NotNeeded, "// Footsteps, dust and grass of surfaces with textures of your own.\n// All surfaces of this terrain are the game's: it knows them.") : Text(Surfaces, SurfacesText(own)),
             Text(Prefix, addon),
-            Text(RoadTypes, RoadTypesText()),
+            Text(RoadTypes, RoadShapes.LibraryText(world.RoadTypes.Values)),
             Picture(MapPictureFile, settings.Picture == MapPicture.Satellite ? "The picture of the map, 2048 x 2048, made from the satellite picture." : "The picture of the map, 2048 x 2048, made from the heights.",
                 pictures.MapFrom, () => PaaWriter.Encode(pictures.Map(), GamePictures.MapSize, alpha: true)),
         };
@@ -356,43 +357,6 @@ public sealed partial class GameFiles
                         soundHit = "soft_ground";
                         lucidity = 1;
                         grassCover = 0;
-                    };
-
-                """);
-        }
-        return text.Append("};\n").ToString();
-    }
-
-    // The types every terrain can start with; the numbers are the ids in roads.shp.
-    private static readonly (string About, double Width, string Texture, string Map, double Offset)[] Types =
-    [
-        ("Highway", 12.5, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
-        ("Main road", 12.5, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
-        ("Asphalt road", 9, @"a3\roads_f\roads_ae\data\surf_roadtarmac_main_road", "road", 1.5),
-        ("Town street", 8.5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 1.5),
-        ("Town lane", 5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 0),
-        ("Dirt road", 5, @"a3\roads_f\roads_ae\data\surf_roaddirt_road", "track", 2),
-        ("Dirt path", 4.5, @"a3\roads_f\roads_ae\data\surf_roaddirt_path", "track", 2.5),
-        ("Paved footpath", 2.5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "trail", 0),
-        ("Trail", 2, @"a3\structures_f_exp\data\roads\surf_exp_traildirt_trail", "trail", 0),
-    ];
-
-    private static string RoadTypesText()
-    {
-        var text = new StringBuilder("// Road types. The number of a class is the ID a road has in roads.shp: Road0003 = ID 3.\nclass RoadTypesLibrary\n{\n");
-        for (int i = 0; i < Types.Length; i++)
-        {
-            var t = Types[i];
-            text.Append($$"""
-                    // {{t.About}}
-                    class Road{{i + 1:0000}}
-                    {
-                        width = {{F($"{t.Width}")}};
-                        mainStrTex = "{{t.Texture}}_ca.paa";
-                        mainTerTex = "{{t.Texture}}_end_ca.paa";
-                        mainMat = "{{t.Texture}}.rvmat";
-                        map = "{{t.Map}}";
-                        AIpathOffset = {{F($"{t.Offset}")}};
                     };
 
                 """);

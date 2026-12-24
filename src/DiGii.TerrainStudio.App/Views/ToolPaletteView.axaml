@@ -38,6 +38,15 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
+    <ItemsControl x:Name="Roads" ItemsSource="{Binding Road.Tools}" IsVisible="{Binding Session.IsRoads}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:RoadToolItem">
+          <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Road.PickCommand}" CommandParameter="{Binding Tool}"
+                  ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
     </Panel>
   </Border>
 </UserControl>

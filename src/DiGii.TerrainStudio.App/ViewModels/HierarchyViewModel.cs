@@ -9,6 +9,7 @@ using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.Zones;
 using Dock.Model.Mvvm.Controls;
@@ -70,7 +71,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights, Ground }
+public enum HierarchyKind { Section, Group, Layer, Model, Zone, Heights, Ground, RoadType, Road }
 
 /// <summary>
 /// A row as the hierarchy shows it. Layers whose names begin alike (City_chora, City_kalamia) stand under one
@@ -91,6 +92,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     /// <summary>The zone or clearing the row stands for.</summary>
     public Zone? Zone { get; set; }
 
+    /// <summary>The road the row stands for.</summary>
+    public Road? Road { get; set; }
+
     /// <summary>The height layer the row stands for; null for the imported heights below them all.</summary>
     public HeightLayer? Heights { get; set; }
 
@@ -102,11 +106,11 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Caret))] private bool isOpen;
 
     /// <summary>The eye and lock columns are for layers and their headings.</summary>
-    public bool HasSwitches => Kind is HierarchyKind.Group or HierarchyKind.Layer || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key != ImportedKey;
-    internal const string ImportedKey = "heights imported", MaskKey = "ground mask";
+    public bool HasSwitches => Kind is HierarchyKind.Group or HierarchyKind.Layer || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key is not (ImportedKey or RoadsKey);
+    internal const string ImportedKey = "heights imported", MaskKey = "ground mask", RoadsKey = "heights roads";
 
-    /// <summary>The imported heights and the imported mask stay as they are: a lock that does not open.</summary>
-    public bool ShowsLock => HasSwitches || Key is ImportedKey or MaskKey;
+    /// <summary>What the roads made of the ground, the imported heights and the imported mask stay as they are: a lock that does not open.</summary>
+    public bool ShowsLock => HasSwitches || Key is ImportedKey or MaskKey or RoadsKey;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Eye))] private bool isShown = true;
     [ObservableProperty] private bool isLocked;
 
@@ -137,6 +141,11 @@ public sealed partial class HierarchyViewModel : Tool
             if (session.IsSculpt && !rebuildPosted) BuildRows();
         };
         session.SurfacesChanged += () => { if (session.IsGround && !rebuildPosted) BuildRows(); };
+        session.RoadsChanged += () =>
+        {
+            byRoad = session.IsRoads;
+            if (session.IsRoads && !rebuildPosted) BuildRows();
+        };
         session.ZoneChanged += () =>
         {
             byZone = session.IsZone && session.SelectedZone is not null;
@@ -251,7 +260,8 @@ public sealed partial class HierarchyViewModel : Tool
     private HierarchyRow? selectedRow;
     private bool byZone; // the zone tool is in use: its zone is the row marked
     private bool byHeights; // the ground is being shaped: so is the height layer
-    private bool zonesOpenInTerrain; // folded in the Terrain and the Ground mode until opened there
+    private bool byRoad; // roads are worked on: the one picked is the row marked
+    private bool zonesOpenInTerrain; // folded in the modes that are not for objects until opened there
     private bool IsClosed(string key) => key == "zones" && !session.IsObjects ? !zonesOpenInTerrain : closed.Contains(key);
     private List<(Zone Zone, int Count)> zones = new();
 
@@ -267,6 +277,13 @@ public sealed partial class HierarchyViewModel : Tool
                 if (value.Heights is { } h) session.SelectHeightLayer(h.Id);
                 return;
             }
+            if (value.Road is { } road)
+            {
+                byRoad = true;
+                session.RoadTool = RoadTool.Edit;
+                session.SelectRoad(road.Id);
+                return;
+            }
             if (value.Zone is { } zone)
             {
                 session.Tool = EditTool.Zone;
@@ -275,7 +292,7 @@ public sealed partial class HierarchyViewModel : Tool
                 return;
             }
             if (value.Node is not { } n) return;
-            byZone = byHeights = false;
+            byZone = byHeights = byRoad = false;
             if (n.IsLayer) openedForSelection = null;
             Selected = n;
         }
@@ -287,11 +304,13 @@ public sealed partial class HierarchyViewModel : Tool
     private void ShowSelectedRow()
     {
         var row = byHeights && session.IsSculpt ? Rows.FirstOrDefault(r => r.Heights is { } h && h.Id == session.ActiveHeightLayer?.Id)
+            : byRoad && session.IsRoads ? session.SelectedRoad is { } road ? Rows.FirstOrDefault(r => r.Road?.Id == road.Id) : null
             : byZone && session.SelectedZone is { } zone ? Rows.FirstOrDefault(r => r.Zone?.Id == zone.Id)
             : selected is null ? null : Rows.FirstOrDefault(r => r.Node == selected);
         if (row == selectedRow) return;
         selectedRow = row;
         OnPropertyChanged(nameof(SelectedRow));
+        if (row?.Road is not null) BringIntoView?.Invoke(row);
     }
 
     /// <summary>An object picked in the scene is marked here too: its layer opens, the one opened before for this closes.</summary>
@@ -403,6 +422,28 @@ public sealed partial class HierarchyViewModel : Tool
     [RelayCommand]
     private Task AddSurface() => session.AskSurfaceAsync(edit: false);
 
+    // ---- The menu of roads ----
+
+    [RelayCommand]
+    private void FrameRoad(HierarchyRow? row) { if (row?.Road is { } r) session.FocusRoad(r); }
+    [RelayCommand]
+    private void DeleteRoad(HierarchyRow? row) { if (row?.Road is { } r) session.DeleteRoad(r.Id); }
+    [RelayCommand]
+    private async Task RenameRoad(HierarchyRow? row)
+    {
+        if (row?.Road is not { } r || session.Dialogs is not { } d) return;
+        var name = await d.AskTextAsync("Rename road", "Name of the road", r.Title);
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim() != r.Title) session.RenameRoad(r.Id, name);
+    }
+    [RelayCommand]
+    private void DrawRoad() => session.SetRoadTool(RoadTool.Draw);
+    [RelayCommand]
+    private void FitRoads() => session.FitRoadsAgain();
+    [RelayCommand]
+    private Task ImportRoads() => session.AskImportRoadsAsync();
+    [RelayCommand]
+    private Task ExportRoads() => session.AskExportRoadsAsync();
+
     // ---- The menu of zones ----
 
     [RelayCommand]
@@ -473,6 +514,12 @@ public sealed partial class HierarchyViewModel : Tool
                     (r.Heights, r.Name, r.CountText, r.Symbol, r.IsShown, r.IsLocked) = (l, l.Name, AreaOf(l), MapSymbol.Heights, l.Visible, l.Locked);
                     list.Add(r);
                 }
+                if (!searching && session.Terrain.World.HeightLayers.Find(l => l.OfRoads) is { } fitted)
+                {
+                    var r = Row(HierarchyRow.RoadsKey, HierarchyKind.Heights, 1);
+                    (r.Name, r.CountText, r.Symbol, r.IsLocked, r.Tip) = ("Fitted to roads", AreaOf(fitted), MapSymbol.Road, true, "Follows the roads by itself. Switch it off for a road in the Roads mode (R).");
+                    list.Add(r);
+                }
                 if (!searching)
                 {
                     var r = Row(HierarchyRow.ImportedKey, HierarchyKind.Heights, 1);
@@ -496,6 +543,28 @@ public sealed partial class HierarchyViewModel : Tool
                 (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported mask", MapSymbol.Mask, true, mask.Source);
                 list.AddRange([hand, below]);
             }
+        }
+
+        if (session.IsRoads && session.Terrain is not null)
+        {
+            var roads = session.RoadList.Select(r => r.Id == session.SelectedRoad?.Id ? session.SelectedRoad : r).Where(r => !searching || Hit(r.Title) || Hit(session.RoadTypeOf(r.Type).Name)).ToList();
+            var head = Row("roads", HierarchyKind.Section, 0);
+            (head.Name, head.CountText, head.Symbol, head.HasCaret, head.IsOpen) = ("Roads", session.RoadList.Count == 0 ? "" : session.RoadList.Count.ToString("N0", Inv), MapSymbol.Road, session.RoadList.Count > 0, searching || !IsClosed("roads"));
+            list.Add(head);
+            if (head.IsOpen)
+                foreach (var kind in roads.GroupBy(r => r.Type).OrderBy(g => g.Key))
+                {
+                    var g = Row($"road type {kind.Key}", HierarchyKind.RoadType, 1);
+                    (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = (session.RoadTypeOf(kind.Key).Name, kind.Count().ToString("N0", Inv), MapSymbol.Road, true, searching || !IsClosed(g.Key));
+                    list.Add(g);
+                    if (!g.IsOpen) continue;
+                    foreach (var road in kind)
+                    {
+                        var r = Row("road " + road.Id, HierarchyKind.Road, 2);
+                        (r.Road, r.Name, r.CountText, r.Symbol) = (road, road.Title, EditorSession.RoadLength(road.Length), MapSymbol.Road);
+                        list.Add(r);
+                    }
+                }
         }
 
         var listed = zones.Where(z => !searching || Hit(z.Zone.Name)).ToList();
@@ -616,8 +685,9 @@ public sealed partial class HierarchyViewModel : Tool
             zonesOpenInTerrain = false;
             BuildRows();
         }
-        else if (e.PropertyName == nameof(EditorSession.IsGround))
+        else if (e.PropertyName is nameof(EditorSession.IsGround) or nameof(EditorSession.IsRoads))
         {
+            byRoad = session.IsRoads;
             zonesOpenInTerrain = false;
             BuildRows();
         }

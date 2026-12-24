@@ -3,9 +3,58 @@ using System.Numerics;
 namespace DiGii.TerrainStudio.Terrain;
 
 /// <summary>A road's middle line on the map (X east, Y north, metres from the terrain's corner), its width and its type number.</summary>
-public sealed record RoadLine(Vector2[] Points, float Width, int Type);
+public sealed record RoadLine(Vector2[] Points, float Width, int Type)
+{
+    public string Name { get; init; } = "";
 
-/// <summary>The terrain's roads, as its roads.shp has them, with a fast "how far is the nearest road" for the tools that keep off them.</summary>
+    /// <summary>Which road is drawn over which, as roads.shp has it.</summary>
+    public int Order { get; init; }
+}
+
+/// <summary>A kind of road, as RoadsLib.cfg has it.</summary>
+public sealed record RoadType(int Id, float Width)
+{
+    /// <summary>Width of a road whose kind nobody describes.</summary>
+    public const float UnknownWidth = 7;
+
+    /// <summary>What is written about it in the file, or what its map entry says.</summary>
+    public string Name { get; init; } = "";
+    public string? Texture { get; init; }
+
+    /// <summary>The picture where the road ends in the open.</summary>
+    public string? EndTexture { get; init; }
+    public string? Material { get; init; }
+
+    /// <summary>"main road", "road", "track" or "trail": how the game's map draws it.</summary>
+    public string Map { get; init; } = "";
+
+    /// <summary>AIpathOffset: how far from the edge the AI drives.</summary>
+    public float PathOffset { get; init; } = 1.5f;
+}
+
+/// <summary>The kinds of road every terrain can start with. Their pictures are the game's.</summary>
+public static class StandardRoads
+{
+    public static IReadOnlyDictionary<int, RoadType> Types { get; } = new[]
+    {
+        Of(1, "Highway", 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
+        Of(2, "Main road", 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
+        Of(3, "Asphalt road", 9, @"a3\roads_f\roads_ae\data\surf_roadtarmac_main_road", "road", 1.5f),
+        Of(4, "Town street", 8.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 1.5f),
+        Of(5, "Town lane", 5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 0),
+        Of(6, "Dirt road", 5, @"a3\roads_f\roads_ae\data\surf_roaddirt_road", "track", 2),
+        Of(7, "Dirt path", 4.5f, @"a3\roads_f\roads_ae\data\surf_roaddirt_path", "track", 2.5f),
+        Of(8, "Paved footpath", 2.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "trail", 0),
+        Of(9, "Trail", 2, @"a3\structures_f_exp\data\roads\surf_exp_traildirt_trail", "trail", 0),
+    }.ToDictionary(t => t.Id);
+
+    private static RoadType Of(int id, string name, float width, string texture, string map, float offset) => new(id, width)
+    {
+        Name = name, Texture = texture + "_ca.paa", EndTexture = texture + "_end_ca.paa", Material = texture + ".rvmat", Map = map, PathOffset = offset,
+    };
+}
+
+/// <summary>The terrain's roads as lines, with a fast "how far is the nearest road" for the tools that keep off them.</summary>
 public sealed class RoadNetwork
 {
     private const float Cell = 32;
@@ -37,6 +86,9 @@ public sealed class RoadNetwork
 
     /// <summary>The picture on the roads of each type, where it is known.</summary>
     public IReadOnlyDictionary<int, string> Textures { get; init; } = new Dictionary<int, string>();
+
+    /// <summary>The kinds of road the terrain has.</summary>
+    public IReadOnlyDictionary<int, RoadType> Library { get; init; } = new Dictionary<int, RoadType>();
 
     /// <summary>The shapefile the roads were read from.</summary>
     public string? SourcePath { get; }

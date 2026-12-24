@@ -135,6 +135,19 @@ public sealed class TerrainScene : IDisposable
 
     public bool HasSatellite => SatelliteView is not null;
 
+    private RoadSurfaces? roads;
+
+    /// <summary>The strips of the roads the world has now.</summary>
+    internal RoadSurfaces? Roads
+    {
+        get
+        {
+            if (roads?.Roads == World.Roads) return roads;
+            roads?.Dispose();
+            return roads = World.Roads is { } now ? new RoadSurfaces(gpu, now, World.Heights.CellSize) : null;
+        }
+    }
+
     /// <summary>Re-uploads heights after an edit and refreshes the culling boxes of the touched chunks.</summary>
     public void UpdateHeights()
     {
@@ -250,6 +263,7 @@ public sealed class TerrainScene : IDisposable
     public void Dispose()
     {
         Objects.Dispose();
+        roads?.Dispose();
         SetSurfaces(null, null);
         SetSatellite(null);
         HeightView.Dispose();

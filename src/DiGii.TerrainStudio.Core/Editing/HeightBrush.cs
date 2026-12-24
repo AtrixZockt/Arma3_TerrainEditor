@@ -118,8 +118,10 @@ public sealed class HeightStroke
         before = world.HeightLayers.ToArray();
         if (create is not null)
         {
+            // The ground of the roads stays above it.
             layer = world.HeightLayers.Count;
-            world.HeightLayers.Add(create);
+            while (layer > 0 && world.HeightLayers[layer - 1].OfRoads) layer--;
+            world.HeightLayers.Insert(layer, create);
         }
         (this.world, this.index, this.brush, this.layer, this.objectsFollow) = (world, index, brush, layer, objectsFollow);
         if (world.HeightLayers[layer].Locked) throw new InvalidOperationException($"The height layer {world.HeightLayers[layer].Name} is locked.");

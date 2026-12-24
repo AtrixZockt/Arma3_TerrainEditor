@@ -21,7 +21,7 @@ public sealed partial class TerrainViewport
     private bool sculptStepped;
 
     /// <summary>Where the brush of the Terrain or the Ground mode stands; null when it is not shown.</summary>
-    internal Vector3? SculptGround => Session is { IsObjects: false, Terrain: not null } s && !looking && !(panning && !IsMap) && (pointerInside || dragKind is DragKind.Sculpt or DragKind.Paint) ? s.CursorGround : null;
+    internal Vector3? SculptGround => Session is { Terrain: not null } s && (s.IsSculpt || s.IsGround) && !looking && !(panning && !IsMap) && (pointerInside || dragKind is DragKind.Sculpt or DragKind.Paint) ? s.CursorGround : null;
 
     private void SubscribeSculpt(EditorSession s)
     {
@@ -132,6 +132,7 @@ public sealed partial class TerrainViewport
         view.ShowSatellite = !s.IsObjects || s.ShowSatellite;
         PrepareGround(s, view);
         view.ContourStep = 0;
+        if (s.IsRoads && s.RoadDefaults.Ground != GroundColour.Satellite) (view.Ground, view.GroundStops) = (s.RoadDefaults.Ground, StopsOf(s.RoadDefaults.Ground, world));
         if (!shaping) return;
         view.GroundStops = StopsOf(o.Ground, world);
         if (!o.Contours) return;

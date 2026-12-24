@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             x:Class="DiGii.TerrainStudio.App.Views.RoadTypesView"
+             x:DataType="vm:RoadTypesViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
+          <Button x:Name="AddType" Content="Add type…" Command="{Binding AddCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding AddTip}" ToolTip.ShowOnDisabled="True" />
+          <Button x:Name="EditType" Content="Edit…" Command="{Binding EditCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding EditTip}" ToolTip.ShowOnDisabled="True" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <ListBox x:Name="Types" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:RoadTypeItem">
+          <StackPanel Width="76" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+            <Border Width="66" Height="66" HorizontalAlignment="Center" CornerRadius="2" Background="#414141" ClipToBounds="True">
+              <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+            </Border>
+            <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="tile muted" Text="{Binding Width}" HorizontalAlignment="Center" />
+          </StackPanel>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

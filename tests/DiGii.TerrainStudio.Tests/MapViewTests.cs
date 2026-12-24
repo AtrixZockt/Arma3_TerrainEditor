@@ -232,8 +232,12 @@ public class MapViewTests
         var d = new Desk(t);
         d.View.ShowOnMap(new Vector3(150, 0, 150), 300);
         var at = d.On(120, 170);
-        d.Click(at);
-        d.Click(at);
+        d.Window.MouseMove(at);
+        for (int i = 0; i < 2; i++) // nothing between the two: on a busy computer they would be two single clicks
+        {
+            d.Window.MouseDown(at, MouseButton.Left);
+            d.Window.MouseUp(at, MouseButton.Left);
+        }
         HeadlessUi.Pump(20);
         Assert.False(d.View.IsMap);
         Assert.True(d.View.IsFocused);

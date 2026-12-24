@@ -103,6 +103,44 @@ public sealed class SurfaceStroke(TerrainWorld world, SurfaceMask mask, SurfaceB
         return changed;
     }
 
+    /// <summary>
+    /// Paints a strip along a line, and gives back what an earlier strip covered where this one does not.
+    /// </summary>
+    /// <param name="reach">Half the width of the strip.</param>
+    /// <param name="earlier">The pixels of the earlier strip with what was there before it, and the surface it was painted with.</param>
+    /// <returns>The pixels of this strip with what was there before both.</returns>
+    public Dictionary<int, byte> Strip(IReadOnlyList<Vector2> line, float reach, IReadOnlyDictionary<int, byte> earlier, int earlierSurface)
+    {
+        var wanted = new HashSet<int>();
+        float soft = MathF.Max(0.5f, brush.SoftEdge * 2);
+        for (int i = 1; i < line.Count; i++)
+        {
+            var (a, b) = (line[i - 1], line[i]);
+            var (x0, y0) = mask.PixelAt(MathF.Max(0, MathF.Min(a.X, b.X) - reach - soft), MathF.Max(a.Y, b.Y) + reach + soft);
+            var (x1, y1) = mask.PixelAt(MathF.Max(a.X, b.X) + reach + soft, MathF.Max(0, MathF.Min(a.Y, b.Y) - reach - soft));
+            for (int y = y0; y <= y1; y++)
+                for (int x = x0; x <= x1; x++)
+                {
+                    if (wanted.Contains(x + y * mask.Size)) continue;
+                    var (wx, wz) = mask.WorldAt(x, y);
+                    float share = 1 - (MathF.Sqrt(RoadNetwork.DistanceSquared(new(wx, wz), a, b)) - reach) / soft;
+                    if (share >= 1 || share > 0 && Patch(wx, wz) < share) wanted.Add(x + y * mask.Size);
+                }
+        }
+        foreach (var (p, was) in earlier)
+            if (!wanted.Contains(p) && mask[p % mask.Size, p / mask.Size] == earlierSurface) Put(p % mask.Size, p / mask.Size, was);
+        var made = new Dictionary<int, byte>();
+        if (line.Count < 2) return made;
+        foreach (int p in wanted.Order())
+        {
+            var (x, y) = (p % mask.Size, p / mask.Size);
+            byte was = earlier.TryGetValue(p, out var known) ? known : mask[x, y];
+            if (mask[x, y] != brush.Surface) Put(x, y, brush.Surface);
+            if (mask[x, y] == brush.Surface && was != brush.Surface) made[p] = was;
+        }
+        return made;
+    }
+
     /// <summary>The step for the history, or null when nothing changed. The mask is as after it already.</summary>
     public ChangeSurfaces? Finish()
     {

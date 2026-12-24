@@ -16,6 +16,9 @@ public sealed class ViewSettings
     public bool ShowObjects { get; set; } = true;
     public bool ShowWater { get; set; } = true;
 
+    /// <summary>The surfaces of the roads, in 3D; a map draws them as lines.</summary>
+    public bool ShowRoads { get; set; } = true;
+
     /// <summary>Real models; off draws every object as its box (the first, cheapest view).</summary>
     public bool ShowModels { get; set; } = true;
 
@@ -110,7 +113,7 @@ internal unsafe struct SectionConstants
 public sealed class SceneRenderer : IDisposable
 {
     private readonly GpuDevice gpu;
-    private readonly ShaderProgram terrainProgram, objectProgram, modelProgram, waterProgram;
+    private readonly ShaderProgram terrainProgram, objectProgram, modelProgram, waterProgram, roadProgram;
     private readonly ID3D11Buffer constants, sectionConstants;
     private readonly ID3D11Buffer patchVertices, patchIndices;
     private readonly (int Start, int Count)[] lodRanges;
@@ -156,6 +159,12 @@ public sealed class SceneRenderer : IDisposable
         waterProgram = ShaderProgram.Create(d, "Water.hlsl", new[]
         {
             new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
+        });
+
+        roadProgram = ShaderProgram.Create(d, "Road.hlsl", new[]
+        {
+            new InputElementDescription("POSITION", 0, Format.R32G32_Float, 0, 0, InputClassification.PerVertexData, 0),
+            new InputElementDescription("TEXCOORD", 0, Format.R32G32_Float, 8, 0, InputClassification.PerVertexData, 0),
         });
 
         constants = d.CreateBuffer((uint)Marshal.SizeOf<FrameConstants>(), BindFlags.ConstantBuffer);
@@ -219,6 +228,7 @@ public sealed class SceneRenderer : IDisposable
             DrawTerrain(scene, camera, frustum, target.Height);
             LastModelTriangles = 0;
             var objects = scene.Objects;
+            if (view.ShowRoads && !camera.IsMap && scene.Roads is { Vertices: not null } roads) DrawRoads(scene, roads, frustum);
             bool drawObjects = view.ShowObjects && objects.InstanceView is not null;
             if (drawObjects)
             {
@@ -371,6 +381,31 @@ public sealed class SceneRenderer : IDisposable
             if (count == 0) continue;
             ctx.DrawIndexedInstanced((uint)lodRanges[l].Count, (uint)count, (uint)lodRanges[l].Start, 0, first);
             first += (uint)count;
+        }
+    }
+
+    /// <summary>Road surfaces, blended over the ground before anything stands on it.</summary>
+    private void DrawRoads(TerrainScene scene, RoadSurfaces roads, Frustum frustum)
+    {
+        var ctx = gpu.Context;
+        roadProgram.Bind(ctx);
+        ctx.IASetVertexBuffers(0, new[] { roads.Vertices! }, new uint[] { 16 }, new uint[] { 0 });
+        ctx.IASetIndexBuffer(roads.Indices!, Format.R32_UInt, 0);
+        ctx.VSSetShaderResource(0, scene.HeightView);
+        ctx.PSSetShaderResource(0, scene.HeightView);
+        ctx.VSSetSampler(0, linearClamp);
+        ctx.PSSetSampler(0, linearClamp);
+        ctx.PSSetSampler(2, modelSampler);
+        ctx.OMSetDepthStencilState(depthRead);
+        ctx.OMSetBlendState(alphaBlend);
+        var h = scene.World.Heights;
+        foreach (var part in roads.Parts)
+        {
+            if (!frustum.Intersects(new(part.Min.X, h.MinHeight, part.Min.Y), new(part.Max.X, h.MaxHeight, part.Max.Y))) continue;
+            if (!roads.Roads.Library.TryGetValue(part.Type, out var type) || (part.End ? type.EndTexture : type.Texture) is not { } path) continue;
+            if (scene.Objects.Models.Texture(path, 2048) is not { } texture) continue;
+            ctx.PSSetShaderResource(1, texture);
+            ctx.DrawIndexed(part.Count, part.Start, 0);
         }
     }
 
@@ -577,6 +612,7 @@ public sealed class SceneRenderer : IDisposable
         sectionConstants.Dispose();
         constants.Dispose();
         waterProgram.Dispose();
+        roadProgram.Dispose();
         modelProgram.Dispose();
         objectProgram.Dispose();
         terrainProgram.Dispose();

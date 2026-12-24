@@ -41,6 +41,7 @@
       <c:BrushOverlay x:Name="Brush" />
       <c:ZoneOverlay x:Name="Zones" />
       <c:SculptOverlay x:Name="Sculpting" />
+      <c:RoadOverlay x:Name="Roads" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

@@ -89,6 +89,7 @@
           <MenuItem Header="_Terrain" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="{Binding SwitchModeText}" InputGesture="T" Command="{Binding SwitchModeCommand}" />
             <MenuItem Header="{Binding SwitchGroundText}" InputGesture="G" Command="{Binding SwitchGroundCommand}" />
+            <MenuItem Header="{Binding SwitchRoadsText}" InputGesture="R" Command="{Binding SwitchRoadsCommand}" />
             <Separator />
             <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
             <MenuItem Header="Smooth" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
@@ -109,6 +110,11 @@
               <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
               <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
             </MenuItem>
+            <Separator />
+            <MenuItem Header="Draw a road" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
+            <MenuItem Header="Find a gentle way" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="Looks for a road between two places that is not too steep" />
+            <MenuItem Header="Import roads…" Command="{Binding ImportRoadsCommand}" ToolTip.Tip="The lines of a shapefile, such as a roads.shp" />
+            <MenuItem Header="Export roads…" Command="{Binding ExportRoadsCommand}" ToolTip.Tip="As a shapefile. Packing writes the terrain's own roads.shp by itself." />
             <Separator />
             <MenuItem Header="Satellite picture…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
             <MenuItem Header="Export satellite picture…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece, to work on in another program and import again" />
@@ -193,6 +199,9 @@
           </Button>
           <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="Ground (G)">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+          <Button x:Name="RoadsMode" Classes="mode" Classes.on="{Binding Session.IsRoads}" Command="{Binding RoadsModeCommand}" ToolTip.Tip="Roads (R)">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Road}" /><TextBlock Text="Roads" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Classes="joined" HorizontalAlignment="Center" VerticalAlignment="Center">

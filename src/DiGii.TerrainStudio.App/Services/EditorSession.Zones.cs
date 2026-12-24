@@ -85,7 +85,7 @@ public sealed partial class EditorSession
         ZoneOutlineChanged?.Invoke();
     }
 
-    partial void OnLastEntryChanged(LogEntry? value) => ZoneText = ""; // a new message is what counts now
+    partial void OnLastEntryChanged(LogEntry? value) => ZoneText = RoadText = ""; // a new message is what counts now
 
     private void LeaveZoneTool()
     {
@@ -580,11 +580,14 @@ public sealed partial class EditorSession
         }
 
         /// <summary>A zone that was just filled.</summary>
-        public void Add(ZoneFill fill)
+        public void Add(ZoneFill fill) => Done(fill.Edit, fill.Change);
+
+        /// <summary>An edit that is in the terrain already.</summary>
+        public void Done(IEdit edit, ObjectChange change)
         {
-            Edits.Add(fill.Edit);
-            Changes.Add(fill.Change);
-            done(fill.Change);
+            Edits.Add(edit);
+            Changes.Add(change);
+            done(change);
         }
     }
 
