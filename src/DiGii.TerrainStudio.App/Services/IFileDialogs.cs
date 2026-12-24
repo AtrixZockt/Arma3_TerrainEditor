@@ -54,6 +54,9 @@ public interface IFileDialogs
     /// <summary>The window that imports a satellite picture or makes one; what came of it is in its Result.</summary>
     Task SatelliteAsync(ViewModels.SatelliteViewModel form);
 
+    /// <summary>The window that generates a terrain; what came of it is in its Result.</summary>
+    Task GenerateAsync(ViewModels.GeneratorViewModel form);
+
     Task CopyTextAsync(string text);
 
     /// <summary>Opens a web page in the browser.</summary>

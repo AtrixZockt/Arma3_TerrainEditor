@@ -101,6 +101,7 @@
             <Separator />
             <MenuItem Header="New height layer…" Command="{Binding NewHeightLayerCommand}" />
             <Separator />
+            <MenuItem Header="Generate heights…" Command="{Binding GenerateHeightsCommand}" ToolTip.Tip="Another terrain from a few settings, below the layers, whose changes stay" />
             <MenuItem Header="Import heights…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
             <MenuItem Header="Export heights" ToolTip.Tip="The ground as it is now, with every layer that is shown">
               <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />

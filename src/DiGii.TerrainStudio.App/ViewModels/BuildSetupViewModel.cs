@@ -37,6 +37,7 @@ public sealed partial class BuildSetupViewModel : Tool
                 case nameof(EditorSession.Terrain) or nameof(EditorSession.IsLoading) or nameof(EditorSession.IsBuilding):
                     foreach (var c in new IRelayCommand[] { PlayCommand, PackCommand, OnlyStartCommand, SettingsCommand }) c.NotifyCanExecuteChanged();
                     OnPropertyChanged(nameof(IsIdle));
+                    OnPropertyChanged(nameof(IsFirstBuild));
                     if (e.PropertyName != nameof(EditorSession.IsBuilding)) Refresh();
                     break;
                 case nameof(EditorSession.Packers) or nameof(EditorSession.ModFolder):
@@ -72,6 +73,8 @@ public sealed partial class BuildSetupViewModel : Tool
         if (Mods.Count == 0 && !filling) await FillModsAsync();
     }
 
+    /// <summary>Pack or Play was asked for, and nothing was packed yet.</summary>
+    public bool IsFirstBuild => session.IsFirstBuild;
     public bool IsIdle => !session.IsBuilding && session.Terrain is not null;
 
     // ---- Pack ----

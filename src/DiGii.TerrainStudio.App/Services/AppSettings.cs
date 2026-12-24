@@ -70,6 +70,9 @@ public sealed class AppSettings
     /// <summary>How the satellite picture was last made from the ground.</summary>
     public SatelliteSettings Satellite { get; set; } = new();
 
+    /// <summary>What was last generated.</summary>
+    public GeneratorChoice Generator { get; set; } = new();
+
     /// <summary>How terrains are packed, and how the game is started on them.</summary>
     public BuildSettings Build { get; set; } = new();
 
@@ -95,6 +98,7 @@ public sealed class AppSettings
                     (s.Paint ??= new()).Clamp();
                     (s.Build ??= new()).Clamp();
                     (s.Satellite ??= new()).Clamp();
+                    (s.Generator ??= new()).Clamp();
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     return s;

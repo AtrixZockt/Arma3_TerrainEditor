@@ -211,6 +211,22 @@ public sealed partial class EditorSession
 
     // ---- Building ----
 
+    private LoadedTerrain? askedOf;
+
+    /// <summary>A terrain is built for the first time: its settings are shown and wait for a click on one of their buttons.</summary>
+    public bool IsFirstBuild => Terrain is { } t && askedOf == t && Builds.Count == 0;
+
+    /// <summary>As <see cref="BuildAsync"/>, but the first time for a terrain it shows the settings instead; asked again, it builds.</summary>
+    public Task AskBuildAsync(BuildWish wish)
+    {
+        if (Terrain is not { } t || IsBuilding || IsLoading) return Task.CompletedTask;
+        if (Builds.Count > 0 || askedOf == t) return BuildAsync(wish);
+        askedOf = t;
+        WantPanel("BuildSetup");
+        BuildSettingsChanged?.Invoke();
+        return Task.CompletedTask;
+    }
+
     /// <summary>Packs, starts, or both. Whatever stands in the way is a message of the build.</summary>
     public Task BuildAsync(BuildWish wish)
     {

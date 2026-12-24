@@ -81,6 +81,13 @@ overlap 32 px) and impossible combinations are refused with the reason. Heights 
 heightmap file (ASC, XYZ, GeoTIFF, 8/16-bit PNG, RAW) or a WRP; a file that knows its spacing and origin
 (ASC, XYZ, GeoTIFF, WRP) sets the mapframe to match it, and images ask for the height of black and white.
 
+**Generated terrain.** Without a heightmap, pick "Generated terrain" under Start from. Choose an island, islands, a coast or
+inland, then flat land, hills or mountains, and the size (any, or a preset). Check boxes add beaches, cliffs, small islands,
+level valley floors and level ground for an airfield; "Advanced settings" shows the rest, from the steepest slope to the depth
+of the sea. Six terrains are suggested at a time. The chosen one shows from above, by slope or in 3D (drag to turn), with how much
+of it is level enough to build on. The same number and settings always give the same terrain. For a terrain that is open already,
+Terrain › Generate heights… puts generated heights below the height layers.
+
 **Terrain Builder projects.** File › Import from Terrain Builder (or File › Open, or drop the
 `.tv4p` on the window) reads the project as it is: the mapframe, the heights from the project's own height
 cache, every object layer (`<project>.Layers\*.tv4l`, with its hidden and locked state) and the template
@@ -136,7 +143,7 @@ back. They work in the scene and on the map.
   changes the size.
 - **Six surfaces a tile:** the game draws no more. In a full tile the rarest surface gives way when it is small, else the brush
   stops and says why. The Surfaces panel lists tiles with too many, and Fix all brings them down to six.
-- **Surfaces:** Add surface… takes one of the game's or your own. Satellite, Surfaces and Textures above the scene change the view.
+- **Surfaces:** Add surface… takes one of the game's or your own; a click on the colour patch opens a colour picker for the mask colour. Satellite, Surfaces and Textures above the scene change the view.
 - **Masks:** Import… puts another mask (PNG, TIFF) below what was painted. Export… writes one for Terrain Builder. The painting is
   saved in the project.
 - **Into the game:** what was painted lies in the tiles of `data\layers`, and the WRP names their materials. Export WRP asks whether
@@ -288,7 +295,8 @@ sea, and gaps under buildings.
   clearings, with or without Terrain Builder's easting. They stay empty until filled (right-click Zones in the
   Hierarchy to fill all).
 
-**Packing and playing.** Pack (F8) and Play in Arma (F5) are in the middle of the toolbar. Both check the terrain, write the ground
+**Packing and playing.** Pack (F8) and Play in Arma (F5) are in the middle of the toolbar. The first time for a terrain they open the Build tab,
+so you can check the packer, mod folder and start options; the second click builds. Both check the terrain, write the ground
 tiles, the WRP and the game files that are out of date, and pack the terrain's folder into its mod; Play in Arma then starts the game
 where the 3D camera is.
 

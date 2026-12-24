@@ -29,6 +29,9 @@ public sealed record NewTerrainRequest(
 {
     /// <summary>The name of the file the heights come from.</summary>
     public string? HeightSource { get; init; }
+
+    /// <summary>The heights are generated from these instead.</summary>
+    public ViewModels.GeneratorResult? Generated { get; init; }
 }
 
 /// <summary>
@@ -294,11 +297,15 @@ public sealed partial class EditorSession : ObservableObject
         try
         {
             var drive = Settings.EffectiveProjectDrive();
+            var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
+            AirfieldSite? airfield = null;
             var (loaded, notes) = await Task.Run(() =>
             {
                 IReadOnlyList<string> fitNotes = [];
                 HeightField heights;
-                if (request.Heights is { } raster)
+                if (request.Generated is { } g)
+                    (heights, airfield) = TerrainGenerator.Make(g.Settings, request.Frame.GridSize, (float)request.Frame.CellSize, progress: progress);
+                else if (request.Heights is { } raster)
                     (heights, fitNotes) = HeightmapFitter.Fit(raster, request.Frame, request.Fit);
                 else
                     heights = HeightmapFitter.Flat(request.Frame, request.FlatHeight);
@@ -309,6 +316,7 @@ public sealed partial class EditorSession : ObservableObject
             });
             Report(loaded.Log);
             foreach (var n in notes) Info("Heights: " + n);
+            if (request.Generated is { } made) TellAirfield(made.Settings, airfield);
             Info("Saved as " + loaded.ProjectPath);
             LoadingText = "Uploading to the graphics card";
             ProjectPath = loaded.ProjectPath;

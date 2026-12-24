@@ -43,7 +43,7 @@ public sealed class GroundColourRow(string name, Vector3 usual, SatelliteSetting
         }
     }
 
-    public IBrush Brush => SatelliteViewModel.BrushOf(Colour);
+    public Color Pick { get => SatelliteViewModel.ColorOf(Colour); set { if (value != Pick) Text = SatelliteViewModel.TextOf(value); } }
     public bool IsChanged => settings.Surfaces.ContainsKey(Name);
     public IRelayCommand ResetCommand => new RelayCommand(() =>
     {
@@ -287,15 +287,16 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
 
     public string ShallowText { get => ground.Shallow; set { if (SatelliteSettings.Read(value) is { } c) ground.Shallow = SatelliteSettings.Text(c); Changed(); } }
     public string DeepText { get => ground.Deep; set { if (SatelliteSettings.Read(value) is { } c) ground.Deep = SatelliteSettings.Text(c); Changed(); } }
-    public IBrush ShallowBrush => BrushOf(SatelliteSettings.Read(ground.Shallow) ?? default);
-    public IBrush DeepBrush => BrushOf(SatelliteSettings.Read(ground.Deep) ?? default);
+    public Color ShallowPick { get => ColorOf(SatelliteSettings.Read(ground.Shallow) ?? default); set { if (value != ShallowPick) ShallowText = TextOf(value); } }
+    public Color DeepPick { get => ColorOf(SatelliteSettings.Read(ground.Deep) ?? default); set { if (value != DeepPick) DeepText = TextOf(value); } }
     public bool ShallowChanged => ground.Shallow != SatelliteSettings.First.Shallow;
     public bool DeepChanged => ground.Deep != SatelliteSettings.First.Deep;
     public string DeepFromText { get => Text(ground.DeepFrom); set => Number(value, 0.5f, 500, v => ground.DeepFrom = v); }
     public double DeepFromSlider { get => (ground.DeepFrom - 2) / 0.58; set => Slide(value, DeepFromSlider, v => ground.DeepFrom = MathF.Round((float)(2 + v * 0.58))); }
     public bool DeepFromChanged => ground.DeepFrom != SatelliteSettings.First.DeepFrom;
 
-    internal static IBrush BrushOf(Vector3 c) => new SolidColorBrush(Color.FromRgb((byte)c.X, (byte)c.Y, (byte)c.Z)).ToImmutable();
+    internal static Color ColorOf(Vector3 c) => Color.FromRgb((byte)Math.Round(c.X), (byte)Math.Round(c.Y), (byte)Math.Round(c.Z));
+    internal static string TextOf(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
     // ---- Changing values ----
 

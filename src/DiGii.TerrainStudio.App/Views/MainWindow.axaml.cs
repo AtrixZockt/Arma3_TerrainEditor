@@ -189,6 +189,8 @@ public partial class MainWindow : Window, IFileDialogs
     /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>
     private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible) ?? this;
 
+    public Task GenerateAsync(GeneratorViewModel form) => new GeneratorWindow { DataContext = form }.ShowDialog(Front);
+
     public Task UnpackAsync(UnpackViewModel form) => new UnpackWindow { DataContext = form }.ShowDialog(Front);
 
     public async Task<string?> OpenFolderAsync(string title)

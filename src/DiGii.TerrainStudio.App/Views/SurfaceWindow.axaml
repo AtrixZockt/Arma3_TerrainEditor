@@ -19,11 +19,11 @@
     <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,6">
       <c:PropertyRow Label="Name"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" IsEnabled="{Binding CanName}" ToolTip.Tip="Its class in layers.cfg" /></c:PropertyRow>
       <c:PropertyRow Label="Mask colour">
-        <Grid ColumnDefinitions="*,*,*,44" ColumnSpacing="4">
-          <c:NumberField Text="{Binding Red, Mode=TwoWay}" Prefix="R" />
-          <c:NumberField Grid.Column="1" Text="{Binding Green, Mode=TwoWay}" Prefix="G" />
-          <c:NumberField Grid.Column="2" Text="{Binding Blue, Mode=TwoWay}" Prefix="B" />
-          <Border Grid.Column="3" CornerRadius="2" Background="{Binding Colour}" />
+        <Grid ColumnDefinitions="56,*,*,*" ColumnSpacing="4">
+          <c:ColourButton x:Name="ColourButton" Colour="{Binding Colour, Mode=TwoWay}" />
+          <c:NumberField Grid.Column="1" Text="{Binding Red, Mode=TwoWay}" Prefix="R" />
+          <c:NumberField Grid.Column="2" Text="{Binding Green, Mode=TwoWay}" Prefix="G" />
+          <c:NumberField Grid.Column="3" Text="{Binding Blue, Mode=TwoWay}" Prefix="B" />
         </Grid>
       </c:PropertyRow>
       <c:PropertyRow Label="Picture"><c:NumberField Text="{Binding Texture, Mode=TwoWay}" ToolTip.Tip="A _co.paa, from the project drive" /></c:PropertyRow>

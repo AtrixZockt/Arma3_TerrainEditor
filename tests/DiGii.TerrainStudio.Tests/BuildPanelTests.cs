@@ -91,8 +91,18 @@ public class BuildPanelTests
     {
         using var t = new TempFolder();
         var d = new Desk(t);
+        // The first time its settings come up and nothing happens yet.
+        Assert.False(d.Shows<BuildSetupView>());
+        d.Key(PhysicalKey.F8);
+        HeadlessUi.Pump(5);
+        Assert.False(d.Session.IsBuilding);
+        Assert.Empty(d.Session.Builds);
+        Assert.True(d.Shows<BuildSetupView>() && d.Setup.IsFirstBuild);
+        EditorWindowTests.Shot(d.Window, "build-first.png");
         d.Key(PhysicalKey.F8);
         Assert.True(d.Session.IsBuilding);
+        HeadlessUi.Pump(3);
+        Assert.False(d.Setup.IsFirstBuild);
         Assert.False(d.Model.PackCommand.CanExecute(null));
         HeadlessUi.Pump(3);
         Assert.True(d.Shows<BuildView>() && d.Shows<BuildSetupView>());

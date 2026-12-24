@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Media.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DiGii.TerrainStudio.App.Services;
@@ -86,7 +85,11 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
-    public IBrush Colour => Rgb is { } c ? new ImmutableSolidColorBrush(Color.FromRgb(c.R, c.G, c.B)) : Brushes.Transparent;
+    public Color Colour
+    {
+        get => Rgb is { } c ? Color.FromRgb(c.R, c.G, c.B) : Colors.Black;
+        set { if (value != Colour) (Red, Green, Blue) = (value.R.ToString(), value.G.ToString(), value.B.ToString()); }
+    }
     private (byte R, byte G, byte B)? Rgb => byte.TryParse(Red, out var r) && byte.TryParse(Green, out var g) && byte.TryParse(Blue, out var b) ? (r, g, b) : null;
 
     /// <summary>A strong colour no other surface has.</summary>

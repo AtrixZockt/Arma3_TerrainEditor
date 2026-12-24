@@ -62,6 +62,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 HeightToolCommand.NotifyCanExecuteChanged();
                 NewHeightLayerCommand.NotifyCanExecuteChanged();
                 ImportHeightsCommand.NotifyCanExecuteChanged();
+                GenerateHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
                 foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, AddSurfaceCommand, SatelliteCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
@@ -274,6 +275,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ImportHeights() => Session.AskImportHeightsAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task GenerateHeights() => Session.AskGenerateHeightsAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportHeights(string kind) => Session.AskExportHeightsAsync(kind);
 
     // ---- Painting it ----
@@ -306,11 +309,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool CanBuild() => HasTerrain() && !Session.IsBuilding;
 
     [RelayCommand(CanExecute = nameof(CanBuild))]
-    private Task Pack() => Session.BuildAsync(BuildWish.Pack);
+    private Task Pack() => Session.AskBuildAsync(BuildWish.Pack);
     [RelayCommand(CanExecute = nameof(CanBuild))]
-    private Task Play() => Session.BuildAsync(BuildWish.PackAndPlay);
+    private Task Play() => Session.AskBuildAsync(BuildWish.PackAndPlay);
     [RelayCommand(CanExecute = nameof(CanBuild))]
-    private Task OnlyStart() => Session.BuildAsync(BuildWish.OnlyPlay);
+    private Task OnlyStart() => Session.AskBuildAsync(BuildWish.OnlyPlay);
     [RelayCommand(CanExecute = nameof(CanBuild))]
     private Task TerrainSettings() => Session.AskTerrainSettingsAsync();
 

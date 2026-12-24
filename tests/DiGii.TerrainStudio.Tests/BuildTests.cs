@@ -119,7 +119,7 @@ public class PackerTests
         f.Pack("echo half > \"%~1\\addons\\yard.pbo\"\nping -n 30 127.0.0.1 > nul");
         using var stop = new CancellationTokenSource();
         var running = Pack(f, stop: stop.Token);
-        for (int i = 0; i < 100 && !File.ReadAllText(f.Pbo).StartsWith("half"); i++) await Task.Delay(50, TestContext.Current.CancellationToken);
+        for (int i = 0; i < 100 && !Begun(); i++) await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.False(File.Exists(Path.Combine(f.Source, "config.cpp")));
         var clock = Stopwatch.StartNew();
         stop.Cancel();
@@ -127,6 +127,13 @@ public class PackerTests
         Assert.InRange(clock.Elapsed.TotalSeconds, 0, 10);
         Assert.Equal("the good one", File.ReadAllText(f.Pbo));
         Assert.Equal("mine", File.ReadAllText(Path.Combine(f.Source, "config.cpp")));
+
+        // The packer may be writing it at this very moment.
+        bool Begun()
+        {
+            try { return File.ReadAllText(f.Pbo).StartsWith("half"); }
+            catch (IOException) { return false; }
+        }
     }
 
     [Fact]

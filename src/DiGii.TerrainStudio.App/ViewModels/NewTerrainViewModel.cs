@@ -15,7 +15,7 @@ using DiGii.TerrainStudio.Terrain;
 
 namespace DiGii.TerrainStudio.App.ViewModels;
 
-public enum HeightSourceKind { Flat, File, Wrp }
+public enum HeightSourceKind { Flat, File, Wrp, Generated }
 
 /// <summary>
 /// A size button of the form. Sizes of Arma's own maps take that map's grid and texture layer, as read
@@ -38,6 +38,18 @@ public sealed partial class SizePreset(string label, double meters, string hint,
     }
 
     [ObservableProperty] private bool isActive;
+
+    /// <summary>The common sizes, for a form of its own.</summary>
+    public static IReadOnlyList<SizePreset> All() =>
+    [
+        new("5.12", 5120, "1024 × 5 m, texture layer 40 m"),
+        new("8.192", 8192, "As Stratis and VR: 2048 × 4 m, texture layer 32 m", 2048, 256),
+        new("10.24", 10240, "2048 × 5 m, texture layer 40 m (as Meravos)"),
+        new("12.8", 12800, "As Livonia: 2048 × 6.25 m, texture layer 50 m (Malden: 1024 × 12.5 m, 25 m)", 2048, 256),
+        new("15.36", 15360, "As Tanoa: 4096 × 3.75 m, texture layer 30 m", 4096, 512),
+        new("20.48", 20480, "4096 × 5 m, texture layer 40 m"),
+        new("30.72", 30720, "As Altis: 4096 × 7.5 m, texture layer 30 m", 4096, 1024),
+    ];
 }
 
 /// <summary>A choice of texture layer: cells per side and the cell size that gives.</summary>
@@ -67,16 +79,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     {
         this.session = session;
         this.dialogs = dialogs;
-        Presets =
-        [
-            new("5.12", 5120, "1024 × 5 m, texture layer 40 m"),
-            new("8.192", 8192, "As Stratis and VR: 2048 × 4 m, texture layer 32 m", 2048, 256),
-            new("10.24", 10240, "2048 × 5 m, texture layer 40 m (as Meravos)"),
-            new("12.8", 12800, "As Livonia: 2048 × 6.25 m, texture layer 50 m (Malden: 1024 × 12.5 m, 25 m)", 2048, 256),
-            new("15.36", 15360, "As Tanoa: 4096 × 3.75 m, texture layer 30 m", 4096, 512),
-            new("20.48", 20480, "4096 × 5 m, texture layer 40 m"),
-            new("30.72", 30720, "As Altis: 4096 × 7.5 m, texture layer 30 m", 4096, 1024),
-        ];
+        Presets = SizePreset.All();
         ApplyFrame(Mapframe.Suggest(10240));
         UpdateAutoPaths();
         PropertyChanged += OnAnyChanged;
@@ -122,10 +125,19 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     public bool IsFile { get => Source == HeightSourceKind.File; set { if (value) Source = HeightSourceKind.File; } }
     public bool IsWrp { get => Source == HeightSourceKind.Wrp; set { if (value) Source = HeightSourceKind.Wrp; } }
 
-    public static IReadOnlyList<string> Sources { get; } = ["Flat ground", "Heightmap file", "Another WRP"];
-    public int SourceIndex { get => (int)Source; set { if (value >= 0) Source = (HeightSourceKind)value; } }
-    public bool HasFileSource => Source != HeightSourceKind.Flat;
+    public static IReadOnlyList<string> Sources { get; } = ["Flat ground", "Heightmap file", "Another WRP", "Generated terrain"];
+    public int SourceIndex { get => (int)Source; set
+        {
+            if (value < 0) return;
+            Source = (HeightSourceKind)value;
+            if (IsGenerated && generated is null) GenerateCommand.Execute(null); // nothing to show before
+        }
+    }
+    public bool HasFileSource => Source is HeightSourceKind.File or HeightSourceKind.Wrp;
+    public bool IsGenerated => Source == HeightSourceKind.Generated;
     public string HeightFileName => HeightFile is null ? "" : Path.GetFileName(HeightFile);
+    public bool HasFileInfo => HasFileSource && HeightFileInfo.Length > 0;
+    partial void OnHeightFileInfoChanged(string value) => OnPropertyChanged(nameof(HasFileInfo));
     partial void OnHeightFileChanged(string? value) => OnPropertyChanged(nameof(HeightFileName));
 
     // ---- The number fields as text, read and written the same way whatever the language of Windows ----
@@ -155,6 +167,44 @@ public sealed partial class NewTerrainViewModel : ObservableObject
             OnPropertyChanged(name);
     }
 
+    // ---- Generated heights ----
+
+    private GeneratorResult? generated;
+    private (GeneratorSettings, double, GeneratedTerrain)? generatedPreview;
+    private CancellationTokenSource? generating;
+    public string GeneratedText => generated?.Text ?? "none yet";
+
+    /// <summary>What is said beside the buttons while the terrain is made.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsMaking), nameof(IsFine), nameof(ShowProblems))] private string? making;
+    public bool IsMaking => Making is not null;
+    public bool IsFine => AllFine && !IsMaking;
+    public bool ShowProblems => !IsMaking;
+    partial void OnAllFineChanged(bool value) => OnPropertyChanged(nameof(IsFine));
+
+    [RelayCommand]
+    private async Task Generate()
+    {
+        if (dialogs is null) return;
+        using var form = new GeneratorViewModel(session, Frame, fixedSize: false, generated);
+        await dialogs.GenerateAsync(form);
+        if (form.Result is { } r) UseGenerated(r);
+    }
+
+    /// <summary>Takes a generated terrain and its size.</summary>
+    internal void UseGenerated(GeneratorResult r)
+    {
+        generated = r;
+        if (r.Preview is { } p) generatedPreview = (r.Settings, r.Frame.SizeMeters, p);
+        Source = HeightSourceKind.Generated;
+        if (r.Frame != Frame)
+        {
+            ApplyFrame(r.Frame);
+            if (Frame.Check().Any(c => c.IsError)) RebuildLandRanges();
+        }
+        OnPropertyChanged(nameof(GeneratedText));
+        Recompute();
+    }
+
     // ---- The map beside the form ----
 
     [ObservableProperty] private Bitmap? preview;
@@ -162,25 +212,39 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     [ObservableProperty] private double tileMeters;
     [ObservableProperty] private double tileStepMeters;
     private int previewVersion;
-    private (HeightRaster?, double, double, double, double, double) previewed = (null, -1, 0, 0, 0, 0);
+    private (object?, double, double, double, double, double) previewed = (null, -1, 0, 0, 0, 0);
 
     /// <summary>Draws the heights again when something changed that shows; on another thread, the newest wins.</summary>
     private async void UpdatePreview()
     {
         var frame = Frame;
         if (frame.SizeMeters is not (> 0 and < 1e6)) return;
-        var heights = Source == HeightSourceKind.Flat ? null : raster;
-        var key = (heights, frame.SizeMeters, FlatHeight, Lowest, Highest, Easting + Northing);
+        var heights = HasFileSource ? raster : null;
+        var gen = IsGenerated ? generated?.Settings : null;
+        var key = ((object?)heights ?? gen, frame.SizeMeters, FlatHeight, Lowest, Highest, Easting + Northing);
         if (key == previewed) return;
         previewed = key;
         int version = ++previewVersion;
         const int pixels = 472;
         var options = new HeightFitOptions { Lowest = (float)Lowest, Highest = (float)Highest };
         float flat = (float)FlatHeight;
+        generating?.Cancel();
         try
         {
+            if (gen is not null)
+            {
+                if (generatedPreview is not { } known || known.Item1 != gen || known.Item2 != frame.SizeMeters)
+                {
+                    var stop = (generating = new()).Token;
+                    var made = await Task.Run(() => TerrainGenerator.Make(gen, 512, (float)(frame.SizeMeters / 512), GeneratorDetail.Preview, cancel: stop), stop);
+                    generatedPreview = (gen, frame.SizeMeters, made);
+                }
+                if (version != previewVersion) return;
+            }
+            var shown = generatedPreview?.Item3.Heights;
             var px = await Task.Run(() =>
             {
+                if (gen is not null) return TerrainThumbnail.Render(shown!, pixels);
                 var small = frame with { GridSize = 512, CellSize = frame.SizeMeters / 512 };
                 return TerrainThumbnail.Render(heights is null ? HeightmapFitter.Flat(small, flat) : HeightmapFitter.Fit(heights, small, options).Heights, pixels);
             });
@@ -189,6 +253,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
             try { Preview = new Bitmap(PixelFormat.Bgra8888, AlphaFormat.Opaque, pin.AddrOfPinnedObject(), new PixelSize(pixels, pixels), new Vector(96, 96), pixels * 4); }
             finally { pin.Free(); }
         }
+        catch (OperationCanceledException) { }
         catch (Exception e) when (e is ArgumentException or InvalidDataException or OverflowException)
         {
             Preview = null; // the form says what is wrong with the file
@@ -196,7 +261,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     }
 
     /// <summary>Images carry no units: the form asks for the height of black and white.</summary>
-    public bool NeedsRange => Source != HeightSourceKind.Flat && raster is { HasUnits: false };
+    public bool NeedsRange => HasFileSource && raster is { HasUnits: false };
 
     public Mapframe Frame => new()
     {
@@ -217,12 +282,14 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsFlat));
         OnPropertyChanged(nameof(IsFile));
         OnPropertyChanged(nameof(IsWrp));
+        OnPropertyChanged(nameof(IsGenerated));
         // A file chosen for the other kind does not count.
         bool fits = HeightFile is not null && HeightFile.EndsWith(".wrp", StringComparison.OrdinalIgnoreCase) == (value == HeightSourceKind.Wrp);
-        if (value != HeightSourceKind.Flat && !fits) { raster = null; HeightFile = null; HeightFileInfo = ""; }
+        if (HasFileSource && !fits) { raster = null; HeightFile = null; HeightFileInfo = ""; }
         OnPropertyChanged(nameof(NeedsRange));
         OnPropertyChanged(nameof(SourceIndex));
         OnPropertyChanged(nameof(HasFileSource));
+        OnPropertyChanged(nameof(HasFileInfo));
     }
 
     private void OnAnyChanged(object? sender, PropertyChangedEventArgs e)
@@ -425,7 +492,8 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         }
         if (drive is null)
             problems.Add(new FormProblem(false, "No project drive found (P:\\ or one opened before). Models and satellite need it later."));
-        if (Source != HeightSourceKind.Flat)
+        if (IsGenerated && generated is null) problems.Add(new FormProblem(true, "Generate a terrain to take the heights from."));
+        if (HasFileSource)
         {
             if (IsReading) problems.Add(new FormProblem(true, "The heightmap is still being read."));
             else if (raster is null) problems.Add(new FormProblem(true, Source == HeightSourceKind.Wrp ? "Choose a WRP to take the heights from." : "Choose a heightmap file."));
@@ -450,13 +518,23 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         if (!CanCreate) return;
         var request = new NewTerrainRequest(
             Name.Trim(), AddonPath.Trim(), Path.GetFullPath(ProjectFile.Trim()), Frame,
-            Source == HeightSourceKind.Flat ? null : raster, (float)FlatHeight,
+            HasFileSource ? raster : null, (float)FlatHeight,
             new HeightFitOptions { Lowest = (float)Lowest, Highest = (float)Highest })
         {
-            HeightSource = Source == HeightSourceKind.Flat ? "flat ground" : Path.GetFileName(HeightFile),
+            HeightSource = Source switch { HeightSourceKind.Flat => "flat ground", HeightSourceKind.Generated => EditorSession.SourceOf(generated!), _ => Path.GetFileName(HeightFile) },
+            Generated = IsGenerated ? generated : null,
         };
-        if (await session.CreateTerrainAsync(request))
-            Created?.Invoke();
+        void Tell(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName == nameof(EditorSession.LoadingText)) Making = session.LoadingText; }
+        session.PropertyChanged += Tell;
+        try
+        {
+            if (await session.CreateTerrainAsync(request)) Created?.Invoke();
+        }
+        finally
+        {
+            session.PropertyChanged -= Tell;
+            Making = null;
+        }
     }
 
     /// <summary>Raised after the terrain was made and opened.</summary>

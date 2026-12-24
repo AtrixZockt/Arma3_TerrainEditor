@@ -15,6 +15,9 @@
         <Button Grid.Column="2" MinHeight="24" Content="Only start" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
       </Grid>
     </Border>
+    <Border x:Name="FirstNote" DockPanel.Dock="Top" IsVisible="{Binding IsFirstBuild}" Background="{DynamicResource StudioToolBrush}" Padding="10,7">
+      <TextBlock Foreground="White" TextWrapping="Wrap" Text="First build of this terrain. Check these settings, then click Play in Arma or Pack below." />
+    </Border>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <WrapPanel x:Name="Sections" IsEnabled="{Binding IsIdle}">
         <c:Section Title="Pack">

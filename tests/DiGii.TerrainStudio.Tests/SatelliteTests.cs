@@ -463,6 +463,13 @@ public class SatelliteWindowTests
             // Without any picture the ground is where one can come from.
             Assert.True(form.FromGround);
             EditorWindowTests.Shot(w, "satellite-ground.png");
+            Named<ColourButton>(w, "ShallowButton").Picker.Colour = Avalonia.Media.Color.FromRgb(16, 32, 48);
+            Assert.Equal(("#102030", true), (form.ShallowText, form.ShallowChanged));
+            form.ResetCommand.Execute("shallow");
+            form.Surfaces[1].Pick = Avalonia.Media.Color.FromRgb(200, 100, 50);
+            Assert.Equal(("#C86432", true), (form.Surfaces[1].Text, form.SurfacesChanged));
+            form.ResetCommand.Execute("surfaces");
+            Assert.False(form.SurfacesChanged);
             Click(w, Named<Button>(w, "FromFileButton"));
             Assert.True(form.IsFromFile);
             Assert.False(form.UseCommand.CanExecute(null));

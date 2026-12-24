@@ -506,6 +506,36 @@ public class GroundModeTests
         (form.Name, form.Texture) = ("my_dirt", "x_co.paa");
         HeadlessUi.Pump(5);
         Assert.True(ok.IsEffectivelyEnabled);
+
+        // The mask colour comes from the picker, and typed numbers move its mark.
+        var patch = window.GetVisualDescendants().OfType<ColourButton>().Single();
+        Assert.Equal(form.Colour, patch.Colour);
+        var q = patch.TranslatePoint(new Point(10, 10), window)!.Value;
+        window.MouseDown(q, MouseButton.Left);
+        window.MouseUp(q, MouseButton.Left);
+        HeadlessUi.Pump(10);
+        var picker = patch.Picker;
+        Assert.True(picker.IsEffectivelyVisible);
+        var top = TopLevel.GetTopLevel(picker)!;
+        void Pick(double x, double y)
+        {
+            var at = picker.TranslatePoint(new Point(x, y), top)!.Value;
+            top.MouseDown(at, MouseButton.Left);
+            top.MouseUp(at, MouseButton.Left);
+            HeadlessUi.Pump(3);
+        }
+        Pick(picker.Bounds.Width - 4, picker.Bounds.Height * 2 / 3); // blue
+        Pick(picker.Bounds.Width - 26, 1);
+        Assert.InRange(int.Parse(form.Blue), 245, 255);
+        Assert.InRange(int.Parse(form.Red) + int.Parse(form.Green), 0, 25);
+        EditorWindowTests.Shot(window, "surface-picker.png");
+        Pick(2, picker.Bounds.Height - 1); // black, and back up: still blue
+        Pick(picker.Bounds.Width - 26, 1);
+        Assert.InRange(int.Parse(form.Blue), 245, 255);
+        (form.Red, form.Green, form.Blue) = ("0", "255", "0");
+        Assert.Equal(Avalonia.Media.Colors.Lime, picker.Colour);
+        Assert.Contains("my_grass", form.Problem);
+        form.Red = "200";
         ok.Command!.Execute(null);
         HeadlessUi.Pump(5);
         Assert.False(window.IsVisible);

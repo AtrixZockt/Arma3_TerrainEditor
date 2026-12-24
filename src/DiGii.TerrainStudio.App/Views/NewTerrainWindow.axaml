@@ -22,11 +22,12 @@
           <Button Classes="primary" Content="Create terrain" MinHeight="24" Command="{Binding CreateCommand}" />
         </StackPanel>
         <Panel VerticalAlignment="Center" Margin="0,0,16,0">
-          <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding AllFine}">
+          <StackPanel Orientation="Horizontal" Spacing="7" IsVisible="{Binding IsFine}">
             <c:Glyph Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" />
             <TextBlock Text="Everything fits together." VerticalAlignment="Center" />
           </StackPanel>
-          <ItemsControl ItemsSource="{Binding Problems}">
+          <TextBlock Text="{Binding Making}" IsVisible="{Binding IsMaking}" VerticalAlignment="Center" />
+          <ItemsControl ItemsSource="{Binding Problems}" IsVisible="{Binding ShowProblems}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:FormProblem">
                 <DockPanel Margin="0,1">
@@ -63,13 +64,19 @@
             <StackPanel>
               <c:PropertyRow Label="Start from"><ComboBox ItemsSource="{x:Static vm:NewTerrainViewModel.Sources}" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" /></c:PropertyRow>
               <c:PropertyRow Label="Height" IsVisible="{Binding IsFlat}"><c:NumberField Text="{Binding FlatInput, Mode=TwoWay}" Unit="m" ToolTip.Tip="Above the sea; below 0 is under water" /></c:PropertyRow>
+              <c:PropertyRow Label="Terrain" IsVisible="{Binding IsGenerated}">
+                <DockPanel>
+                  <Button x:Name="GenerateButton" Classes="browse" Content="Generate…" Command="{Binding GenerateCommand}" />
+                  <TextBlock Text="{Binding GeneratedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </c:PropertyRow>
               <c:PropertyRow Label="File" IsVisible="{Binding HasFileSource}">
                 <DockPanel>
                   <Button Classes="browse" Content="Browse" Command="{Binding BrowseHeightFileCommand}" />
                   <TextBox Text="{Binding HeightFileName, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding HeightFile}" />
                 </DockPanel>
               </c:PropertyRow>
-              <c:PropertyRow Label="" IsVisible="{Binding HeightFileInfo, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+              <c:PropertyRow Label="" IsVisible="{Binding HasFileInfo}">
                 <TextBlock Classes="muted" Text="{Binding HeightFileInfo}" TextWrapping="Wrap" Margin="0,3" />
               </c:PropertyRow>
               <c:PropertyRow Label="Black, white" IsVisible="{Binding NeedsRange}" ToolTip.Tip="A picture has no metres: the height of its black and of its white">
