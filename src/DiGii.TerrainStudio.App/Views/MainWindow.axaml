@@ -91,38 +91,46 @@
             <MenuItem Header="{Binding SwitchGroundText}" InputGesture="G" Command="{Binding SwitchGroundCommand}" />
             <MenuItem Header="{Binding SwitchRoadsText}" InputGesture="R" Command="{Binding SwitchRoadsCommand}" />
             <Separator />
-            <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
-            <MenuItem Header="Smooth" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
-            <MenuItem Header="Flatten" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Flatten}" />
-            <MenuItem Header="Ramp" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Ramp}" />
-            <MenuItem Header="Roughen" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Roughen}" />
-            <MenuItem Header="Erode" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Erode}" />
-            <MenuItem Header="Terraces" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Terrace}" />
-            <MenuItem Header="Restore" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Restore}" ToolTip.Tip="Takes back what the height layer did" />
-            <Separator />
-            <MenuItem Header="New height layer…" Command="{Binding NewHeightLayerCommand}" />
-            <Separator />
-            <MenuItem Header="Generate heights…" Command="{Binding GenerateHeightsCommand}" ToolTip.Tip="Another terrain from a few settings, below the layers, whose changes stay" />
-            <MenuItem Header="Import heights…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
-            <MenuItem Header="Export heights" ToolTip.Tip="The ground as it is now, with every layer that is shown">
-              <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
-              <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
-              <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
-              <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
+            <MenuItem Header="Heights">
+              <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
+              <MenuItem Header="Smooth" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
+              <MenuItem Header="Flatten" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Flatten}" />
+              <MenuItem Header="Ramp" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Ramp}" />
+              <MenuItem Header="Roughen" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Roughen}" />
+              <MenuItem Header="Erode" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Erode}" />
+              <MenuItem Header="Terraces" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Terrace}" />
+              <MenuItem Header="Restore" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Restore}" ToolTip.Tip="Takes back what the height layer did" />
+              <Separator />
+              <MenuItem Header="New height layer…" Command="{Binding NewHeightLayerCommand}" />
+              <Separator />
+              <MenuItem Header="Generate…" Command="{Binding GenerateHeightsCommand}" ToolTip.Tip="Another terrain from a few settings, below the layers, whose changes stay" />
+              <MenuItem Header="Import…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
+              <MenuItem Header="Export" ToolTip.Tip="The ground as it is now, with every layer that is shown">
+                <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
+                <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
+                <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
+                <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
+              </MenuItem>
             </MenuItem>
-            <Separator />
-            <MenuItem Header="Draw a road" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
-            <MenuItem Header="Find a gentle way" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="Looks for a road between two places that is not too steep" />
-            <MenuItem Header="Import roads…" Command="{Binding ImportRoadsCommand}" ToolTip.Tip="The lines of a shapefile, such as a roads.shp" />
-            <MenuItem Header="Export roads…" Command="{Binding ExportRoadsCommand}" ToolTip.Tip="As a shapefile. Packing writes the terrain's own roads.shp by itself." />
-            <Separator />
-            <MenuItem Header="Satellite picture…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
-            <MenuItem Header="Export satellite picture…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece, to work on in another program and import again" />
-            <Separator />
-            <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
-            <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
-            <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />
-            <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
+            <MenuItem Header="Surfaces">
+              <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
+              <Separator />
+              <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
+              <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
+              <Separator />
+              <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />
+            </MenuItem>
+            <MenuItem Header="Satellite picture">
+              <MenuItem Header="Import or make…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
+              <MenuItem Header="Export…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece, to work on in another program and import again" />
+            </MenuItem>
+            <MenuItem Header="Roads">
+              <MenuItem Header="Draw a road" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
+              <MenuItem Header="Find a gentle way" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="Looks for a road between two places that is not too steep" />
+              <Separator />
+              <MenuItem Header="Import…" Command="{Binding ImportRoadsCommand}" ToolTip.Tip="The lines of a shapefile, such as a roads.shp" />
+              <MenuItem Header="Export…" Command="{Binding ExportRoadsCommand}" ToolTip.Tip="As a shapefile. Packing writes the terrain's own roads.shp by itself." />
+            </MenuItem>
             <Separator />
             <MenuItem Header="Crop or enlarge…" Command="{Binding CropCommand}" ToolTip.Tip="Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is." />
             <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />

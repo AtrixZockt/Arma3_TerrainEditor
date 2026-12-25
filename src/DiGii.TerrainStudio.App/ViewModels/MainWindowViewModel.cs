@@ -319,7 +319,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     // ---- Roads ----
 
-    public string SwitchRoadsText => Session.IsRoads ? "Back to objects" : "Roads";
+    public string SwitchRoadsText => Session.IsRoads ? "Back to objects" : "Draw and edit roads";
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void SwitchRoads() => Session.SwitchRoads();

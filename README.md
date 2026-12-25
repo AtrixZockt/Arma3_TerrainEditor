@@ -86,7 +86,7 @@ inland, then flat land, hills or mountains, and the size (any, or a preset). Che
 level valley floors and level ground for an airfield; "Advanced settings" shows the rest, from the steepest slope to the depth
 of the sea. Six terrains are suggested at a time. The chosen one shows from above, by slope or in 3D (drag to turn), with how much
 of it is level enough to build on. The same number and settings always give the same terrain. For a terrain that is open already,
-Terrain › Generate heights… puts generated heights below the height layers.
+Terrain › Heights › Generate… puts generated heights below the height layers.
 
 **Terrain Builder projects.** File › Import from Terrain Builder (or File › Open, or drop the
 `.tv4p` on the window) reads the project as it is: the mapframe, the heights from the project's own height
@@ -136,7 +136,7 @@ back. They work in the scene and on the map.
   objects go up and down with the ground.
 - **Height layers:** what the brushes do goes into a layer above the imported heights, which are never changed. The Hierarchy
   lists the layers: hide, lock, rename, reorder, merge or delete them there. A layer's strength can be turned down.
-- **Files:** Import again… (or Terrain › Import heights) puts other heights below the layers and keeps their changes. Export
+- **Files:** Import again… (or Terrain › Heights › Import) puts other heights below the layers and keeps their changes. Export
   heights writes the ground as it is now as ASC, GeoTIFF, 16-bit PNG or XYZ.
 - **Colours:** Height and Slope above the scene colour the ground, with a legend.
 
@@ -151,7 +151,7 @@ back. They work in the scene and on the map.
 - **Masks:** Import… puts another mask (PNG, TIFF) below what was painted. Export… writes one for Terrain Builder. The painting is
   saved in the project.
 - **Into the game:** what was painted lies in the tiles of `data\layers`, and the WRP names their materials. Export WRP asks whether
-  to write the changed tiles too, and only those. Terrain › Generate layers… writes all of them into a folder you choose. They come
+  to write the changed tiles too, and only those. Terrain › Surfaces › Generate layers… writes all of them into a folder you choose. They come
   with the painted colour in the satellite picture. Files that are replaced are copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first. Terrain Builder is not needed for it, and knows nothing of it: its next
   "Generate layers" writes its own mask over them.
@@ -192,7 +192,7 @@ the picture itself. Surfaces goes back.
 - **Files:** the new terrain is saved as a project of its own. Materials of ground and roads that lie in the old addon folder are
   copied into the new one, never over a file that is there.
 
-**Satellite picture** (Terrain › Satellite picture…): the old picture is left of the line in the preview, the new one right; drag the line.
+**Satellite picture** (Terrain › Satellite picture › Import or make…): the old picture is left of the line in the preview, the new one right; drag the line.
 
 - **From a file:** PNG, TIFF or GeoTIFF, JPG, BMP. It lies over the whole terrain, where the file's coordinates say (GeoTIFF, or a world
   file such as `.tfw` beside it) or where you put it. What it does not cover stays as it is, and its edge blends in.
@@ -201,7 +201,7 @@ the picture itself. Surfaces goes back.
 - **From the ground:** made from the painted surfaces, light on the slopes, the roads and the depth of the sea. No photo is needed.
 - **Into the game:** the tiles are written with the next pack or Export WRP, and those replaced are copied first. Until then the
   project keeps the picture. Ctrl+Z takes it back, also after the tiles were written; they are then written again.
-- **To work on it elsewhere:** Terrain › Export satellite picture… saves it as one PNG, which can be imported again.
+- **To work on it elsewhere:** Terrain › Satellite picture › Export… saves it as one PNG, which can be imported again.
 
 **Editing objects:**
 

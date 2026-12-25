@@ -138,6 +138,30 @@ public class LayoutTests
         d.Window.Close();
     });
 
+    [Fact]
+    public Task The_terrain_menu_is_short_and_everything_in_it_works() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_Terrain");
+        menu.Open();
+        HeadlessUi.Pump(5);
+        var groups = menu.Items.OfType<MenuItem>().Where(m => m.ItemCount > 0).ToList();
+        Assert.Equal(["Heights", "Surfaces", "Satellite picture", "Roads"], groups.Select(g => g.Header as string));
+        Assert.InRange(menu.Items.OfType<MenuItem>().Count(), 7, 10);
+        foreach (var g in groups)
+        {
+            g.IsSubMenuOpen = true;
+            HeadlessUi.Pump(5);
+            EditorWindowTests.Shot(d.Window, $"menu-{(g.Header as string)!.Split(' ')[0].ToLowerInvariant()}.png");
+            foreach (var item in g.Items.OfType<MenuItem>().SelectMany(i => i.ItemCount > 0 ? i.Items.OfType<MenuItem>() : [i]))
+                if (item.Parent == g) Assert.True(item.Command?.CanExecute(item.CommandParameter), item.Header as string);
+            g.IsSubMenuOpen = false;
+        }
+        menu.Close();
+        d.Window.Close();
+    });
+
     private static List<string?> Items(Desk d)
     {
         var button = d.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "LayoutButton");

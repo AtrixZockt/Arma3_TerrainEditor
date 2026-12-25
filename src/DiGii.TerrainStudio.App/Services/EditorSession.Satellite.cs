@@ -111,7 +111,7 @@ public sealed partial class EditorSession
     public async Task AskExportSatelliteAsync()
     {
         if (Terrain is not { } t || Dialogs is null) return;
-        if (t.Satellite is null) { Warn("This terrain has no satellite picture yet. Terrain › Satellite picture… makes one."); return; }
+        if (t.Satellite is null) { Warn("This terrain has no satellite picture yet. Terrain › Satellite picture › Import or make… makes one."); return; }
         var folder = Path.GetDirectoryName(ProjectPath ?? DefaultProjectFile(t.World.Name))!;
         var path = await Dialogs.SaveFileAsync("Export satellite picture", Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_satellite.png"), "PNG picture", "*.png");
         if (path is not null) await ExportSatelliteAsync(path);
@@ -129,7 +129,7 @@ public sealed partial class EditorSession
         {
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
             await Task.Run(() => SatelliteMaker.Export(path, world, copy, t.Drive, colours, paint, progress));
-            Info($"Exported the satellite picture to {path}: {copy.Size:N0} × {copy.Size:N0} pixels. Import it again with Terrain › Satellite picture…");
+            Info($"Exported the satellite picture to {path}: {copy.Size:N0} × {copy.Size:N0} pixels. Import it again with Terrain › Satellite picture › Import or make…");
             return true;
         }
         catch (Exception e)
