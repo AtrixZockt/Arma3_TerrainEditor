@@ -6,7 +6,7 @@ namespace DiGii.TerrainStudio.App.Views;
 public partial class ToolOptionsView : UserControl
 {
     /// <summary>What the options of the move tool need with all their words.</summary>
-    private const double Wide = 660;
+    private const double Wide = 745;
 
     /// <summary>The line tool has more of them.</summary>
     private const double WideForLines = 725;

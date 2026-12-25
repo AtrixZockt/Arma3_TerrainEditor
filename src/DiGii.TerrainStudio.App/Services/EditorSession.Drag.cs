@@ -111,15 +111,19 @@ public sealed partial class EditorSession
     /// <summary>
     /// Moves the dragged objects by <paramref name="delta"/> from where they started. <paramref name="vertical"/>
     /// (the up arrow) changes only their height; otherwise they keep their height over the ground when
-    /// <see cref="StandOnGround"/> is on. <paramref name="invertSnap"/> is Ctrl: the opposite of <see cref="SnapMove"/>.
+    /// <see cref="StandOnGround"/> is on. <paramref name="invertSnap"/> is Ctrl: the opposite of <see cref="SnapMove"/>, or without the grid
+    /// (<see cref="GridOn"/>), which goes before steps and the ends of walls.
     /// </summary>
     /// <param name="on">The height of the surface the mouse points at, when it points at one.</param>
     /// <param name="reach">How near, in metres, a surface or the end of a wall has to be to hold on to it; 0 for never.</param>
     /// <param name="free">Shift: hold on to nothing but the ground.</param>
-    public void DragMove(TransformDrag drag, Vector3 delta, bool vertical, bool invertSnap = false, float? on = null, float reach = 0, bool free = false)
+    /// <param name="along">The direction on the map of the arrow that is dragged; null for any other way of moving.</param>
+    public void DragMove(TransformDrag drag, Vector3 delta, bool vertical, bool invertSnap = false, float? on = null, float reach = 0, bool free = false, Vector2? along = null)
     {
         if (Terrain is null || drag.Ended) return;
-        if (SnapMove ^ invertSnap)
+        bool grid = GridOn && !vertical;
+        if (grid && !invertSnap) delta = OntoGrid(drag, delta, along);
+        else if (!grid && SnapMove ^ invertSnap)
         {
             float step = Math.Max(MoveStep, 0.001f);
             delta = new Vector3(MathF.Round(delta.X / step) * step, MathF.Round(delta.Y / step) * step, MathF.Round(delta.Z / step) * step);
@@ -133,7 +137,7 @@ public sealed partial class EditorSession
         else
         {
             delta.Y = StandOnGround ? 0 : delta.Y;
-            if (SnapEnds && !free && reach > 0) delta += JoinEnds(drag, delta, reach);
+            if (SnapEnds && !free && reach > 0 && (!grid || invertSnap)) delta += JoinEnds(drag, delta, reach);
             useSurfaces &= StandOnGround && FindSupports(drag);
         }
         for (int i = 0; i < drag.Objects.Length; i++)

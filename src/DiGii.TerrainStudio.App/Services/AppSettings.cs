@@ -110,6 +110,10 @@ public sealed class AppSettings
     /// <summary>Walls, fences and piers join end to end.</summary>
     public bool SnapEnds { get; set; } = true;
 
+    /// <summary>Moved and placed objects are set on a grid, and how many metres its lines are apart.</summary>
+    public bool GridOn { get; set; }
+    public float GridEvery { get; set; } = 5;
+
     /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
     public bool KeepCameraHeight { get; set; } = true;
 
@@ -165,6 +169,7 @@ public sealed class AppSettings
                     (s.Graphics ??= new()).Clamp();
                     (s.Camera ??= new()).Clamp();
                     s.Keys ??= new();
+                    if (!EditorSession.GridSteps.Contains(s.GridEvery)) s.GridEvery = 5;
                     s.SafetyMinutes = Math.Clamp(s.SafetyMinutes, 1, 60);
                     s.BackupsKept = Math.Clamp(s.BackupsKept, 1, 50);
                     (s.Paint ??= new()).Clamp();

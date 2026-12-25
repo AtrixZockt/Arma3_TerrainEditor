@@ -50,6 +50,7 @@
       <c:CheckOverlay x:Name="Checks" />
       <c:BrushOverlay x:Name="Brush" />
       <c:ZoneOverlay x:Name="Zones" />
+      <c:GridOverlay x:Name="Lattice" />
       <c:LineOverlay x:Name="Lines" />
       <c:SculptOverlay x:Name="Sculpting" />
       <c:RoadOverlay x:Name="Roads" />

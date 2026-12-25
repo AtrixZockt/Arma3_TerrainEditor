@@ -184,6 +184,11 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null) return false;
         var world = t.World;
         var at = new Vector2(ground.X, ground.Z);
+        if (GridOn)
+        {
+            at = MoveGrid.Nearest(at);
+            ground = new(at.X, ground.Y, at.Y);
+        }
         if (placing is null)
         {
             WorldObject[] objects;
@@ -213,7 +218,7 @@ public sealed partial class EditorSession
 
         var placed = Enumerable.Range(placing.First, placing.Count).ToArray();
         bool onGround = StandOnGround ^ otherLevel, useSurfaces = surface is not null && SnapToSurfaces && !free && placed.Length <= MostOnSurfaces;
-        float under = useSurfaces ? surface!.Value : world.Heights.SurfaceHeight(at.X, at.Y);
+        float under = useSurfaces ? GridOn ? Finder.Beneath(at.X, at.Y, surface!.Value + SurfaceFinder.StepUp, placingMover!) : surface!.Value : world.Heights.SurfaceHeight(at.X, at.Y);
         if (DraggedPrefab is { } group)
         {
             Func<float, float, float> beneath = useSurfaces ? (x, z) => Finder.Beneath(x, z, under + SurfaceFinder.StepUp, placingMover!) : (x, z) => world.Heights.SurfaceHeight(x, z);
@@ -224,7 +229,7 @@ public sealed partial class EditorSession
         {
             int k = placing.First;
             var stands = ground with { Y = under };
-            var m = SnapEnds && !free && ContinueRow(k, placingUpright, stands, useSurfaces, onGround) is { } next ? next : Placement.WithZeroPoint(placingUpright, CenterOf(k), stands);
+            var m = SnapEnds && !free && !GridOn && ContinueRow(k, placingUpright, stands, useSurfaces, onGround) is { } next ? next : Placement.WithZeroPoint(placingUpright, CenterOf(k), stands);
             if ((TiltWithSlope || DraggedAsset?.Template is { FollowsSlope: true }) && onGround && under <= world.Heights.SurfaceHeight(at.X, at.Y) + 0.01f) m = Placement.TiltWithGround(m, CenterOf(k), world.Heights);
             SetLive(k, m);
         }

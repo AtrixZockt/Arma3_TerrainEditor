@@ -92,7 +92,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
-            if (e.PropertyName == nameof(EditorSession.UsesLasso)) OnPropertyChanged(nameof(Hints));
+            if (e.PropertyName is nameof(EditorSession.UsesLasso) or nameof(EditorSession.GridOn)) OnPropertyChanged(nameof(Hints));
             if (e.PropertyName == nameof(EditorSession.IsFinding) && session.IsSelect) Factory.ShowPanelOf(session.Tool);
             if (e.PropertyName == nameof(EditorSession.IsPicture) && session.IsGround)
             {
@@ -396,7 +396,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint SceneHint => new(Session.Keys.Text(StudioKey.SwitchView), "back to the scene");
     private static readonly Hint Look = new("Right mouse", "look");
     private Hint[] SelectHints => [new("Drag", Session.UsesLasso ? "draw around them" : "select in a box"), new("Shift", "add"), new("Ctrl", "take out"), new(Session.Keys.Text(StudioKey.Find), "find"), Frame, Fly, Look];
-    private Hint[] MoveHints => [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), Frame, Fly, Look];
+    private Hint[] MoveHints => [new("Drag", Session.GridOn ? "move on the grid" : "move"), new("Ctrl", Session.GridOn ? "without the grid" : "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), Frame, Fly, Look];
     private Hint[] RotateHints => [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), Frame, Fly, Look];
     private Hint[] ScaleHints => [new("Drag", "scale"), new("Alt", "copy"), Frame, Fly, Look];
     private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];

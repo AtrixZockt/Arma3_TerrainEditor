@@ -19,6 +19,7 @@ public abstract partial class ToolDocumentViewModel : Document
     protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road, string name)
     {
         Session = session;
+        Grid = new GridViewModel(session);
         Brush = brush;
         Line = line;
         Sculpt = sculpt;
@@ -61,6 +62,9 @@ public abstract partial class ToolDocumentViewModel : Document
     }
 
     public EditorSession Session { get; }
+
+    /// <summary>The settings beside the Grid switch.</summary>
+    public GridViewModel Grid { get; }
 
     /// <summary>The brush's panel: its radius and layer are also in the scene's tool options.</summary>
     public ObjectBrushViewModel Brush { get; }

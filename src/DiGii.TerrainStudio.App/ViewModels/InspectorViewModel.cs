@@ -195,6 +195,7 @@ public sealed partial class InspectorViewModel : Tool
     public bool CanReplace => HasLayer ? CanEdit : HasModel && PlacedText != "0";
 
     [RelayCommand] private void ToGround() => session.PutOnGround();
+    [RelayCommand] private void OntoGrid() => session.PutOnGrid();
     [RelayCommand] private void Upright() => session.StandUpright();
     [RelayCommand] private void Tilt() => session.TiltWithGround();
 

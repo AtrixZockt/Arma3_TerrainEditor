@@ -45,7 +45,46 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Classes="word" Text="Slope" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <TextBlock Classes="muted word" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite." />
+      <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite. With the grid on it counts for heights only." />
+      <StackPanel Orientation="Horizontal" Spacing="1">
+        <ToggleButton x:Name="GridToggle" IsChecked="{Binding Session.GridOn, Mode=TwoWay}" ToolTip.Tip="Moved and placed objects go to where the lines cross. Hold Ctrl to move without it.">
+          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Grid}" /><TextBlock Classes="word" Text="Grid" VerticalAlignment="Center" /></StackPanel>
+        </ToggleButton>
+        <Button x:Name="GridSetup" Classes="icon" Width="18" ToolTip.Tip="How wide the grid is and where it lies">
+          <c:Glyph Size="10" Data="{x:Static c:Icons.Down}" />
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedLeft">
+              <StackPanel x:Name="GridPanel" DataContext="{Binding Grid}" x:DataType="vm:GridViewModel" Width="290" Spacing="5">
+                <DockPanel>
+                  <TextBlock Classes="muted" Width="86" Text="Every" VerticalAlignment="Center" />
+                  <ItemsControl x:Name="GridSteps" ItemsSource="{Binding Steps}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:GridStep">
+                        <Button Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding IsOn}" Content="{Binding Label}" Command="{Binding $parent[ItemsControl].((vm:GridViewModel)DataContext).TakeCommand}" CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </DockPanel>
+                <DockPanel>
+                  <TextBlock Classes="muted" Width="86" Text="Counted from" VerticalAlignment="Center" />
+                  <UniformGrid Rows="1" ColumnSpacing="1">
+                    <Button x:Name="GridCorner" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromCorner}" Content="Terrain corner" Command="{Binding CountFromCornerCommand}" ToolTip.Tip="The terrain's south-west corner" />
+                    <Button x:Name="GridObject" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromObject}" Content="This object" IsEnabled="{Binding HasObject}" Command="{Binding CountFromObjectCommand}" ToolTip.Tip="Where the selected object stands now; the grid stays there when it is moved" />
+                  </UniformGrid>
+                </DockPanel>
+                <DockPanel>
+                  <TextBlock Classes="muted" Width="86" Text="Turned by" VerticalAlignment="Center" />
+                  <UniformGrid Rows="1" ColumnSpacing="4">
+                    <c:NumberField x:Name="GridTurn" Text="{Binding Turned, Mode=TwoWay}" Unit="°" ToolTip.Tip="Clockwise; after 90° the lines are the same again" />
+                    <Button x:Name="GridAsObject" Classes="fill" Content="As this object" IsEnabled="{Binding HasObject}" Command="{Binding TurnAsObjectCommand}" ToolTip.Tip="Lines along the sides of the selected object" />
+                  </UniformGrid>
+                </DockPanel>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+        </Button>
+      </StackPanel>
       <TextBlock Classes="muted word" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
       <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="Step while turning. Hold Ctrl to do the opposite." />
     </StackPanel>

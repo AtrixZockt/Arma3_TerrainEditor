@@ -186,6 +186,7 @@ public sealed partial class EditorSession
         ForgetNames();
         ForgetChecks();
         ForgetSurfaces();
+        ForgetGrid();
         ForgetLibraries();
         ForgetSculpt();
         ForgetGround();
@@ -484,6 +485,12 @@ public sealed partial class EditorSession
         {
             var at = (useSurfaces ? PlaceUnder(CursorRay!.Value.Origin, CursorRay.Value.Direction) : null) ?? CursorGround ?? clipboardCentre + new Vector3(5, 0, 5);
             var offset = at - clipboardCentre;
+            if (GridOn)
+            {
+                var last = Placement.ZeroPoint(clipboard[^1].Transform, world.Models[clipboard[^1].Model].Center ?? Vector3.Zero) + offset;
+                var on = MoveGrid.Nearest(new(last.X, last.Z));
+                offset += new Vector3(on.X - last.X, 0, on.Y - last.Z);
+            }
             copies = clipboard.Select(c =>
             {
                 var tr = c.Transform;

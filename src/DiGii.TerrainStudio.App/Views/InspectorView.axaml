@@ -99,6 +99,9 @@
                 <Button Classes="fill" Content="Tilt" Command="{Binding TiltCommand}" ToolTip.Tip="Tilt with the ground here" />
               </UniformGrid>
             </c:PropertyRow>
+            <c:PropertyRow Label="Grid" IsVisible="{Binding Session.GridOn}">
+              <Button x:Name="OntoGrid" Classes="fill" Content="Onto the grid" Command="{Binding OntoGridCommand}" ToolTip.Tip="Each to where two lines cross next to it" />
+            </c:PropertyRow>
           </StackPanel>
         </c:Section>
 

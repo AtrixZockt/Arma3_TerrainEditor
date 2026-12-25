@@ -28,8 +28,9 @@ public sealed partial class TerrainViewport
     private void OnZonesMoved() => ZonesMoved?.Invoke();
 
     /// <summary>A place on the map in this control's pixels, on the ground there; null behind the camera.</summary>
-    internal Point? OnScreen(Vector2 p, HeightField heights) =>
-        camera.WorldToScreen(new Vector3(p.X, heights.Sample(p.X, p.Y) + 0.25f, p.Y), (float)Bounds.Width, (float)Bounds.Height) is { } s ? new Point(s.X, s.Y) : null;
+    /// <param name="level">A height over the sea to use instead of the ground's.</param>
+    internal Point? OnScreen(Vector2 p, HeightField heights, float? level = null) =>
+        camera.WorldToScreen(new Vector3(p.X, level ?? heights.Sample(p.X, p.Y) + 0.25f, p.Y), (float)Bounds.Width, (float)Bounds.Height) is { } s ? new Point(s.X, s.Y) : null;
 
     /// <summary>An edge as it lies on the ground, in steps short enough to follow hills.</summary>
     internal IEnumerable<Point?> EdgeOnScreen(Vector2 a, Vector2 b, HeightField heights)

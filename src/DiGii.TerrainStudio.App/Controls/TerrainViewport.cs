@@ -103,6 +103,14 @@ public sealed partial class TerrainViewport : Control
     /// <summary>The camera moved or turned: what is drawn over the picture follows.</summary>
     public event Action? CameraMoved;
 
+    /// <summary>The move grid changed, or what it is drawn around.</summary>
+    public event Action? GridMoved;
+
+    /// <summary>What the grid is drawn around: what is moved, else the place under the mouse; null when it is not shown.</summary>
+    internal Vector3? GridAt => Session is { GridOn: true, Terrain: not null } s && (s.Tool == EditTool.Move || s.IsPlacing)
+        ? s.IsPlacing ? s.SelectionPivot() : drag is { Ended: false } ? s.GridPoint(drag.Objects[^1]) : s.EditableSelection() is { Length: > 0 } chosen ? s.GridPoint(chosen[^1]) : pointerInside ? s.CursorGround : null
+        : null;
+
     private bool pointerInside, brushQueued;
     private (Vector3 At, float Yaw, float Pitch, float MapHeight) cameraShown;
 
@@ -409,6 +417,7 @@ public sealed partial class TerrainViewport : Control
     /// <summary>The gizmo stands on the selected objects that can be changed, when a tool other than Select is on.</summary>
     private void UpdateGizmo()
     {
+        GridMoved?.Invoke();
         if (Session is not { } s || s.Terrain is null)
         {
             SetGizmo(null);
@@ -850,6 +859,7 @@ public sealed partial class TerrainViewport : Control
             RequestFrame();
         }
         UpdateCursor(pos);
+        if (Session is { GridOn: true, Tool: EditTool.Move, Selection.Count: 0 }) GridMoved?.Invoke();
         if (Session is { IsZone: true } zoning && !looking && !panning) ZoneMoved(zoning, pos);
         if (Session is { IsSculpt: true } shaping) SculptMovedTo(shaping);
         if (Session is { IsGround: true } painting) PaintMovedTo(painting);
@@ -1235,6 +1245,7 @@ public sealed partial class TerrainViewport : Control
     /// <summary>The same drag again: a key or a switch changed how it holds on to things, or a model is known now.</summary>
     private void DragAgain()
     {
+        GridMoved?.Invoke();
         if (dragKind is DragKind.Handle or DragKind.Body) ContinueDrag(dragPointer, dragModifiers);
     }
 
@@ -1267,7 +1278,8 @@ public sealed partial class TerrainViewport : Control
                 if (body) delta.Y = 0;
                 // The arrows along the ground move by exactly as much as they are drawn: nothing pulls at them.
                 float reach = vertical ? Math.Clamp(Metres(8, drag.Origin), 0.05f, 0.4f) : body || dragHandle == GizmoHandle.Plane ? Math.Clamp(Metres(16, drag.Origin), 0.25f, 1) : 0;
-                s.DragMove(drag, delta, vertical, invertSnap, body && s.StandOnGround ? p.Value.Y : null, reach, free);
+                Vector2? along = dragHandle switch { GizmoHandle.AxisX => Vector2.UnitX, GizmoHandle.AxisZ => Vector2.UnitY, _ => null };
+                s.DragMove(drag, delta, vertical, invertSnap, body && s.StandOnGround ? p.Value.Y : null, reach, free, along);
                 break;
             }
             case GizmoHandle.Ring:

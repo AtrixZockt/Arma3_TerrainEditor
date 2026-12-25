@@ -237,6 +237,11 @@ the picture itself. Surfaces goes back.
     ground;
   - "Ends": walls, fences and piers join end to end;
   - "Slope" leans objects with the ground (only at terrain level);
+  - "Grid": moved, placed and pasted objects go to where the lines cross, shown on the ground around them. The arrow beside it sets how
+    far the lines are apart (1, 2, 5 or 10 m), whether they are counted from the terrain's corner or from the selected object, and how they
+    are turned. Of several objects the one picked last is on the grid, the others keep their distance to it. It is the point where the
+    handles stand that lies on the grid. Ctrl moves without it; "Onto the grid" in the Inspector sets what is already there on it.
+    While it is on, "Move" steps count for heights only and walls do not pull at each other's ends;
   - "Move" and "Turn" set the steps, or none;
   - Ctrl while dragging does the opposite of the step setting, Shift lets go of surfaces and ends.
 - **Copy:** Alt while dragging moves copies and leaves the originals. Ctrl+C and Ctrl+V paste at the mouse,
