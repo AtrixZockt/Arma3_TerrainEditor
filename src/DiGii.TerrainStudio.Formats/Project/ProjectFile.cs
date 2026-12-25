@@ -38,6 +38,9 @@ public sealed record ProjectHeader
     public IReadOnlyList<PlaceName> Places { get; init; } = [];
     public IReadOnlyList<PlaceName>? FilePlaces { get; init; }
 
+    /// <summary>The folders of the layer list, empty ones too.</summary>
+    public IReadOnlyList<string>? Folders { get; init; }
+
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
 }
@@ -53,7 +56,7 @@ public sealed record ProjectHeader
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 12;
+    public const int FormatVersion = 13;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -81,7 +84,7 @@ public static class ProjectFile
                 CREATE TABLE satellite(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE satellite_blocks(block INTEGER PRIMARY KEY, data BLOB NOT NULL);
                 CREATE TABLE models(id INTEGER PRIMARY KEY, path TEXT NOT NULL);
-                CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL);
+                CREATE TABLE layers(id INTEGER PRIMARY KEY, name TEXT NOT NULL, visible INTEGER NOT NULL, locked INTEGER NOT NULL, priority INTEGER NOT NULL, folder TEXT);
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE lines(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
@@ -98,7 +101,7 @@ public static class ProjectFile
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
-                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces,
+                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Folders = world.Folders,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -204,7 +207,7 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
 
-            using (var cmd = Command(db, tx, "INSERT INTO layers(id, name, visible, locked, priority) VALUES($i, $n, $v, $l, $p)", "$i", "$n", "$v", "$l", "$p"))
+            using (var cmd = Command(db, tx, "INSERT INTO layers(id, name, visible, locked, priority, folder) VALUES($i, $n, $v, $l, $p, $f)", "$i", "$n", "$v", "$l", "$p", "$f"))
                 for (int i = 0; i < world.Layers.Count; i++)
                 {
                     var l = world.Layers[i];
@@ -213,6 +216,7 @@ public static class ProjectFile
                     cmd.Parameters[2].Value = l.Visible ? 1 : 0;
                     cmd.Parameters[3].Value = l.Locked ? 1 : 0;
                     cmd.Parameters[4].Value = l.Priority;
+                    cmd.Parameters[5].Value = (object?)l.Folder ?? DBNull.Value;
                     cmd.ExecuteNonQuery();
                 }
 
@@ -351,16 +355,17 @@ public static class ProjectFile
 
         if (version >= 2)
         {
-            using (var cmd = new SqliteCommand("SELECT name, visible, locked, priority FROM layers ORDER BY id", db))
+            using (var cmd = new SqliteCommand($"SELECT name, visible, locked, priority, {(version >= 13 ? "folder" : "NULL")} FROM layers ORDER BY id", db))
             using (var r = cmd.ExecuteReader())
             {
                 var layers = new List<ObjectLayer>();
                 while (r.Read())
-                    layers.Add(new ObjectLayer(r.GetString(0)) { Visible = r.GetInt32(1) != 0, Locked = r.GetInt32(2) != 0, Priority = r.GetInt32(3) });
+                    layers.Add(new ObjectLayer(r.GetString(0)) { Visible = r.GetInt32(1) != 0, Locked = r.GetInt32(2) != 0, Priority = r.GetInt32(3), Folder = r.IsDBNull(4) ? null : r.GetString(4) });
                 if (layers.Count > 0)
                 {
                     world.Layers.Clear();
                     world.Layers.AddRange(layers);
+                    world.Folders = header.Folders ?? [];
                 }
             }
             using (var cmd = new SqliteCommand($"SELECT path, content, {(version >= 5 ? "file" : "NULL")} FROM libraries ORDER BY id", db))

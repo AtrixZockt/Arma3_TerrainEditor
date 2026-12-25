@@ -5,54 +5,103 @@
              x:Class="DiGii.TerrainStudio.App.Views.HierarchyView"
              x:DataType="vm:HierarchyViewModel">
   <UserControl.Styles>
-    <!-- The eye and lock columns: a darker strip down the left side. -->
+    <Style Selector="ItemsControl#Body > ContentPresenter" x:DataType="vm:HierarchySection">
+      <Setter Property="c:SectionStack.Wanted" Value="{Binding WantedHeight}" />
+    </Style>
+
+    <!-- The heading of a section stays where it is; its rows scroll below it. -->
+    <Style Selector="Border.bar">
+      <Setter Property="Height" Value="25" />
+      <Setter Property="Background" Value="#3A3A3A" />
+      <Setter Property="BorderBrush" Value="#232323" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Border.bar:pointerover"><Setter Property="Background" Value="#434343" /></Style>
+    <Style Selector="TextBlock.heading"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#E6E6E6" /></Style>
+    <Style Selector="TextBlock.heading.none"><Setter Property="FontWeight" Value="Normal" /><Setter Property="Foreground" Value="#A3A3A3" /></Style>
+    <Style Selector="Button.add">
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="20" />
+      <Setter Property="Margin" Value="4,0,4,0" />
+    </Style>
+
+    <!-- The eye and the lock show under the mouse, and stay where a layer is hidden or locked. -->
     <Style Selector="Button.cell">
-      <Setter Property="Width" Value="20" />
+      <Setter Property="Width" Value="16" />
       <Setter Property="MinHeight" Value="20" />
       <Setter Property="Height" Value="20" />
       <Setter Property="Padding" Value="0" />
       <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Background" Value="#2A2A2A" />
-      <Setter Property="Foreground" Value="#747474" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#B5B5B5" />
       <Setter Property="Focusable" Value="False" />
     </Style>
-    <Style Selector="Button.cell:pointerover"><Setter Property="Background" Value="#2A2A2A" /><Setter Property="Foreground" Value="#E6E6E6" /></Style>
-    <Style Selector="ListBoxItem:selected Button.cell"><Setter Property="Background" Value="#285279" /><Setter Property="Foreground" Value="#C4D6E8" /></Style>
-    <Style Selector="c|Glyph.unlocked"><Setter Property="Opacity" Value="0" /></Style>
-    <Style Selector="ListBoxItem:pointerover c|Glyph.unlocked"><Setter Property="Opacity" Value="0.45" /></Style>
-    <Style Selector="c|Glyph.hidden"><Setter Property="Foreground" Value="#D0D0D0" /></Style>
+    <Style Selector="Button.cell:pointerover"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#F0F0F0" /></Style>
+    <Style Selector="Button.cell c|Glyph"><Setter Property="Opacity" Value="0" /></Style>
+    <Style Selector="ListBoxItem:pointerover Button.cell c|Glyph"><Setter Property="Opacity" Value="0.6" /></Style>
+    <Style Selector="Button.cell:pointerover c|Glyph"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.cell c|Glyph.keep"><Setter Property="Opacity" Value="1" /><Setter Property="Foreground" Value="#E3C75A" /></Style>
+    <Style Selector="ListBoxItem:pointerover Button.cell c|Glyph.keep"><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="Button.cell c|Glyph.keep.fixed"><Setter Property="Foreground" Value="#8A8A8A" /></Style>
+
     <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#8F8F8F" /></Style>
     <Style Selector="ListBoxItem:selected TextBlock.count"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
-    <Style Selector="TextBlock.heading"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#E6E6E6" /></Style>
-    <Style Selector="TextBlock.off"><Setter Property="Foreground" Value="#8A8A8A" /></Style>
+    <Style Selector="c|Glyph.target"><Setter Property="Foreground" Value="#5B9FDC" /></Style>
+    <Style Selector="ListBoxItem:selected c|Glyph.target"><Setter Property="Foreground" Value="#FFFFFF" /></Style>
+    <Style Selector="TextBlock.off"><Setter Property="Foreground" Value="#7E7E7E" /></Style>
+    <Style Selector="c|Glyph.off"><Setter Property="Opacity" Value="0.42" /></Style>
+    <Style Selector="ListBoxItem.drop /template/ ContentPresenter"><Setter Property="Background" Value="#3B5268" /></Style>
   </UserControl.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Top" Classes="strip">
-      <DockPanel>
-        <Button DockPanel.Dock="Left" Classes="icon" Command="{Binding NewLayerCommand}" Margin="0,0,4,0" ToolTip.Tip="New layer"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
-        <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search names, layers, models" />
-      </DockPanel>
+      <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search names, layers, models" />
     </Border>
-    <ListBox x:Name="List" Background="Transparent" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
-      <ListBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:HierarchyRow">
-          <DockPanel Background="Transparent" Height="20" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="800" DoubleTapped="OnRowDoubleTapped">
-            <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnEye">
-              <c:Glyph Size="12" Data="{Binding Eye}" Classes.hidden="{Binding !IsShown}" IsVisible="{Binding HasSwitches}" />
-            </Button>
-            <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnLock">
-              <c:Glyph Size="12" Data="{x:Static c:Icons.Lock}" Classes.unlocked="{Binding !IsLocked}" IsVisible="{Binding ShowsLock}" />
-            </Button>
-            <Border DockPanel.Dock="Left" Width="{Binding Indent}" />
-            <Border DockPanel.Dock="Left" Width="20" Background="Transparent" PointerPressed="OnCaret">
-              <c:Glyph Size="12" Data="{Binding Caret}" Foreground="#9B9B9B" IsVisible="{Binding HasCaret}" />
+    <ItemsControl x:Name="Body" Background="Transparent" ItemsSource="{Binding Sections}">
+      <ItemsControl.Template>
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}"><ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" /></Border>
+        </ControlTemplate>
+      </ItemsControl.Template>
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate><c:SectionStack /></ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:HierarchySection">
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Classes="bar" DataContext="{Binding Head}" PointerPressed="OnBar">
+              <DockPanel x:DataType="vm:HierarchyRow">
+                <Border DockPanel.Dock="Left" Width="24"><c:Glyph Size="12" Data="{Binding Caret}" Foreground="#9B9B9B" IsVisible="{Binding HasCaret}" /></Border>
+                <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" Margin="0,0,6,0" />
+                <Button DockPanel.Dock="Right" Classes="icon add" Command="{Binding Add}" IsVisible="{Binding Add, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding AddTip}"><c:Glyph Size="14" Data="{x:Static c:Icons.Plus}" /></Button>
+                <Button DockPanel.Dock="Right" Classes="icon add" Click="OnAdd" IsVisible="{Binding Add, Converter={x:Static ObjectConverters.IsNull}}" ToolTip.Tip="{Binding AddTip}"><c:Glyph Size="14" Data="{x:Static c:Icons.Plus}" /></Button>
+                <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Classes="heading" Classes.none="{Binding IsEmpty}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
             </Border>
-            <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" Margin="0,0,5,0" />
-            <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" Margin="8,0,8,0" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding Name}" Classes.heading="{Binding IsHeading}" Classes.off="{Binding !IsShown}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+            <ListBox Classes="rows" Background="Transparent" Padding="0,2" IsVisible="{Binding Head.IsOpen}" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:HierarchyRow">
+                  <DockPanel Background="Transparent" Height="20" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="800" Tapped="OnRowTapped" DoubleTapped="OnRowDoubleTapped">
+                    <Button DockPanel.Dock="Left" Classes="cell" Margin="2,0,0,0" IsEnabled="{Binding HasSwitches}" Click="OnEye">
+                      <c:Glyph Size="12" Data="{Binding Eye}" Classes.keep="{Binding !IsShown}" IsVisible="{Binding HasSwitches}" />
+                    </Button>
+                    <Button DockPanel.Dock="Left" Classes="cell" IsEnabled="{Binding HasSwitches}" Click="OnLock">
+                      <c:Glyph Size="12" Data="{x:Static c:Icons.Lock}" Classes.keep="{Binding IsLocked}" Classes.fixed="{Binding IsFixed}" IsVisible="{Binding ShowsLock}" />
+                    </Button>
+                    <Border DockPanel.Dock="Left" Width="{Binding Indent}" />
+                    <Border DockPanel.Dock="Left" Width="18"><c:Glyph Size="12" Data="{Binding Caret}" Foreground="#9B9B9B" IsVisible="{Binding HasCaret}" /></Border>
+                    <c:Glyph DockPanel.Dock="Left" Size="14" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" Classes.off="{Binding !IsShown}" Margin="0,0,5,0" />
+                    <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" Margin="6,0,30,0" VerticalAlignment="Center" />
+                    <Border DockPanel.Dock="Right" Background="Transparent" IsVisible="{Binding IsTarget}" ToolTip.Tip="{Binding TargetTip}" Margin="4,0,0,0"><c:Glyph Classes="target" Size="12" Data="{x:Static c:Icons.Pen}" /></Border>
+                    <TextBlock Text="{Binding Name}" Classes.off="{Binding !IsShown}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                  </DockPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
           </DockPanel>
         </DataTemplate>
-      </ListBox.ItemTemplate>
-    </ListBox>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </DockPanel>
 </UserControl>

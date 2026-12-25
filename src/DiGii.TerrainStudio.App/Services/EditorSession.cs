@@ -445,6 +445,17 @@ public sealed partial class EditorSession : ObservableObject
         ViewChanged?.Invoke();
     }
 
+    /// <summary>Shows and hides several layers at once.</summary>
+    public void SetLayersVisible(Func<int, bool> visible)
+    {
+        if (Terrain is not { } t) return;
+        for (int l = 0; l < t.World.Layers.Count; l++) t.World.Layers[l].Visible = visible(l);
+        if (selection.Any(k => !IsLayerVisible(t.World, t.World.Objects[k].Layer)))
+            Select(selection.Where(k => IsLayerVisible(t.World, t.World.Objects[k].Layer)).ToList());
+        LayersChanged?.Invoke();
+        ViewChanged?.Invoke();
+    }
+
     /// <summary>Raised when a layer was shown, hidden or changed.</summary>
     public event Action? LayersChanged;
 

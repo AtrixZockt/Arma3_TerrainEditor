@@ -495,13 +495,15 @@ public class SessionEditingTests
         s.Dialogs = dialogs;
         var hierarchy = new HierarchyViewModel(s);
         Assert.Equal(2, hierarchy.Nodes.Count);
-        hierarchy.Nodes[1].IsExpanded = true;
+        HierarchyRow Houses() => hierarchy.Rows.Single(r => r.Node == hierarchy.Nodes[1]);
+        hierarchy.ToggleOpenCommand.Execute(Houses());
 
         dialogs.TextAnswers.Enqueue("Pier");
         await hierarchy.NewLayerCommand.ExecuteAsync(null);
         await HeadlessUi.Until(() => hierarchy.Nodes.Count == 3);
         Assert.Equal("Pier", hierarchy.Nodes[2].Name);
-        Assert.True(hierarchy.Nodes[1].IsExpanded, "open layers stay open when the tree is rebuilt");
+        Assert.Equal(2, s.ActiveLayer); // a new layer is where new objects go
+        Assert.True(Houses().IsOpen, "open layers stay open when the tree is rebuilt");
 
         dialogs.TextAnswers.Enqueue("Harbour pier");
         await hierarchy.RenameLayerCommand.ExecuteAsync(hierarchy.Nodes[2]);

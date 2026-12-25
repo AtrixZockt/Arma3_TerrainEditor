@@ -103,6 +103,9 @@ public sealed class TerrainWorld
     /// <summary>The names as the terrain's config had them when it was last read or written; null while there is none.</summary>
     public IReadOnlyList<PlaceName>? FilePlaces { get; set; }
 
+    /// <summary>The folders of the layer list that stay when they are empty. Changed only by <see cref="Editing.PutInFolder"/>.</summary>
+    public IReadOnlyList<string> Folders { get; set; } = [];
+
     public ModelLibrary Models { get; } = new();
 
     public List<WorldObject> Objects { get; } = new();
@@ -173,7 +176,7 @@ public sealed class TerrainWorld
     {
         var copy = new TerrainWorld(Name, BaseHeights is null ? Heights : Heights.Copy())
         {
-            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Folders = Folders, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
             SavedMask = SavedMask, Game = Game, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };

@@ -19,6 +19,9 @@ public sealed class ObjectLayer
     /// <summary>Terrain Builder's layer priority, kept for writing layers back.</summary>
     public int Priority { get; set; }
 
+    /// <summary>The folder it is listed in, "" for none; null as long as nobody chose, see <see cref="LayerFolders"/>.</summary>
+    public string? Folder { get; set; }
+
     public ObjectLayer Copy() => (ObjectLayer)MemberwiseClone();
 
     /// <summary>The layer every terrain has, as in Terrain Builder.</summary>

@@ -53,7 +53,7 @@ public class RoadsModeTests
         public RoadViewModel Panel => (RoadViewModel)Find<RoadView>().DataContext!;
         public RoadProfileViewModel Profile => (RoadProfileViewModel)Find<RoadProfileView>().DataContext!;
         public HierarchyViewModel Hierarchy => (HierarchyViewModel)Find<HierarchyView>().DataContext!;
-        public string Rows => string.Join(" | ", Hierarchy.Rows.TakeWhile(r => r.Key != "layers").Select(r => $"{r.Name} {r.CountText}".Trim()));
+        public string Rows => string.Join(" | ", Hierarchy.Rows.TakeWhile(r => r.Key != "layers").Where(r => !r.IsEmpty).Select(r => $"{r.Name} {r.CountText}".Trim()));
         public Road Only => Assert.Single(Session.RoadList);
 
         public void Tap(PhysicalKey key, RawInputModifiers with = RawInputModifiers.None)
@@ -112,7 +112,7 @@ public class RoadsModeTests
         var natural = world.Heights.Heights.ToArray();
         Assert.True(d.Session.IsRoads && d.Shows<RoadView>() && d.Shows<RoadProfileView>());
         Assert.True(d.Panel.HasNone);
-        Assert.Equal("Roads", d.Rows);
+        Assert.Equal("", d.Rows);
         Assert.Equal("No roads yet.", d.Profile.NothingText);
         Assert.Contains(d.Model.Hints, h => h.What == "draw one");
         EditorWindowTests.Shot(d.Window, "roads-empty.png");

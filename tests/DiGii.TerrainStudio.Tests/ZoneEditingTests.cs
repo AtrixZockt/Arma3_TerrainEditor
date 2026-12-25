@@ -511,9 +511,10 @@ public class ZoneEditingTests
         Assert.Empty(s.Selection);
         HeadlessUi.Pump(20);
         var hierarchy = (HierarchyViewModel)window.GetVisualDescendants().OfType<HierarchyView>().First().DataContext!;
-        Assert.Equal(new[] { "zones", "zone " + zone.Id, "layers" }, hierarchy.Rows.Take(3).Select(r => r.Key));
-        Assert.Equal(hierarchy.Rows[1], hierarchy.SelectedRow);
-        Assert.Equal(world.LiveObjectCount.ToString(), hierarchy.Rows[1].CountText);
+        Assert.Equal(new[] { "zones", "zone " + zone.Id, "layers" }, hierarchy.Rows.Where(r => !r.IsEmpty).Take(3).Select(r => r.Key));
+        var zoneRow = hierarchy.Rows.Single(r => r.Zone is not null);
+        Assert.Equal(zoneRow, hierarchy.SelectedRow);
+        Assert.Equal(world.LiveObjectCount.ToString(), zoneRow.CountText);
 
         // A click on a corner only picks it; dragged, the zone follows and is filled again in the same step.
         Click(Square[2]);
@@ -579,6 +580,7 @@ public class ZoneEditingTests
         // The hierarchy picks zones too, also from another tool.
         s.Tool = EditTool.Move;
         HeadlessUi.Pump(20);
+        hierarchy.ToggleOpenCommand.Execute(hierarchy.Rows.Single(r => r.Key == "zones")); // it folded with the tool
         hierarchy.SelectedRow = hierarchy.Rows.First(r => r.Zone?.KeepClear == true);
         Assert.Equal((EditTool.Zone, "Clearing"), (s.Tool, s.SelectedZone!.Name));
         HeadlessUi.Pump(5);

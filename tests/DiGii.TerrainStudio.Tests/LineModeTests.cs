@@ -52,7 +52,7 @@ public class LineModeTests
         public T Named<T>(string name) where T : Control => Window.GetVisualDescendants().OfType<T>().First(c => c.Name == name && c.IsEffectivelyVisible);
         public LineViewModel Panel => (LineViewModel)Find<LineView>().DataContext!;
         public HierarchyViewModel Hierarchy => (HierarchyViewModel)Find<HierarchyView>().DataContext!;
-        public string Rows => string.Join(" | ", Hierarchy.Rows.TakeWhile(r => r.Key != "layers").Select(r => $"{r.Name} {r.CountText}".Trim()));
+        public string Rows => string.Join(" | ", Hierarchy.Rows.TakeWhile(r => r.Key != "layers").Where(r => !r.IsEmpty).Select(r => $"{r.Name} {r.CountText}".Trim()));
         public HierarchyRow LineRow => Hierarchy.Rows.First(r => r.Kind == HierarchyKind.Line);
         public ObjectLine Only => Assert.Single(Session.LineList);
         public WorldObject[] Set => [.. Session.Terrain!.World.Objects.Where(o => o.Zone == Only.Id && !o.Deleted)];

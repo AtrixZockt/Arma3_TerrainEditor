@@ -95,7 +95,7 @@ libraries in the project's order. Objects are stored by template name in the lay
 exported WRP is found (the mapframe's WRP export folder), each object takes its exact position and id from
 it, so nothing moves. Without the WRP the position is worked out from the template the way Terrain Builder
 does it (upright objects within 1 cm). Ground surfaces come from the exported WRP for now. The Hierarchy
-panel lists the layers, grouped by the start of their names, with an eye to hide each; the Assets panel can show each template library.
+panel lists the layers, in folders by the first word of their names, with an eye to hide each; the Assets panel can show each template library.
 Nothing is written into the Terrain Builder project: File › Save keeps the result as a Terrain Studio project.
 
 **Projects** (`.dtsproj`) are single SQLite files: settings, heights, surfaces, layers, template libraries,
@@ -208,11 +208,18 @@ back. They work in the scene and on the map.
   (Terrain Builder's X is shown below with the easting added). Z is the height of the model's zero point over
   the ground, the value Terrain Builder writes. Type a value and press Enter. Buttons put objects on the
   ground, upright, or along the slope. Several objects show what they are, with Delete.
-- **Layers** (right-click in the Hierarchy, also on its empty space): new, rename, lock, delete (undoable), move the selection into a
-  layer, select all of a layer or of a model. Objects of a locked layer can be selected but not changed.
+- **Hierarchy:** place names, roads, lines, zones and layers each have a heading that stays in place, with a + to add one. The tool
+  in use opens its own. A layer lists its models by kind: trees, bushes, rocks, buildings and so on.
+- **Layers** (right-click in the Hierarchy, also on its empty space): new, rename, lock, delete (undoable), show only one, move the
+  selection into a layer, select all of a layer, a kind or a model. "Split by kind" makes a layer of its own for each kind of object.
+  Objects of a locked layer can be selected but not changed.
+- **Folders** keep layers together in the list and change nothing on the terrain. The + of "Layers" and a right-click make a
+  new one. Drag a layer onto it, or onto another layer to put both into a new folder; drag it onto the heading "Layers" to take it out. "Move to folder" in its menu does the same. Layers start
+  in folders by the first word of their names (`City_chora`, `City_kalamia`). Removing a folder keeps its layers.
+- **Where new objects go:** into the layer with the blue pencil. Right-click another layer and choose "New objects go here" to change it.
 
 **Placing models:** drag a model or template from the Assets panel into the scene. It stands on the ground, or on the floor
-or roof, under the mouse until it is dropped, in the layer last clicked in the Hierarchy. A wall held near the end of
+or roof, under the mouse until it is dropped, in the layer with the blue pencil in the Hierarchy. A wall held near the end of
 another goes on in line with it. Shift places it freely.
 
 **Replacing models:** select objects and press Ctrl+H (or "Replace…" in the Inspector). To change every object of a

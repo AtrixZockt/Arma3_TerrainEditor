@@ -110,6 +110,7 @@ public sealed record MapSymbol(Geometry Shape, IBrush Colour)
     public static MapSymbol Cross { get; } = new(Geometry.Parse("M7 2h2v3.500h3v2H9V14H7V7.500H4v-2h3z"), new ImmutableSolidColorBrush(Color.Parse("#bdbdbd")));
     public static MapSymbol Fuel { get; } = new(Geometry.Parse("M3 2.500h6.500v11H3zM10.500 5L13 7.200v5.300h-1.300V8l-1.200-1z"), new ImmutableSolidColorBrush(Color.Parse("#bdbdbd")));
     public static MapSymbol Layer { get; } = new(Geometry.Parse("M8 3l6 3-6 3-6-3zM2 8.800l6 3 6-3v1.600l-6 3-6-3z"), new ImmutableSolidColorBrush(Color.Parse("#a3a3a3")));
+    public static MapSymbol Folder { get; } = new(Geometry.Parse("M1.500 3.500h5L8 5h6.500v8h-13z"), new ImmutableSolidColorBrush(Color.Parse("#9a9a9a")));
     public static MapSymbol Heights { get; } = new(Geometry.Parse("M1 13.500L6 5l3 4.500L11 7l4 6.500z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Stack { get; } = new(Geometry.Parse("M8 2.500l6 2.800-6 2.800-6-2.800zM2 8l6 2.800L14 8v1.800l-6 2.800-6-2.800z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Paint { get; } = new(Geometry.Parse("M8 2c2.300 3 4 5.200 4 7.300a4 4 0 0 1-8 0C4 7.200 5.700 5 8 2z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));

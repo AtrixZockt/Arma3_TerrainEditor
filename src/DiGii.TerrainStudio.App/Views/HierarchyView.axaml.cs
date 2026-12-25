@@ -2,6 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using CommunityToolkit.Mvvm.Input;
 using DiGii.TerrainStudio.App.ViewModels;
 
 namespace DiGii.TerrainStudio.App.Views;
@@ -16,8 +19,15 @@ public partial class HierarchyView : UserControl
     public HierarchyView()
     {
         InitializeComponent();
-        List.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
-        List.AddHandler(ContextRequestedEvent, OnMenu);
+        Body.AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        Body.AddHandler(ContextRequestedEvent, OnMenu);
+        Body.AddHandler(PointerPressedEvent, OnPress, RoutingStrategies.Tunnel);
+        Body.AddHandler(PointerMovedEvent, OnMove, RoutingStrategies.Tunnel);
+        Body.AddHandler(PointerReleasedEvent, (_, _) => press = null, RoutingStrategies.Tunnel);
+        DragDrop.SetAllowDrop(Body, true);
+        Body.AddHandler(DragDrop.DragOverEvent, OnDragOver);
+        Body.AddHandler(DragDrop.DragLeaveEvent, (_, _) => Mark(null));
+        Body.AddHandler(DragDrop.DropEvent, OnDrop);
     }
 
     private HierarchyViewModel? Model => DataContext as HierarchyViewModel;
@@ -31,22 +41,42 @@ public partial class HierarchyView : UserControl
         if (shown is not null) shown.BringIntoView += Scroll;
     }
 
-    private void Scroll(HierarchyRow row) => List.ScrollIntoView(row);
+    /// <summary>Once the lists have their new height: one that opened just now has none yet.</summary>
+    private void Scroll(HierarchyRow row) => Dispatcher.UIThread.Post(() =>
+        this.GetVisualDescendants().OfType<ListBox>().FirstOrDefault(l => l.DataContext == row.Section)?.ScrollIntoView(row), DispatcherPriority.Background);
 
     private void OnEye(object? sender, RoutedEventArgs e) => Model?.ToggleShownCommand.Execute(RowOf(sender));
     private void OnLock(object? sender, RoutedEventArgs e) => Model?.ToggleRowLockCommand.Execute(RowOf(sender));
 
-    private void OnCaret(object? sender, PointerPressedEventArgs e)
+    private void OnBar(object? sender, PointerPressedEventArgs e)
     {
-        if (RowOf(sender) is not { HasCaret: true } row || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        Model?.ToggleOpenCommand.Execute(row);
-        e.Handled = true; // folding does not select
+        if (RowOf(sender) is not { } head || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        Model?.ToggleOpenCommand.Execute(head);
+        e.Handled = true;
     }
 
-    /// <summary>A double click folds a layer, shows a zone, and on a model selects every one of it in the layer.</summary>
+    /// <summary>The + of the layers offers a layer or a folder; the others do their one thing by themselves.</summary>
+    private void OnAdd(object? sender, RoutedEventArgs e)
+    {
+        if (Model is not { } m) return;
+        Menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        Menu.Items.Add(new MenuItem { Header = "New layer…", Command = m.NewLayerCommand });
+        Menu.Items.Add(new MenuItem { Header = "New folder…", Command = m.NewFolderCommand });
+        Menu.ShowAt((Control)sender!);
+    }
+
+    /// <summary>A click on whatever holds something opens or closes it.</summary>
+    private void OnRowTapped(object? sender, TappedEventArgs e)
+    {
+        if (RowOf(sender) is { HasCaret: true } row && !OnButton(e.Source)) Model?.ToggleOpenCommand.Execute(row);
+    }
+
+    private static bool OnButton(object? source) => (source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is not null;
+
+    /// <summary>A double click shows a zone, and on a model selects every one of it in the layer.</summary>
     private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
     {
-        if (RowOf(sender) is not { } row) return;
+        if (RowOf(sender) is not { } row || OnButton(e.Source)) return;
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Line) Model?.FrameLineCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
@@ -66,6 +96,9 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.F2 when row.Node is { IsLayer: true } n:
                 m.RenameLayerCommand.Execute(n);
+                break;
+            case Key.F2 when row.Kind == HierarchyKind.Folder:
+                m.RenameFolderCommand.Execute(row);
                 break;
             case Key.F2 when row.Zone is not null:
                 m.RenameZoneCommand.Execute(row);
@@ -116,12 +149,13 @@ public partial class HierarchyView : UserControl
         }
         void Show()
         {
-            menu.ShowAt(List, true);
+            menu.ShowAt(Body, true);
             e.Handled = true;
         }
         if (RowOf(e.Source) is not { } row)
         {
             Add("New layer…", m.NewLayerCommand, null);
+            Add("New folder…", m.NewFolderCommand, null);
             menu.Items.Add(new Separator());
             Add("Draw a zone", m.DrawZoneCommand, null);
             Add("Draw a line", m.DrawLineCommand, null);
@@ -163,7 +197,7 @@ public partial class HierarchyView : UserControl
             }
             else if (row.Key == HierarchyRow.ImportedKey) Add("Import again…", m.ImportHeightsCommand, null);
             Add("New height layer…", m.NewHeightLayerCommand, null);
-            menu.ShowAt(List, true);
+            menu.ShowAt(Body, true);
             e.Handled = true;
             return;
         }
@@ -184,7 +218,7 @@ public partial class HierarchyView : UserControl
                 Add("Import shapefile…", m.ImportRoadsCommand, null);
                 Add("Export…", m.ExportRoadsCommand, null);
             }
-            menu.ShowAt(List, true);
+            menu.ShowAt(Body, true);
             e.Handled = true;
             return;
         }
@@ -194,7 +228,7 @@ public partial class HierarchyView : UserControl
             Add("Export mask…", m.ExportMaskCommand, null);
             menu.Items.Add(new Separator());
             Add("Add surface…", m.AddSurfaceCommand, null);
-            menu.ShowAt(List, true);
+            menu.ShowAt(Body, true);
             e.Handled = true;
             return;
         }
@@ -237,22 +271,102 @@ public partial class HierarchyView : UserControl
         if (row.Node is { IsLayer: true } layer)
         {
             Add("Move the selection into this layer", m.MoveSelectionHereCommand, layer);
+            Add("New objects go here", m.MakeTargetCommand, layer).IsEnabled = !row.IsTarget;
             menu.Items.Add(new Separator());
             Add("Rename…", m.RenameLayerCommand, layer).InputGesture = new KeyGesture(Key.F2);
             Add("Delete layer…", m.DeleteLayerCommand, layer);
+            if (layer.Children.Select(c => c.Category).Distinct().Count() > 1) Add("Split by kind", m.SplitCommand, layer);
+            var into = new MenuItem { Header = "Move to folder" };
+            foreach (var f in m.Folders.Where(f => f != layer.Folder)) into.Items.Add(new MenuItem { Header = new TextBlock { Text = f }, Command = new RelayCommand(() => m.PutInFolder(layer, f)) });
+            if (layer.Folder.Length > 0) into.Items.Add(new MenuItem { Header = "No folder", Command = new RelayCommand(() => m.PutInFolder(layer, "")) });
+            if (into.Items.Count > 0) into.Items.Add(new Separator());
+            into.Items.Add(new MenuItem { Header = "New folder…", Command = m.NewFolderCommand, CommandParameter = layer });
+            menu.Items.Add(into);
+        }
+        if (row.Kind == HierarchyKind.Folder)
+        {
+            menu.Items.Add(new Separator());
+            Add("Rename folder…", m.RenameFolderCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add("Remove folder, keep its layers", m.RemoveFolderCommand, row);
         }
         if (row.HasSwitches)
         {
             menu.Items.Add(new Separator());
             Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
             Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
+            if (row.Kind != HierarchyKind.Section) Add(row.Kind == HierarchyKind.Folder ? "Show only this folder" : "Show only this layer", m.ShowOnlyCommand, row);
+            Add("Show all layers", m.ShowAllCommand, null);
         }
-        if (row.HasSwitches || row.Kind == HierarchyKind.Model)
+        if (row.HasSwitches || row.Kind is HierarchyKind.Model or HierarchyKind.Category or HierarchyKind.Folder)
         {
             menu.Items.Add(new Separator());
-            Add("New layer…", m.NewLayerCommand, null);
+            if (row.Kind == HierarchyKind.Folder) Add("New layer in this folder…", m.NewLayerCommand, row);
+            else Add("New layer…", m.NewLayerCommand, null);
+            Add("New folder…", m.NewFolderCommand, null);
         }
-        menu.ShowAt(List, true);
+        menu.ShowAt(Body, true);
+        e.Handled = true;
+    }
+
+    // ---- Layers dragged into folders ----
+
+    private PointerPressedEventArgs? press;
+    private Point pressPoint;
+    private HierarchyNode? pressed, dragged;
+    private ListBoxItem? marked;
+
+    private void Mark(ListBoxItem? row)
+    {
+        if (row == marked) return;
+        marked?.Classes.Remove("drop");
+        marked = row;
+        marked?.Classes.Add("drop");
+    }
+
+    private void OnPress(object? sender, PointerPressedEventArgs e)
+    {
+        press = null;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || RowOf(e.Source) is not { Kind: HierarchyKind.Layer, Node: { } layer } || OnButton(e.Source)) return;
+        (press, pressed, pressPoint) = (e, layer, e.GetPosition(this));
+    }
+
+    private async void OnMove(object? sender, PointerEventArgs e)
+    {
+        if (press is not { } start || Point.Distance(e.GetPosition(this), pressPoint) < 6) return;
+        press = null;
+        dragged = pressed;
+        try
+        {
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateText(dragged!.Name));
+            await DragDrop.DoDragDropAsync(start, data, DragDropEffects.Move);
+        }
+        finally
+        {
+            dragged = null;
+            Mark(null);
+        }
+    }
+
+    /// <summary>Marks what the layer would go to: a folder, or a layer it would share a new folder with.</summary>
+    private void OnDragOver(object? sender, DragEventArgs e)
+    {
+        var row = RowOf(e.Source);
+        bool takes = dragged is not null && Model?.TakesDrop(row, dragged) == true;
+        HierarchyRow? target = null;
+        if (takes && Model!.PartnerAt(row, dragged!) is not null) target = row;
+        else if (takes && Model!.FolderAt(row) is { Length: > 0 } folder) target = Model.Rows.FirstOrDefault(r => r.Kind == HierarchyKind.Folder && r.Name == folder);
+        Mark(target is null ? null : this.GetVisualDescendants().OfType<ListBoxItem>().FirstOrDefault(i => i.DataContext == target));
+        e.DragEffects = takes ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        var row = RowOf(e.Source);
+        // Once the drag is over: a question cannot be asked in the middle of it.
+        if (dragged is { } layer && Model is { } m) Dispatcher.UIThread.Post(() => _ = m.DropAsync(layer, row));
+        Mark(null);
         e.Handled = true;
     }
 }

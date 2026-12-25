@@ -1,5 +1,6 @@
 using System.Numerics;
 using CommunityToolkit.Mvvm.ComponentModel;
+using DiGii.TerrainStudio.App.ViewModels;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats;
 using DiGii.TerrainStudio.Objects;
@@ -487,6 +488,17 @@ public sealed partial class EditorSession
         Select(list);
     }
 
+    /// <summary>Every object of these models in a layer.</summary>
+    public void SelectModels(IReadOnlySet<int> models, int layer)
+    {
+        if (Terrain is not { } t) return;
+        var objects = t.World.Objects;
+        var list = new List<int>();
+        for (int k = 0; k < objects.Count; k++)
+            if (objects[k].Layer == layer && models.Contains(objects[k].ModelIndex)) list.Add(k);
+        Select(list);
+    }
+
     public void SelectLayer(int layer) => SelectLayers(new HashSet<int> { layer });
 
     /// <summary>Every object of these layers.</summary>
@@ -502,10 +514,64 @@ public sealed partial class EditorSession
 
     // ---- Layers ----
 
-    public void AddLayer(string name)
+    /// <param name="folder">The folder it goes into; null lets its name decide.</param>
+    public void AddLayer(string name, string? folder = null)
     {
         if (History is null) return;
-        History.Do(new AddLayer(new ObjectLayer(UniqueLayerName(name))));
+        History.Do(new AddLayer(new ObjectLayer(UniqueLayerName(name)) { Folder = folder }));
+    }
+
+    /// <summary>Makes an empty folder in the list of layers.</summary>
+    public void AddFolder(string name)
+    {
+        if (Terrain is not { } t || History is null) return;
+        if (LayerFolders.Of(t.World.Layers).Concat(t.World.Folders).Contains(name, StringComparer.OrdinalIgnoreCase)) { Warn($"There is already a folder {name}."); return; }
+        History.Do(new PutInFolder([], name, $"New folder {name}"));
+    }
+
+    /// <summary>Gives a folder another name; an empty name removes it. Its layers stay either way.</summary>
+    public void RenameFolder(string folder, string name)
+    {
+        if (Terrain is not { } t || History is null || folder == name) return;
+        var now = LayerFolders.Of(t.World.Layers, t.World.Folders);
+        History.Do(new PutInFolder([.. t.World.Layers.Where((_, l) => now[l] == folder)], name, name.Length == 0 ? $"Remove folder {folder}" : $"Rename folder {folder}", folder));
+    }
+
+    /// <summary>Puts layers into a folder of the hierarchy; "" takes them out.</summary>
+    public void PutInFolder(IReadOnlyList<int> layers, string folder)
+    {
+        if (Terrain is not { } t || History is null || layers.Count == 0) return;
+        folder = folder.Trim();
+        var now = LayerFolders.Of(t.World.Layers, t.World.Folders);
+        if (layers.All(l => now[l] == folder)) return;
+        string what = layers.Count == 1 ? "layer " + t.World.Layers[layers[0]].Name : $"{layers.Count} layers";
+        History.Do(new PutInFolder(layers.Select(l => t.World.Layers[l]).ToArray(), folder, folder.Length == 0 ? $"Take {what} out of the folder" : $"Put {what} into {folder}"));
+    }
+
+    /// <summary>Makes a layer of its own for each kind of object in a layer: trees, bushes, rocks and so on.</summary>
+    public void SplitLayer(int layer)
+    {
+        if (Terrain is not { } t || History is null || (uint)layer >= (uint)t.World.Layers.Count) return;
+        var world = t.World;
+        var from = world.Layers[layer];
+        if (from.Locked) { Warn($"The layer {from.Name} is locked."); return; }
+        var kinds = new SortedDictionary<ObjectCategory, List<int>>();
+        for (int k = 0; k < world.Objects.Count; k++)
+        {
+            var o = world.Objects[k];
+            if (o.Layer != layer || o.Deleted || o.Zone != 0) continue;
+            var kind = world.Models[o.ModelIndex].Category;
+            if (!kinds.TryGetValue(kind, out var list)) kinds[kind] = list = [];
+            list.Add(k);
+        }
+        if (kinds.Count < 2) { Warn($"The layer {from.Name} holds a single kind of object."); return; }
+        bool plain = from.Name == ObjectLayer.DefaultName;
+        var parts = kinds.Select(k => (new ObjectLayer(UniqueLayerName(plain ? HierarchyViewModel.CategoryName(k.Key) : $"{from.Name}_{HierarchyViewModel.CategoryName(k.Key).ToLowerInvariant().Replace(' ', '_')}"))
+            { Visible = from.Visible, Folder = from.Folder, Priority = from.Priority }, k.Value.ToArray())).ToList();
+        bool target = activeLayer is null ? layer == 0 : activeLayer == from;
+        History.Do(new SplitLayer(world, layer, parts));
+        if (target && !world.Layers.Contains(from)) ActiveLayer = world.Layers.IndexOf((parts.Find(p => world.Models[world.Objects[p.Item2[0]].ModelIndex].Category == ObjectCategory.Building) is { Item1: not null } b ? b : parts[0]).Item1);
+        Info($"Split {from.Name} into {parts.Count} layers");
     }
 
     public string UniqueLayerName(string name)

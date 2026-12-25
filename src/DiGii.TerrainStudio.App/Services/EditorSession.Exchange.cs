@@ -157,7 +157,7 @@ public sealed partial class EditorSession
 
     private ObjectLayer? activeLayer; // the layer itself: its index changes when others are deleted
 
-    /// <summary>The layer new objects go into: the one last clicked in the hierarchy or chosen for the brush.</summary>
+    /// <summary>The layer new objects go into: the one with the pencil in the hierarchy.</summary>
     public int ActiveLayer
     {
         get => activeLayer is not null && Terrain is { } t ? Math.Max(0, t.World.Layers.IndexOf(activeLayer)) : 0;
