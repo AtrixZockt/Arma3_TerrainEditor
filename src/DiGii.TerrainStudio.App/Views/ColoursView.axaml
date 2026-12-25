@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.ColoursView"
+             x:DataType="vm:ColoursViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#8F8F8F" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.count, ListBoxItem:selected TextBlock.muted"><Setter Property="Foreground" Value="#C4D6E8" /></Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="176,*">
+    <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+      <ListBox x:Name="Lists" ItemsSource="{Binding Lists}" SelectedIndex="{Binding ListIndex, Mode=TwoWay}" Padding="0,3">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:SurfaceList">
+            <DockPanel Height="20" Background="Transparent">
+              <c:Glyph DockPanel.Dock="Left" Size="14" Margin="7,0,6,0" Data="{Binding Icon}" Foreground="{Binding Tint}" />
+              <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding CountText}" VerticalAlignment="Center" Margin="6,0,8,0" />
+              <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" Classes="strip">
+        <DockPanel>
+          <Button DockPanel.Dock="Left" x:Name="KeepButton" Content="Keep this colour" Command="{Binding KeepCommand}" IsEnabled="{Binding HasTerrain}" ToolTip.Tip="Puts the colour in use under My colours, for every terrain" />
+          <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+      <Panel>
+        <ListBox x:Name="Swatches" Classes="tiles" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected, Mode=TwoWay}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ColourItem">
+              <StackPanel Width="76" ToolTip.Tip="{Binding Tip}" Background="Transparent">
+                <StackPanel.ContextMenu>
+                  <ContextMenu IsEnabled="{Binding IsOwn}">
+                    <MenuItem Header="Remove from my colours" Command="{Binding $parent[ListBox].((vm:ColoursViewModel)DataContext).DropCommand}" CommandParameter="{Binding}" />
+                  </ContextMenu>
+                </StackPanel.ContextMenu>
+                <Border Width="66" Height="44" HorizontalAlignment="Center" CornerRadius="2" Background="{Binding Patch}" />
+                <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" />
+                <TextBlock Classes="tile muted" Text="{Binding Colour}" HorizontalAlignment="Center" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Classes="muted" Text="{Binding NothingText}" Margin="12,10" IsHitTestVisible="False" />
+      </Panel>
+    </DockPanel>
+  </Grid>
+</UserControl>

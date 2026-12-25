@@ -80,6 +80,8 @@ public static class Icons
     public static Geometry Minus { get; } = Geometry.Parse("M3 8h10");
     public static Geometry Whole { get; } = Geometry.Parse("M2.500 6v-3.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10");
     public static Geometry Camera { get; } = Geometry.Parse("M8 8.500L5 2.500h6zM8 9.500a2 2 0 1 0 .01 0z");
+    public static Geometry Stamp { get; } = Geometry.Parse("M6 9c.500-1.500-1-2.800-1-4.500a3 3 0 0 1 6 0C11 6.200 9.500 7.500 10 9h3v2.500H3V9zM3 14h10");
+    public static Geometry HalfSun { get; } = Geometry.Parse("M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3zM8 3v10M9.500 5v6M11 6v4");
     public static Geometry Drop { get; } = Geometry.Parse("M8 2c2.300 3 4 5.200 4 7.300a4 4 0 0 1-8 0C4 7.200 5.700 5 8 2z");
     public static Geometry Blend { get; } = Geometry.Parse("M8 2v3c0 1.500-2 1.500-2 3s2 1.500 2 3v3M2 4h3M2 8h1.500M2 12h3M11 4h3M12.500 8H14M11 12h3");
     public static Geometry Bucket { get; } = Geometry.Parse("M7 2.500l6 6-5.500 5a1.500 1.500 0 0 1-2 0L2.500 10.500a1.500 1.500 0 0 1 0-2zM3 8.500h9.500M14 11v2");
@@ -114,6 +116,7 @@ public sealed record MapSymbol(Geometry Shape, IBrush Colour)
     public static MapSymbol Heights { get; } = new(Geometry.Parse("M1 13.500L6 5l3 4.500L11 7l4 6.500z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Stack { get; } = new(Geometry.Parse("M8 2.500l6 2.800-6 2.800-6-2.800zM2 8l6 2.800L14 8v1.800l-6 2.800-6-2.800z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Paint { get; } = new(Geometry.Parse("M8 2c2.300 3 4 5.200 4 7.300a4 4 0 0 1-8 0C4 7.200 5.700 5 8 2z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
+    public static MapSymbol Photo { get; } = new(Geometry.Parse("M2 3h12v10H2zM3.300 11.700h9.400L9.800 7.200 7.600 10 6 8.300z"), new ImmutableSolidColorBrush(Color.Parse("#7FA3BD")));
     public static MapSymbol Mask { get; } = new(Geometry.Parse("M2 2h5v5H2zM9 9h5v5H9zM9 2h5v5H9zM2 9h5v5H2z"), new ImmutableSolidColorBrush(Color.Parse("#c9b27a")));
     public static MapSymbol Road { get; } = new(Geometry.Parse("M4.800 2h2.400v12H2.200zM8.800 2h2.400l2.600 12H8.800z"), new ImmutableSolidColorBrush(Color.Parse("#c9c2b4")));
     public static MapSymbol Wall { get; } = new(Geometry.Parse("M1.500 4h4.500v3.500H1.500zM7 4h7.500v3.500H7zM1.500 8.500h7.500V12H1.500zM10 8.500h4.500V12H10z"), new ImmutableSolidColorBrush(Color.Parse("#B9B2A4")));

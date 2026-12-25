@@ -44,6 +44,7 @@ public sealed partial class GroundViewModel : Tool
     public GroundViewModel(EditorSession session)
     {
         this.session = session;
+        Picture = new PictureViewModel(session);
         Id = "Ground";
         Title = "Ground";
         session.PaintChanged += Refresh;
@@ -61,6 +62,21 @@ public sealed partial class GroundViewModel : Tool
     private SurfaceSettings S => session.Paint;
     private static SurfaceSettings First => SurfaceSettings.First;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    // ---- The two pages ----
+
+    /// <summary>The page for the satellite picture.</summary>
+    public PictureViewModel Picture { get; }
+    public bool IsPicturePage { get => session.Picture.Page; set => Turn(true); }
+    public bool IsSurfacePage { get => !session.Picture.Page; set => Turn(false); }
+    private void Turn(bool picture)
+    {
+        session.ShowPicturePage(picture);
+        OnPropertyChanged(string.Empty); // the button of the page in use stays down
+    }
+
+    public bool ShowsPicture => session.IsPicture;
+    public bool ShowsSurfaces => session.IsGround && !session.IsPicture;
 
     // ---- The tools ----
 
@@ -260,7 +276,7 @@ public sealed partial class GroundViewModel : Tool
         refreshing = true;
         try
         {
-            foreach (var t in Tools) t.IsActive = session.IsGround && t.Tool == S.Tool;
+            foreach (var t in Tools) t.IsActive = ShowsSurfaces && t.Tool == S.Tool;
             var mask = session.Mask;
             var names = mask?.Surfaces.Select(s => EditorSession.Nice(s.Name, mask)).ToList() ?? [];
             if (!names.SequenceEqual(Surfaces))

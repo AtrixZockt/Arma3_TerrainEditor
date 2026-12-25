@@ -50,7 +50,7 @@ public sealed partial class EditorSession
     private IReadOnlyList<Vector3?> measuredColours = [];
 
     /// <summary>A stroke is being made.</summary>
-    public bool IsPainting => paint is not null;
+    public bool IsPainting => paint is not null || picture is not null;
 
     /// <summary>The surface that is painted: an index into the mask's list.</summary>
     public int ActiveSurface => Mask is { } m ? Math.Max(0, m.Surfaces.FindIndex(s => string.Equals(s.Name, Paint.Surface, StringComparison.OrdinalIgnoreCase))) : -1;
@@ -61,6 +61,7 @@ public sealed partial class EditorSession
     public void SetSurfaceTool(SurfaceTool tool)
     {
         EndPaint();
+        ShowPicturePage(false);
         Tool = EditTool.Ground;
         if (Paint.Tool == tool) return;
         Paint.Tool = tool;
@@ -95,6 +96,7 @@ public sealed partial class EditorSession
     private void LeaveGround()
     {
         EndPaint();
+        IsPicking = false;
         SavePaint();
         GroundText = "";
     }
@@ -102,6 +104,8 @@ public sealed partial class EditorSession
     private void ForgetGround()
     {
         paint = null;
+        ForgetPictureTerrain();
+        readQuietly = false;
         readingMask = null;
         maskFailed = false;
         paintVersion++;
@@ -118,7 +122,12 @@ public sealed partial class EditorSession
     private bool IsGroundWorking => IsGroundBusy && (readingMask is null || readingMask.IsCompleted);
 
     /// <summary>Reads the mask the first time it is needed; false when there is none to work on.</summary>
-    public Task<bool> EnsureMaskAsync() => Terrain is null ? Task.FromResult(false) : Mask is not null ? Task.FromResult(true) : readingMask ??= ReadMaskAsync(Terrain);
+    public async Task<bool> EnsureMaskAsync()
+    {
+        readQuietly = false;
+        if (Terrain is not { } t) return false;
+        return Mask is not null || await (readingMask ??= ReadMaskAsync(t));
+    }
 
     private async Task<bool> ReadMaskAsync(LoadedTerrain t)
     {
@@ -129,6 +138,9 @@ public sealed partial class EditorSession
             var log = new List<string>();
             var opened = await Task.Run(() => SurfaceMaskFiles.Open(t.World, t.Satellite, t.Drive, log));
             if (Terrain != t) return false;
+            bool quiet = readQuietly;
+            readQuietly = false;
+            if (quiet && opened is null) { readingMask = null; return false; } // it tells who asks for it
             foreach (var line in log)
                 if (line.StartsWith(' ') || opened is null) Warn("Surfaces: " + line.Trim());
                 else Info(line);
@@ -149,6 +161,7 @@ public sealed partial class EditorSession
         catch (Exception e)
         {
             if (Terrain != t) return false;
+            if (readQuietly) { readQuietly = false; readingMask = null; return false; }
             Error("Could not read the surfaces of the ground: " + e.Message);
             GroundText = "The surfaces could not be read";
             readingMask = null; // the next try may go better
@@ -208,8 +221,9 @@ public sealed partial class EditorSession
     /// <param name="restore">Takes painting back instead, whatever the tool (Shift).</param>
     public bool BeginPaint(Vector3 ground, bool restore = false)
     {
-        if (Terrain is not { } t || History is null || Paint.Tool == SurfaceTool.Everywhere) return false;
+        if (Terrain is not { } t || History is null || !IsPicture && Paint.Tool == SurfaceTool.Everywhere) return false;
         if (Mask is not { } mask) { _ = EnsureMaskAsync(); return false; }
+        if (IsPicture) return BeginPicture(t, mask, ground, restore);
         FinishPending();
         paintTool = restore && Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Roads) ? SurfaceTool.Restore : Paint.Tool;
         if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = "This terrain has no roads yet: draw one first (R)"; return false; }
@@ -223,7 +237,8 @@ public sealed partial class EditorSession
     /// <summary>The brush goes on to a place.</summary>
     public void PaintTo(Vector2 at)
     {
-        if (paint is { } s) Painted(s.Move(at));
+        if (picture is { } p) Pictured(p.Move(at));
+        else if (paint is { } s) Painted(s.Move(at));
     }
 
     private void Painted(PixelArea area)
@@ -236,6 +251,7 @@ public sealed partial class EditorSession
     /// <summary>The mouse button was let go: the stroke is one undo step.</summary>
     public void EndPaint()
     {
+        EndPicture();
         if (paint is not { } s) return;
         paint = null; // first: recording it tells listeners, who may ask
         Keep(s, paintTool);
@@ -282,6 +298,7 @@ public sealed partial class EditorSession
     /// <summary>Escape during a stroke: as if it had not begun.</summary>
     public void CancelPaint()
     {
+        CancelPicture();
         if (paint is not { } s || Terrain is not { } t) return;
         paint = null;
         if (s.Finish() is { } edit) { paintVersion++; ObjectsChanged?.Invoke(edit.Revert(t.World)); }
@@ -459,7 +476,7 @@ public sealed partial class EditorSession
     };
 
     /// <summary>942 m² or 1.4 ha.</summary>
-    public static string PatchText(double squareMetres) => squareMetres >= 10_000 ? string.Create(CultureInfo.InvariantCulture, $"{squareMetres / 10_000:#,0.0} ha") : string.Create(CultureInfo.InvariantCulture, $"{squareMetres:0} m²");
+    public static string PatchText(double squareMetres) => squareMetres >= 10_000 ? string.Create(CultureInfo.InvariantCulture, $"{squareMetres / 10_000:#,0.0} ha") : string.Create(CultureInfo.InvariantCulture, $"{squareMetres:#,0} m²");
 
     /// <summary>"meravos_dry_grass" as "Dry grass": without the start all names of the list share.</summary>
     public static string Nice(string name, SurfaceMask mask)

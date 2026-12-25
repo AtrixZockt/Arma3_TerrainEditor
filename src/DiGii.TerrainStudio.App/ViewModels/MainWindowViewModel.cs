@@ -89,6 +89,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
+            if (e.PropertyName == nameof(EditorSession.IsPicture) && session.IsGround)
+            {
+                OnPropertyChanged(nameof(Hints));
+                Factory.ShowPanelOf(session.Tool);
+            }
             if (e.PropertyName is nameof(EditorSession.ZoneMode) or nameof(EditorSession.LineMode) or nameof(EditorSession.NameMode) or nameof(EditorSession.IsPlacing)) OnPropertyChanged(nameof(Hints));
         };
     }
@@ -390,6 +395,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private Hint[] PaintHints()
     {
+        if (Session.IsPicture) return PictureHints();
         var hints = new List<Hint>
         {
             Session.Paint.Tool switch
@@ -403,6 +409,24 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Roads) hints.Add(new("Shift", "restore"));
         if (Session.Paint.Tool is not (Editing.SurfaceTool.Fill or Editing.SurfaceTool.Everywhere)) hints.Add(new("Ctrl+wheel", "size"));
         return [.. hints, new("Ctrl+Z", "undo"), new("G", "back to objects")];
+    }
+
+    private Hint[] PictureHints()
+    {
+        if (Session.IsPicking) return [new("Click", Session.Picture.Tool == Editing.PictureTool.Copy ? "copy from here" : "take the colour"), new("Esc", "cancel")];
+        var tool = Session.Picture.Tool;
+        var hints = new List<Hint>
+        {
+            new("Drag", tool switch
+            {
+                Editing.PictureTool.Copy => "copy to here", Editing.PictureTool.Adjust => "adjust", Editing.PictureTool.Soften => "soften",
+                Editing.PictureTool.Ground => "lay the ground's own picture", Editing.PictureTool.Restore => "back to the imported picture", _ => "paint",
+            }),
+        };
+        if (tool == Editing.PictureTool.Colour) hints.Add(new("Ctrl+click", "pick the colour"));
+        if (tool == Editing.PictureTool.Copy) hints.Add(new("Ctrl+click", "set the source"));
+        if (tool != Editing.PictureTool.Restore) hints.Add(new("Shift", "restore"));
+        return [.. hints, new("Ctrl+wheel", "size"), new("Ctrl+Z", "undo"), new("G", "back to objects")];
     }
 
     private Hint[] RoadHints() => Session.RoadTool switch

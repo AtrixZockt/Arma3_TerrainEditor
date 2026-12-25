@@ -22,8 +22,17 @@ public sealed class NewSatellite(PixelSheet? sheet, TileLayout tiles, float reso
     /// <summary>The colour of each surface in this picture; null until it is measured.</summary>
     public IReadOnlyList<Vector3?>? Colours { get; set; }
 
+    /// <summary>What the picture was where it was painted by hand since; stays when the tiles are written, so painting can still be taken back.</summary>
+    public PixelSheet? Under { get; set; }
+
+    /// <summary>By block: how many pixels are painted by hand. Never changed, only replaced.</summary>
+    public IReadOnlyDictionary<int, int> Painted { get; set; } = new Dictionary<int, int>();
+
+    /// <summary>How often the tiles were written since the terrain was opened.</summary>
+    public int Written { get; set; }
+
     /// <summary>As it is now, for work on another thread.</summary>
-    public NewSatellite Copy() => new(Sheet, Tiles, Resolution, Textures) { Colours = Colours };
+    public NewSatellite Copy() => new(Sheet, Tiles, Resolution, Textures) { Colours = Colours, Under = Under, Painted = Painted, Written = Written };
 
     /// <summary>The tiles of a terrain that has none yet, laid out as they will be written.</summary>
     public static SatelliteTileSet Layout(TileLayout l, float resolution, float terrainSize)

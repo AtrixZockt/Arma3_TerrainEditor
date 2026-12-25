@@ -133,6 +133,28 @@ public sealed class TerrainScene : IDisposable
     /// <summary>The placed objects, their models, and what of them the last frame drew.</summary>
     public ObjectSet Objects { get; }
 
+    private ID3D11Texture2D? middle;
+    internal ID3D11ShaderResourceView? MiddleView { get; private set; }
+
+    /// <summary>The grain the game lays over the satellite picture: a square BC1 picture with its mip levels.</summary>
+    public unsafe void SetMiddle(int size, IReadOnlyList<byte[]> mips)
+    {
+        MiddleView?.Dispose();
+        middle?.Dispose();
+        var pins = mips.Select(m => GCHandle.Alloc(m, GCHandleType.Pinned)).ToArray();
+        try
+        {
+            var init = pins.Select((p, m) => new SubresourceData(p.AddrOfPinnedObject(), (uint)(Math.Max(1, ((size >> m) + 3) / 4) * 8), 0)).ToArray();
+            middle = gpu.Device.CreateTexture2D(new Texture2DDescription(Format.BC1_UNorm, (uint)size, (uint)size, 1, (uint)mips.Count,
+                BindFlags.ShaderResource, ResourceUsage.Immutable, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None), init);
+            MiddleView = gpu.Device.CreateShaderResourceView(middle);
+        }
+        finally
+        {
+            foreach (var p in pins) p.Free();
+        }
+    }
+
     public bool HasSatellite => SatelliteView is not null;
 
     private RoadSurfaces? roads;
@@ -233,7 +255,7 @@ public sealed class TerrainScene : IDisposable
             }
 
             var desc = new Texture2DDescription(format, (uint)sat.Width, (uint)sat.Height, (uint)slices, mips,
-                BindFlags.ShaderResource, ResourceUsage.Immutable, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
+                BindFlags.ShaderResource, ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
             SatelliteArray = gpu.Device.CreateTexture2D(desc, init);
         }
         finally
@@ -244,7 +266,25 @@ public sealed class TerrainScene : IDisposable
         SatelliteView = gpu.Device.CreateShaderResourceView(SatelliteArray);
         TileIndexTexture = gpu.Device.CreateTexture2D(index, Format.R16_UInt, (uint)tiles.Columns, (uint)tiles.Rows);
         TileIndexView = gpu.Device.CreateShaderResourceView(TileIndexTexture);
-        SatelliteTiles = tiles;
+        (SatelliteTiles, satelliteSlices, satelliteMips) = (tiles, index, mips);
+        satelliteBlock = sat.Format == BlockFormat.Bc1 ? 8 : 16;
+    }
+
+    private ushort[] satelliteSlices = [];
+    private uint satelliteMips;
+    private int satelliteBlock;
+
+    /// <summary>Puts parts of the tiles that were painted on the graphics card.</summary>
+    public void UpdateSatellite(IReadOnlyList<TilePart> parts)
+    {
+        if (SatelliteArray is null || SatelliteTiles is not { } tiles) return;
+        foreach (var p in parts)
+        {
+            int at = p.Column + p.Row * tiles.Columns;
+            if ((uint)at >= (uint)satelliteSlices.Length || satelliteSlices[at] == 0xFFFF || p.Level >= satelliteMips) continue;
+            gpu.Context.UpdateSubresource(p.Data, SatelliteArray, satelliteSlices[at] * satelliteMips + (uint)p.Level, (uint)(p.Width / 4 * satelliteBlock), 0,
+                new Vortice.Mathematics.Box(p.X, p.Y, 0, p.X + p.Width, p.Y + p.Height, 1));
+        }
     }
 
     internal static Vector4 CategoryColor(ObjectCategory c) => c switch
@@ -266,6 +306,8 @@ public sealed class TerrainScene : IDisposable
         roads?.Dispose();
         SetSurfaces(null, null);
         SetSatellite(null);
+        MiddleView?.Dispose();
+        middle?.Dispose();
         HeightView.Dispose();
         HeightTexture.Dispose();
     }

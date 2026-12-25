@@ -32,6 +32,12 @@ public sealed class SharedScene
         session.ObjectsChanged += OnObjectsChanged;
         session.SurfacesLoaded += GiveSurfaces;
         session.SatelliteChanged += GiveSatellite;
+        session.PicturePainted += (parts, area) =>
+        {
+            Scene?.UpdateSatellite(parts);
+            Scene?.UpdateMask(area);
+            Changed?.Invoke();
+        };
         session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
     }
 
@@ -213,12 +219,31 @@ public sealed class SharedScene
                 session.Info($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)");
             SceneCameraMoved?.Invoke();
             Changed?.Invoke();
+            _ = LookAsInGameAsync(scene);
         }
         catch (Exception ex)
         {
             session.Error("Could not upload the terrain to the graphics card: " + ex.Message);
             session.IsLoading = false;
         }
+    }
+
+    /// <summary>The ground as the game draws it, once the models in view are there: both come from the same disk.</summary>
+    private async Task LookAsInGameAsync(TerrainScene scene)
+    {
+        try
+        {
+            for (int k = 0; k < 120; k++)
+            {
+                await Task.Delay(500);
+                if (Scene != scene) return;
+                if (k >= 2 && (scene.Objects.Models is not { CanLoad: true } cache || cache.Waiting == 0)) break;
+            }
+            if (await session.ReadGroundLookAsync() is not { } grain || Scene != scene) return;
+            scene.SetMiddle(grain.Size, grain.Mips);
+            Changed?.Invoke();
+        }
+        catch (Exception ex) { session.Warn("The ground cannot be shown as in the game: " + ex.Message); }
     }
 
     private void Replace(TerrainScene? next)

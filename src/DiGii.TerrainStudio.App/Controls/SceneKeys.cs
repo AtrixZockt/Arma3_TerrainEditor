@@ -54,6 +54,9 @@ public static class SceneKeys
     /// <summary>In the Ground mode they pick the surface tool, in the order of its buttons.</summary>
     public static SurfaceTool? SurfaceToolFor(PhysicalKey key) => key is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit6 ? SurfaceSettings.Tools[key - PhysicalKey.Digit1] : null;
 
+    /// <summary>On its page for the satellite picture they pick the tool for that.</summary>
+    public static PictureTool? PictureToolFor(PhysicalKey key) => key is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit6 ? PictureSettings.Tools[key - PhysicalKey.Digit1] : null;
+
     /// <summary>In the Roads mode they pick what a click does.</summary>
     public static RoadTool? RoadToolFor(PhysicalKey key) => key is >= PhysicalKey.Digit1 and <= PhysicalKey.Digit4 ? (RoadTool)(key - PhysicalKey.Digit1) : null;
 

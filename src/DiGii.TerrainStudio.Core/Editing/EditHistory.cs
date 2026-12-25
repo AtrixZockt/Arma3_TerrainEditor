@@ -13,7 +13,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Roads">The roads changed.</param>
 /// <param name="Lines">The lines objects are set along changed, or which there are.</param>
 /// <param name="Places">The names on the map changed.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false)
+/// <param name="Picture">The blocks of the satellite picture that were painted (see Terrain.PixelSheet); empty when the views show them already.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false, IReadOnlyCollection<int>? Picture = null)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

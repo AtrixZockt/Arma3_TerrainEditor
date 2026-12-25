@@ -13,6 +13,6 @@ public partial class GroundView : UserControl
     {
         base.OnSizeChanged(e);
         int columns = Math.Clamp((int)(e.NewSize.Width / ColumnWidth), 1, 3);
-        foreach (var section in Sections.Children) section.Width = Math.Max(120, Math.Floor(e.NewSize.Width / columns));
+        foreach (var section in Sections.Children.Concat(PicturePage.Sections.Children)) section.Width = Math.Max(120, Math.Floor(e.NewSize.Width / columns));
     }
 }

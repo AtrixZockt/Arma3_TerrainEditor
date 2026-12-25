@@ -135,6 +135,7 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(IsNames));
         OnPropertyChanged(nameof(IsSculpt));
         OnPropertyChanged(nameof(IsGround));
+        OnPropertyChanged(nameof(IsPicture));
         OnPropertyChanged(nameof(IsRoads));
         OnPropertyChanged(nameof(IsObjects));
         OnPropertyChanged(nameof(IsTransformTool));
@@ -203,6 +204,7 @@ public sealed partial class EditorSession
         HeightsChangedBy(change);
         SurfacesChangedBy(change);
         SatelliteChangedBy(change);
+        PictureChangedBy(change);
         RoadsChangedBy(change);
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now

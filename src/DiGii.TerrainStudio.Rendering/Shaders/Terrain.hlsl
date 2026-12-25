@@ -7,6 +7,7 @@ Texture2D<uint> TileIndex  : register(t2);
 Texture2D<uint> MaskTex    : register(t3);
 Texture2DArray SurfaceTex  : register(t4);
 Texture2D<uint> TileFill   : register(t5); // surfaces in each tile of the mask
+Texture2D MiddleTex        : register(t6); // the game's grain over the satellite picture, grey for no change
 SamplerState LinearClamp   : register(s0);
 SamplerState SatSampler    : register(s1);
 SamplerState Tiling        : register(s2);
@@ -118,7 +119,7 @@ float4 PaintedSatellite(float3 p)
 
 // The surface below a point. From far out several pixels of the mask lie in one of the screen: their mean, or it would
 // flicker. Close up the pictures of the surfaces run into each other over one pixel of the mask, as in the game.
-float3 SurfaceGround(float3 p)
+float3 SurfaceGround(float3 p, bool pictures)
 {
     float2 m = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.y;
     float2 mx = ddx(m), my = ddy(m);
@@ -127,7 +128,7 @@ float3 SurfaceGround(float3 p)
     [unroll] for (int j = 0; j < 4; j++)
         [unroll] for (int i = 0; i < 4; i++)
             far_ += SurfaceColour[SurfaceAt((int2)floor(m + mx * ((i + 0.5) / 4 - 0.5) + my * ((j + 0.5) / 4 - 0.5)))].rgb / 16;
-    if (Map.w < 3.5 || footprint > 6) return far_;
+    if (!pictures || footprint > 6) return far_;
 
     float2 uv = p.xz / SurfaceMap.z, dx = ddx(uv), dy = ddy(uv);
     float2 corner = floor(m - 0.5), t = m - 0.5 - corner;
@@ -188,8 +189,25 @@ float4 PSMain(PSIn input) : SV_Target
         }
     }
 
-    if (Map.w > 3.5) albedo = SurfaceGround(p);
-    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p), 0.42); // the colours of the mask over the picture
+    [branch] if (Painted.y > 0.5 && Map.w < 0.5)
+    {
+        // As the game: grain over the satellite picture, and close to the eye the pictures of the surfaces, made darker
+        // or a little brighter to go with it.
+        float away = distance(CameraPos, p);
+        float3 grey = float3(0.299, 0.587, 0.114);
+        float light = dot(albedo, grey);
+        // The grain only, not its tint: a colour painted on the picture looks as it was chosen.
+        albedo *= MiddleTex.Sample(Tiling, p.xz / (SurfaceMap.z * 10)).rgb / max(MiddleTex.SampleLevel(Tiling, 0.5, 20).rgb, 0.05);
+        [branch] if (Map.x == 0 && away < Painted.w)
+        {
+            float3 ground = SurfaceGround(p, true);
+            ground *= clamp(light / max(dot(SurfaceGround(p, false), grey), 0.02), 0.15, 1.15);
+            albedo = lerp(albedo, ground, 1 - smoothstep(Painted.z, Painted.w, away));
+        }
+    }
+
+    if (Map.w > 3.5) albedo = SurfaceGround(p, true);
+    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p, false), 0.42); // the colours of the mask over the picture
 
     float3 color;
     if (Map.w > 0.5 && Map.w < 2.5)

@@ -9,6 +9,7 @@
   <UserControl.Styles>
     <!-- Little room: these keep their icons, values and tips. -->
     <Style Selector="v|ToolOptionsView.narrow TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="v|ToolOptionsView.tight TextBlock.name"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="v|ToolOptionsView.medium StackPanel.long TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
   <Panel ClipToBounds="True">
@@ -108,13 +109,31 @@
       <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the changes" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsGround}">
+      <c:Choice x:Name="SurfacePage" IsChecked="{Binding Ground.IsSurfacePage, Mode=TwoWay}" ToolTip.Tip="Paint which surface lies where">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Drop}" /><TextBlock Classes="name" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <c:Choice x:Name="PicturePage" IsChecked="{Binding Ground.IsPicturePage, Mode=TwoWay}" ToolTip.Tip="Paint on the satellite picture: how the ground looks from far away">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Photo}" /><TextBlock Classes="name" Text="Satellite picture" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <Border Classes="vsep" Margin="4,0" />
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.IsPicturePage}">
+        <TextBlock Classes="muted word" Text="Radius" VerticalAlignment="Center" />
+        <c:NumberField x:Name="PictureRadius" Width="90" Text="{Binding Ground.Picture.Radius, Mode=TwoWay}" Slider="{Binding Ground.Picture.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Radius: drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+        <TextBlock Classes="muted word" Text="Strength" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField Width="80" Text="{Binding Ground.Picture.Strength, Mode=TwoWay}" Slider="{Binding Ground.Picture.StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Strength: how much of it one stroke brings" />
+        <ToggleButton x:Name="SetSource" IsVisible="{Binding Ground.Picture.IsCopy}" IsChecked="{Binding Ground.Picture.Picking, Mode=TwoWay}" ToolTip.Tip="The next click sets the spot to copy from; so does Ctrl and a click">
+          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Stamp}" /><TextBlock Classes="word" Text="Set the source" VerticalAlignment="Center" /></StackPanel>
+        </ToggleButton>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !Ground.IsPicturePage}">
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasRadius}">
-        <TextBlock Classes="muted" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock Classes="muted name" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
         <c:NumberField Width="120" Text="{Binding Ground.Radius, Mode=TwoWay}" Slider="{Binding Ground.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasSurface}">
-        <TextBlock Classes="muted" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <TextBlock Classes="muted name" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
         <ComboBox Width="130" ItemsSource="{Binding Ground.Surfaces}" SelectedIndex="{Binding Ground.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What is painted. Ctrl and a click pick it from the ground." />
+      </StackPanel>
       </StackPanel>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsRoads}">

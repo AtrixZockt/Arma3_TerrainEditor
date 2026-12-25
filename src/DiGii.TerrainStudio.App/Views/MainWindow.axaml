@@ -164,6 +164,7 @@
             <MenuItem Header="Ground" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
             <MenuItem Header="Surfaces" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
+            <MenuItem Header="Colours" Command="{Binding ShowPanelCommand}" CommandParameter="Colours" />
             <MenuItem Header="Line recipes" Command="{Binding ShowPanelCommand}" CommandParameter="LineRecipes" />
             <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
             <MenuItem Header="Build" Command="{Binding ShowPanelCommand}" CommandParameter="Build" />

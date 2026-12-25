@@ -31,7 +31,14 @@ public sealed partial class TerrainViewport
     {
         UpdateCursor(pos);
         if (s.CursorGround is not { } at) return;
-        if (modifiers.HasFlag(KeyModifiers.Control) && s.Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Fill or SurfaceTool.Roads))
+        if (s.IsPicture && modifiers.HasFlag(KeyModifiers.Control) && s.Picture.Tool is (PictureTool.Colour or PictureTool.Copy))
+        {
+            if (s.Picture.Tool == PictureTool.Copy) s.SetCopySource(new(at.X, at.Z));
+            else s.PickPictureColour(at);
+            leftDown = false;
+            return;
+        }
+        if (!s.IsPicture && modifiers.HasFlag(KeyModifiers.Control) && s.Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Fill or SurfaceTool.Roads))
         {
             s.PickSurface(at);
             leftDown = false;
@@ -80,6 +87,12 @@ public sealed partial class TerrainViewport
     /// <summary>A wider or narrower brush, in steps of 15 %.</summary>
     private void ResizePaint(double steps)
     {
+        if (Session is { IsPicture: true, IsPainting: false } p)
+        {
+            p.Picture.Radius *= (float)Math.Pow(1.15, steps);
+            p.PaintEdited();
+            return;
+        }
         if (Session is not { IsPainting: false } s || s.Paint.Tool is SurfaceTool.Fill or SurfaceTool.Everywhere) return;
         s.Paint.Radius *= (float)Math.Pow(1.15, steps);
         s.PaintEdited();
@@ -95,6 +108,12 @@ public sealed partial class TerrainViewport
             return true;
         }
         if (e.Key == Key.Delete) return true; // the objects that are selected are out of sight here
+        if (s.IsPicture)
+        {
+            if (e.KeyModifiers != KeyModifiers.None) return false;
+            if (SceneKeys.PictureToolFor(e.PhysicalKey) is { } picture) { s.SetPictureTool(picture); return true; }
+            return SceneKeys.HeightToolFor(e.PhysicalKey) is not null;
+        }
         if (e.Key == Key.Enter && s.Paint.Tool == SurfaceTool.Everywhere) { _ = s.ApplyRulesAsync(); return true; }
         if (e.KeyModifiers != KeyModifiers.None) return false;
         if (SceneKeys.SurfaceToolFor(e.PhysicalKey) is { } tool) { s.SetSurfaceTool(tool); return true; }
@@ -105,7 +124,9 @@ public sealed partial class TerrainViewport
     private void PrepareGround(EditorSession s, Rendering.ViewSettings view)
     {
         view.PaintSatellite = s.Paint.ColourSatellite;
-        view.ShowTiles = s.IsGround && s.Paint.Tiles;
-        if (s.IsGround) view.Ground = s.Paint.Ground;
+        view.ShowTiles = s.IsGround && !s.IsPicture && s.Paint.Tiles;
+        if (s.IsGround) view.Ground = s.IsPicture ? Rendering.GroundColour.Satellite : s.Paint.Ground;
+        // The map shows the plain picture, unless it is being painted as it looks in the game.
+        view.AsInGame = s.IsPicture ? !s.Picture.Only : !IsMap;
     }
 }

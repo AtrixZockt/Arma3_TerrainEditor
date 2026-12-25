@@ -222,6 +222,14 @@ public partial class HierarchyView : UserControl
             e.Handled = true;
             return;
         }
+        if (row.Key.StartsWith("picture"))
+        {
+            Add("Import or make…", m.MakePictureCommand, null);
+            Add("Export…", m.ExportPictureCommand, null);
+            menu.ShowAt(Body, true);
+            e.Handled = true;
+            return;
+        }
         if (row.Kind == HierarchyKind.Ground || row.Key == "ground")
         {
             Add("Import mask…", m.ImportMaskCommand, null);

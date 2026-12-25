@@ -35,6 +35,7 @@ public sealed class StudioDockFactory : Factory
         var sculpt = new SculptViewModel(session);
         var ground = new GroundViewModel(session);
         var surfaces = new SurfacesViewModel(session);
+        var colours = new ColoursViewModel(session);
         var road = new RoadViewModel(session);
         var profile = new RoadProfileViewModel(session);
         var types = new RoadTypesViewModel(session);
@@ -49,10 +50,10 @@ public sealed class StudioDockFactory : Factory
         var scene = new SceneDocumentViewModel(session, brush, line, sculpt, ground, road);
         var map = new MapDocumentViewModel(session, brush, line, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, inspector, brush, zone, line, place, sculpt, ground, road, setup, assets, surfaces, profile, types, recipes, checks, build, console];
+        panels = [hierarchy, inspector, brush, zone, line, place, sculpt, ground, road, setup, assets, surfaces, colours, profile, types, recipes, checks, build, console];
         (inspectorPanel, setupPanel) = (inspector, setup);
         ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
-        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Ground] = [surfaces], [EditTool.Roads] = [profile, types] };
+        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
         byId = panels.Concat(views).ToDictionary(p => p.Id!);
@@ -75,7 +76,7 @@ public sealed class StudioDockFactory : Factory
                     Parts =
                     [
                         new() { Kind = LayoutKind.Views, Id = "Documents", Tabs = ["Scene", "Map"] },
-                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "RoadProfile", "RoadTypes", "LineRecipes", "Checks", "Build", "Console"] },
+                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "Checks", "Build", "Console"] },
                     ],
                 },
                 new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Inspector", "Brush", "Zone", "Line", "Place", "Terrain", "Ground", "Road", "BuildSetup"] },
@@ -214,10 +215,13 @@ public sealed class StudioDockFactory : Factory
 
     private bool IsOfTool(IDockable p) => ofTools.ContainsValue(p) || belowOf.Values.Any(b => b.Contains(p));
 
+    /// <summary>The two pages of the Ground mode have a panel each.</summary>
+    private IDockable[] BelowOf(EditTool tool) => belowOf.GetValueOrDefault(tool) is not { } all ? [] : tool != EditTool.Ground ? all : session.Picture.Page ? all[1..] : all[..1];
+
     private IEnumerable<IDockable> ToolPanels(EditTool tool)
     {
         if (ofTools.TryGetValue(tool, out var beside)) yield return beside;
-        foreach (var p in belowOf.GetValueOrDefault(tool) ?? []) yield return p;
+        foreach (var p in BelowOf(tool)) yield return p;
     }
 
     /// <summary>Whether a panel or a dock is part of what is on screen.</summary>
@@ -318,7 +322,7 @@ public sealed class StudioDockFactory : Factory
         if (ofTools.TryGetValue(tool, out var wanted)) SetActiveDockable(wanted);
         else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == setupPanel || ofTools.ContainsValue(front))) SetActiveDockable(inspectorPanel);
 
-        if (belowOf.GetValueOrDefault(tool) is [{ Owner: IDock below } first, ..] mine)
+        if (BelowOf(tool) is [{ Owner: IDock below } first, ..] mine)
         {
             if (below.ActiveDockable is not { } shown || !mine.Contains(shown))
             {

@@ -23,6 +23,7 @@ public sealed class SculptOverlay : Control
     private static readonly IPen Inner = new ImmutablePen(new ImmutableSolidColorBrush(Orange, 0.75), 1.3, new ImmutableDashStyle([4, 3], 0));
     private static readonly IPen Along = new ImmutablePen(new ImmutableSolidColorBrush(Orange), 2, new ImmutableDashStyle([3.5, 2.5], 0));
     private static readonly IPen Blocked = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#9B9B9B")), 2, new ImmutableDashStyle([3, 3], 0));
+    private static readonly IPen From = new ImmutablePen(Brushes.White, 1.8, new ImmutableDashStyle([4, 3], 0));
     private static readonly IPen Cross = new ImmutablePen(Brushes.White, 1.8), CrossShadow = new ImmutablePen(new ImmutableSolidColorBrush(Color.Parse("#191919"), 0.5), 3.6);
 
     private TerrainViewport? viewport;
@@ -83,6 +84,7 @@ public sealed class SculptOverlay : Control
 
     private void DrawPaint(DrawingContext context, TerrainViewport v, EditorSession session, World.TerrainWorld world)
     {
+        if (session.IsPicture) { DrawPicture(context, v, session, world); return; }
         var settings = session.Paint;
         if (settings.Tiles && settings.Ground != GroundColour.Satellite && session.Mask is not null) Legend.DrawTiles(context, Bounds.Size);
         if (v.SculptGround is not { } ground) return;
@@ -94,6 +96,33 @@ public sealed class SculptOverlay : Control
         if (ring)
         {
             var edge = session.Mask is null || settings.Tool == SurfaceTool.Roads && world.Roads is null ? Blocked : Edge;
+            DrawRing(context, sheet, at, settings.Radius, edge);
+            float inside = settings.Radius * (1 - settings.Edge / 100);
+            if (settings.Edge > 0 && inside > settings.Radius * 0.02f && edge == Edge) context.DrawGeometry(null, Inner, Ring(sheet, at, inside, out _));
+        }
+        DrawCross(context, sheet, at);
+    }
+
+    /// <summary>The brush on the satellite picture, and with it the place that is copied from.</summary>
+    private void DrawPicture(DrawingContext context, TerrainViewport v, EditorSession session, World.TerrainWorld world)
+    {
+        if (v.SculptGround is not { } ground) return;
+        var settings = session.Picture;
+        var sheet = new Sheet(v.Camera, world.Heights, (float)Bounds.Width, (float)Bounds.Height);
+        var at = new Vector2(ground.X, ground.Z);
+        if (!v.ShowsRoads && session.Paint.Roads && world.Roads is { } roads)
+            BrushOverlay.DrawRoads(context, roads.Near(at.X, at.Y, settings.Radius + 150), world.Heights, v.Camera, sheet.Width, sheet.Height);
+        if (!session.IsPicking)
+        {
+            if (session.CopySourceAt(at) is { } from)
+            {
+                var ring = Ring(sheet, from, settings.Radius, out _);
+                context.DrawGeometry(null, Shadow, ring);
+                context.DrawGeometry(null, From, ring);
+                DrawCross(context, sheet, from);
+                Rings++;
+            }
+            var edge = session.Mask is null || session.PictureProblem is not null ? Blocked : Edge;
             DrawRing(context, sheet, at, settings.Radius, edge);
             float inside = settings.Radius * (1 - settings.Edge / 100);
             if (settings.Edge > 0 && inside > settings.Radius * 0.02f && edge == Edge) context.DrawGeometry(null, Inner, Ring(sheet, at, inside, out _));

@@ -75,6 +75,24 @@ public sealed class PixelSheet
         return made;
     }
 
+    /// <summary>This picture without some of its blocks.</summary>
+    public PixelSheet Without(IEnumerable<int> gone)
+    {
+        var made = new PixelSheet(Width, Height);
+        foreach (var (block, s) in blocks) made.blocks[block] = s;
+        foreach (int block in gone) made.blocks.TryRemove(block, out _);
+        return made;
+    }
+
+    /// <summary>An empty picture of the same size that keeps its blocks in the same temporary file: for many small ones.</summary>
+    public PixelSheet Another()
+    {
+        if (own is null) Interlocked.CompareExchange(ref own, new Store(), null);
+        return new PixelSheet(Width, Height) { own = own };
+    }
+
+    public bool Has(int block) => blocks.ContainsKey(block);
+
     private (int X0, int Y0, int X1, int Y1) BlocksOf(int x, int y, int width, int height) =>
         (Math.Clamp(x, 0, Width - 1) / Block, Math.Clamp(y, 0, Height - 1) / Block, Math.Clamp(x + width - 1, 0, Width - 1) / Block, Math.Clamp(y + height - 1, 0, Height - 1) / Block);
 

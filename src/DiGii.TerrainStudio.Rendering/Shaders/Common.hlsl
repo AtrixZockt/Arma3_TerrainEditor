@@ -17,7 +17,7 @@ cbuffer Frame : register(b0)
     float4 SurfaceMap;    // x pixels per side, y metres per pixel, z metres one surface picture covers
     float4 SurfaceColour[64]; // rgb, a = has a picture
     float4 SatelliteColour[64]; // rgb of a surface in the satellite picture; a = known
-    float4 Painted;       // x: the satellite picture takes on what was painted
+    float4 Painted;       // x: the satellite picture takes on what was painted; y: ground as in the game, z and w: metres from the eye to which surfaces show fully and at all
 };
 
 float3 ApplyFog(float3 color, float3 worldPos)

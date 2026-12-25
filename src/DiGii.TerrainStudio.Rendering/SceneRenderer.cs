@@ -68,6 +68,12 @@ public sealed class ViewSettings
     /// <summary>The satellite picture takes on the colour of what was painted by hand.</summary>
     public bool PaintSatellite { get; set; } = true;
 
+    /// <summary>With the satellite picture: the game's grain over it, and close to the eye the surfaces, where the scene has them.</summary>
+    public bool AsInGame { get; set; } = true;
+
+    /// <summary>Metres from the eye to which the surfaces show fully, and from which on only the satellite picture does. As Altis and Stratis have them.</summary>
+    public (float Full, float None) SurfacesTo { get; set; } = (15, 65);
+
     /// <summary>On a map: no shape gets smaller than this (pixels), so single houses are still found from far out.</summary>
     public float MinShapePixels { get; set; } = 1.6f;
 
@@ -96,7 +102,7 @@ internal unsafe struct FrameConstants
     public Vector4 Mask;    // x pixels per side, y metres per pixel, z metres one picture covers
     public fixed float SurfaceColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it has a picture
     public fixed float SatelliteColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it is known
-    public Vector4 Painted; // x: the satellite picture takes on what was painted
+    public Vector4 Painted; // x: the satellite picture takes on what was painted; y: as in the game, z and w: where the surfaces fade
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -287,13 +293,15 @@ public sealed class SceneRenderer : IDisposable
                 if (colours[s] is { } rgb)
                     (c.SatelliteColour[s * 4], c.SatelliteColour[s * 4 + 1], c.SatelliteColour[s * 4 + 2], c.SatelliteColour[s * 4 + 3]) = (rgb.X, rgb.Y, rgb.Z, 1);
         }
-        if (GroundOf(scene, view) > 2)
+        bool game = view.AsInGame && GroundOf(scene, view) == 0 && scene is { Mask: not null, MiddleView: not null };
+        if (game) (c.Painted.Y, c.Painted.Z, c.Painted.W) = (1, view.SurfacesTo.Full, view.SurfacesTo.None);
+        if (game || GroundOf(scene, view) > 2)
         {
-            c.Mask = new(scene.Mask!.Size, scene.Mask.Resolution, 4, view.ShowTiles ? scene.Mask.Tiles.StepPx * scene.Mask.Resolution : 0);
+            c.Mask = new(scene.Mask!.Size, scene.Mask.Resolution, 4, !game && view.ShowTiles ? scene.Mask.Tiles.StepPx * scene.Mask.Resolution : 0);
             for (int s = 0; s < scene.Mask.Surfaces.Count; s++)
             {
                 var of = scene.Mask.Surfaces[s];
-                bool picture = view.Ground == GroundColour.Textures && s < scene.SurfaceTextures?.Data.Count;
+                bool picture = (game || view.Ground == GroundColour.Textures) && s < scene.SurfaceTextures?.Data.Count;
                 var rgb = picture ? scene.SurfaceTextures!.Mean[s] : new Vector3(of.Red, of.Green, of.Blue) / 255;
                 (c.SurfaceColour[s * 4], c.SurfaceColour[s * 4 + 1], c.SurfaceColour[s * 4 + 2], c.SurfaceColour[s * 4 + 3]) = (rgb.X, rgb.Y, rgb.Z, picture && scene.SurfaceTextures!.Data[s] is not null ? 1 : 0);
             }
@@ -367,6 +375,7 @@ public sealed class SceneRenderer : IDisposable
         if (scene.MaskView is not null) ctx.PSSetShaderResource(3, scene.MaskView);
         if (scene.TileFillView is not null) ctx.PSSetShaderResource(5, scene.TileFillView);
         if (scene.SurfaceView is not null) ctx.PSSetShaderResource(4, scene.SurfaceView);
+        if (scene.MiddleView is not null) ctx.PSSetShaderResource(6, scene.MiddleView);
         ctx.VSSetSampler(0, linearClamp);
         ctx.PSSetSampler(0, linearClamp);
         ctx.PSSetSampler(1, satelliteSampler);

@@ -147,7 +147,7 @@ back. They work in the scene and on the map.
   changes the size.
 - **Six surfaces a tile:** the game draws no more. In a full tile the rarest surface gives way when it is small, else the brush
   stops and says why. The Surfaces panel lists tiles with too many, and Fix all brings them down to six.
-- **Surfaces:** Add surface… takes one of the game's or your own; a click on the colour patch opens a colour picker for the mask colour. Satellite, Surfaces and Textures above the scene change the view.
+- **Surfaces:** Add surface… takes one of the game's or your own; a click on the colour patch opens a colour picker for the mask colour. Satellite, Surfaces and Textures at the right above the scene change the view.
 - **Masks:** Import… puts another mask (PNG, TIFF) below what was painted. Export… writes one for Terrain Builder. The painting is
   saved in the project.
 - **Into the game:** what was painted lies in the tiles of `data\layers`, and the WRP names their materials. Export WRP asks whether
@@ -155,6 +155,18 @@ back. They work in the scene and on the map.
   with the painted colour in the satellite picture. Files that are replaced are copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first. Terrain Builder is not needed for it, and knows nothing of it: its next
   "Generate layers" writes its own mask over them.
+
+**Painting the satellite picture.** Satellite picture, above the scene in the Ground mode, swaps the surface tools for six that work on
+the picture itself. Surfaces goes back.
+
+- **Tools** (1 to 6): paint a colour, copy from another spot, lighten, darken or tint, soften edges, from the ground, restore.
+  Shift restores with every tool, Ctrl + wheel changes the size.
+- **Paint a colour:** the light and dark spots of the picture stay visible under it. Ctrl + click takes the colour under the mouse. The Colours
+  panel has those of the surfaces, those used on this terrain, and your own.
+- **Copy from another spot:** Ctrl + click sets the spot, then paint where it goes. The colours are fitted to what lies around.
+- **From the ground:** draws the spot anew from surfaces, slopes and roads, as set in the window for the satellite picture.
+- **Restore** brings back the imported picture, also after the tiles were written.
+- **As in the game:** the 3D view lays the game's fine grain over the picture and shows the ground textures close up. Picture only shows it plain.
 
 **Roads.** R, or Roads in the toolbar, swaps the tools for four road tools, in the scene and on the map; R again goes back.
 

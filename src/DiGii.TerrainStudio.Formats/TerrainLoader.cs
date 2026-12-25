@@ -182,7 +182,8 @@ public static class TerrainLoader
     /// <summary>The satellite picture with what the project has of it and the tiles do not hold yet.</summary>
     private static SatelliteTextures? WithNew(TerrainWorld world, SatelliteTextures? tiles, ProjectDrive? drive, List<string> log, IProgress<string>? progress)
     {
-        if (world.NewSatellite is not { Sheet: not null } made) return tiles;
+        if (world.NewSatellite is not { } made) return tiles;
+        if (made.Sheet is null) return made.Textures = tiles; // the tiles hold it; the project only knows what was under the painting
         var sw = Stopwatch.StartNew();
         made.Textures = SatelliteMaker.Textures(world, made, null, drive, tiles, [], progress);
         log.Add($"Satellite: the new picture of this project, not yet written into the tiles ({sw.ElapsedMilliseconds} ms)");

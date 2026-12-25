@@ -31,11 +31,20 @@
         </DataTemplate>
       </ItemsControl.ItemTemplate>
     </ItemsControl>
-    <ItemsControl x:Name="Surfaces" ItemsSource="{Binding Ground.Tools}" IsVisible="{Binding Session.IsGround}">
+    <ItemsControl x:Name="Surfaces" ItemsSource="{Binding Ground.Tools}" IsVisible="{Binding Ground.ShowsSurfaces}">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:SurfaceToolItem">
           <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Ground.PickCommand}" CommandParameter="{Binding Tool}"
+                  ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <ItemsControl x:Name="Picture" ItemsSource="{Binding Ground.Picture.Tools}" IsVisible="{Binding Ground.ShowsPicture}">
+      <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:PictureToolItem">
+          <Button Classes="icon" Classes.active="{Binding IsActive}" Command="{Binding $parent[ItemsControl].((vm:ToolDocumentViewModel)DataContext).Ground.Picture.PickCommand}" CommandParameter="{Binding Tool}"
                   ToolTip.Tip="{Binding Tip}" ToolTip.Placement="Right"><c:Glyph Data="{Binding Icon}" /></Button>
         </DataTemplate>
       </ItemsControl.ItemTemplate>

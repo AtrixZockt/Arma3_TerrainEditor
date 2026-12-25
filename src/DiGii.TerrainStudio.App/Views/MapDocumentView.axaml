@@ -11,17 +11,22 @@
       <Grid ColumnDefinitions="*,Auto">
         <v:ToolOptionsView />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
-          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Session.IsGround}">
-            <ToggleButton IsChecked="{Binding Ground.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture, as the ground looks from far away" Content="Satellite" />
-            <ToggleButton IsChecked="{Binding Ground.GroundSurfaces, Mode=TwoWay}" ToolTip.Tip="In the colours of the mask" Content="Surfaces" />
-            <ToggleButton IsChecked="{Binding Ground.GroundTextures, Mode=TwoWay}" ToolTip.Tip="As the ground looks in the game close up" Content="Textures" />
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Ground.ShowsPicture}">
+            <c:Choice IsChecked="{Binding Ground.Picture.AsInGame, Mode=TwoWay}" ToolTip.Tip="With the game's fine grain" Content="As in the game" />
+            <c:Choice IsChecked="{Binding Ground.Picture.Only, Mode=TwoWay}" ToolTip.Tip="The satellite picture as it is" Content="Picture only" />
+            <Border Classes="vsep" Margin="4,0" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Ground.ShowsSurfaces}">
+            <c:Choice IsChecked="{Binding Ground.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture, as the ground looks from far away" Content="Satellite" />
+            <c:Choice IsChecked="{Binding Ground.GroundSurfaces, Mode=TwoWay}" ToolTip.Tip="In the colours of the mask" Content="Surfaces" />
+            <c:Choice IsChecked="{Binding Ground.GroundTextures, Mode=TwoWay}" ToolTip.Tip="As the ground looks in the game close up" Content="Textures" />
             <Border Classes="vsep" Margin="4,0" />
             <ToggleButton Classes="icon" IsChecked="{Binding Ground.Tiles, Mode=TwoWay}" IsEnabled="{Binding !Ground.GroundSatellite}" ToolTip.Tip="Borders of the tiles: how full each is"><c:Glyph Data="{x:Static c:Icons.Tiles}" /></ToggleButton>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding !Session.IsGround}">
-          <ToggleButton IsChecked="{Binding GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
-          <ToggleButton IsChecked="{Binding GroundHeight, Mode=TwoWay}" ToolTip.Tip="Coloured by height" Content="Height" />
-          <ToggleButton IsChecked="{Binding GroundSlope, Mode=TwoWay}" ToolTip.Tip="Coloured by how steep it is" Content="Slope" />
+          <c:Choice IsChecked="{Binding GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
+          <c:Choice IsChecked="{Binding GroundHeight, Mode=TwoWay}" ToolTip.Tip="Coloured by height" Content="Height" />
+          <c:Choice IsChecked="{Binding GroundSlope, Mode=TwoWay}" ToolTip.Tip="Coloured by how steep it is" Content="Slope" />
           <Border Classes="vsep" Margin="4,0" />
           </StackPanel>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Contours, Mode=TwoWay}" ToolTip.Tip="Contour lines"><c:Glyph Data="{x:Static c:Icons.Contours}" /></ToggleButton>

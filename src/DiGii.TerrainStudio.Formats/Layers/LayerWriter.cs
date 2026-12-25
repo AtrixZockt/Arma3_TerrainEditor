@@ -492,7 +492,7 @@ public static partial class LayerWriter
             picture = Plain(mask, tile, colours);
         }
         sheet?.Lay(x0, y0, size, size, picture!);
-        if (colour && mask is not null && (!made || sheet is not null)) Colour(mask, tile, picture!, colours);
+        if (colour && mask is not null && (!made || sheet is not null)) Colour(mask, x0, y0, size, picture!, colours);
         return picture;
     }
 
@@ -610,10 +610,9 @@ public static partial class LayerWriter
     }
 
     /// <summary>Gives what was painted, and the satellite tile does not show yet, the colour of its surface. The light and dark spots stay.</summary>
-    private static void Colour(SurfaceMask mask, Tile tile, byte[] rgba, IReadOnlyList<Vector3?> colours)
+    internal static void Colour(SurfaceMask mask, int x0, int y0, int size, byte[] rgba, IReadOnlyList<Vector3?> colours)
     {
-        var l = mask.Tiles;
-        int size = l.TileSizePx, coarse = 32, m = size / coarse, x0 = tile.C * l.StepPx - l.OverlapPx / 2, y0 = tile.R * l.StepPx - l.OverlapPx / 2;
+        int coarse = 32, m = size / coarse;
         static float Grey(byte[] p, int i) => p[i] * 0.3f + p[i + 1] * 0.6f + p[i + 2] * 0.1f;
         var mean = new float[m * m];
         for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) mean[x / coarse + y / coarse * m] += Grey(rgba, (x + y * size) * 4) / (coarse * coarse);

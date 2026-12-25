@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Numerics;
+using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats.Images;
 using DiGii.TerrainStudio.Formats.Layers;
 using DiGii.TerrainStudio.Formats.Textures;
@@ -288,6 +289,39 @@ public static class SatelliteMaker
         });
         return sheet;
     }
+
+    /// <summary>What a brush on the picture reads. It holds the tiles it was asked for, so keep it while the brush is in use.</summary>
+    /// <param name="colours">The colours of the surfaces, 0 to 1, for a terrain without tiles.</param>
+    /// <param name="ground">How the ground is drawn, for the brush that brings it back.</param>
+    /// <param name="colour">Painted surfaces are seen in their colours, though the tiles do not hold them yet.</param>
+    public static PictureSources Sources(TerrainWorld world, SurfaceMask mask, ProjectDrive? drive, IReadOnlyList<Vector3?> colours, GroundSource ground, bool colour = false)
+    {
+        const int N = PixelSheet.Block;
+        int columns = (mask.Size + N - 1) / N;
+        var now = new Current(world, mask, drive, colours);
+        var roads = new Lazy<IReadOnlyDictionary<int, Vector3>>(() => ground.Roads ? RoadColours(world, drive) : new Dictionary<int, Vector3>());
+        byte[] Read(int block, bool painted)
+        {
+            int x0 = block % columns * N, y0 = block / columns * N;
+            var rgba = now.Read(x0, y0, N, N);
+            if (painted) LayerWriter.Colour(mask, x0, y0, N, rgba, colours);
+            var rgb = new byte[N * N * 3];
+            for (int i = 0; i < N * N; i++) (rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]) = (rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2]);
+            return rgb;
+        }
+        return new(mask.Size, mask.Resolution, block => Read(block, colour), block =>
+        {
+            var g = new Grid(block % columns * N * (double)mask.Resolution, world.SizeMeters - block / columns * N * (double)mask.Resolution, mask.Resolution, N, N);
+            var made = Ground(ground, world, mask, roads.Value, g);
+            var rgb = new byte[N * N * 3];
+            for (int i = 0; i < N * N; i++) (rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]) = (Byte(made[i].X), Byte(made[i].Y), Byte(made[i].Z));
+            return rgb;
+        }, block => world.NewSatellite?.Under?.Get(block)) { Raw = block => Read(block, false) };
+    }
+
+    /// <summary>What keeps the tiles the views draw current while a brush paints on them.</summary>
+    public static PictureCanvas Canvas(TerrainWorld world, SurfaceMask mask, ProjectDrive? drive, IReadOnlyList<Vector3?> colours, SatelliteTextures look) =>
+        new(look, mask.Tiles, mask.Size, (c, r) => LayerWriter.SatelliteTile(world, world.NewSatellite?.Sheet, mask, drive, mask.Tiles, c, r, colours)!);
 
     /// <summary>
     /// The tiles as the views draw them, with a new picture in them. Those it does not touch are taken from

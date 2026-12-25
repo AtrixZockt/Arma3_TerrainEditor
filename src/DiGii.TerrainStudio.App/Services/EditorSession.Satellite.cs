@@ -15,18 +15,20 @@ public sealed partial class EditorSession
     private string? satelliteFile; // the file chosen last on this terrain
 
     /// <summary>Asks for a new satellite picture and puts it on the terrain.</summary>
-    public async Task AskSatelliteAsync()
+    public async Task AskSatelliteAsync(bool fromGround = false)
     {
         if (Dialogs is not { } d || IsGroundWorking || !await EnsureMaskAsync() || Terrain is not { } t) return;
         FinishPending();
         SatelliteSource? result;
         using (var form = new SatelliteViewModel(this, satelliteFile))
         {
+            if (fromGround) form.FromGround = true;
             await d.SatelliteAsync(form);
             result = form.Result;
             satelliteFile = form.FilePath ?? satelliteFile;
         }
         Settings.Save();
+        PaintChanged?.Invoke();
         if (result is not null && Terrain == t) await UseSatelliteAsync(result);
     }
 
@@ -48,8 +50,12 @@ public sealed partial class EditorSession
             {
                 var sheet = SatelliteMaker.Make(world, copy, t.Drive, source, colours, progress);
                 if (sheet.Blocks.Count == 0) return (null, new());
+                var fresh = sheet.Blocks.ToHashSet();
                 if (world.NewSatellite?.Sheet is { } old) sheet = sheet.Over(old);
                 var made = new NewSatellite(sheet, copy.Tiles, copy.Resolution, null);
+                // Painting that the new picture covers is gone with what was under it; the rest can still be taken back.
+                if (world.NewSatellite is { Under: { } under } was && under.Without(fresh) is { Blocks.Count: > 0 } left)
+                    (made.Under, made.Painted) = (left, was.Painted.Where(p => !fresh.Contains(p.Key)).ToDictionary());
                 made.Textures = SatelliteMaker.Textures(world, made, copy, t.Drive, known, colours, progress);
                 var shows = copy.ShowingPainted(SatelliteMaker.Takes(source, world, copy));
                 copy.SetShown(shows);
@@ -76,6 +82,7 @@ public sealed partial class EditorSession
     {
         if (!change.Satellite || Terrain is not { World.NewSatellite: { } now } t) return;
         paintVersion++;
+        ForgetPicture();
         t.Satellite = now.Textures;
         if (now.Colours is { } colours) SatelliteColours = measuredColours = colours;
         SatelliteChanged?.Invoke();
@@ -88,12 +95,15 @@ public sealed partial class EditorSession
         [.. History.Edits.OfType<ChangeSatellite>().SelectMany(e => new[] { e.Before, e.After }).Distinct().Where(s => s != t.World.NewSatellite)];
 
     /// <summary>The tiles hold the picture in use now. The others lack, besides what they had, what the tiles held before.</summary>
-    private static void SatelliteWritten(LoadedTerrain t, SatelliteTextures? tiles, PixelSheet? before, IReadOnlyList<NewSatellite> steps)
+    private void SatelliteWritten(LoadedTerrain t, SatelliteTextures? tiles, PixelSheet? before, IReadOnlyList<NewSatellite> steps)
     {
+        ForgetPicture();
+        foreach (var s in SatelliteSteps()) s.Written++;
         t.Satellite = tiles;
         if (before is not null)
             foreach (var s in steps) s.Sheet = s.Sheet is { } own ? own.Over(before) : before;
         if (t.World.NewSatellite is not { } now) return;
+        now.Written++;
         now.Sheet = null;
         now.Textures = tiles;
     }

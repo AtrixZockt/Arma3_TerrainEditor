@@ -915,6 +915,7 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.Name) { leftDown = false; EndName(cancel: true); }
             else if (Session.IsPickingHeight) Session.IsPickingHeight = false;
             else if (Session.IsSculpt) Session.SwitchMode();
+            else if (Session.IsPicking) Session.IsPicking = false;
             else if (Session.IsGround) Session.SwitchGround();
             else if (Session.IsRoads) Session.RoadEscape();
             else if (Session.IsZone) Session.ZoneEscape();

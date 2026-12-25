@@ -13,6 +13,7 @@ using DiGii.TerrainStudio.Formats.Wrp;
 using DiGii.TerrainStudio.Formats.Images;
 using DiGii.TerrainStudio.Formats.Heightmaps;
 using DiGii.TerrainStudio.Formats.Prefabs;
+using DiGii.TerrainStudio.Formats.Satellite;
 using DiGii.TerrainStudio.Formats.Project;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Terrain;
@@ -522,7 +523,7 @@ switch (args[0])
         var upload = Stopwatch.StartNew();
         var assets = loaded.Drive is { } drive && !HasFlag("--boxes") ? new ModelAssetReader(drive) : null;
         using var scene = new TerrainScene(gpu, loaded.World, loaded.Satellite, assets);
-        if (Option("--paint") is not null || (Option("--ground") ?? "") is "surfaces" or "textures" || Option("--more") is { } jobs && File.ReadAllText(jobs) is var text && (text.Contains("textures") || text.Contains("surfaces") || text.Contains("|paint")))
+        if (Option("--paint") is not null || (Option("--ground") ?? "") is "surfaces" or "textures" || Option("--more") is { } jobs && File.ReadAllText(jobs) is var text && (text.Contains("textures") || text.Contains("game") || text.Contains("picture") || text.Contains("surfaces") || text.Contains("|paint")))
         {
             var took = Stopwatch.StartNew();
             var notes = new List<string>();
@@ -532,6 +533,11 @@ switch (args[0])
             var pictures = loaded.World.Mask is { } mask ? SurfaceMaskReader.ReadTextures(mask, loaded.Drive!) : null;
             foreach (var n in notes.Concat(pictures?.Problems ?? [])) Console.WriteLine(n);
             if (Option("--paint") is { } paint) Paint(loaded.World, paint);
+            if (loaded.Drive!.Exists(@"a3\map_data\middle_mco.paa"))
+            {
+                var grain = DiGii.TerrainStudio.Formats.Textures.PaaImage.Load(loaded.Drive.Resolve(@"a3\map_data\middle_mco.paa"));
+                scene.SetMiddle(grain.Width, [.. grain.Mips]);
+            }
             scene.SetSurfaces(loaded.World.Mask, pictures, loaded is { World.Mask: { } m0, Satellite: { } sat0 } ? BlockColours.InSatellite(m0, sat0, loaded.World.Heights) : null);
             Console.WriteLine($"Surfaces     {pictures?.Size} px pictures, on the graphics card after {took.ElapsedMilliseconds} ms");
         }
@@ -588,7 +594,8 @@ switch (args[0])
             {
                 var c = job[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(v => v.Split(',')).Select(float.Parse).ToArray();
                 camera.LookAt(new(c[0], loaded.World.Heights.Sample(c[0], c[1]), c[1]), c[2] * MathF.PI / 180, -c[3] * MathF.PI / 180, c[4]);
-                view.Ground = job[2] == "none" ? default : Enum.Parse<GroundColour>(job[2], ignoreCase: true);
+                view.AsInGame = job[2] == "game";
+                view.Ground = job[2] is "none" or "game" ? default : Enum.Parse<GroundColour>(job[2], ignoreCase: true);
                 view.GroundStops = view.Ground == GroundColour.Slope ? GroundStop.Slopes : GroundStop.Heights(loaded.World.Heights.MinHeight, loaded.World.Heights.MaxHeight);
                 view.ShowTiles = job[3].EndsWith('t');
                 view.ContourStep = float.Parse(job[3].TrimEnd('t'));
@@ -612,6 +619,11 @@ switch (args[0])
                     var made = Paint(loaded.World, job[4][6..]);
                     back = () => { for (int k = made.Count - 1; k >= 0; k--) scene.UpdateMask(made[k].Revert(loaded.World).Surface!.Value); };
                     scene.UpdateMask(new(0, 0, loaded.World.Mask!.Size - 1, loaded.World.Mask.Size - 1));
+                }
+                else if (job[4].StartsWith("picture "))
+                {
+                    scene.SetSatellite(Picture(loaded.World, loaded.Drive!, loaded.Satellite!, job[4][8..]));
+                    back = () => scene.SetSatellite(loaded.Satellite);
                 }
                 else if (job[4].Length > 0)
                 {
@@ -956,6 +968,46 @@ List<DiGii.TerrainStudio.Editing.ChangeSurfaces> Paint(DiGii.TerrainStudio.World
         if (edit is not null) made.Add(edit);
     }
     return made;
+}
+
+// Strokes on the satellite picture: tool x,z x,z key=value; colours are three numbers with a slash.
+SatelliteTextures Picture(DiGii.TerrainStudio.World.TerrainWorld world, ProjectDrive drive, SatelliteTextures known, string strokes)
+{
+    var mask = world.Mask!;
+    var colours = BlockColours.InSatellite(mask, known, world.Heights);
+    var ground = new DiGii.TerrainStudio.Formats.Satellite.GroundSource([.. colours.Select(c => (c ?? new(0.4f)) * 255)], 0.5f, 0.5f, true, new(58, 92, 94), new(16, 34, 48), 18);
+    var sheet = new PixelSheet(mask.Size, mask.Size);
+    var under = new PixelSheet(mask.Size, mask.Size);
+    var picture = world.Snapshot();
+    foreach (var line in strokes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var parts = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        float Get(string key, float otherwise) => parts.FirstOrDefault(p => p.StartsWith(key + "=")) is { } p ? float.Parse(p[(key.Length + 1)..]) : otherwise;
+        float[] Many(string key) => parts.FirstOrDefault(p => p.StartsWith(key + "=")) is { } p ? [.. p[(key.Length + 1)..].Split('/').Select(float.Parse)] : [0, 0, 0];
+        var path = parts.Skip(1).Where(p => p.Contains(',') && !p.Contains('=')).Select(p => p.Split(',')).Select(p => new Vector2(float.Parse(p[0]), float.Parse(p[1]))).ToArray();
+        var brush = new DiGii.TerrainStudio.Editing.PictureBrush
+        {
+            Tool = Enum.Parse<DiGii.TerrainStudio.Editing.PictureTool>(parts[0], ignoreCase: true),
+            Radius = Get("r", 12), SoftEdge = Get("soft", 0.5f), Strength = Get("s", 1), Colour = new(Many("rgb")), Detail = Get("detail", 0.6f), Variation = Get("vary", 0.15f), Grain = Get("grain", 6),
+            Offset = new(Many("off")[0], Many("off")[1]), Match = Get("match", 1) > 0, Brightness = Get("bright", 0), Contrast = Get("contrast", 0), Saturation = Get("colour", 0), Warmth = Get("warm", 0), Softness = Get("size", 4),
+        };
+        var took = Stopwatch.StartNew();
+        picture.NewSatellite = new(sheet.Blocks.Count > 0 ? sheet : null, mask.Tiles, mask.Resolution, known) { Under = under };
+        var stroke = new DiGii.TerrainStudio.Editing.PictureStroke(world, SatelliteMaker.Sources(picture, mask, drive, colours, ground), brush);
+        stroke.Begin(path[0]);
+        foreach (var p in path.Skip(1)) stroke.Move(p);
+        var made = stroke.Finish();
+        foreach (var (block, was, now) in made)
+        {
+            if (under.Get(block) is null) under.Put(block, was);
+            sheet.Put(block, now);
+        }
+        Console.WriteLine($"Picture      {brush.Tool}, {made.Count} blocks ({took.ElapsedMilliseconds} ms)");
+    }
+    var encode = Stopwatch.StartNew();
+    var shown = SatelliteMaker.Textures(world, new NewSatellite(sheet, mask.Tiles, mask.Resolution, known), mask, drive, known, colours);
+    Console.WriteLine($"Picture      ready for the graphics card after {encode.ElapsedMilliseconds} ms");
+    return shown;
 }
 
 sealed class RoadTry(RoadNetwork roads) : List<(DiGii.TerrainStudio.Editing.IEdit Edit, DiGii.TerrainStudio.Editing.ObjectChange Change)>

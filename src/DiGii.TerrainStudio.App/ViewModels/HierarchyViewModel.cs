@@ -150,11 +150,11 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The eye and lock columns are for layers and their headings.</summary>
     public bool HasSwitches => Kind == HierarchyKind.Layer || Kind == HierarchyKind.Folder && layers.Count > 0 || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key is not (ImportedKey or RoadsKey);
-    internal const string ImportedKey = "heights imported", MaskKey = "ground mask", RoadsKey = "heights roads";
+    internal const string ImportedKey = "heights imported", MaskKey = "ground mask", PictureKey = "picture imported", RoadsKey = "heights roads";
 
     /// <summary>What the roads made of the ground, the imported heights and the imported mask stay as they are: a lock that does not open.</summary>
     public bool ShowsLock => HasSwitches || IsFixed;
-    public bool IsFixed => Key is ImportedKey or MaskKey or RoadsKey;
+    public bool IsFixed => Key is ImportedKey or MaskKey or PictureKey or RoadsKey;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Eye))] private bool isShown = true;
     [ObservableProperty] private bool isLocked;
 
@@ -215,6 +215,9 @@ public sealed partial class HierarchyViewModel : Tool
             if (session.IsSculpt && !rebuildPosted) BuildRows();
         };
         session.SurfacesChanged += () => { if (session.IsGround && !rebuildPosted) BuildRows(); };
+        session.PictureEdited += OnPicture;
+        session.SatelliteChanged += OnPicture;
+        void OnPicture() { if (session.IsPicture && !rebuildPosted) BuildRows(); }
         session.RoadsChanged += () =>
         {
             byRoad = session.IsRoads;
@@ -446,7 +449,7 @@ public sealed partial class HierarchyViewModel : Tool
     private bool byPlace; // names are worked on: so is the one picked, or the summit
     private bool byLine; // so is the line of the line tool
 
-    private string? SectionOfTool => session.IsSculpt ? "heights" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : null;
+    private string? SectionOfTool => session.IsSculpt ? "heights" : session.IsPicture ? "picture" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : null;
     private bool Unfolded(string key) => key == toolSection ? !toolFolded : open.Contains(key) || revealed.Contains(key);
 
     /// <summary>A key that stays with the layer when others come and go.</summary>
@@ -640,6 +643,10 @@ public sealed partial class HierarchyViewModel : Tool
     private Task ImportMask() => session.AskImportMaskAsync();
     [RelayCommand]
     private Task ExportMask() => session.AskExportMaskAsync();
+    [RelayCommand]
+    private Task MakePicture() => session.AskSatelliteAsync();
+    [RelayCommand]
+    private Task ExportPicture() => session.AskExportSatelliteAsync();
     [RelayCommand]
     private Task AddSurface() => session.AskSurfaceAsync(edit: false);
 
@@ -835,6 +842,18 @@ public sealed partial class HierarchyViewModel : Tool
                 });
             }
 
+            if (session is { IsPicture: true, Mask: { } sheet, Terrain.Satellite: var tiles })
+                Fill(Section("picture", "Satellite picture", MapSymbol.Photo, "Import or make a picture…", MakePictureCommand), tiles is null ? "none" : string.Create(Inv, $"{sheet.Resolution:0.##} m a pixel"), tiles is null, () =>
+                {
+                    if (searching || tiles is null) return [];
+                    long painted = world.NewSatellite?.Painted.Values.Sum(n => (long)n) ?? 0;
+                    var hand = Row("picture painted", HierarchyKind.Ground, 0);
+                    (hand.Name, hand.CountText, hand.Symbol) = ("Painted by hand", painted == 0 ? "" : EditorSession.PatchText(painted * (double)sheet.Resolution * sheet.Resolution), MapSymbol.Paint);
+                    var below = Row(HierarchyRow.PictureKey, HierarchyKind.Ground, 0);
+                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported picture", MapSymbol.Photo, true, "What Restore brings back");
+                    return [hand, below];
+                });
+
             if (session is { IsGround: true, Mask: { } mask })
                 Fill(Section("ground", "Ground", MapSymbol.Mask, "Add surface…", AddSurfaceCommand), $"{mask.Surfaces.Count} surfaces", false, () =>
                 {
@@ -1022,7 +1041,7 @@ public sealed partial class HierarchyViewModel : Tool
     private void OnSession(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(EditorSession.Terrain)) Rebuild();
-        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames)
+        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsPicture) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames)
             or nameof(EditorSession.IsLine) or nameof(EditorSession.IsZone))
         {
             byHeights = session.IsSculpt;
