@@ -10,7 +10,7 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.Formats.Satellite;
 
 /// <summary>Makes satellite pictures for a terrain, from a picture file or from its ground, and what the editor needs of them.</summary>
-public static class SatelliteMaker
+public static partial class SatelliteMaker
 {
     /// <summary>Which part of the terrain is drawn, and how finely. North on top.</summary>
     /// <param name="West">The left edge, metres from the terrain's western edge; North counts from the southern one.</param>

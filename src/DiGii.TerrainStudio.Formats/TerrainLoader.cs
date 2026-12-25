@@ -155,7 +155,7 @@ public static class TerrainLoader
         var layers = world.LayersFolder;
         if (layers is null || !Directory.Exists(layers))
         {
-            if (world.Objects.Count > 0 || layers is not null)
+            if (world.NewSatellite?.Sheet is null && (world.Objects.Count > 0 || layers is not null))
                 log.Add("No data\\layers folder with tile materials found: no satellite image.");
         }
         else

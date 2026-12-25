@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.CropWindow"
+        x:DataType="vm:CropViewModel"
+        Title="Crop or enlarge" Width="1040" Height="736" MinWidth="820" MinHeight="600" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="112" /></Style>
+    <Style Selector="Button.seg"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="Padding" Value="0" /></Style>
+    <Style Selector="Button.tab"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="9,0" /><Setter Property="MinHeight" Value="24" /></Style>
+    <Style Selector="Button.tab:pointerover"><Setter Property="Background" Value="#444444" /></Style>
+    <Style Selector="Button.tab.on"><Setter Property="Background" Value="#4C4C4C" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBlock.fact"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button MinHeight="24" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+          <Button x:Name="MakeButton" MinHeight="24" Classes="primary" Content="Make terrain" Command="{Binding MakeCommand}" />
+        </StackPanel>
+        <TextBlock Classes="muted" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="330,*">
+      <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+        <ScrollViewer>
+          <StackPanel>
+            <c:Section Title="New size">
+              <StackPanel Spacing="8" Margin="12,4,12,6">
+                <ItemsControl x:Name="SizeButtons" ItemsSource="{Binding Sizes}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CropChoice">
+                      <Button Classes="seg" Classes.on="{Binding IsOn}" Content="{Binding Label}" ToolTip.Tip="{Binding Hint}"
+                              Command="{Binding $parent[ItemsControl].((vm:CropViewModel)DataContext).TakeSizeCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl x:Name="GridButtons" ItemsSource="{Binding Grids}">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:CropChoice">
+                      <Button Classes="seg" Classes.on="{Binding IsOn}" Content="{Binding Label}" ToolTip.Tip="{Binding Hint}"
+                              Command="{Binding $parent[ItemsControl].((vm:CropViewModel)DataContext).TakeGridCommand}" CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </c:Section>
+
+            <c:Section Title="Position">
+              <StackPanel>
+                <c:PropertyRow Label="Size"><c:NumberField x:Name="SizeField" Text="{Binding SizeText, Mode=TwoWay}" Slider="{Binding SizeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Any size. Arma needs height grid × height cell, so the nearest such size is taken." /></c:PropertyRow>
+                <c:PropertyRow Label="West edge"><c:NumberField x:Name="WestField" Text="{Binding WestText, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the western edge of this terrain; below 0 it reaches beyond it" /></c:PropertyRow>
+                <c:PropertyRow Label="South edge"><c:NumberField x:Name="SouthField" Text="{Binding SouthText, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the southern edge of this terrain; below 0 it reaches beyond it" /></c:PropertyRow>
+                <c:PropertyRow Label="">
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button x:Name="MiddleButton" Content="Middle" Command="{Binding ToMiddleCommand}" />
+                    <Button x:Name="LandButton" Content="Around the land" Command="{Binding AroundLandCommand}" ToolTip.Tip="The smallest frame with all land in it" />
+                  </StackPanel>
+                </c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+
+            <c:Section x:Name="BeyondSection" Title="New ground around it" IsVisible="{Binding IsBeyond}">
+              <StackPanel>
+                <c:PropertyRow Label="Made as"><ComboBox x:Name="GroundBox" ItemsSource="{x:Static vm:CropViewModel.Grounds}" SelectedIndex="{Binding GroundIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Sea, or ground that goes on at the height of the old edge" /></c:PropertyRow>
+                <c:PropertyRow Label="Depth" IsVisible="{Binding IsSea}"><c:NumberField Text="{Binding DepthText, Mode=TwoWay}" Slider="{Binding DepthSlider, Mode=TwoWay}" Unit="m" /></c:PropertyRow>
+                <c:PropertyRow Label="Blend over"><c:NumberField Text="{Binding BlendText, Mode=TwoWay}" Slider="{Binding BlendSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="How far the old edge goes over into the new ground" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+
+            <c:Section Title="What comes along">
+              <StackPanel>
+                <c:PropertyRow Label="Heights"><TextBlock x:Name="HeightsText" Classes="fact" Text="{Binding HeightsText}" ToolTip.Tip="{Binding HeightsHint}" /></c:PropertyRow>
+                <c:PropertyRow Label="Ground"><TextBlock Classes="fact" Text="{Binding GroundText}" /></c:PropertyRow>
+                <c:PropertyRow Label="Objects"><CheckBox x:Name="ObjectsBox" Content="{Binding ObjectsText}" IsChecked="{Binding Objects, Mode=TwoWay}" /></c:PropertyRow>
+                <c:PropertyRow Label="Roads"><CheckBox x:Name="RoadsBox" Content="{Binding RoadsText}" IsChecked="{Binding Roads, Mode=TwoWay}" /></c:PropertyRow>
+                <c:PropertyRow Label="Place names"><CheckBox x:Name="PlacesBox" Content="{Binding PlacesText}" IsChecked="{Binding Places, Mode=TwoWay}" /></c:PropertyRow>
+                <c:PropertyRow Label="Layers"><TextBlock Classes="fact" Text="{Binding LayersText}" ToolTip.Tip="Zones are cut at the edge. A wall or fence across it stays as single objects." /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+
+            <c:Section Title="New terrain">
+              <StackPanel>
+                <c:PropertyRow Label="Name"><TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="{Binding NameHint}" /></c:PropertyRow>
+                <c:PropertyRow Label="Addon folder"><TextBox x:Name="AddonBox" Text="{Binding AddonPath, Mode=TwoWay}" ToolTip.Tip="On the project drive. Materials of the ground that lie in the old folder are copied there." /></c:PropertyRow>
+                <c:PropertyRow Label="Land"><TextBlock Classes="fact" Text="{Binding LandText}" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <DockPanel Grid.Column="1">
+        <DockPanel DockPanel.Dock="Top" Height="30" Margin="6,0,8,0">
+          <TextBlock DockPanel.Dock="Right" x:Name="TilesText" Classes="fact" Text="{Binding TilesText}" />
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Classes="tab" Classes.on="{Binding ShowsSatellite}" IsVisible="{Binding HasSatellite}" Content="Satellite" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CropPicture.Satellite}" />
+            <Button Classes="tab" Classes.on="{Binding ShowsHeight}" Content="Height" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CropPicture.Height}" />
+            <Button x:Name="SlopeButton" Classes="tab" Classes.on="{Binding ShowsSlope}" Content="Slope" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CropPicture.Slope}" ToolTip.Tip="Green: level enough to build. Red: steeper than 30°" />
+          </StackPanel>
+        </DockPanel>
+        <Border DockPanel.Dock="Bottom" Height="28" Padding="12,0">
+          <TextBlock x:Name="MessageText" Classes="warn" Classes.error="{Binding IsRefused}" Text="{Binding Message}" ToolTip.Tip="{Binding Message}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Border>
+        <c:CropMap x:Name="Map" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

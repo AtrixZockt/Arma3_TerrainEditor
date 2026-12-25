@@ -182,6 +182,16 @@ the picture itself. Surfaces goes back.
 - **Into the game:** a pack or Export WRP writes `roads.shp` only when roads were changed here, asks before it goes over a file the
   editor did not write, and copies that file first. Import and Export in the Terrain menu take any shapefile with lines.
 
+**Crop or enlarge** (Terrain › Crop or enlarge…) makes a new terrain out of the open one, which stays as it is.
+- **Frame:** drag it on the map or pull its corners; or take a size, type one, or put it around the land.
+- **Heights:** point for point where the distance between them stays the same, else fitted to the new grid. The second row of
+  buttons makes them coarser or finer, also without another size.
+- **Beyond the old edge** there is new sea with a depth of its own, or ground that goes on as the edge is. Both blend in.
+- **What comes along:** height layers, surfaces, satellite picture, objects, roads, place names, layers, folders, zones, lines and
+  template libraries. Roads and zones are cut at the edge; a wall or fence across it stays as single objects.
+- **Files:** the new terrain is saved as a project of its own. Materials of ground and roads that lie in the old addon folder are
+  copied into the new one, never over a file that is there.
+
 **Satellite picture** (Terrain › Satellite picture…): the old picture is left of the line in the preview, the new one right; drag the line.
 
 - **From a file:** PNG, TIFF or GeoTIFF, JPG, BMP. It lies over the whole terrain, where the file's coordinates say (GeoTIFF, or a world

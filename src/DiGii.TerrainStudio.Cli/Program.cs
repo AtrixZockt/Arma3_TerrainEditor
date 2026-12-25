@@ -17,6 +17,7 @@ using DiGii.TerrainStudio.Formats.Satellite;
 using DiGii.TerrainStudio.Formats.Project;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.World;
 using DiGii.TerrainStudio.Objects;
 using DiGii.TerrainStudio.Rendering;
 
@@ -53,6 +54,9 @@ if (args.Length < 2 && args is not ["compositions"])
           dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
           dts layers <file.wrp|.dtsproj|.tv4p> <out folder> [--dry] [--pdrive P:\]
                                                         generates the satellite tiles, mask tiles and materials of the ground
+          dts crop <file.wrp|.dtsproj|.tv4p> <out.dtsproj> --west m --south m --size m [--finer -1|1] [--edge]
+                                                        a smaller or larger terrain of its own; without an addon folder,
+                                                        so nothing is written to the project drive
           dts compositions [--filter name|workshop number] [--save folder] [--pictures folder] [--pdrive P:\]
                                                          the compositions of Arma's own editor on this computer (profiles and
                                                          Workshop), what they need; --save writes them as prefabs
@@ -721,6 +725,38 @@ switch (args[0])
         var report = LayerWriter.Write(plan);
         Console.WriteLine($"written in {report.Time.TotalSeconds:0.0} s");
         foreach (var n in report.Notes.Skip(plan.Notes.Count)) Console.WriteLine("  " + n);
+        return 0;
+    }
+
+    case "crop":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts crop <file.wrp|.dtsproj|.tv4p> <out.dtsproj> --west m --south m --size m [--finer -1|1] [--edge]"); return 1; }
+        var opened = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"))
+            : TerrainLoader.OpenWrp(args[1], Option("--pdrive"));
+        double Metres(string name, double otherwise) => Option(name) is { } v ? double.Parse(v, System.Globalization.CultureInfo.InvariantCulture) : otherwise;
+        var world = opened.World;
+        double size = Metres("--size", world.SizeMeters / 2), west = TerrainCrop.Snap(world, Metres("--west", 0)), south = TerrainCrop.Snap(world, Metres("--south", 0));
+        var notes = new List<string>();
+        var ground = opened.Drive is { } cropDrive ? SurfaceMaskFiles.Open(world, opened.Satellite, cropDrive, notes) : null;
+        var clock = Stopwatch.StartNew();
+        var frame = TerrainCrop.FrameFor(world, size, (int)Metres("--finer", 0));
+        var chosen = clock.Elapsed;
+        var counts = TerrainCrop.Count(world, west, south, frame.SizeMeters);
+        Console.WriteLine($"frame {frame.SizeMeters} m, {frame.GridSize} x {frame.CellSize} m, texture layer {frame.TextureLayerSize} m, picture {frame.SatelliteResolution} m ({chosen.TotalMilliseconds:0.0} ms), counted in {(clock.Elapsed - chosen).TotalMilliseconds:0.0} ms");
+        Console.WriteLine($"{counts.Objects:N0} objects, {counts.RoadMetres:N0} m of roads ({counts.CutRoads} cut), {counts.Places} places, {counts.Land / 1e6:0.0} km2 up to {counts.Highest:0} m; near the edge: {string.Join(", ", counts.NearEdge)}");
+        clock.Restart();
+        var settings = new CropSettings(Path.GetFileNameWithoutExtension(args[2]), null, frame, west, south) { Ground = HasFlag("--edge") ? NewGround.LikeEdge : NewGround.Sea };
+        var made = TerrainCropper.Make(world.Snapshot(), ground?.Mask, opened.Satellite is not null, opened.Drive, ground?.Colours ?? [], false, settings, notes);
+        Console.WriteLine($"made in {clock.Elapsed.TotalSeconds:0.0} s: {made.Objects.Count:N0} objects, {made.RoadList.Count} roads, {made.Zones.Count} zones, {made.Lines.Count} lines, {made.Layers.Count} layers");
+        foreach (var n in notes) Console.WriteLine("  " + n);
+        clock.Restart();
+        ProjectFile.Save(args[2], made, opened.Drive?.Root);
+        Console.WriteLine($"saved in {clock.Elapsed.TotalSeconds:0.0} s, {new FileInfo(args[2]).Length / 1e6:0.0} MB");
+        clock.Restart();
+        var again = TerrainLoader.OpenProject(args[2]);
+        Console.WriteLine($"opened in {clock.Elapsed.TotalSeconds:0.0} s");
+        foreach (var n in again.Log) Console.WriteLine("  " + n);
         return 0;
     }
 

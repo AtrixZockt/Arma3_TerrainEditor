@@ -124,6 +124,7 @@
             <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />
             <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
             <Separator />
+            <MenuItem Header="Crop or enlarge…" Command="{Binding CropCommand}" ToolTip.Tip="Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is." />
             <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />
           </MenuItem>
           <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">

@@ -192,6 +192,8 @@ public partial class MainWindow : Window, IFileDialogs
 
     public Task GenerateAsync(GeneratorViewModel form) => new GeneratorWindow { DataContext = form }.ShowDialog(Front);
 
+    public Task CropAsync(CropViewModel form) => new CropWindow { DataContext = form }.ShowDialog(this);
+
     public Task UnpackAsync(UnpackViewModel form) => new UnpackWindow { DataContext = form }.ShowDialog(Front);
 
     public async Task<string?> OpenFolderAsync(string title)

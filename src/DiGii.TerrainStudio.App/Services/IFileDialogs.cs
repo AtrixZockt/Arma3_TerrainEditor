@@ -60,6 +60,9 @@ public interface IFileDialogs
     /// <summary>The window that generates a terrain; what came of it is in its Result.</summary>
     Task GenerateAsync(ViewModels.GeneratorViewModel form);
 
+    /// <summary>The window that crops or enlarges the terrain; what to make is in its Result.</summary>
+    Task CropAsync(ViewModels.CropViewModel form);
+
     Task CopyTextAsync(string text);
 
     /// <summary>Opens a web page in the browser.</summary>

@@ -72,7 +72,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 GenerateHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
-                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, ImportRoadsCommand, ExportRoadsCommand, AddSurfaceCommand, SatelliteCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, ImportRoadsCommand, ExportRoadsCommand, AddSurfaceCommand, SatelliteCommand, CropCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
@@ -308,6 +308,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task AddSurface() => Session.AskSurfaceAsync(edit: false);
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task Satellite() => Session.AskSatelliteAsync();
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task Crop() => Session.AskCropAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportSatellite() => Session.AskExportSatelliteAsync();
     [RelayCommand(CanExecute = nameof(HasTerrain))]
