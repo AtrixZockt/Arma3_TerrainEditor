@@ -18,6 +18,7 @@ public partial class SceneDocumentView : UserControl
         Sculpting.Viewport = Viewport;
         Roads.Viewport = Viewport;
         Names.Viewport = Viewport;
+        Measuring.Viewport = Viewport;
         Ball.Viewport = Viewport;
     }
 

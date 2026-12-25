@@ -39,6 +39,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         };
         session.PaintChanged += () => { if (session.IsGround) OnPropertyChanged(nameof(Hints)); };
         session.RoadsChanged += () => { if (session.IsRoads) OnPropertyChanged(nameof(Hints)); };
+        session.MeasureChanged += () => { if (session.IsMeasure) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
@@ -94,6 +95,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             if (e.PropertyName is nameof(EditorSession.UsesLasso) or nameof(EditorSession.GridOn)) OnPropertyChanged(nameof(Hints));
             if (e.PropertyName == nameof(EditorSession.IsFinding) && session.IsSelect) Factory.ShowPanelOf(session.Tool);
+            if (e.PropertyName == nameof(EditorSession.MeasuresArea) && session.IsMeasure) Factory.ShowPanelOf(session.Tool);
             if (e.PropertyName == nameof(EditorSession.IsPicture) && session.IsGround)
             {
                 OnPropertyChanged(nameof(Hints));
@@ -171,7 +173,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand] private void DeleteSavedView(string name) => Session.DeleteView(name);
 
     [RelayCommand]
-    private void Copy() => Session.CopySelection();
+    private Task Copy()
+    {
+        if (Session.IsMeasure) return Session.CopyMeasureAsync();
+        Session.CopySelection();
+        return Task.CompletedTask;
+    }
 
     [RelayCommand]
     private void Paste() => Session.Paste();
@@ -185,6 +192,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (Session.IsZone) Session.ZoneDelete();
         else if (Session.IsLine) Session.LineDelete();
         else if (Session.IsNames) { if (Session.SelectedPlace is { } p) Session.DeletePlace(p.Id); }
+        else if (Session.IsMeasure) Session.ClearMeasure();
         else Session.DeleteSelection();
     }
 
@@ -411,6 +419,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] NameHints => [new("Drag", "move a name"), new("Double-click", "type its name"), new("Del", "remove it"), UndoHint, new("Esc", "done")];
     private static readonly Hint[] NameAddHints = [new("Click", "a name there"), new("Esc", "cancel")];
 
+    private Hint[] MeasureHints()
+    {
+        int n = Session.MeasurePoints.Count;
+        if (n == 0) return [new("Click", "first point"), Fly, Look, new("Esc", "done")];
+        var hints = new List<Hint> { new("Click", Session.MeasureEnded ? "measure anew" : "next point"), new("Drag", "move a point") };
+        if (Session.CanCloseMeasure) hints.Add(new("Click the first", Session.MeasuresArea ? "close it" : "close it to an area"));
+        if (n > 1 && !Session.MeasureEnded) hints.Add(new("Enter", "end it here"));
+        hints.Add(new("Backspace", "take back the last"));
+        if (n > 1) hints.Add(new(Session.Keys.Text(StudioKey.Copy), "copy the numbers"));
+        return [.. hints, new("Esc", "clear")];
+    }
+
     private Hint[] MapHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), SceneHint];
     private Hint[] MapToolHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), SceneHint];
 
@@ -508,6 +528,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Roads => RoadHints(),
         EditTool.Line => Session.LineMode switch { LineMode.Draw => LineDrawHints, LineMode.AlongRoad => LineAlongHints, _ => LineHints },
         EditTool.Names => Session.NameMode == NameMode.Add ? NameAddHints : NameHints,
+        EditTool.Measure => MeasureHints(),
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

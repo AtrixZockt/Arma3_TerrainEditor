@@ -43,6 +43,8 @@ public sealed class StudioDockFactory : Factory
         var line = new LineViewModel(session);
         var recipes = new LineRecipesViewModel(session);
         var place = new PlaceViewModel(session);
+        var measure = new MeasureViewModel(session);
+        var heights = new MeasureProfileViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var build = new BuildViewModel(session);
@@ -51,10 +53,10 @@ public sealed class StudioDockFactory : Factory
         var scene = new SceneDocumentViewModel(session, brush, line, sculpt, ground, road);
         var map = new MapDocumentViewModel(session, brush, line, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, find, inspector, brush, zone, line, place, sculpt, ground, road, setup, assets, surfaces, colours, profile, types, recipes, checks, build, console];
+        panels = [hierarchy, find, inspector, brush, zone, line, place, measure, sculpt, ground, road, setup, assets, surfaces, colours, profile, types, recipes, heights, checks, build, console];
         (inspectorPanel, setupPanel, findPanel) = (inspector, setup, find);
-        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
-        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
+        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Measure] = measure, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
+        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Measure] = [heights], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
         byId = panels.Concat(views).ToDictionary(p => p.Id!);
@@ -77,10 +79,10 @@ public sealed class StudioDockFactory : Factory
                     Parts =
                     [
                         new() { Kind = LayoutKind.Views, Id = "Documents", Tabs = ["Scene", "Map"] },
-                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "Checks", "Build", "Console"] },
+                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "MeasureProfile", "Checks", "Build", "Console"] },
                     ],
                 },
-                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Terrain", "Ground", "Road", "BuildSetup"] },
+                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Measure", "Terrain", "Ground", "Road", "BuildSetup"] },
             ],
         },
     };
@@ -216,8 +218,13 @@ public sealed class StudioDockFactory : Factory
 
     private bool IsOfTool(IDockable p) => p == findPanel || ofTools.ContainsValue(p) || belowOf.Values.Any(b => b.Contains(p));
 
-    /// <summary>The two pages of the Ground mode have a panel each.</summary>
-    private IDockable[] BelowOf(EditTool tool) => belowOf.GetValueOrDefault(tool) is not { } all ? [] : tool != EditTool.Ground ? all : session.Picture.Page ? all[1..] : all[..1];
+    /// <summary>The two pages of the Ground mode have a panel each; an area that is measured has no height profile.</summary>
+    private IDockable[] BelowOf(EditTool tool) => belowOf.GetValueOrDefault(tool) is not { } all ? [] : tool switch
+    {
+        EditTool.Ground => session.Picture.Page ? all[1..] : all[..1],
+        EditTool.Measure when session.MeasuresArea => [],
+        _ => all,
+    };
 
     /// <summary>The panel a tool brings beside the inspector. The select tool has one while objects are looked for.</summary>
     private IDockable? BesideOf(EditTool tool) => tool == EditTool.Select ? session.IsFinding ? findPanel : null : ofTools.GetValueOrDefault(tool);

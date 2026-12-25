@@ -50,6 +50,7 @@
       <c:SculptOverlay x:Name="Sculpting" />
       <c:RoadOverlay x:Name="Roads" />
       <c:NameOverlay x:Name="Names" />
+      <c:MeasureOverlay x:Name="Measuring" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

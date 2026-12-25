@@ -149,6 +149,21 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Peak}" /><TextBlock Classes="word" Text="Summits without a name" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsMeasure}">
+      <c:Choice x:Name="MeasureWay" IsChecked="{Binding MeasuresWay, Mode=TwoWay}" ToolTip.Tip="How long a way is, and how it goes up and down">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Way}" /><TextBlock Text="Way" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <c:Choice x:Name="MeasureArea" IsChecked="{Binding MeasuresArea, Mode=TwoWay}" ToolTip.Tip="How large the area between the points is">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Text="Area" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton x:Name="MeasureGround" IsChecked="{Binding Session.MeasureOnGround, Mode=TwoWay}" ToolTip.Tip="On: along the ground, through houses and trees. Off: points can be set on roofs too, and the line goes straight from point to point.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Stay on the ground" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="MeasureLengths" IsChecked="{Binding Session.MeasureLengths, Mode=TwoWay}" ToolTip.Tip="The length beside each side">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ruler}" /><TextBlock Text="Show the lengths" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSculpt}">
       <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="Raise the ground; Ctrl lowers it">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="Raise" VerticalAlignment="Center" /></StackPanel>

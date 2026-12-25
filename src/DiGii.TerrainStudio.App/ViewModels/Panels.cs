@@ -33,7 +33,7 @@ public abstract partial class ToolDocumentViewModel : Document
         {
             if (e.PropertyName == nameof(EditorSession.Tool))
             {
-                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine), nameof(ToolNames) }) OnPropertyChanged(name);
+                foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine), nameof(ToolNames), nameof(ToolMeasure) }) OnPropertyChanged(name);
             }
             else if (e.PropertyName == nameof(EditorSession.UsesLasso))
             {
@@ -49,6 +49,11 @@ public abstract partial class ToolDocumentViewModel : Document
             else if (e.PropertyName == nameof(EditorSession.ZoneMode))
             {
                 foreach (var name in new[] { nameof(ZoneEdits), nameof(ZoneDraws), nameof(ZoneClears) }) OnPropertyChanged(name);
+            }
+            else if (e.PropertyName == nameof(EditorSession.MeasuresArea))
+            {
+                OnPropertyChanged(nameof(MeasuresWay));
+                OnPropertyChanged(nameof(MeasuresArea));
             }
             else if (e.PropertyName == nameof(EditorSession.NameMode))
             {
@@ -89,6 +94,7 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool ToolZone => Session.Tool == EditTool.Zone;
     public bool ToolLine => Session.Tool == EditTool.Line;
     public bool ToolNames => Session.Tool == EditTool.Names;
+    public bool ToolMeasure => Session.Tool == EditTool.Measure;
 
     [RelayCommand]
     private void SetTool(EditTool tool) => Session.Tool = tool;
@@ -115,6 +121,9 @@ public abstract partial class ToolDocumentViewModel : Document
     // Two buttons, one of them always down.
     public bool NamesEdit { get => Session.NameMode == NameMode.Edit; set => SetNameMode(NameMode.Edit); }
     public bool NamesAdd { get => Session.NameMode == NameMode.Add; set => SetNameMode(value ? NameMode.Add : NameMode.Edit); }
+
+    public bool MeasuresWay { get => !Session.MeasuresArea; set => Session.MeasuresArea = !value; }
+    public bool MeasuresArea { get => Session.MeasuresArea; set => Session.MeasuresArea = value; }
 
     private void SetNameMode(NameMode mode)
     {

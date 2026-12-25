@@ -117,7 +117,7 @@ public sealed partial class TerrainViewport
         if (e.Key == Key.Enter && s.Paint.Tool == SurfaceTool.Everywhere) { _ = s.ApplyRulesAsync(); return true; }
         if (Keys.ToolIndex(e) is not (>= 0 and var tool)) return false;
         if (tool < SurfaceSettings.Tools.Count) s.SetSurfaceTool(SurfaceSettings.Tools[tool]);
-        return true; // 7 and 8 have nothing to do here
+        return true; // 7 to 9 have nothing to do here
     }
 
     /// <summary>What both views draw of the painted surfaces.</summary>

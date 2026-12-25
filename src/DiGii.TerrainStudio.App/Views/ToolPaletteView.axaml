@@ -21,6 +21,7 @@
       <Button Classes="icon" Classes.active="{Binding ToolZone}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Zone}" ToolTip.Tip="{Binding Session.Keys.Texts[Tool6], StringFormat='Zones ({0})'}" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Zone}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolLine}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Line}" ToolTip.Tip="{Binding Session.Keys.Texts[Tool7], StringFormat='Lines: walls, fences, power lines ({0})'}" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Line}" /></Button>
       <Button Classes="icon" Classes.active="{Binding ToolNames}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Names}" ToolTip.Tip="{Binding Session.Keys.Texts[Tool8], StringFormat='Place names ({0})'}" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.PlaceName}" /></Button>
+      <Button x:Name="MeasureTool" Classes="icon" Classes.active="{Binding ToolMeasure}" Command="{Binding SetToolCommand}" CommandParameter="{x:Static s:EditTool.Measure}" ToolTip.Tip="{Binding Session.Keys.Texts[Tool9], StringFormat='Measure ({0})'}" ToolTip.Placement="Right"><c:Glyph Data="{x:Static c:Icons.Ruler}" /></Button>
     </StackPanel>
     <ItemsControl x:Name="Heights" ItemsSource="{Binding Sculpt.Tools}" IsVisible="{Binding Session.IsSculpt}">
       <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Spacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

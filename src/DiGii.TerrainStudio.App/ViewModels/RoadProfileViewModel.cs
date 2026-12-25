@@ -10,7 +10,8 @@ namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>A point of the road in its height profile.</summary>
 /// <param name="At">Metres from the start.</param>
-public sealed record ProfileMark(int Index, float At, bool IsPicked);
+/// <param name="Height">How high it is, where it does not lie on the line.</param>
+public sealed record ProfileMark(int Index, float At, bool IsPicked, float? Height = null);
 
 /// <summary>The Height profile panel: how the road picked goes up and down, and where it cuts into the ground or lies above it.</summary>
 public sealed partial class RoadProfileViewModel : Tool

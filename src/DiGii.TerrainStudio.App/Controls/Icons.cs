@@ -95,6 +95,8 @@ public static class Icons
     public static Geometry Tiles { get; } = Geometry.Parse("M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z");
     public static Geometry EyeOff { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM3 13L13 3");
     public static Geometry PlaceName { get; } = Geometry.Parse("M2 3h12v7.500H9.800L8 13.500l-1.800-3H2zM5 6.800h6");
+    public static Geometry Ruler { get; } = Geometry.Parse("M1.800 10.500L10.500 1.800l3.700 3.700-8.700 8.700zM4.300 8l1.500 1.500M6.500 5.800L8.700 8M8.700 3.600l1.500 1.500");
+    public static Geometry Area { get; } = Geometry.Parse("M3.500 4.500L10 3l3.500 5.500-3 4.500-7-1.500zM5.500 7.500l3-1M6 10l4.500-1.500");
     public static Geometry Oval { get; } = Geometry.Parse("M8 4c3.600 0 6 1.800 6 4s-2.400 4-6 4-6-1.800-6-4 2.400-4 6-4z");
     public static Geometry Peak { get; } = Geometry.Parse("M1.500 13L6 5l3 4.500L10.500 7l4 6zM12.500 1.500v4M10.500 3.500h4");
     public static Geometry Windows { get; } = Geometry.Parse("M2 3h12v10H2zM6 3v10M6 9.500h8");

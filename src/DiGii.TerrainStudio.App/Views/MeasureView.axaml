@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.MeasureView"
+             x:DataType="vm:MeasureViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:MeasureRow">
+      <c:PropertyRow Label="{Binding Name}">
+        <SelectableTextBlock Text="{Binding Value}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Value}" />
+      </c:PropertyRow>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <DockPanel IsEnabled="{Binding HasTerrain}">
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8" IsVisible="{Binding HasNumbers}">
+      <DockPanel>
+        <Button x:Name="CopyNumbers" DockPanel.Dock="Right" Height="24" Margin="4,0,0,0" Content="Copy" Command="{Binding CopyCommand}" ToolTip.Tip="All numbers as text" />
+        <Panel>
+          <UniformGrid Rows="1" ColumnSpacing="4" IsVisible="{Binding IsWay}">
+            <Button x:Name="MakeRoad" Classes="fill" Height="24" Content="Make a road" Command="{Binding MakeRoadCommand}" ToolTip.Tip="A road through these points, of the type used last" />
+            <Button x:Name="MakeLine" Classes="fill" Height="24" Content="Make a line" Command="{Binding MakeLineCommand}" ToolTip.Tip="A wall, fence or power line along these points, of the recipe used last" />
+          </UniformGrid>
+          <Button x:Name="MakeZone" Classes="fill" Height="24" Content="Make a zone" Command="{Binding MakeZoneCommand}" IsVisible="{Binding IsArea}" ToolTip.Tip="A zone with this outline, of the recipe used last" />
+        </Panel>
+      </DockPanel>
+    </Border>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <TextBlock Classes="muted" Text="{Binding NeedText}" Margin="12,10" IsVisible="{Binding HasNone}" />
+        <c:Section Title="{Binding MainTitle}" IsVisible="{Binding HasNumbers}">
+          <StackPanel>
+            <ItemsControl x:Name="Main" ItemsSource="{Binding Main}" />
+            <c:PropertyRow Label="" IsVisible="{Binding Crosses}"><TextBlock Classes="muted" Text="Its sides cross: the size is not right" VerticalAlignment="Center" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+        <c:Section Title="Height" IsVisible="{Binding HasNumbers}"><ItemsControl ItemsSource="{Binding Heights}" /></c:Section>
+        <c:Section Title="Points" Note="{Binding PointCount}" IsVisible="{Binding HasNumbers}"><ItemsControl x:Name="Points" ItemsSource="{Binding Points}" /></c:Section>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

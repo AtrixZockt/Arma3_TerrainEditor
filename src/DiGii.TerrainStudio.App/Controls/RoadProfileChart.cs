@@ -9,12 +9,15 @@ using DiGii.TerrainStudio.Roads;
 
 namespace DiGii.TerrainStudio.App.Controls;
 
-/// <summary>Draws how a road goes up and down along its way: the road, the ground before, and the earth between them.</summary>
+/// <summary>Draws how a road goes up and down along its way: the road, the ground before, and the earth between them. Or the ground along a measured way.</summary>
 public sealed class RoadProfileChart : Control
 {
     public static readonly StyledProperty<RoadProfile?> ProfileProperty = AvaloniaProperty.Register<RoadProfileChart, RoadProfile?>(nameof(Profile));
     public static readonly StyledProperty<IReadOnlyList<ProfileMark>?> MarksProperty = AvaloniaProperty.Register<RoadProfileChart, IReadOnlyList<ProfileMark>?>(nameof(Marks));
     public static readonly StyledProperty<int> HoverProperty = AvaloniaProperty.Register<RoadProfileChart, int>(nameof(Hover), -1, defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
+
+    /// <summary>The height is that of the ground and the other line only for comparing: no earth is moved between them.</summary>
+    public static readonly StyledProperty<bool> IsGroundOnlyProperty = AvaloniaProperty.Register<RoadProfileChart, bool>(nameof(IsGroundOnly));
 
     private const double Left = 48, Right = 14, Top = 8, Bottom = 20;
 
@@ -25,10 +28,12 @@ public sealed class RoadProfileChart : Control
 
     private static ImmutableSolidColorBrush Of(string colour) => new(Color.Parse(colour));
 
-    static RoadProfileChart() => AffectsRender<RoadProfileChart>(ProfileProperty, MarksProperty, HoverProperty);
+    static RoadProfileChart() => AffectsRender<RoadProfileChart>(ProfileProperty, MarksProperty, HoverProperty, IsGroundOnlyProperty);
 
     public RoadProfile? Profile { get => GetValue(ProfileProperty); set => SetValue(ProfileProperty, value); }
     public IReadOnlyList<ProfileMark>? Marks { get => GetValue(MarksProperty); set => SetValue(MarksProperty, value); }
+
+    public bool IsGroundOnly { get => GetValue(IsGroundOnlyProperty); set => SetValue(IsGroundOnlyProperty, value); }
 
     /// <summary>The station under the mouse, or -1.</summary>
     public int Hover { get => GetValue(HoverProperty); set => SetValue(HoverProperty, value); }
@@ -47,11 +52,20 @@ public sealed class RoadProfileChart : Control
     }
 
     /// <summary>Where a point of the road is drawn.</summary>
-    internal Point PlaceOf(RoadProfile p, float at)
+    internal Point PlaceOf(RoadProfile p, float at, float? height = null)
     {
         var (low, high) = Range(p);
-        int i = Math.Clamp((int)MathF.Round(at / Math.Max(0.01f, p.Length) * (p.At.Length - 1)), 0, p.At.Length - 1);
-        return new Point(Plot.X + Plot.Width * at / Math.Max(0.01f, p.Length), Plot.Bottom - Plot.Height * (p.Height[i] - low) / (high - low));
+        int i = StationAt(p, at);
+        return new Point(Plot.X + Plot.Width * at / Math.Max(0.01f, p.Length), Plot.Bottom - Plot.Height * ((height ?? p.Height[i]) - low) / (high - low));
+    }
+
+    /// <summary>The station nearest to a distance from the start.</summary>
+    private static int StationAt(RoadProfile p, double at)
+    {
+        int i = Array.BinarySearch(p.At, (float)at);
+        if (i >= 0) return i;
+        i = Math.Clamp(~i, 1, p.At.Length - 1);
+        return at - p.At[i - 1] < p.At[i] - at ? i - 1 : i;
     }
 
     /// <summary>1, 2 or 5 times a power of ten: so many lines at most.</summary>
@@ -87,9 +101,12 @@ public sealed class RoadProfileChart : Control
         }
 
         // The earth: what stays, what is cut away, what is put there.
-        Area(Below, i => Y(Math.Min(p.Ground[i], p.Height[i])), _ => plot.Bottom);
-        Area(CutBrush, i => Y(p.Height[i]), i => Y(Math.Max(p.Ground[i], p.Height[i])));
-        Area(BankBrush, i => Y(p.Height[i]), i => Y(Math.Min(p.Ground[i], p.Height[i])));
+        Area(Below, i => Y(IsGroundOnly ? p.Height[i] : Math.Min(p.Ground[i], p.Height[i])), _ => plot.Bottom);
+        if (!IsGroundOnly)
+        {
+            Area(CutBrush, i => Y(p.Height[i]), i => Y(Math.Max(p.Ground[i], p.Height[i])));
+            Area(BankBrush, i => Y(p.Height[i]), i => Y(Math.Min(p.Ground[i], p.Height[i])));
+        }
         Path(Ground, p.Ground);
         Path(Road, p.Height);
 
@@ -98,7 +115,7 @@ public sealed class RoadProfileChart : Control
             double x = Math.Round(X(p.At[Hover])) + 0.5;
             dc.DrawLine(HoverLine, new Point(x, plot.Y), new Point(x, plot.Bottom));
         }
-        foreach (var m in Marks ?? []) dc.DrawEllipse(m.IsPicked ? Edit : Dot, m.IsPicked ? PickedRing : Ring, PlaceOf(p, m.At), 4, 4);
+        foreach (var m in Marks ?? []) dc.DrawEllipse(m.IsPicked ? Edit : Dot, m.IsPicked ? PickedRing : Ring, PlaceOf(p, m.At, m.Height), 4, 4);
 
         void Area(IBrush brush, Func<int, double> upper, Func<int, double> lower)
         {
@@ -133,9 +150,9 @@ public sealed class RoadProfileChart : Control
         base.OnPointerMoved(e);
         if (Profile is not { } p) return;
         var at = e.GetPosition(this);
-        Cursor? hand = MarkAt(at) is null ? null : new Cursor(StandardCursorType.Hand);
+        Cursor? hand = IsGroundOnly || MarkAt(at) is null ? null : new Cursor(StandardCursorType.Hand);
         Cursor = hand;
-        Hover = at.X < Left - 4 || at.X > Bounds.Width - Right + 4 ? -1 : Math.Clamp((int)Math.Round((at.X - Plot.X) / Plot.Width * (p.At.Length - 1)), 0, p.At.Length - 1);
+        Hover = at.X < Left - 4 || at.X > Bounds.Width - Right + 4 ? -1 : StationAt(p, (at.X - Plot.X) / Plot.Width * p.Length);
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -151,5 +168,5 @@ public sealed class RoadProfileChart : Control
     }
 
     private ProfileMark? MarkAt(Point at) => Profile is not { } p ? null
-        : Marks?.Select(m => (Mark: m, Far: Point.Distance(PlaceOf(p, m.At), at))).Where(m => m.Far < 9).OrderBy(m => m.Far).Select(m => m.Mark).FirstOrDefault();
+        : Marks?.Select(m => (Mark: m, Far: Point.Distance(PlaceOf(p, m.At, m.Height), at))).Where(m => m.Far < 9).OrderBy(m => m.Far).Select(m => m.Mark).FirstOrDefault();
 }

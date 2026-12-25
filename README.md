@@ -224,7 +224,7 @@ the picture itself. Surfaces goes back.
   and height above the ground. What fits lights up and is counted by model; click a model for only its objects. "Select", "Add" and
   "Take out" change the selection. Searches can be saved and work on every terrain.
 - **Saved selections and views:** at the end of the Edit and the View menu. They are kept in the terrain's project.
-- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines, 8 place names. The same tools stand at the left edge of the scene.
+- **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines, 8 place names, 9 measure. The same tools stand at the left edge of the scene.
 - **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
   object itself (it follows the ground under the mouse). You can fly on while you drag; the object comes along.
 - **Rotate and scale:** drag the ring to turn about the vertical; one object turns in place, several turn
@@ -383,6 +383,18 @@ sea, and gaps under buildings.
 - **Recipes:** ten to start with (Line recipes panel, below the scene). Your own are saved like brushes, for every terrain, and can
   be exported to a file (right-click) and imported.
 - **What is yours stays:** setting a line again replaces only what the line placed. "Release objects" turns all of them into ordinary objects.
+
+**Measuring** (9) changes nothing on the terrain. It works in the scene and on the map.
+
+- **Way:** click point after point. The length stands on each side and the total at the end; the Measure panel has the length as on a map
+  and on the ground, the straight line with its direction, the heights, how far it goes up and down, and how steep it is (the steepest
+  10 m). The Height profile below the scene shows the ground along the way; the mouse over it marks the place in the scene.
+- **Area:** size in m² and hectares, the way around it, and the heights of its corners. A click on the first point of a way closes it to one.
+- Drag a point to move it. Enter or a double click ends it, and the next click starts a new one; Backspace takes the last point back,
+  Escape clears it. It stays while you use other tools.
+- **"Stay on the ground"** off: points can be set on roofs, floors and piers too, and the lengths go straight from point to point. That
+  way you can measure how high a house is.
+- **"Make a road", "Make a line", "Make a zone"** use the points as they are. "Copy" (Ctrl+C) puts all numbers on the clipboard as text.
 
 **Place names** (8) are the names on the game's map: towns, hills, bays. The tool works in the scene and on the map.
 

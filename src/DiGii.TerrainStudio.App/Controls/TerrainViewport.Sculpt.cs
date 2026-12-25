@@ -118,7 +118,7 @@ public sealed partial class TerrainViewport
         }
         if (e.Key == Key.Delete) return true; // the objects that are selected are out of sight here
         if (Keys.ToolIndex(e) is not (>= 0 and var tool)) return false;
-        s.SetHeightTool((HeightTool)tool);
+        if (Enum.IsDefined((HeightTool)tool)) s.SetHeightTool((HeightTool)tool);
         return true;
     }
 

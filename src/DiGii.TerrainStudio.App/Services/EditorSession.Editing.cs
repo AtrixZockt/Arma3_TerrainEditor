@@ -9,12 +9,12 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.App.Services;
 
 /// <summary>
-/// The tool the left mouse button uses in the scene (keys 1 to 8, see <see cref="KeyMap"/>). Sculpt is the Terrain
+/// The tool the left mouse button uses in the scene (keys 1 to 9, see <see cref="KeyMap"/>). Sculpt is the Terrain
 /// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>. Ground is the
 /// mode that paints surfaces, with the brush in <see cref="SurfaceSettings.Tool"/>. Roads is the mode for roads, with what a click does in
 /// <see cref="EditorSession.RoadTool"/>.
 /// </summary>
-public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Line, Names, Sculpt, Ground, Roads }
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Line, Names, Measure, Sculpt, Ground, Roads }
 
 public enum SelectMode
 {
@@ -135,6 +135,7 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(IsZone));
         OnPropertyChanged(nameof(IsLine));
         OnPropertyChanged(nameof(IsNames));
+        OnPropertyChanged(nameof(IsMeasure));
         OnPropertyChanged(nameof(IsSculpt));
         OnPropertyChanged(nameof(IsGround));
         OnPropertyChanged(nameof(IsPicture));
@@ -184,6 +185,7 @@ public sealed partial class EditorSession
         ForgetZones();
         ForgetLines();
         ForgetNames();
+        ForgetMeasure();
         ForgetChecks();
         ForgetSurfaces();
         ForgetGrid();
@@ -212,6 +214,7 @@ public sealed partial class EditorSession
         ZonesChangedBy(change);
         LinesChangedBy(change);
         PlacesChangedBy(change);
+        MeasureChangedBy(change);
         LibrariesChangedBy(change);
         HeightsChangedBy(change);
         SurfacesChangedBy(change);

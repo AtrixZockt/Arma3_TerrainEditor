@@ -110,6 +110,7 @@ public class CameraKeysTests
         var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(b => b.Text is { Length: > 0 }).ToArray();
         Assert.Contains(texts, b => b.Text == "zones");
         Assert.All(texts, b => Assert.True(b.Bounds.Width + 0.5 >= b.DesiredSize.Width && !b.TextLayout.TextLines.Any(l => l.HasCollapsed), $"\"{b.Text}\" is cut off"));
+        Assert.True(window.Bounds.Height < 980, $"{window.Bounds.Height} is too high for a screen of 1080");
         EditorWindowTests.Shot(window, "keys.png");
         window.Close();
     });

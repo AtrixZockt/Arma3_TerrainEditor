@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.MeasureProfileView"
+             x:DataType="vm:MeasureProfileViewModel">
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="14" Margin="6,0,0,0">
+          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="16" Height="2" Background="{DynamicResource StudioEditBrush}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <Line StartPoint="0,0" EndPoint="16,0" Stroke="#B9B9B9" StrokeThickness="1" StrokeDashArray="4,3" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding LineName}" VerticalAlignment="Center" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock Text="{Binding ReadText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,6,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <Panel>
+      <c:RoadProfileChart x:Name="Chart" IsGroundOnly="True" Profile="{Binding Profile}" Marks="{Binding Marks}" Hover="{Binding Hover, Mode=TwoWay}" />
+      <TextBlock Classes="muted" Text="Set two points to see the ground between them." IsVisible="{Binding !HasProfile}" Margin="12,10" IsHitTestVisible="False" />
+    </Panel>
+  </DockPanel>
+</UserControl>

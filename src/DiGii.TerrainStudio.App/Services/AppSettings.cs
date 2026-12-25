@@ -114,6 +114,10 @@ public sealed class AppSettings
     public bool GridOn { get; set; }
     public float GridEvery { get; set; } = 5;
 
+    /// <summary>The measuring tool stays on the ground; off: its points can be set on objects too. And it writes the length on each side.</summary>
+    public bool MeasureOnGround { get; set; } = true;
+    public bool MeasureLengths { get; set; } = true;
+
     /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
     public bool KeepCameraHeight { get; set; } = true;
 
