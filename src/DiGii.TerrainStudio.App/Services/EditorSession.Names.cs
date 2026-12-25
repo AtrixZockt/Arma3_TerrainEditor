@@ -484,7 +484,7 @@ public sealed partial class EditorSession
             bool? answer = Dialogs is not { } d ? null : packing ? await d.ChooseAsync("Place names", text, "Write them", "Pack without them") : await d.ConfirmAsync("Place names", text, "Write them") ? true : null;
             if (answer is null) return NamesWritten.Cancelled;
             if (answer == false) return NamesWritten.Left;
-            var kept = await Task.Run(() => plan.Write(BackupFolder, world.Name));
+            var kept = await Task.Run(() => plan.Write(BackupFolder, world.Name, Settings.BackupsKept));
             world.FilePlaces = places;
             Info($"Wrote the place names into {files} ({what}). The file before is kept in {kept}");
             say?.Invoke($"Wrote the place names into {files} ({what})");

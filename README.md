@@ -44,6 +44,17 @@ number field itself: drag it, or click it to type. The tools stand at the left e
 strip above it, and the status bar says what mouse and keys do at the moment. Panels can be dragged to any edge, into
 tabs or out of the window; Window › Reset the layout puts them back.
 
+**Settings** (File menu). The window can stay open while you work, and every change shows at once.
+
+- **General:** the project drive and the folder of Arma 3, if they are not found by themselves; author and addon folder of new
+  terrains; whether the last terrain opens at the start; how many backups are kept of a file.
+- **Safety copies:** while something is not saved, a copy of the terrain is written every ten minutes to
+  `%LOCALAPPDATA%\DiGii Terrain Studio\safety`, never over your project. After a crash the next start offers to open it.
+- **Graphics:** Low, Medium and High, and each setting by itself. The line at the bottom says what the scene costs now. The frame time in
+  the status bar opens this page.
+- **Camera:** speed, mouse, field of view.
+- **Keys:** click a key and press another one; Esc leaves it. If another command has it too, that is said in yellow.
+
 **Asset browser.** The Assets panel shows the models in use, or the templates of one library, as tiles with
 a picture of each model (the size slider at its far left makes it a list). The selected model's picture
 also heads the Inspector. Pictures are made in the background, after the models in view have loaded, and kept
@@ -111,8 +122,8 @@ layouts; "Default layout" puts everything back. The next start finds the panels 
 The camera starts over the most built-up place of the terrain; Home shows the whole terrain.
 
 Camera and tools have the keys of the Eden editor. W A S D (or the arrow keys) fly at any time, Q goes up and Z down (Y on a
-German keyboard), Shift is faster, and the right mouse button looks around. The camera keeps its height while it flies; View ›
-"Keep the height while flying" switches that off, and it flies where it looks. The middle button pans, the wheel moves
+German keyboard), Shift is faster, and the right mouse button looks around. The camera keeps its height while it flies; File › Settings ›
+Camera switches that off, and it flies where it looks. Every key can be set to another one there. The middle button pans, the wheel moves
 towards the cursor, F frames the selection. The keys go by position, so they are the same on QWERTZ and AZERTY. They also
 work after a click in a panel, only not while you type in a text field; Enter in a field of the Inspector gives them back.
 
@@ -393,7 +404,7 @@ where the 3D camera is.
 **Export and import** (File menu):
 
 - **Export WRP** (File menu) writes the 8WVR file pboProject packs. A file already there is copied to
-  `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first (the five newest are kept). The console lists what may
+  `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first (the five newest are kept, or as many as the settings say). The console lists what may
   cause trouble: models not found, objects outside the terrain, ground without material.
 - **Import objects** reads a Terrain Builder object text file into a new layer named after the file, as one undo
   step. Names are looked up in the template libraries, then among the models in use; unknown names are skipped

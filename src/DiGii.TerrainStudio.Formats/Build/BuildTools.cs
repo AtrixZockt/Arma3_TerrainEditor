@@ -57,7 +57,8 @@ public sealed partial record BuildTools
     };
 
     /// <summary>Looks at what is installed. Takes a moment: it reads a library and asks HEMTT for its version.</summary>
-    public static BuildTools Find()
+    /// <param name="chosenGame">The folder of the game, when somebody chose one; else the one Steam knows.</param>
+    public static BuildTools Find(string? chosenGame = null)
     {
         if (!OperatingSystem.IsWindows()) return new BuildTools();
         const string mikero = @"HKEY_CURRENT_USER\Software\Mikero\";
@@ -65,7 +66,7 @@ public sealed partial record BuildTools
         var tools = Value(@"HKEY_CURRENT_USER\Software\Bohemia Interactive\arma 3 tools", "path");
         var libraries = ArmaFolders.SteamLibraries();
         if (tools is null || !Directory.Exists(tools)) tools = libraries.Select(l => Path.Combine(l, "steamapps", "common", "Arma 3 Tools")).FirstOrDefault(Directory.Exists);
-        var game = Existing(ArmaFolders.Game(libraries), "arma3_x64.exe") ?? Existing(Value(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\bohemia interactive\arma 3", "main"), "arma3_x64.exe");
+        var game = Existing(chosenGame, "arma3_x64.exe") ?? Existing(ArmaFolders.Game(libraries), "arma3_x64.exe") ?? Existing(Value(@"HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\bohemia interactive\arma 3", "main"), "arma3_x64.exe");
         var hemtt = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WinGet\Links"))
             .Select(d => Existing(d, "hemtt.exe")).FirstOrDefault(f => f is not null);

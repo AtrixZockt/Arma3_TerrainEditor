@@ -76,6 +76,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+            if (e.PropertyName == nameof(EditorSession.Keys))
+                foreach (var name in new[] { nameof(Hints), nameof(TerrainLevelText), nameof(SeaLevelText), nameof(SurfacesText) }) OnPropertyChanged(name);
             if (e.PropertyName is nameof(EditorSession.CanUndo) or nameof(EditorSession.CanRedo))
             {
                 UndoCommand.NotifyCanExecuteChanged();
@@ -125,6 +127,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
             default:
                 return false;
         }
+    }
+
+    private SettingsViewModel? settings;
+
+    /// <summary>The settings of the program. The window stays open beside this one; asked for again it comes to the front.</summary>
+    [RelayCommand]
+    private void Settings(string? page = null)
+    {
+        settings ??= new SettingsViewModel(Session);
+        if (page is not null) settings.Page = page;
+        dialogs?.ShowSettings(settings);
     }
 
     [RelayCommand(CanExecute = nameof(CanUndo))]
@@ -355,31 +368,35 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty] private IRootDock layout;
 
-    private static readonly Hint Fly = new(SceneKeys.FlyNames, "fly"), Look = new("Right mouse", "look");
-    private static readonly Hint[] SelectHints = [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), new("F", "frame"), Fly, Look];
-    private static readonly Hint[] MoveHints = [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
-    private static readonly Hint[] RotateHints = [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
-    private static readonly Hint[] ScaleHints = [new("Drag", "scale"), new("Alt", "copy"), new("F", "frame"), Fly, Look];
+    private Hint Fly => new(Session.Keys.FlyText, "fly");
+    private Hint Frame => new(Session.Keys.Text(StudioKey.Focus), "frame");
+    private Hint UndoHint => new(Session.Keys.Text(StudioKey.Undo), "undo");
+    private Hint SceneHint => new(Session.Keys.Text(StudioKey.SwitchView), "back to the scene");
+    private static readonly Hint Look = new("Right mouse", "look");
+    private Hint[] SelectHints => [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), Frame, Fly, Look];
+    private Hint[] MoveHints => [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), Frame, Fly, Look];
+    private Hint[] RotateHints => [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), Frame, Fly, Look];
+    private Hint[] ScaleHints => [new("Drag", "scale"), new("Alt", "copy"), Frame, Fly, Look];
     private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];
 
     private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
-    private static readonly Hint[] DrawHints = [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
+    private Hint[] DrawHints => [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
 
-    private static readonly Hint[] LineHints = [new("Drag", "move a point or the gate"), new("Click the line", "add a point"), new("Del", "remove it"), new("Shift", "any length"), new("Ctrl+Z", "undo"), new("Esc", "done")];
+    private Hint[] LineHints => [new("Drag", "move a point or the gate"), new("Click the line", "add a point"), new("Del", "remove it"), new("Shift", "any length"), UndoHint, new("Esc", "done")];
     private static readonly Hint[] LineDrawHints = [new("Click", "next corner"), new("Click the first", "close it"), new("Shift", "any length"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")];
     private static readonly Hint[] LineAlongHints = [new("Drag along a road", "the line runs beside it"), new("Ctrl", "other side"), new("Esc", "cancel")];
 
-    private static readonly Hint[] NameHints = [new("Drag", "move a name"), new("Double-click", "type its name"), new("Del", "remove it"), new("Ctrl+Z", "undo"), new("Esc", "done")];
+    private Hint[] NameHints => [new("Drag", "move a name"), new("Double-click", "type its name"), new("Del", "remove it"), UndoHint, new("Esc", "done")];
     private static readonly Hint[] NameAddHints = [new("Click", "a name there"), new("Esc", "cancel")];
 
-    private static readonly Hint[] MapHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), new("M", "back to the scene")];
-    private static readonly Hint[] MapToolHints = [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("M", "back to the scene")];
+    private Hint[] MapHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), SceneHint];
+    private Hint[] MapToolHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), SceneHint];
 
     private Hint[] SculptHints()
     {
-        var back = new Hint("T", "back to objects");
+        var back = new Hint(Session.Keys.Text(StudioKey.Terrain), "back to objects");
         var tool = Session.Sculpt.Tool;
-        if (tool == Editing.HeightTool.Ramp) return [new("Drag", "from one end to the other"), new("Ctrl+wheel", "width"), new("Ctrl+Z", "undo"), back];
+        if (tool == Editing.HeightTool.Ramp) return [new("Drag", "from one end to the other"), new("Ctrl+wheel", "width"), UndoHint, back];
         bool lower = Session.SculptLowers;
         var hints = new List<Hint>
         {
@@ -410,7 +427,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Fill or Editing.SurfaceTool.Roads) hints.Add(new("Ctrl+click", "pick the surface"));
         if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Roads) hints.Add(new("Shift", "restore"));
         if (Session.Paint.Tool is not (Editing.SurfaceTool.Fill or Editing.SurfaceTool.Everywhere)) hints.Add(new("Ctrl+wheel", "size"));
-        return [.. hints, new("Ctrl+Z", "undo"), new("G", "back to objects")];
+        return [.. hints, UndoHint, new(Session.Keys.Text(StudioKey.Ground), "back to objects")];
     }
 
     private Hint[] PictureHints()
@@ -428,7 +445,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (tool == Editing.PictureTool.Colour) hints.Add(new("Ctrl+click", "pick the colour"));
         if (tool == Editing.PictureTool.Copy) hints.Add(new("Ctrl+click", "set the source"));
         if (tool != Editing.PictureTool.Restore) hints.Add(new("Shift", "restore"));
-        return [.. hints, new("Ctrl+wheel", "size"), new("Ctrl+Z", "undo"), new("G", "back to objects")];
+        return [.. hints, new("Ctrl+wheel", "size"), UndoHint, new(Session.Keys.Text(StudioKey.Ground), "back to objects")];
     }
 
     private Hint[] RoadHints() => Session.RoadTool switch
@@ -436,8 +453,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Services.RoadTool.Draw => [new("Click", "next point"), new("Click a road", "join it"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")],
         Services.RoadTool.Way => [new("Click", "start, then end"), new("Drag an end", "look again"), new("Enter", "take it"), new("Esc", "cancel")],
         Services.RoadTool.Cut => [new("Click the road", "cut it there"), new("Esc", "done")],
-        _ when Session.SelectedRoad is null => [new("Click a road", "pick it"), new("2", "draw one"), new("3", "find a gentle way"), new("R", "back to objects")],
-        _ => [new("Drag", "move a point"), new("Click the line", "add a point"), new("Del", Session.SelectedRoadPoint >= 0 ? "remove it" : "delete the road"), new("Ctrl+Z", "undo"), new("R", "back to objects")],
+        _ when Session.SelectedRoad is null => [new("Click a road", "pick it"), new(Session.Keys.ToolText(1), "draw one"), new(Session.Keys.ToolText(2), "find a gentle way"), new(Session.Keys.Text(StudioKey.Roads), "back to objects")],
+        _ => [new("Drag", "move a point"), new("Click the line", "add a point"), new("Del", Session.SelectedRoadPoint >= 0 ? "remove it" : "delete the road"), UndoHint, new(Session.Keys.Text(StudioKey.Roads), "back to objects")],
     };
 
     private bool OnMap => Session.Shared.Used == ViewKind.Map;
@@ -451,9 +468,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void SwitchView() => Session.Shared.ShowView(OnMap ? ViewKind.Scene : ViewKind.Map);
 
-    public static string TerrainLevelText { get; } = $"Vertical mode: terrain level ({SceneKeys.VerticalModeName})";
-    public static string SeaLevelText { get; } = $"Vertical mode: sea level ({SceneKeys.VerticalModeName})";
-    public static string SurfacesText { get; } = $"Surface snapping ({SceneKeys.SurfaceSnappingName})";
+    public string TerrainLevelText => $"Vertical mode: terrain level ({Session.Keys.Text(StudioKey.VerticalMode)})";
+    public string SeaLevelText => $"Vertical mode: sea level ({Session.Keys.Text(StudioKey.VerticalMode)})";
+    public string SurfacesText => $"Surface snapping ({Session.Keys.Text(StudioKey.SurfaceSnapping)})";
 
     private Hint[] PlaceHints => [new("Release", "place it"), new("Ctrl", Session.StandOnGround ? "at sea level: exactly as it was built" : "at terrain level: follows the slope"), new("Shift", "no snapping"), new("Esc", "cancel")];
 

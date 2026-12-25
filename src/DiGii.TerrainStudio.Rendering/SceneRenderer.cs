@@ -31,6 +31,12 @@ public sealed class ViewSettings
     /// <summary>Buildings are drawn up to this distance; plants and rocks to a share of it.</summary>
     public float ObjectDrawDistance { get; set; } = 3000f;
 
+    /// <summary>Multiplies the share plants, rocks and small things get of that distance.</summary>
+    public float SmallObjects { get; set; } = 1f;
+
+    /// <summary>How far the ground keeps its finest mesh, in widths of a chunk.</summary>
+    public float GroundDetail { get; set; } = 1.25f;
+
     public float SeaLevel { get; set; }
 
     /// <summary>Direction towards the sun (Arma axes).</summary>
@@ -231,7 +237,7 @@ public sealed class SceneRenderer : IDisposable
             ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
             var frustum = new Frustum(viewProj);
-            DrawTerrain(scene, camera, frustum, target.Height);
+            DrawTerrain(scene, camera, frustum, target.Height, view);
             LastModelTriangles = 0;
             var objects = scene.Objects;
             if (view.ShowRoads && !camera.IsMap && scene.Roads is { Vertices: not null } roads) DrawRoads(scene, roads, frustum);
@@ -315,7 +321,7 @@ public sealed class SceneRenderer : IDisposable
         _ => view.GroundStops.Count > 0 ? (float)view.Ground : 0,
     };
 
-    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight)
+    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight, ViewSettings view)
     {
         var ctx = gpu.Context;
         var h = scene.World.Heights;
@@ -336,7 +342,7 @@ public sealed class SceneRenderer : IDisposable
                 // On a map the distance at which a pixel would cover as much.
                 float dist = camera.IsMap ? camera.MapHeight : Vector3.Distance(Vector3.Clamp(camera.Position, min, max), camera.Position);
                 int lod = 0;
-                float limit = chunkWorld * 1.25f;
+                float limit = chunkWorld * view.GroundDetail;
                 while (lod < lodRanges.Length - 1 && dist > limit) { lod++; limit *= 2; }
                 perLod[lod].Add(new Vector2(c * TerrainScene.ChunkCells, r * TerrainScene.ChunkCells));
             }

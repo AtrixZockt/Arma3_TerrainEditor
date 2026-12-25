@@ -61,7 +61,7 @@ public sealed class ObjectSet : IDisposable
     private ID3D11Buffer? idBuffer;
     private int idCapacity;
 
-    public ObjectSet(GpuDevice gpu, TerrainWorld world, IModelAssets? assets)
+    public ObjectSet(GpuDevice gpu, TerrainWorld world, IModelAssets? assets, int textureSize = 1024)
     {
         this.gpu = gpu;
         this.world = world;
@@ -77,7 +77,7 @@ public sealed class ObjectSet : IDisposable
         for (int k = 0; k < n; k++) Fill(k);
         BuildGrid();
         CreateBuffer();
-        Models = new ModelCache(gpu, world.Models, assets);
+        Models = new ModelCache(gpu, world.Models, assets, textureSize);
     }
 
     /// <summary>Per-model drawing facts, for models added to the terrain since.</summary>
@@ -330,7 +330,7 @@ public sealed class ObjectSet : IDisposable
         for (int l = 0; l < layerHidden.Length; l++) anyHidden |= layerHidden[l] = !world.Layers[l].Visible;
 
         bool real = view.ShowModels && Models.CanLoad;
-        float far = view.ObjectDrawDistance;
+        float far = view.ObjectDrawDistance, small = view.SmallObjects;
         float detail = MathF.Max(1f, view.ModelDetail);
         float minPixels = map ? 0 : view.MinObjectPixels;
         float modelPixels = !map ? 0 : view.MapShapes ? float.MaxValue : view.MapModelPixels;
@@ -356,7 +356,7 @@ public sealed class ObjectSet : IDisposable
             var s = spheres[k];
             var centre = new Vector3(s.X, s.Y, s.Z);
             float d = map ? 1 : Vector3.Distance(centre, camera);
-            if (!map && d - s.W > far * share[k]) return;
+            if (!map && d - s.W > far * MathF.Min(1, share[k] * small)) return;
             if (!frustum.IntersectsSphere(centre, s.W)) return;
             float px = s.W * pixelsPerMeter / (map ? 1 : MathF.Max(d, s.W));
             if (px < minPixels) return;

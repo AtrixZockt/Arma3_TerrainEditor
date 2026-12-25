@@ -25,10 +25,10 @@ internal sealed class SharedSwapchain : IAsyncDisposable
         this.surface = surface;
     }
 
-    /// <summary>Draws one frame of the given size with <paramref name="draw"/> and presents it.</summary>
-    public void Present(PixelSize size, Action<RenderTarget> draw)
+    /// <summary>Draws one frame of the given size with <paramref name="draw"/> and presents it. So many <paramref name="samples"/> a pixel smooth the edges.</summary>
+    public void Present(PixelSize size, int samples, Action<RenderTarget> draw)
     {
-        var image = TakeReadyImage(size) ?? new Image(gpu, interop, size);
+        var image = TakeReadyImage(size, samples) ?? new Image(gpu, interop, size, samples);
         image.Target.KeyedMutex!.AcquireSync(0, int.MaxValue);
         try
         {
@@ -54,7 +54,7 @@ internal sealed class SharedSwapchain : IAsyncDisposable
         pending.Add(image);
     }
 
-    private Image? TakeReadyImage(PixelSize size)
+    private Image? TakeReadyImage(PixelSize size, int samples)
     {
         Image? found = null;
         bool multiple = false;
@@ -63,7 +63,7 @@ internal sealed class SharedSwapchain : IAsyncDisposable
             var img = pending[i];
             bool ready = img.LastPresent is null || img.LastPresent.Status == TaskStatus.RanToCompletion;
             bool broken = img.LastPresent?.IsFaulted == true;
-            bool matches = img.Size == size;
+            bool matches = img.Size == size && img.Samples == samples;
             if (broken || (!matches && ready))
             {
                 _ = img.DisposeAsync();
@@ -90,13 +90,16 @@ internal sealed class SharedSwapchain : IAsyncDisposable
 
     private sealed class Image : IAsyncDisposable
     {
-        public Image(GpuDevice gpu, ICompositionGpuInterop interop, PixelSize size)
+        public Image(GpuDevice gpu, ICompositionGpuInterop interop, PixelSize size, int samples)
         {
             Size = size;
-            Target = RenderTarget.Create(gpu, size.Width, size.Height, shared: true);
+            Samples = samples;
+            Target = RenderTarget.Create(gpu, size.Width, size.Height, shared: true, samples: (uint)samples);
         }
 
         public PixelSize Size { get; }
+        /// <summary>As asked for; the card may give fewer.</summary>
+        public int Samples { get; }
         public RenderTarget Target { get; }
         public ICompositionImportedGpuImage? Imported { get; set; }
         public Task? LastPresent { get; set; }

@@ -10,7 +10,7 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="8">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-        <Button x:Name="PlayButton" Classes="primary fill" MinHeight="24" Content="Play in Arma" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is (F5)" />
+        <Button x:Name="PlayButton" Classes="primary fill" MinHeight="24" Content="Play in Arma" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat='Packs the terrain and starts Arma 3 where the camera is ({0})'}" />
         <Button Grid.Column="1" MinHeight="24" Content="Pack" Command="{Binding PackCommand}" ToolTip.Tip="F8" />
         <Button Grid.Column="2" MinHeight="24" Content="Only start" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
       </Grid>

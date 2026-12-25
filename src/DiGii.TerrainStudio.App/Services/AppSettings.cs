@@ -31,11 +31,40 @@ public sealed class AppSettings
     /// <summary>Where settings are read from and written to; tests point it elsewhere.</summary>
     public string? FilePath { get; set; }
 
-    /// <summary>The project drive's root, e.g. P:\ or E:\PDrive. Learned from the terrains opened.</summary>
+    /// <summary>The project drive's root, e.g. P:\ or E:\PDrive. Learned from the terrains opened, unless it was chosen.</summary>
     public string? ProjectDrive { get; set; }
 
+    /// <summary>The project drive was chosen in the settings: opening a terrain does not change it.</summary>
+    public bool ProjectDriveChosen { get; set; }
+
+    /// <summary>The folder of Arma 3 chosen in the settings; null: the one Steam knows.</summary>
+    public string? ArmaFolder { get; set; }
+
     /// <summary>The folder new terrains go in, relative to the project drive: z\tag\addons.</summary>
-    public string AddonPrefix { get; set; } = @"z\yourtag\addons";
+    public string AddonPrefix { get; set; } = FirstAddonPrefix;
+    public const string FirstAddonPrefix = @"z\yourtag\addons";
+
+    /// <summary>It was typed in the settings: opening a terrain does not change it.</summary>
+    public bool AddonPrefixChosen { get; set; }
+
+    /// <summary>What the views trade for speed.</summary>
+    public GraphicsSettings Graphics { get; set; } = new();
+
+    /// <summary>How the camera of the scene flies and looks.</summary>
+    public CameraSettings Camera { get; set; } = new();
+
+    /// <summary>The keys that differ from the first ones (see <see cref="KeyMap"/>).</summary>
+    public Dictionary<string, string> Keys { get; set; } = new();
+
+    /// <summary>While something is not saved, a copy of the terrain is kept beside the settings, in case the program ends unexpectedly.</summary>
+    public bool SafetyCopies { get; set; } = true;
+    public int SafetyMinutes { get; set; } = 10;
+
+    /// <summary>How many copies are kept of a file the editor writes over.</summary>
+    public int BackupsKept { get; set; } = 5;
+
+    /// <summary>The terrain used last opens by itself at the start.</summary>
+    public bool OpenLastTerrain { get; set; }
 
     public List<RecentTerrain> Recent { get; set; } = new();
 
@@ -127,6 +156,11 @@ public sealed class AppSettings
                     s.FilePath = path;
                     s.Brush.Clamp();
                     s.Sculpt.Clamp();
+                    (s.Graphics ??= new()).Clamp();
+                    (s.Camera ??= new()).Clamp();
+                    s.Keys ??= new();
+                    s.SafetyMinutes = Math.Clamp(s.SafetyMinutes, 1, 60);
+                    s.BackupsKept = Math.Clamp(s.BackupsKept, 1, 50);
                     (s.Paint ??= new()).Clamp();
                     (s.Picture ??= new()).Clamp();
                     (s.Roads ??= new()).Clamp();

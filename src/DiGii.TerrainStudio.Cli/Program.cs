@@ -54,6 +54,8 @@ if (args.Length < 2 && args is not ["compositions"])
           dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
           dts layers <file.wrp|.dtsproj|.tv4p> <out folder> [--dry] [--pdrive P:\]
                                                         generates the satellite tiles, mask tiles and materials of the ground
+          dts quality <file.wrp|.dtsproj|.tv4p> <out folder> --views "name|x,z heading pitch distance;…" [--size 1600x900] [--pdrive P:\]
+                                                        each preset of the graphics settings: pictures, frame time and memory
           dts crop <file.wrp|.dtsproj|.tv4p> <out.dtsproj> --west m --south m --size m [--finer -1|1] [--edge]
                                                         a smaller or larger terrain of its own; without an addon folder,
                                                         so nothing is written to the project drive
@@ -725,6 +727,50 @@ switch (args[0])
         var report = LayerWriter.Write(plan);
         Console.WriteLine($"written in {report.Time.TotalSeconds:0.0} s");
         foreach (var n in report.Notes.Skip(plan.Notes.Count)) Console.WriteLine("  " + n);
+        return 0;
+    }
+
+    case "quality":
+    {
+        var loaded = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"))
+            : TerrainLoader.OpenWrp(args[1], Option("--pdrive"));
+        var (world, drive) = (loaded.World, loaded.Drive!);
+        var size = (Option("--size") ?? "1600x900").Split('x').Select(int.Parse).ToArray();
+        Directory.CreateDirectory(args[2]);
+        world.Mask = SurfaceMaskReader.Read(world, drive, []);
+        var pictures = world.Mask is { } mask ? SurfaceMaskReader.ReadTextures(mask, drive) : null;
+        var colours = world.Mask is { } m && loaded.Satellite is { } sat ? BlockColours.InSatellite(m, sat, world.Heights) : null;
+        using var gpu = GpuDevice.Create();
+        Console.WriteLine(gpu.AdapterName);
+        foreach (var (name, quality) in new[] { ("low", GraphicsQuality.Low), ("medium", GraphicsQuality.Medium), ("high", GraphicsQuality.High), ("highest", GraphicsQuality.Highest) })
+        {
+            using var scene = new TerrainScene(gpu, world, loaded.Satellite, new ModelAssetReader(drive), quality);
+            if (drive.Exists(@"a3\map_data\middle_mco.paa"))
+            {
+                var grain = DiGii.TerrainStudio.Formats.Textures.PaaImage.Load(drive.Resolve(@"a3\map_data\middle_mco.paa"));
+                scene.SetMiddle(grain.Width, [.. grain.Mips]);
+            }
+            scene.SetSurfaces(world.Mask, pictures, colours);
+            using var renderer = new SceneRenderer(gpu);
+            using var target = RenderTarget.Create(gpu, size[0], size[1], samples: (uint)quality.Antialiasing);
+            var view = new ViewSettings();
+            quality.Apply(view);
+            foreach (var part in Option("--views")!.Split(';'))
+            {
+                var c = part.Split('|')[1].Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(v => v.Split(',')).Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+                var camera = new Camera();
+                camera.LookAt(new(c[0], world.Heights.Sample(c[0], c[1]), c[1]), c[2] * MathF.PI / 180, -c[3] * MathF.PI / 180, c[4]);
+                var clock = Stopwatch.StartNew();
+                for (int i = 0; i < 3; i++) { renderer.Render(target, camera, scene, view); scene.Objects.Models.LoadWanted(); }
+                double load = clock.Elapsed.TotalSeconds;
+                renderer.Render(target, camera, scene, view);
+                PngWriter.WriteBgra(Path.Combine(args[2], $"{part.Split('|')[0]}-{name}.png"), target.ReadPixels(gpu), size[0], size[1]);
+                clock.Restart();
+                for (int i = 0; i < 60; i++) { renderer.Render(target, camera, scene, view); if (i % 10 == 9) target.ReadPixels(gpu); }
+                Console.WriteLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{part.Split('|')[0],-8} {name,-8} {clock.Elapsed.TotalMilliseconds / 60,5:0.0} ms  {scene.Objects.LastDrawn,7:N0} objects  {renderer.LastModelTriangles / 1e6,6:0.0} M triangles  models {scene.Objects.Models.GpuBytes / 1e6,6:0} MB  satellite {scene.SatelliteBytes / 1e6,5:0} MB  loaded in {load:0.0} s"));
+            }
+        }
         return 0;
     }
 

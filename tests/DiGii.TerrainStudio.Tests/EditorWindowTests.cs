@@ -126,6 +126,9 @@ public sealed class FakeDialogs : IFileDialogs
     public Task CropAsync(CropViewModel form) => OnCrop?.Invoke(form) ?? Task.CompletedTask;
     public Task GenerateAsync(GeneratorViewModel form) => OnGenerate?.Invoke(form) ?? Task.CompletedTask;
     public Task<string?> OpenFolderAsync(string title) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
+    /// <summary>The settings the window was asked to show.</summary>
+    public SettingsViewModel? SettingsShown { get; private set; }
+    public void ShowSettings(SettingsViewModel form) => SettingsShown = form;
     public string? Copied { get; private set; }
     public Task CopyTextAsync(string text) { Copied = text; return Task.CompletedTask; }
     public string? PageOpened { get; private set; }

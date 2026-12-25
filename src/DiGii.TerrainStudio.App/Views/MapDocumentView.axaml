@@ -64,7 +64,7 @@
         <StackPanel Spacing="1">
           <Button Classes="icon" Click="OnCloser" ToolTip.Tip="Closer (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
           <Button Classes="icon" Click="OnFurther" ToolTip.Tip="Further away (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Minus}" /></Button>
-          <Button Classes="icon" Click="OnWhole" ToolTip.Tip="Whole terrain (Home)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Whole}" /></Button>
+          <Button Classes="icon" Click="OnWhole" ToolTip.Tip="{Binding Session.Keys.Texts[Whole], StringFormat='Whole terrain ({0})'}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Whole}" /></Button>
           <Button Classes="icon" Click="OnCamera" ToolTip.Tip="To the camera of the scene" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Camera}" /></Button>
         </StackPanel>
       </Border>

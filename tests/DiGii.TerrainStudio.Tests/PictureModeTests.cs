@@ -221,6 +221,49 @@ public class PictureModeTests
         d.NoErrors();
     });
 
+    /// <summary>On a real graphics card: textures of another size put the terrain there anew, with what was painted meanwhile.</summary>
+    [Fact]
+    public Task Another_texture_size_keeps_what_was_painted() => HeadlessUi.Run(async () =>
+    {
+        using var t = new TempFolder();
+        var d = await Desk.Open(t);
+        d.Flat();
+        d.Stroke(560, 600, 620, 600);
+        var s = d.Session;
+        var form = new SettingsViewModel(s) { LookIndex = 1 };
+        try { s.Shared.Start(null); }
+        catch (Exception e) when (e is not Xunit.Sdk.XunitException) { Assert.Skip("No graphics card: " + e.Message); }
+        await HeadlessUi.Until(() => s.Shared.Scene is not null);
+        d.View.Camera.LookAt(new Vector3(590, 5, 600), 0, -1.2f, 60);
+        s.View.ShowSatellite = true;
+        Vector3 Middle(int samples)
+        {
+            using var target = DiGii.TerrainStudio.Rendering.RenderTarget.Create(s.Shared.Gpu!, 320, 200, samples: (uint)samples);
+            s.Shared.Renderer!.Render(target, d.View.Camera, s.Shared.Scene!, s.View);
+            var p = target.ReadPixels(s.Shared.Gpu!);
+            int k = (160 + 100 * 320) * 4;
+            return new(p[k + 2], p[k + 1], p[k]);
+        }
+        var first = s.Shared.Scene!;
+        var (painted, bytes) = (Middle(4), first.SatelliteBytes);
+        Assert.True(painted.Z < painted.Y, $"the green stroke is not to be seen: {painted}");
+        form.PictureIndex = 1;
+        Assert.NotSame(first, s.Shared.Scene);
+        Assert.InRange(s.Shared.Scene!.SatelliteBytes, bytes / 4 - 100_000, bytes / 4 + 100_000);
+        foreach (int samples in new[] { 1, 2, 4, 8 }) Assert.True(Vector3.Distance(painted, Middle(samples)) < 12, $"{samples} samples: {painted} became {Middle(samples)}");
+        // Painting goes on in the smaller picture, and what needs no other textures leaves the scene alone.
+        var smaller = s.Shared.Scene!;
+        form.Distance = "5000";
+        Assert.Same(smaller, s.Shared.Scene);
+        s.Undo();
+        Assert.True(Middle(4).Z > Middle(4).Y, "the undone stroke is still to be seen");
+        form.ResetCommand.Execute("picture");
+        Assert.Equal(bytes, s.Shared.Scene!.SatelliteBytes);
+        Assert.True(Middle(4).Z > Middle(4).Y);
+        d.NoErrors();
+        d.Window.Close();
+    });
+
     [Fact]
     public Task A_colour_is_taken_from_the_scene_and_kept() => HeadlessUi.Run(async () =>
     {

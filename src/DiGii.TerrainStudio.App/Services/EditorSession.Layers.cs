@@ -78,7 +78,7 @@ public sealed partial class EditorSession
         if (IsLoading || IsGroundWorking || !await EnsureMaskAsync() || Terrain is not { Drive: { } drive } t || Mask is not { } mask) return null;
         FinishPending();
         var (copy, world) = (mask.Copy(), t.World.Snapshot());
-        var options = new LayerOptions { ColourSatellite = Paint.ColourSatellite, Colours = SatelliteColours, BackupFolder = BackupFolder, Everything = everything };
+        var options = new LayerOptions { ColourSatellite = Paint.ColourSatellite, Colours = SatelliteColours, BackupFolder = BackupFolder, KeepBackups = Settings.BackupsKept, Everything = everything };
         IsLoading = true;
         LoadingText = "Comparing the ground with its tiles";
         try

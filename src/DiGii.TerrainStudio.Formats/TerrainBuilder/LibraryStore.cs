@@ -57,9 +57,9 @@ public static class LibraryStore
 
     /// <summary>
     /// Writes the library. The file appears complete or not at all, and one already there is first copied into
-    /// <paramref name="backupFolder"/> (the newest five are kept). Returns the backup, if there was one to make.
+    /// <paramref name="backupFolder"/> (the newest <paramref name="keep"/> are kept). Returns the backup, if there was one to make.
     /// </summary>
-    public static string? Save(TerrainWorld world, TemplateLibrary library, string path, string? backupFolder)
+    public static string? Save(TerrainWorld world, TemplateLibrary library, string path, string? backupFolder, int keep = 5)
     {
         path = Path.GetFullPath(path);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -68,7 +68,7 @@ public static class LibraryStore
         try
         {
             TmlFile.Save(library, temp);
-            if (backupFolder is not null && File.Exists(path)) backup = Backup(path, backupFolder);
+            if (backupFolder is not null && File.Exists(path)) backup = Backup(path, backupFolder, keep);
             File.Move(temp, path, overwrite: true);
         }
         finally
@@ -79,13 +79,13 @@ public static class LibraryStore
         return backup;
     }
 
-    private static string Backup(string path, string folder)
+    private static string Backup(string path, string folder, int keep)
     {
         Directory.CreateDirectory(folder);
         string name = Path.GetFileNameWithoutExtension(path);
         var copy = Path.Combine(folder, $"{name}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.tml");
         File.Copy(path, copy);
-        foreach (var old in Directory.GetFiles(folder, name + "_????????_??????_???.tml").OrderByDescending(f => f, StringComparer.Ordinal).Skip(5))
+        foreach (var old in Directory.GetFiles(folder, name + "_????????_??????_???.tml").OrderByDescending(f => f, StringComparer.Ordinal).Skip(Math.Max(1, keep)))
             File.Delete(old);
         return copy;
     }

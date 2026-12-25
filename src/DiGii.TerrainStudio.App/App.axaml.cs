@@ -23,8 +23,12 @@ public sealed class App : Application
 
             // A WRP or project given on the command line (or dropped on the exe) opens right away.
             var file = desktop.Args?.FirstOrDefault(a => a.EndsWith(".wrp", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".dtsproj", StringComparison.OrdinalIgnoreCase));
-            if (file is not null)
-                window.Opened += (_, _) => _ = session.OpenAsync(file);
+            window.Opened += async (_, _) =>
+            {
+                session.ApplySafety();
+                if (await session.OfferSafetyCopiesAsync()) return;
+                if ((file ?? session.LastTerrain) is { } open) await session.OpenAsync(open);
+            };
         }
         base.OnFrameworkInitializationCompleted();
     }

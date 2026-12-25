@@ -13,13 +13,9 @@ using DiGii.TerrainStudio.Editing;
 namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>One of the tools for the satellite picture, for the buttons in the scene.</summary>
-public sealed partial class PictureToolItem(PictureTool tool, Geometry icon) : ObservableObject
+public sealed partial class PictureToolItem(PictureTool tool, Geometry icon) : PaletteItem(EditorSession.PictureToolName(tool), icon)
 {
     public PictureTool Tool { get; } = tool;
-    public string Name { get; } = EditorSession.PictureToolName(tool);
-    public Geometry Icon { get; } = icon;
-    public string Tip => $"{Name} ({PictureSettings.Tools.ToList().IndexOf(Tool) + 1})";
-    [ObservableProperty] private bool isActive;
 }
 
 /// <summary>The Ground panel's page for the satellite picture: the brush in use, where it may paint, and the picture itself.</summary>
@@ -31,6 +27,7 @@ public sealed partial class PictureViewModel : ObservableObject
     public PictureViewModel(EditorSession session)
     {
         this.session = session;
+        PaletteItem.Follow(session, Tools);
         session.PaintChanged += Refresh;
         session.PictureEdited += Refresh;
         session.SatelliteChanged += Refresh;

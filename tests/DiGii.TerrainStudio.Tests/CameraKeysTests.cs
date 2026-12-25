@@ -104,7 +104,7 @@ public class CameraKeysTests
     [Fact]
     public Task The_list_of_keys_fits_its_window() => HeadlessUi.Run(() =>
     {
-        var window = new KeysWindow();
+        var window = new KeysWindow(KeyMap.Default);
         window.Show();
         HeadlessUi.Pump(5);
         var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(b => b.Text is { Length: > 0 }).ToArray();

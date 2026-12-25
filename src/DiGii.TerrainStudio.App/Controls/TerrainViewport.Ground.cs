@@ -110,14 +110,14 @@ public sealed partial class TerrainViewport
         if (e.Key == Key.Delete) return true; // the objects that are selected are out of sight here
         if (s.IsPicture)
         {
-            if (e.KeyModifiers != KeyModifiers.None) return false;
-            if (SceneKeys.PictureToolFor(e.PhysicalKey) is { } picture) { s.SetPictureTool(picture); return true; }
-            return SceneKeys.HeightToolFor(e.PhysicalKey) is not null;
+            if (Keys.ToolIndex(e) is not (>= 0 and var at)) return false;
+            if (at < PictureSettings.Tools.Count) s.SetPictureTool(PictureSettings.Tools[at]);
+            return true;
         }
         if (e.Key == Key.Enter && s.Paint.Tool == SurfaceTool.Everywhere) { _ = s.ApplyRulesAsync(); return true; }
-        if (e.KeyModifiers != KeyModifiers.None) return false;
-        if (SceneKeys.SurfaceToolFor(e.PhysicalKey) is { } tool) { s.SetSurfaceTool(tool); return true; }
-        return SceneKeys.HeightToolFor(e.PhysicalKey) is not null; // 7 and 8 have nothing to do here
+        if (Keys.ToolIndex(e) is not (>= 0 and var tool)) return false;
+        if (tool < SurfaceSettings.Tools.Count) s.SetSurfaceTool(SurfaceSettings.Tools[tool]);
+        return true; // 7 and 8 have nothing to do here
     }
 
     /// <summary>What both views draw of the painted surfaces.</summary>
@@ -127,6 +127,7 @@ public sealed partial class TerrainViewport
         view.ShowTiles = s.IsGround && !s.IsPicture && s.Paint.Tiles;
         if (s.IsGround) view.Ground = s.IsPicture ? Rendering.GroundColour.Satellite : s.Paint.Ground;
         // The map shows the plain picture, unless it is being painted as it looks in the game.
-        view.AsInGame = s.IsPicture ? !s.Picture.Only : !IsMap;
+        view.AsInGame = s.IsPicture ? !s.Picture.Only : !IsMap && s.Settings.Graphics.Quality.AsInGame;
+        if (view.AsInGame) s.Shared.WantGameLook();
     }
 }

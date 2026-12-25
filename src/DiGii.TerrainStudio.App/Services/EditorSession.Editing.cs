@@ -9,7 +9,7 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.App.Services;
 
 /// <summary>
-/// The tool the left mouse button uses in the scene (keys 1 to 8, see <see cref="Controls.SceneKeys"/>). Sculpt is the Terrain
+/// The tool the left mouse button uses in the scene (keys 1 to 8, see <see cref="KeyMap"/>). Sculpt is the Terrain
 /// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>. Ground is the
 /// mode that paints surfaces, with the brush in <see cref="SurfaceSettings.Tool"/>. Roads is the mode for roads, with what a click does in
 /// <see cref="EditorSession.RoadTool"/>.
@@ -155,13 +155,14 @@ public sealed partial class EditorSession
 
     public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
     public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
-    public string UndoTip => UndoText + " (Ctrl+Z)";
-    public string RedoTip => RedoText + " (Ctrl+Y)";
+    public string UndoTip => $"{UndoText} ({Keys.Text(StudioKey.Undo)})";
+    public string RedoTip => $"{RedoText} ({Keys.Text(StudioKey.Redo)})";
     public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
     {
+        ForgetSafetyCopy();
         activeDrag = null;
         History = terrain is null ? null : new EditHistory(terrain.World);
         if (History is not null)
@@ -214,6 +215,7 @@ public sealed partial class EditorSession
 
     private void RaiseHistoryState()
     {
+        changedSinceSafety = true;
         OnPropertyChanged(nameof(IsDirty));
         RaiseTitle();
         OnPropertyChanged(nameof(UndoText));

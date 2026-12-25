@@ -117,8 +117,8 @@ public sealed partial class TerrainViewport
             return true;
         }
         if (e.Key == Key.Delete) return true; // the objects that are selected are out of sight here
-        if (e.KeyModifiers != KeyModifiers.None || SceneKeys.HeightToolFor(e.PhysicalKey) is not { } tool) return false;
-        s.SetHeightTool(tool);
+        if (Keys.ToolIndex(e) is not (>= 0 and var tool)) return false;
+        s.SetHeightTool((HeightTool)tool);
         return true;
     }
 

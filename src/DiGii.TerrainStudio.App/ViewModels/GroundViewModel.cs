@@ -14,13 +14,9 @@ using Dock.Model.Mvvm.Controls;
 namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>One of the surface tools, for the buttons in the scene.</summary>
-public sealed partial class SurfaceToolItem(SurfaceTool tool, Geometry icon) : ObservableObject
+public sealed partial class SurfaceToolItem(SurfaceTool tool, Geometry icon) : PaletteItem(EditorSession.SurfaceToolName(tool), icon)
 {
     public SurfaceTool Tool { get; } = tool;
-    public string Name { get; } = EditorSession.SurfaceToolName(tool);
-    public Geometry Icon { get; } = icon;
-    public string Tip => $"{Name} ({SurfaceSettings.Tools.ToList().IndexOf(Tool) + 1})";
-    [ObservableProperty] private bool isActive;
 }
 
 /// <summary>A surface in the list of those that are painted over.</summary>
@@ -47,6 +43,7 @@ public sealed partial class GroundViewModel : Tool
         Picture = new PictureViewModel(session);
         Id = "Ground";
         Title = "Ground";
+        PaletteItem.Follow(session, Tools);
         session.PaintChanged += Refresh;
         session.SurfacesChanged += Refresh;
         session.PropertyChanged += (_, e) =>

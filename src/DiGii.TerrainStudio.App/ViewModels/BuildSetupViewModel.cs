@@ -22,6 +22,7 @@ public sealed partial class PlayMod(ArmaMod mod, bool isOn, Action changed) : Ob
 /// <summary>The Build panel beside the inspector: how the terrain is packed and how the game starts.</summary>
 public sealed partial class BuildSetupViewModel : Tool
 {
+    public EditorSession Session => session;
     private readonly EditorSession session;
     private bool filling, refreshing;
 

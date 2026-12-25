@@ -35,7 +35,7 @@
     <DockPanel Grid.Column="1">
       <Border DockPanel.Dock="Top" Classes="strip">
         <DockPanel>
-          <Button x:Name="CheckButton" DockPanel.Dock="Left" Content="{Binding CheckText}" Command="{Binding CheckCommand}" ToolTip.Tip="Look through the whole terrain (F7)" />
+          <Button x:Name="CheckButton" DockPanel.Dock="Left" Content="{Binding CheckText}" Command="{Binding CheckCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Check], StringFormat='Look through the whole terrain ({0})'}" />
           <TextBox DockPanel.Dock="Left" Classes="search" MinWidth="80" Width="200" Margin="6,0,0,0" Text="{Binding Search}" PlaceholderText="Search findings" />
           <ItemsControl x:Name="Buttons" DockPanel.Dock="Right" ItemsSource="{Binding Fixes}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>

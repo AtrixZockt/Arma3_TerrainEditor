@@ -38,6 +38,7 @@ public sealed class SharedScene
             Scene?.UpdateMask(area);
             Changed?.Invoke();
         };
+        session.GraphicsChanged += OnGraphicsChanged;
         session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
     }
 
@@ -62,6 +63,9 @@ public sealed class SharedScene
     /// <summary>The camera of the scene moved or turned; the map shows where it is.</summary>
     public event Action? SceneCameraMoved;
     internal void RaiseSceneCameraMoved() => SceneCameraMoved?.Invoke();
+
+    /// <summary>A mouse button is down in a view: something may be half done.</summary>
+    public bool MouseHeld { get; internal set; }
 
     // ---- Which view is in front ----
 
@@ -206,7 +210,8 @@ public sealed class SharedScene
             // Resource creation on a Direct3D 11 device is thread-safe; drawing stays on this thread.
             // Models come from the project drive, in the background, the ones in view first.
             var assets = loaded.Drive is { } drive ? new ModelAssetReader(drive) : null;
-            var scene = await Task.Run(() => new TerrainScene(device, loaded.World, loaded.Satellite, assets));
+            var quality = session.Settings.Graphics.Quality;
+            var scene = await Task.Run(() => new TerrainScene(device, loaded.World, loaded.Satellite, assets, quality));
             if (session.Terrain != loaded) { scene.Dispose(); return; }
             Replace(scene);
             GiveSurfaces();
@@ -219,7 +224,7 @@ public sealed class SharedScene
                 session.Info($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)");
             SceneCameraMoved?.Invoke();
             Changed?.Invoke();
-            _ = LookAsInGameAsync(scene);
+            OnGraphicsChanged(); // they may have been changed meanwhile
         }
         catch (Exception ex)
         {
@@ -227,6 +232,37 @@ public sealed class SharedScene
             session.IsLoading = false;
         }
     }
+
+    /// <summary>How the views look was changed: most of it the next frame does, but textures of another size go to the card anew.</summary>
+    private void OnGraphicsChanged()
+    {
+        if (Scene is not { } old || Gpu is not { } device || session.Terrain is not { } loaded) return;
+        var quality = session.Settings.Graphics.Quality;
+        if (old.Quality.SatelliteSkip == quality.SatelliteSkip && old.Quality.ModelTexture == quality.ModelTexture) return;
+        try
+        {
+            // Here and not in the background, so that nothing can be edited meanwhile; it takes some tenths of a second.
+            var next = new TerrainScene(device, loaded.World, loaded.Satellite, loaded.Drive is { } drive ? new ModelAssetReader(drive) : null, quality);
+            Replace(next);
+            GiveSurfaces();
+            UpdateHighlight();
+        }
+        catch (Exception ex) { session.Error("The graphics settings could not be applied: " + ex.Message); }
+        Changed?.Invoke();
+    }
+
+    private TerrainScene? looksAsInGame;
+
+    /// <summary>A view shows the ground as in the game: what that needs is read, once for each terrain on the card.</summary>
+    internal void WantGameLook()
+    {
+        if (Scene is not { } now || looksAsInGame == now) return;
+        looksAsInGame = now;
+        _ = LookAsInGameAsync(now);
+    }
+
+    /// <summary>What the graphics card holds of the terrain and its models.</summary>
+    internal long GpuBytes => Scene is { } s ? s.SatelliteBytes + s.Objects.Models.GpuBytes : 0;
 
     /// <summary>The ground as the game draws it, once the models in view are there: both come from the same disk.</summary>
     private async Task LookAsInGameAsync(TerrainScene scene)
@@ -254,6 +290,7 @@ public sealed class SharedScene
             Scene.Dispose();
         }
         Scene = next;
+        if (next is null) looksAsInGame = null;
         lit = [];
         reportedModels = -1;
         if (Scene is not null) Scene.Objects.Models.Changed += OnModelsChanged;

@@ -180,7 +180,7 @@ public sealed partial class EditorSession
                 $"{(lost.Count == 1 ? "A template in use" : $"{lost.Count} templates in use")} will be gone from {name}: {string.Join(", ", lost.Take(6))}{(lost.Count > 6 ? ", …" : "")}.\n\nHere the objects stay. But Terrain Builder finds its objects by the template's name: a project of it that uses this file loses them.", "Save")) return false;
         try
         {
-            var backup = LibraryStore.Save(world, now, path, Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "backups"));
+            var backup = LibraryStore.Save(world, now, path, Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "backups"), Settings.BackupsKept);
             if (!own)
             {
                 now.Path = path;

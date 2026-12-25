@@ -13,7 +13,7 @@ public sealed partial class EditorSession
     private ArmaLibrary? arma;
 
     /// <summary>The game, its mods and profiles on this computer; tests give their own.</summary>
-    public ArmaLibrary Arma { get => arma ??= new ArmaLibrary(cacheFolder: TerrainLoader.CacheFolder); set => arma = value; }
+    public ArmaLibrary Arma { get => arma ??= new ArmaLibrary(cacheFolder: TerrainLoader.CacheFolder, chosenGame: () => Settings.ArmaFolder); set => arma = value; }
 
     /// <summary>The project drive in use: that of the open terrain, else the one used last.</summary>
     public ProjectDrive? Drive => Terrain?.Drive ?? (Settings.EffectiveProjectDrive() is { } root ? new ProjectDrive(root) : null);

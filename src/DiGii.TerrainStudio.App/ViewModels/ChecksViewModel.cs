@@ -67,6 +67,7 @@ public sealed record FixButton(string Name, CheckFix? Fix, bool IsMain, string T
 /// <summary>What the checks found, by kind. Picking a finding flies to it; the buttons do something about it.</summary>
 public sealed partial class ChecksViewModel : Tool
 {
+    public EditorSession Session => session;
     private readonly EditorSession session;
     private bool acting;
 

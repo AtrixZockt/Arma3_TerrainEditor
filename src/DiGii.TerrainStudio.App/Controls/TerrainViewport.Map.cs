@@ -109,11 +109,11 @@ public sealed partial class TerrainViewport
     private bool FlyMap(float dt)
     {
         var move = Vector3.Zero;
-        if (keys.Contains(PhysicalKey.W) || keys.Contains(PhysicalKey.ArrowUp)) move.Z++;
-        if (keys.Contains(PhysicalKey.S) || keys.Contains(PhysicalKey.ArrowDown)) move.Z--;
-        if (keys.Contains(PhysicalKey.D) || keys.Contains(PhysicalKey.ArrowRight)) move.X++;
-        if (keys.Contains(PhysicalKey.A) || keys.Contains(PhysicalKey.ArrowLeft)) move.X--;
-        float zoom = (keys.Contains(SceneKeys.Up) ? 1 : 0) - (keys.Contains(SceneKeys.Down) ? 1 : 0);
+        if (Flies(StudioKey.Forward, PhysicalKey.ArrowUp)) move.Z++;
+        if (Flies(StudioKey.Back, PhysicalKey.ArrowDown)) move.Z--;
+        if (Flies(StudioKey.Right, PhysicalKey.ArrowRight)) move.X++;
+        if (Flies(StudioKey.Left, PhysicalKey.ArrowLeft)) move.X--;
+        float zoom = (Flies(StudioKey.Up) ? 1 : 0) - (Flies(StudioKey.Down) ? 1 : 0);
         if (move == Vector3.Zero && zoom == 0) return false;
         if (move != Vector3.Zero) move = Vector3.Normalize(move);
         dt *= fast ? 3 : 1;

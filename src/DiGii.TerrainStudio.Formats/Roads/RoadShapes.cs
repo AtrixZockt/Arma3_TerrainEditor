@@ -147,11 +147,11 @@ public static partial class RoadShapes
     private static string Fitting(string name) => Encoding.Latin1.GetString(Encoding.Latin1.GetBytes(name.Length > NameWidth ? name[..NameWidth] : name)).Trim();
 
     /// <summary>
-    /// Writes roads.shp with its index and table. What was there is copied first, when a folder for that is given; the newest five
-    /// copies are kept.
+    /// Writes roads.shp with its index and table. What was there is copied first, when a folder for that is given; the newest
+    /// <paramref name="keep"/> copies stay.
     /// </summary>
     /// <returns>The folder with the copies, or null.</returns>
-    public static string? Write(string shape, IReadOnlyList<Road> roads, double easting, double northing, string? backupFolder = null)
+    public static string? Write(string shape, IReadOnlyList<Road> roads, double easting, double northing, string? backupFolder = null, int keep = 5)
     {
         shape = Path.GetFullPath(shape);
         Directory.CreateDirectory(Path.GetDirectoryName(shape)!);
@@ -163,7 +163,7 @@ public static partial class RoadShapes
             Directory.CreateDirectory(kept);
             foreach (var end in (string[])[".shp", ".shx", ".dbf", ".prj"])
                 if (Path.ChangeExtension(shape, end) is var file && File.Exists(file)) File.Copy(file, Path.Combine(kept, Path.GetFileName(file)));
-            foreach (var old in Directory.GetDirectories(backupFolder, start + "????????_??????_???").Order(StringComparer.OrdinalIgnoreCase).SkipLast(5)) Directory.Delete(old, recursive: true);
+            foreach (var old in Directory.GetDirectories(backupFolder, start + "????????_??????_???").Order(StringComparer.OrdinalIgnoreCase).SkipLast(Math.Max(1, keep))) Directory.Delete(old, recursive: true);
         }
         var (shp, shx) = ShapeFile.WriteLines(roads.Select(r => r.Line.Select(p => (p.X + easting, p.Y + northing)).ToArray()).ToList());
         var made = new List<(string File, byte[] Data)> { (Path.ChangeExtension(shape, ".dbf"), Table(roads)), (Path.ChangeExtension(shape, ".shx"), shx), (shape, shp) };

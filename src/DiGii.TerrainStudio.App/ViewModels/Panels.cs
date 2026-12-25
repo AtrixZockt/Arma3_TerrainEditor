@@ -16,10 +16,6 @@ namespace DiGii.TerrainStudio.App.ViewModels;
 /// <summary>The tools of the left mouse button and their options: the scene and the map have the same.</summary>
 public abstract partial class ToolDocumentViewModel : Document
 {
-    public static string TerrainLevelTip { get; } = $"Objects keep their height above the terrain; a prefab follows the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
-    public static string SeaLevelTip { get; } = $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Controls.SceneKeys.VerticalModeName} switches, or hold Ctrl while placing.";
-    public static string SurfacesTip { get; } = $"Objects stand on floors, roofs and piers, not only on the ground. {Controls.SceneKeys.SurfaceSnappingName} switches, or hold Shift to do without.";
-
     protected ToolDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road, string name)
     {
         Session = session;

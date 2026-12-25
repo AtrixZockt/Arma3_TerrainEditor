@@ -667,7 +667,7 @@ public sealed partial class EditorSession
             if (answer is null) return RoadsWritten.Cancelled;
             if (answer == false) return RoadsWritten.Left;
         }
-        var kept = await Task.Run(() => RoadShapes.Write(shape, list, frame.Easting, frame.Northing, BackupFolder));
+        var kept = await Task.Run(() => RoadShapes.Write(shape, list, frame.Easting, frame.Northing, BackupFolder, Settings.BackupsKept));
         foreach (var end in (string[])[".shp", ".shx", ".dbf"]) Written.Note(Path.ChangeExtension(shape, end));
         world.RoadsPrint = RoadShapes.Print(shape);
         say($"Wrote {shape}: {list.Count:N0} roads");
@@ -765,7 +765,7 @@ public sealed partial class EditorSession
         var (list, frame) = (RoadList, t.World.Mapframe);
         try
         {
-            await Task.Run(() => RoadShapes.Write(path, list, frame.Easting, frame.Northing, BackupFolder));
+            await Task.Run(() => RoadShapes.Write(path, list, frame.Easting, frame.Northing, BackupFolder, Settings.BackupsKept));
             Info($"Exported {list.Count:N0} roads to {path}.");
             return true;
         }

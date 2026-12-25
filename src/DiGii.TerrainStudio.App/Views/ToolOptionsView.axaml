@@ -14,14 +14,14 @@
   </UserControl.Styles>
   <Panel ClipToBounds="True">
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
-      <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.TerrainLevelTip}">
+      <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Terrain level" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.SeaLevelTip}">
+      <ToggleButton IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SeaLevelTip}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Water}" /><TextBlock Text="Sea level" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:ToolDocumentViewModel.SurfacesTip}">
+      <ToggleButton IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SurfacesTip}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Surfaces}" /><TextBlock Classes="word" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <ToggleButton IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" ToolTip.Tip="Walls, fences, piers and rails join end to end, as they do on Arma's own maps. Hold Shift to keep them apart.">

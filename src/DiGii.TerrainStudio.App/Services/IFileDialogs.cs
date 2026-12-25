@@ -51,6 +51,9 @@ public interface IFileDialogs
     /// <summary>The window with the mods and DLCs the terrain uses.</summary>
     Task UsedContentAsync(ViewModels.UsedContentViewModel form);
 
+    /// <summary>Opens the settings of the program, or brings them to the front. They stay open while one works on.</summary>
+    void ShowSettings(ViewModels.SettingsViewModel form);
+
     /// <summary>The window with what the game wants to know about the terrain; it writes config.cpp and the files beside it.</summary>
     Task TerrainSettingsAsync(ViewModels.TerrainSettingsViewModel form);
 

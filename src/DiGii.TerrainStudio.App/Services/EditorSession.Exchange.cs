@@ -37,7 +37,7 @@ public sealed partial class EditorSession
         var backups = BackupFolder;
         try
         {
-            var r = await Task.Run(() => WrpExporter.Write(path, world, world.Objects, backups));
+            var r = await Task.Run(() => WrpExporter.Write(path, world, world.Objects, backups, Settings.BackupsKept));
             foreach (var w in r.Warnings) Warn("WRP: " + w);
             Info($"Exported {path}: {r.Objects:N0} objects, {r.Bytes / 1048576.0:0.0} MB in {r.Time.TotalSeconds:0.0} s");
             Written.Note(path);

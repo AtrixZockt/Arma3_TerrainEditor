@@ -41,37 +41,39 @@
               Stretch="Uniform" Margin="8,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False" />
         <Menu DockPanel.Dock="Left" WindowDecorationProperties.ElementRole="User">
           <MenuItem Header="_File">
-            <MenuItem Header="_New terrain…" InputGesture="Ctrl+N" Command="{Binding NewTerrainCommand}" />
-            <MenuItem Header="_Open…" InputGesture="Ctrl+O" Command="{Binding OpenCommand}" ToolTip.Tip="A Terrain Studio project (.dtsproj), a WRP or a Terrain Builder project (.tv4p)" />
+            <MenuItem Header="_New terrain…" InputGesture="{Binding Session.Keys.Gestures[New]}" Command="{Binding NewTerrainCommand}" />
+            <MenuItem Header="_Open…" InputGesture="{Binding Session.Keys.Gestures[Open]}" Command="{Binding OpenCommand}" ToolTip.Tip="A Terrain Studio project (.dtsproj), a WRP or a Terrain Builder project (.tv4p)" />
             <MenuItem Header="Import from Terrain _Builder…" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="A .tv4p; it is only read, never changed" />
             <MenuItem Header="_Terrains" Command="{Binding ShowTerrainsCommand}" IsVisible="{Binding ShowEditor}" ToolTip.Tip="The list of terrains you opened before; this one stays open" />
             <Separator />
-            <MenuItem Header="_Save" InputGesture="Ctrl+S" Command="{Binding SaveCommand}" />
-            <MenuItem Header="Save _as…" InputGesture="Ctrl+Shift+S" Command="{Binding SaveAsCommand}" />
+            <MenuItem Header="_Save" InputGesture="{Binding Session.Keys.Gestures[Save]}" Command="{Binding SaveCommand}" />
+            <MenuItem Header="Save _as…" InputGesture="{Binding Session.Keys.Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
             <Separator />
             <MenuItem Header="Export _WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
             <Separator />
-            <MenuItem Header="_Pack" InputGesture="F8" Command="{Binding PackCommand}" ToolTip.Tip="Writes what is out of date and packs the terrain into its mod" />
-            <MenuItem Header="P_lay in Arma" InputGesture="F5" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is" />
+            <MenuItem Header="_Pack" InputGesture="{Binding Session.Keys.Gestures[Pack]}" Command="{Binding PackCommand}" ToolTip.Tip="Writes what is out of date and packs the terrain into its mod" />
+            <MenuItem Header="P_lay in Arma" InputGesture="{Binding Session.Keys.Gestures[Play]}" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is" />
             <MenuItem Header="Only start Arma" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
+            <Separator />
+            <MenuItem Header="Settin_gs…" Command="{Binding SettingsCommand}" ToolTip.Tip="Folders, graphics, camera and keys" />
             <Separator />
             <MenuItem Header="_Close terrain" Command="{Binding CloseTerrainCommand}" />
             <MenuItem Header="E_xit" Click="OnExit" />
           </MenuItem>
           <MenuItem Header="_Edit" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="{Binding Session.UndoText}" InputGesture="Ctrl+Z" Command="{Binding UndoCommand}" />
-            <MenuItem Header="{Binding Session.RedoText}" InputGesture="Ctrl+Y" Command="{Binding RedoCommand}" />
+            <MenuItem Header="{Binding Session.UndoText}" InputGesture="{Binding Session.Keys.Gestures[Undo]}" Command="{Binding UndoCommand}" />
+            <MenuItem Header="{Binding Session.RedoText}" InputGesture="{Binding Session.Keys.Gestures[Redo]}" Command="{Binding RedoCommand}" />
             <Separator />
-            <MenuItem Header="_Copy" InputGesture="Ctrl+C" Command="{Binding CopyCommand}" />
-            <MenuItem Header="_Paste at the cursor" InputGesture="Ctrl+V" Command="{Binding PasteCommand}" />
-            <MenuItem Header="_Duplicate" InputGesture="Ctrl+D" Command="{Binding DuplicateCommand}" ToolTip.Tip="A copy in the same place, selected; or hold Alt while you drag a handle" />
+            <MenuItem Header="_Copy" InputGesture="{Binding Session.Keys.Gestures[Copy]}" Command="{Binding CopyCommand}" />
+            <MenuItem Header="_Paste at the cursor" InputGesture="{Binding Session.Keys.Gestures[Paste]}" Command="{Binding PasteCommand}" />
+            <MenuItem Header="_Duplicate" InputGesture="{Binding Session.Keys.Gestures[Duplicate]}" Command="{Binding DuplicateCommand}" ToolTip.Tip="A copy in the same place, selected; or hold Alt while you drag a handle" />
             <MenuItem Header="De_lete" InputGesture="Delete" Command="{Binding DeleteCommand}" />
             <Separator />
             <MenuItem Header="Deselect" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
             <Separator />
-            <MenuItem Header="{x:Static vm:MainWindowViewModel.TerrainLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.TerrainLevelTip}" />
-            <MenuItem Header="{x:Static vm:MainWindowViewModel.SeaLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SeaLevelTip}" />
-            <MenuItem Header="{x:Static vm:MainWindowViewModel.SurfacesText}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{x:Static vm:SceneDocumentViewModel.SurfacesTip}" />
+            <MenuItem Header="{Binding TerrainLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}" />
+            <MenuItem Header="{Binding SeaLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SeaLevelTip}" />
+            <MenuItem Header="{Binding SurfacesText}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SurfacesTip}" />
             <MenuItem Header="Join ends of walls and fences" ToggleType="CheckBox" IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" />
           </MenuItem>
           <MenuItem Header="_View" IsVisible="{Binding ShowEditor}">
@@ -81,15 +83,14 @@
             <MenuItem Header="Water" ToggleType="CheckBox" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" />
             <MenuItem Header="Grid" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
             <Separator />
-            <MenuItem Header="Keep the height while flying" ToggleType="CheckBox" IsChecked="{Binding Session.KeepCameraHeight, Mode=TwoWay}" ToolTip.Tip="As in the Eden editor. Off: the camera flies where it looks." />
-            <MenuItem Header="{Binding SwitchViewText}" InputGesture="M" Command="{Binding SwitchViewCommand}" />
-            <MenuItem Header="Frame the selection" InputGesture="F" Command="{Binding FrameSelectionCommand}" />
-            <MenuItem Header="Whole terrain" InputGesture="Home" Command="{Binding ViewWholeTerrainCommand}" />
+            <MenuItem Header="{Binding SwitchViewText}" InputGesture="{Binding Session.Keys.Gestures[SwitchView]}" Command="{Binding SwitchViewCommand}" />
+            <MenuItem Header="Frame the selection" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
+            <MenuItem Header="Whole terrain" InputGesture="{Binding Session.Keys.Gestures[Whole]}" Command="{Binding ViewWholeTerrainCommand}" />
           </MenuItem>
           <MenuItem Header="_Terrain" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="{Binding SwitchModeText}" InputGesture="T" Command="{Binding SwitchModeCommand}" />
-            <MenuItem Header="{Binding SwitchGroundText}" InputGesture="G" Command="{Binding SwitchGroundCommand}" />
-            <MenuItem Header="{Binding SwitchRoadsText}" InputGesture="R" Command="{Binding SwitchRoadsCommand}" />
+            <MenuItem Header="{Binding SwitchModeText}" InputGesture="{Binding Session.Keys.Gestures[Terrain]}" Command="{Binding SwitchModeCommand}" />
+            <MenuItem Header="{Binding SwitchGroundText}" InputGesture="{Binding Session.Keys.Gestures[Ground]}" Command="{Binding SwitchGroundCommand}" />
+            <MenuItem Header="{Binding SwitchRoadsText}" InputGesture="{Binding Session.Keys.Gestures[Roads]}" Command="{Binding SwitchRoadsCommand}" />
             <Separator />
             <MenuItem Header="Heights">
               <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
@@ -140,12 +141,12 @@
             <MenuItem Header="Stand upright" Command="{Binding UprightCommand}" />
             <MenuItem Header="Tilt with the slope" Command="{Binding TiltCommand}" />
             <Separator />
-            <MenuItem Header="Replace…" InputGesture="Ctrl+H" Command="{Binding ReplaceCommand}" ToolTip.Tip="Another model in the place of the selected objects" />
+            <MenuItem Header="Replace…" InputGesture="{Binding Session.Keys.Gestures[Replace]}" Command="{Binding ReplaceCommand}" ToolTip.Tip="Another model in the place of the selected objects" />
             <MenuItem Header="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps the selected objects as a group you can place again, on any terrain" />
             <MenuItem Header="Import compositions…" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
             <Separator />
             <MenuItem Header="Mods and DLCs used…" Command="{Binding ShowUsedContentCommand}" ToolTip.Tip="What players need besides the terrain, and what config.cpp has to require" />
-            <MenuItem Header="Check the terrain" InputGesture="F7" Command="{Binding CheckCommand}" ToolTip.Tip="Missing models, doubles, things in buildings, on roads, in the air and under the ground" />
+            <MenuItem Header="Check the terrain" InputGesture="{Binding Session.Keys.Gestures[Check]}" Command="{Binding CheckCommand}" ToolTip.Tip="Missing models, doubles, things in buildings, on roads, in the air and under the ground" />
             <Separator />
             <MenuItem Header="Import from a text file">
               <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
@@ -200,32 +201,32 @@
             IsVisible="{Binding ShowEditor}">
       <Panel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
-          <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="New terrain (Ctrl+N)"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
-          <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="Open (Ctrl+O)"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
-          <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
+          <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[New], StringFormat='New terrain ({0})'}"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
+          <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Open], StringFormat='Open ({0})'}"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
+          <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Save], StringFormat='Save ({0})'}"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
           <Border Classes="vsep" Margin="6,0" />
           <!-- What the left mouse button works on. -->
-          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding Session.IsObjects}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="Objects (T)">
+          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding Session.IsObjects}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat='Objects ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.House}" /><TextBlock Text="Objects" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="TerrainMode" Classes="mode" Classes.on="{Binding Session.IsSculpt}" Command="{Binding TerrainModeCommand}" ToolTip.Tip="Terrain (T)">
+          <Button x:Name="TerrainMode" Classes="mode" Classes.on="{Binding Session.IsSculpt}" Command="{Binding TerrainModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat='Terrain ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Terrain" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="Ground (G)">
+          <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Ground], StringFormat='Ground ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="RoadsMode" Classes="mode" Classes.on="{Binding Session.IsRoads}" Command="{Binding RoadsModeCommand}" ToolTip.Tip="Roads (R)">
+          <Button x:Name="RoadsMode" Classes="mode" Classes.on="{Binding Session.IsRoads}" Command="{Binding RoadsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Roads], StringFormat='Roads ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Road}" /><TextBlock Text="Roads" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Classes="joined" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="Look for missing models, doubles, things in buildings, on roads, in the air and under the ground (F7)">
+          <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Check], StringFormat='Look for missing models, doubles, things in buildings, on roads, in the air and under the ground ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Tick}" /><TextBlock Text="Check" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="PackButton" Height="26" CornerRadius="0" Background="#444444" Command="{Binding PackCommand}" ToolTip.Tip="Write what is out of date and pack the terrain into its mod (F8)">
+          <Button x:Name="PackButton" Height="26" CornerRadius="0" Background="#444444" Command="{Binding PackCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Pack], StringFormat='Write what is out of date and pack the terrain into its mod ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Pack" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="PlayButton" Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding PlayCommand}" ToolTip.Tip="Pack the terrain and start Arma 3 where the camera is (F5)">
+          <Button x:Name="PlayButton" Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat='Pack the terrain and start Arma 3 where the camera is ({0})'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Play}" Fill="#7CC27F" Foreground="#7CC27F" /><TextBlock Text="Play in Arma" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
@@ -258,7 +259,7 @@
           <TextBlock IsVisible="{Binding Session.CursorGrid, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="Grid " FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" /><Run Text="{Binding Session.CursorGrid}" /></TextBlock>
           <TextBlock Text="{Binding Session.CursorText}" ToolTip.Tip="Metres east and north, as Terrain Builder and the game count them" />
           <TextBlock Text="{Binding Session.CursorHeight}" ToolTip.Tip="Height above the sea" />
-          <TextBlock Text="{Binding Session.StatsText}" ToolTip.Tip="{Binding Session.StatsTip}" MinWidth="40" TextAlignment="Right" />
+          <Button x:Name="FrameTime" Classes="status" Command="{Binding SettingsCommand}" CommandParameter="Graphics" ToolTip.Tip="{Binding Session.StatsTip}" MinWidth="40" HorizontalContentAlignment="Right"><TextBlock Text="{Binding Session.StatsText}" /></Button>
         </StackPanel>
       </Grid>
     </Border>

@@ -226,7 +226,7 @@ public sealed partial class EditorSession
         if (IsPicture) return BeginPicture(t, mask, ground, restore);
         FinishPending();
         paintTool = restore && Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Roads) ? SurfaceTool.Restore : Paint.Tool;
-        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = "This terrain has no roads yet: draw one first (R)"; return false; }
+        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = $"This terrain has no roads yet: draw one first ({Keys.Text(StudioKey.Roads)})"; return false; }
         paint = new SurfaceStroke(t.World, mask, Paint.Brush(paintTool, mask, ActiveSurface));
         GroundText = "";
         Painted(paint.Begin(new(ground.X, ground.Z)));

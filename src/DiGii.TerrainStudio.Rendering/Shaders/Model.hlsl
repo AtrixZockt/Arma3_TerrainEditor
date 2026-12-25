@@ -102,7 +102,10 @@ float4 PSMain(PSIn input) : SV_Target
 
     if (SectionFlags.y == 1)
     {
-        // Cut out, with alpha to coverage: a sharp edge, smoothed by the multisampling.
+        // Cut out, with alpha to coverage: a sharp edge, smoothed by the multisampling. The smaller the texture
+        // gets, the more a thin trunk or twig is mixed with the gaps beside it, so the share is raised with the
+        // mip level. Without that, trunks vanish far away and the crowns seem to float.
+        c.a *= 1 + 0.25 * max(0, Albedo.CalculateLevelOfDetail(AlbedoSampler, input.uv));
         c.a = saturate((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5);
         clip(c.a - 0.01);
     }

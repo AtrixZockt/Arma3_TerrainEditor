@@ -163,15 +163,20 @@ public sealed partial class TerrainViewport
     /// <summary>Keys of the Roads mode; true when it was one.</summary>
     private bool RoadKey(EditorSession s, KeyEventArgs e)
     {
-        if (looking || dragKind != DragKind.None || e.KeyModifiers != KeyModifiers.None) return false;
+        if (looking || dragKind != DragKind.None) return false;
+        if (Keys.ToolIndex(e) is >= 0 and var tool)
+        {
+            if (tool > (int)RoadTool.Cut) return false;
+            s.SetRoadTool((RoadTool)tool);
+            return true;
+        }
+        if (e.KeyModifiers != KeyModifiers.None) return false;
         switch (e.Key)
         {
             case Key.Enter: s.RoadEnter(); return true;
             case Key.Delete: s.RoadDelete(); return true;
             case Key.Back: s.RoadBackspace(); return true;
         }
-        if (SceneKeys.RoadToolFor(e.PhysicalKey) is not { } tool) return false;
-        s.SetRoadTool(tool);
-        return true;
+        return false;
     }
 }

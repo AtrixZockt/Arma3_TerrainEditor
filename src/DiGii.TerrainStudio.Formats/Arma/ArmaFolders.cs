@@ -100,7 +100,9 @@ public static partial class ArmaFolders
     [GeneratedRegex("\"path\"\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase)]
     private static partial Regex LibraryPath();
 
-    public static string? Game(IEnumerable<string> libraries) => libraries.Select(l => Path.Combine(l, "steamapps", "common", "Arma 3")).FirstOrDefault(d => Directory.Exists(Path.Combine(d, "Addons")));
+    public static string? Game(IEnumerable<string> libraries) => libraries.Select(l => Path.Combine(l, "steamapps", "common", "Arma 3")).FirstOrDefault(IsGame);
+
+    public static bool IsGame(string folder) => Directory.Exists(Path.Combine(folder, "Addons"));
 
     /// <summary>The Workshop items of the game that are downloaded: their numbers and folders.</summary>
     public static IEnumerable<(ulong Id, string Folder)> WorkshopItems(IEnumerable<string> libraries)

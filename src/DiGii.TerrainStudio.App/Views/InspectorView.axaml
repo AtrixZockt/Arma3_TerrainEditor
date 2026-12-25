@@ -79,7 +79,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <UniformGrid Columns="2" ColumnSpacing="4" Margin="20,6,22,2">
-            <Button Classes="fill" Content="Replace…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="Another model in their place (Ctrl+H)" />
+            <Button Classes="fill" Content="Replace…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="{Binding Session.Keys.Texts[Replace], StringFormat='Another model in their place ({0})'}" />
             <Button Classes="fill" Content="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps them as a group you can place again, on any terrain" />
           </UniformGrid>
           </StackPanel>
@@ -119,7 +119,7 @@
               </DockPanel>
             </c:PropertyRow>
             <c:PropertyRow Label="Replace">
-              <Button Classes="fill" Content="Pick another model…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="It takes this one's place, turn and size (Ctrl+H)" />
+              <Button Classes="fill" Content="Pick another model…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="{Binding Session.Keys.Texts[Replace], StringFormat='It takes the place, turn and size of this one ({0})'}" />
             </c:PropertyRow>
             <c:PropertyRow Label="Template">
               <DockPanel>

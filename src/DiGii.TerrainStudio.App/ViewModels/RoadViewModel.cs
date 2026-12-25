@@ -14,13 +14,9 @@ using Dock.Model.Mvvm.Controls;
 namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>One of the road tools, for the buttons in the scene.</summary>
-public sealed partial class RoadToolItem(RoadTool tool, string name, Geometry icon) : ObservableObject
+public sealed partial class RoadToolItem(RoadTool tool, string name, Geometry icon) : PaletteItem(name, icon)
 {
     public RoadTool Tool { get; } = tool;
-    public string Name { get; } = name;
-    public Geometry Icon { get; } = icon;
-    public string Tip => $"{Name} ({(int)Tool + 1})";
-    [ObservableProperty] private bool isActive;
 }
 
 /// <summary>
@@ -40,6 +36,7 @@ public sealed partial class RoadViewModel : Tool
         this.session = session;
         Id = "Road";
         Title = "Road";
+        PaletteItem.Follow(session, Tools);
         session.RoadsChanged += Refresh;
         session.RoadLineChanged += QueueLine;
         session.SurfacesChanged += () => { if (session.IsRoads) Refresh(); };

@@ -85,6 +85,9 @@ public sealed record LayerOptions
 
     /// <summary>Files that are replaced or no longer fit go here; null leaves them out of it, for an empty folder.</summary>
     public string? BackupFolder { get; init; }
+
+    /// <summary>How many of those copies stay, beside the first one.</summary>
+    public int KeepBackups { get; init; } = 5;
 }
 
 /// <summary>
@@ -346,9 +349,9 @@ public static partial class LayerWriter
                 for (int k = 2; Directory.Exists(backup); k++) backup = $"{place}_{k}";
                 Directory.CreateDirectory(backup);
                 foreach (var f in replaced) File.Copy(Path.Combine(folder, f), Path.Combine(backup, f));
-                // The oldest copy holds the tiles as they were before this program; of the later ones the newest five stay.
+                // The oldest copy holds the tiles as they were before this program; of the later ones the newest few stay.
                 var copies = Directory.GetDirectories(to, world.Name + "_layers_????????_??????*").Order(StringComparer.Ordinal).ToList();
-                foreach (var old in copies.Skip(1).SkipLast(5)) Directory.Delete(old, recursive: true);
+                foreach (var old in copies.Skip(1).SkipLast(Math.Max(1, options.KeepBackups))) Directory.Delete(old, recursive: true);
             }
             Swap(folder, [.. ready], plan.Gone);
 

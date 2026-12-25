@@ -17,7 +17,7 @@ public partial class MainWindow : Window, IFileDialogs
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
-        AddHandler(KeyUpEvent, (_, e) => { if (e.Key == Key.M && Model is { } m) m.Session.Shared.SwitchHeld = false; }, RoutingStrategies.Bubble, handledEventsToo: true);
+        AddHandler(KeyUpEvent, (_, e) => { if (Model is { } m && m.Session.Keys.IsKey(StudioKey.SwitchView, e)) m.Session.Shared.SwitchHeld = false; }, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
     }
@@ -34,7 +34,7 @@ public partial class MainWindow : Window, IFileDialogs
             MaximiseGlyph.Data = WindowState == WindowState.Maximized ? Icons.Restore : Icons.Maximise;
     }
 
-    private void OnKeys(object? sender, RoutedEventArgs e) => _ = new KeysWindow().ShowDialog(this);
+    private void OnKeys(object? sender, RoutedEventArgs e) => _ = new KeysWindow(Model?.Session.Keys ?? KeyMap.Default).ShowDialog(this);
 
     private void OnOpenLog(object? sender, RoutedEventArgs e)
     {
@@ -54,39 +54,27 @@ public partial class MainWindow : Window, IFileDialogs
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
-        if (e.Key == Key.F7 && Model is { ShowEditor: true } editor && editor.CheckCommand.CanExecute(null)) { editor.CheckCommand.Execute(null); e.Handled = true; return; }
-        if (e.Key is Key.F5 or Key.F8 && e.KeyModifiers == KeyModifiers.None && Model is { ShowEditor: true } packer)
-        {
-            var build = e.Key == Key.F5 ? packer.PlayCommand : packer.PackCommand;
-            if (build.CanExecute(null)) build.Execute(null);
-            e.Handled = true;
-            return;
-        }
+        if (Model is { } m && RunShortcut(m, e)) { e.Handled = true; return; }
         if (!e.Handled && Model is { ShowEditor: true } && !IsTyping && Scene is { } scene && scene.TakeKey(e)) { e.Handled = true; return; }
-        if (Model is not { } m || e.KeyModifiers is not (KeyModifiers.Control or (KeyModifiers.Control | KeyModifiers.Shift))) return;
-        bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
-        bool inText = FocusManager?.GetFocusedElement() is TextBox;
-        System.Windows.Input.ICommand? command = e.Key switch
-        {
-            Key.N when !shift => m.NewTerrainCommand,
-            Key.O when !shift => m.OpenCommand,
-            Key.S when shift => m.SaveAsCommand,
-            Key.S => m.SaveCommand,
-            Key.Z when inText => null,
-            Key.Z when shift => m.RedoCommand,
-            Key.Z => m.UndoCommand,
-            Key.Y when !inText => m.RedoCommand,
-            Key.C when !inText && !shift => m.CopyCommand,
-            Key.V when !inText && !shift => m.PasteCommand,
-            Key.D when !inText && !shift => m.DuplicateCommand,
-            Key.H when !inText && !shift => m.ReplaceCommand,
-            _ => null,
-        };
-        if (command is not null && command.CanExecute(null))
-        {
-            command.Execute(null);
-            e.Handled = true;
-        }
+    }
+
+    /// <summary>The commands of the menus that have a key. True when this was one that could be done.</summary>
+    private bool RunShortcut(MainWindowViewModel m, KeyEventArgs e)
+    {
+        var keys = m.Session.Keys;
+        bool inText = FocusManager?.GetFocusedElement() is TextBox, plain = !e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.Key is not (>= Key.F1 and <= Key.F24);
+        // What is typed is text, and a text field has its own Ctrl+Z, C and V.
+        if (plain && IsTyping || inText && e.KeyModifiers == KeyModifiers.Control && e.Key is Key.Z or Key.Y or Key.X or Key.C or Key.V or Key.A) return false;
+        System.Windows.Input.ICommand? command =
+            keys.Is(StudioKey.New, e) ? m.NewTerrainCommand : keys.Is(StudioKey.Open, e) ? m.OpenCommand : keys.Is(StudioKey.Save, e) ? m.SaveCommand : keys.Is(StudioKey.SaveAs, e) ? m.SaveAsCommand
+            : m.ShowEditor && keys.Is(StudioKey.Check, e) ? m.CheckCommand : m.ShowEditor && keys.Is(StudioKey.Pack, e) ? m.PackCommand : m.ShowEditor && keys.Is(StudioKey.Play, e) ? m.PlayCommand
+            : inText ? null
+            : keys.Is(StudioKey.Undo, e) ? m.UndoCommand : keys.Is(StudioKey.Redo, e) || e.Key == Key.Z && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) ? m.RedoCommand
+            : keys.Is(StudioKey.Copy, e) ? m.CopyCommand : keys.Is(StudioKey.Paste, e) ? m.PasteCommand : keys.Is(StudioKey.Duplicate, e) ? m.DuplicateCommand : keys.Is(StudioKey.Replace, e) ? m.ReplaceCommand
+            : null;
+        if (command?.CanExecute(null) != true) return false;
+        command.Execute(null);
+        return true;
     }
 
     /// <summary>The scene or the map; the one used last when both are in view.</summary>
@@ -185,10 +173,21 @@ public partial class MainWindow : Window, IFileDialogs
     public Task UsedContentAsync(UsedContentViewModel form) => new UsedContentWindow { DataContext = form }.ShowDialog(this);
 
     public Task SatelliteAsync(SatelliteViewModel form) => new SatelliteWindow { DataContext = form }.ShowDialog(this);
+
+    private SettingsWindow? settingsWindow;
+
+    public void ShowSettings(SettingsViewModel form)
+    {
+        if (settingsWindow is { } open) { open.Activate(); return; }
+        settingsWindow = new SettingsWindow { DataContext = form };
+        settingsWindow.Closed += (_, _) => settingsWindow = null;
+        settingsWindow.Show(this); // beside this one, which stays usable
+    }
+
     public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => new TerrainSettingsWindow { DataContext = form }.ShowDialog(this);
 
     /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>
-    private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible) ?? this;
+    private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible && (w is not SettingsWindow || w.IsActive)) ?? this;
 
     public Task GenerateAsync(GeneratorViewModel form) => new GeneratorWindow { DataContext = form }.ShowDialog(Front);
 
@@ -280,7 +279,12 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.CommitHeights();
         Model?.Session.SaveSculpt();
         Model?.KeepLayout();
-        if (closeConfirmed || Model is not { } m || !m.Session.IsDirty && !m.Session.IsBuilding) return;
+        Model?.Session.Settings.Save();
+        if (closeConfirmed || Model is not { } m || !m.Session.IsDirty && !m.Session.IsBuilding)
+        {
+            Model?.Session.ForgetSafetyCopy();
+            return;
+        }
         e.Cancel = true;
         if (await m.ConfirmDiscardAsync())
         {

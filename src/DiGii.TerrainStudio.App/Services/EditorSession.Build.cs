@@ -31,7 +31,7 @@ public sealed partial class EditorSession
     public async Task<BuildTools> FindPackersAsync(bool again = false)
     {
         if (Packers is { } known && !again) return known;
-        if (finding is null or { IsCompleted: true }) finding = Task.Run(BuildTools.Find);
+        if (finding is null or { IsCompleted: true }) finding = Task.Run(() => BuildTools.Find(Settings.ArmaFolder));
         return Packers = await finding;
     }
 
@@ -427,7 +427,7 @@ public sealed partial class EditorSession
                         return true;
                     }
                 }
-                var r = await Task.Run(() => WrpExporter.Write(file, world, world.Objects, BackupFolder));
+                var r = await Task.Run(() => WrpExporter.Write(file, world, world.Objects, BackupFolder, Settings.BackupsKept));
                 await Task.Run(() => Written.Note(file));
                 run.Say(string.Create(CultureInfo.InvariantCulture, $"Wrote {file}: {r.Objects} objects, {r.Bytes / 1048576.0:0.0} MB"));
                 if (r.Backup is not null) run.Say("The one before is kept as " + r.Backup);

@@ -406,9 +406,10 @@ public static partial class PlaceNames
 /// <summary>Files that get other names on the map, ready to be written.</summary>
 public sealed record NamesPlan(IReadOnlyList<(string Path, byte[] Bytes)> Files, int Added, int Changed, int Removed)
 {
-    /// <param name="backupFolder">Where the files as they were are kept; the newest five of a terrain stay there.</param>
+    /// <param name="backupFolder">Where the files as they were are kept.</param>
+    /// <param name="keep">So many of a terrain stay there, the newest ones.</param>
     /// <returns>The folder they were copied to; null when nothing had to change.</returns>
-    public string? Write(string backupFolder, string terrain)
+    public string? Write(string backupFolder, string terrain, int keep = 5)
     {
         if (Files.Count == 0) return null;
         var start = $"names_{terrain}_";
@@ -420,7 +421,7 @@ public sealed record NamesPlan(IReadOnlyList<(string Path, byte[] Bytes)> Files,
             File.WriteAllBytes(path + ".tmp", bytes);
             File.Move(path + ".tmp", path, overwrite: true);
         }
-        foreach (var old in Directory.GetDirectories(backupFolder, start + "????????_??????_???").Order(StringComparer.OrdinalIgnoreCase).SkipLast(5)) Directory.Delete(old, recursive: true);
+        foreach (var old in Directory.GetDirectories(backupFolder, start + "????????_??????_???").Order(StringComparer.OrdinalIgnoreCase).SkipLast(Math.Max(1, keep))) Directory.Delete(old, recursive: true);
         return kept;
     }
 }

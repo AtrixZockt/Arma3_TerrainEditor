@@ -53,6 +53,8 @@ public sealed partial class EditorSession : ObservableObject
         }
         Map.PropertyChanged += (_, _) => Settings.Save();
         Shared = new SharedScene(this); // it hears of changes before the views, which come later
+        Settings.Graphics.Quality.Apply(View);
+        ApplyCamera();
     }
 
     public AppSettings Settings { get; }
@@ -257,7 +259,8 @@ public sealed partial class EditorSession : ObservableObject
     }
 
     /// <summary>Opens a project (.dtsproj) or a WRP, or imports a Terrain Builder project (.tv4p).</summary>
-    public async Task OpenAsync(string path, string? driveRoot = null)
+    /// <param name="recovered">The file is the safety copy of another one.</param>
+    public async Task OpenAsync(string path, string? driveRoot = null, SafetyCopy? recovered = null)
     {
         if (IsLoading) return;
         if (Terrain is not null && BeforeReplacingTerrain is { } ask && !await ask()) return;
@@ -278,9 +281,10 @@ public sealed partial class EditorSession : ObservableObject
             if (terrainBuilder)
                 Info("Imported from Terrain Builder; the project was only read. File › Save keeps it as a Terrain Studio project.");
             LoadingText = "Uploading to the graphics card";
-            ProjectPath = loaded.ProjectPath;
+            ProjectPath = recovered is null ? loaded.ProjectPath : recovered.Project;
             Terrain = loaded;
-            await RememberAsync(loaded, path);
+            if (recovered is null) await RememberAsync(loaded, path);
+            else TakeSafetyCopy(recovered);
         }
         catch (Exception e)
         {
@@ -373,7 +377,11 @@ public sealed partial class EditorSession : ObservableObject
                 isSaving = false;
                 RaiseHistoryState();
             }
-            if (Terrain == t) ProjectPath = Path.GetFullPath(path);
+            if (Terrain == t)
+            {
+                ProjectPath = Path.GetFullPath(path);
+                ForgetSafetyCopy();
+            }
             await RememberAsync(t, Path.GetFullPath(path));
             return true;
         }
@@ -412,8 +420,8 @@ public sealed partial class EditorSession : ObservableObject
     private async Task RememberAsync(LoadedTerrain loaded, string path)
     {
         var w = loaded.World;
-        if (loaded.Drive is { } d) Settings.ProjectDrive = d.Root;
-        if (w.AddonPath is { } addon && Path.GetDirectoryName(addon) is { Length: > 0 } prefix) Settings.AddonPrefix = prefix;
+        if (loaded.Drive is { } d && !Settings.ProjectDriveChosen) Settings.ProjectDrive = d.Root;
+        if (!Settings.AddonPrefixChosen && w.AddonPath is { } addon && Path.GetDirectoryName(addon) is { Length: > 0 } prefix) Settings.AddonPrefix = prefix;
         var thumbs = Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "cache", "thumbs");
         var thumb = await Task.Run(() => TerrainThumbnail.Write(w, path, thumbs));
         string detail = $"{w.SizeMeters / 1000:0.##} km · {w.LiveObjectCount:N0} objects · {DateTime.Now:d MMM}";

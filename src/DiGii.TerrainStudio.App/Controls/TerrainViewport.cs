@@ -21,7 +21,7 @@ namespace DiGii.TerrainStudio.App.Controls;
 /// <summary>
 /// The 3D view, or with <see cref="IsMap"/> the same terrain from straight above (TerrainViewport.Map.cs). Draws with Direct3D 11 into a texture the compositor shows directly, so normal
 /// Avalonia controls (toolbars, gizmo labels, docking previews) can sit on top of it.
-/// Keys as in the Eden editor (<see cref="SceneKeys"/>): W A S D fly at any time, Q and the key left of X go up and down, the
+/// Keys as in the Eden editor (<see cref="KeyMap"/>): W A S D fly at any time, Q and the key left of X go up and down, the
 /// right mouse button looks around, the numbers pick the tool. The middle button pans, the wheel moves towards the cursor,
 /// F frames the selection. The handles move, turn and scale the selection, a drag on empty ground draws a selection
 /// box, Alt while dragging copies. The object brush paints with the left button, with Ctrl or Shift it erases, Ctrl and
@@ -498,7 +498,7 @@ public sealed partial class TerrainViewport : Control
         visual.Size = new Vector2((float)Bounds.Width, (float)Bounds.Height);
         var size = PixelSize.FromSize(Bounds.Size, top.RenderScaling);
         var frameStart = clock.Elapsed.TotalMilliseconds;
-        swapchain.Present(size, target => renderer.Render(target, camera, scene, View!));
+        swapchain.Present(size, Session?.Settings.Graphics.Quality.Antialiasing ?? 4, target => renderer.Render(target, camera, scene, View!));
         UpdateStats(clock.Elapsed.TotalMilliseconds - frameStart, dt);
         if (Session is { IsBrush: true }) BrushMoved?.Invoke(); // the camera may have moved under it
 
@@ -533,6 +533,7 @@ public sealed partial class TerrainViewport : Control
             int waiting = objects?.Models.Waiting ?? 0;
             s.StatsText = waiting > 0 ? $"loading {waiting} models" : $"{statsGpuMs / statsFrames:0.0} ms";
             s.StatsTip = $"{statsGpuMs / statsFrames:0.0} ms to draw a frame, {objects?.LastDrawn ?? 0:N0} objects in view\n{s.GpuText}";
+            if (!IsMap) s.FrameText = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{statsGpuMs / statsFrames:0.0} ms a frame, {objects?.LastDrawn ?? 0:N0} objects in view, {s.Shared.GpuBytes / 1e6:N0} MB on the graphics card");
             statsTimer = 0;
             statsFrames = 0;
             statsGpuMs = 0;
@@ -548,14 +549,14 @@ public sealed partial class TerrainViewport : Control
         var forward = Session is { KeepCameraHeight: false } ? camera.Forward : Vector3.Cross(camera.Right, Vector3.UnitY);
         var move = Vector3.Zero;
         // By key position, so the same keys fly on QWERTZ and AZERTY keyboards.
-        if (keys.Contains(PhysicalKey.W) || keys.Contains(PhysicalKey.ArrowUp)) move += forward;
-        if (keys.Contains(PhysicalKey.S) || keys.Contains(PhysicalKey.ArrowDown)) move -= forward;
-        if (keys.Contains(PhysicalKey.D) || keys.Contains(PhysicalKey.ArrowRight)) move += camera.Right;
-        if (keys.Contains(PhysicalKey.A) || keys.Contains(PhysicalKey.ArrowLeft)) move -= camera.Right;
-        if (keys.Contains(SceneKeys.Up)) move += Vector3.UnitY;
-        if (keys.Contains(SceneKeys.Down)) move -= Vector3.UnitY;
+        if (Flies(StudioKey.Forward, PhysicalKey.ArrowUp)) move += forward;
+        if (Flies(StudioKey.Back, PhysicalKey.ArrowDown)) move -= forward;
+        if (Flies(StudioKey.Right, PhysicalKey.ArrowRight)) move += camera.Right;
+        if (Flies(StudioKey.Left, PhysicalKey.ArrowLeft)) move -= camera.Right;
+        if (Flies(StudioKey.Up)) move += Vector3.UnitY;
+        if (Flies(StudioKey.Down)) move -= Vector3.UnitY;
         if (move.LengthSquared() < 1e-6f) return false; // two that cancel each other out
-        float speed = Speed() * (fast ? 4f : 1f);
+        float speed = FlyingSpeed() * (fast ? 4f : 1f);
         camera.Position += Vector3.Normalize(move) * speed * dt;
         KeepAboveGround();
         PointAgain();
@@ -579,7 +580,19 @@ public sealed partial class TerrainViewport : Control
         else if (!leftDown) UpdateHot(lastPointer);
     }
 
-    /// <summary>Flying speed grows with height above the ground: slow among houses, fast over the island.</summary>
+    private KeyMap Keys => Session?.Keys ?? KeyMap.Default;
+
+    /// <summary>The key for this is down, or the arrow for it.</summary>
+    private bool Flies(StudioKey key, PhysicalKey arrow = PhysicalKey.None) => keys.Contains(Keys[key].Position) || arrow != PhysicalKey.None && keys.Contains(arrow);
+
+    /// <summary>Metres a second, as the camera settings have it.</summary>
+    internal float FlyingSpeed()
+    {
+        var s = Session?.Settings.Camera;
+        return (s?.SlowNearGround == false ? 60 : Speed()) * (s?.Speed ?? 100) / 100;
+    }
+
+    /// <summary>Grows with the height above the ground: slow among houses, fast over the island.</summary>
     private float Speed()
     {
         float ground = scene?.World.Heights.Sample(camera.Position.X, camera.Position.Z) ?? 0;
@@ -600,6 +613,7 @@ public sealed partial class TerrainViewport : Control
         Focus();
         var p = e.GetCurrentPoint(this);
         lastPointer = pressPoint = p.Position;
+        if (Session is { } pressed) pressed.Shared.MouseHeld = true;
         pressModifiers = e.KeyModifiers;
         if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)) altWithMouse = true;
         if (IsMap && (p.Properties.IsRightButtonPressed || p.Properties.IsMiddleButtonPressed)) { panning = true; e.Pointer.Capture(this); }
@@ -673,6 +687,7 @@ public sealed partial class TerrainViewport : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (Session is { } let) let.Shared.MouseHeld = false;
         var pos = e.GetPosition(this);
         if (e.InitialPressMouseButton == MouseButton.Left && leftDown)
         {
@@ -738,6 +753,7 @@ public sealed partial class TerrainViewport : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (Session is { } let) let.Shared.MouseHeld = false;
         // Another window or a menu took the mouse mid-drag: keep what was done, as releasing would.
         if (dragKind is DragKind.Handle or DragKind.Body) EndDragNow(cancel: false);
         if (dragKind == DragKind.Box) { dragKind = DragKind.None; MarqueeChanged?.Invoke(null); }
@@ -800,8 +816,10 @@ public sealed partial class TerrainViewport : Control
         }
         if (looking)
         {
-            camera.Yaw += (float)delta.X * 0.0035f;
-            camera.Pitch -= (float)delta.Y * 0.0035f;
+            var mouse = Session?.Settings.Camera;
+            float turn = 0.0035f * (mouse?.MouseSpeed ?? 100) / 100;
+            camera.Yaw += (float)delta.X * turn;
+            camera.Pitch -= (float)delta.Y * turn * (mouse?.SwapUpDown == true ? -1 : 1);
             camera.ClampPitch();
             RequestFrame();
         }
@@ -875,29 +893,34 @@ public sealed partial class TerrainViewport : Control
     {
         base.OnKeyDown(e);
         bool repeat = e.PhysicalKey != PhysicalKey.None && !held.Add(e.PhysicalKey);
-        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift;
-        if (e.Key == Key.F && !looking && e.KeyModifiers == KeyModifiers.None) { Session?.FocusSelected(); e.Handled = true; return; }
-        if (e.Key == Key.M && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session?.Shared is { } shared)
+        var map = Keys;
+        bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift;
+        fast = map.ShiftIsFaster ? shift : held.Contains(map[StudioKey.Faster].Position);
+        if (!map.ShiftIsFaster && map.IsKey(StudioKey.Faster, e)) { e.Handled = true; return; }
+        if (!looking && map.Is(StudioKey.Focus, e)) { Session?.FocusSelected(); e.Handled = true; return; }
+        if (!looking && dragKind == DragKind.None && map.Is(StudioKey.SwitchView, e) && Session?.Shared is { } shared)
         {
             if (!repeat && !shared.SwitchHeld) shared.ShowView(IsMap ? ViewKind.Scene : ViewKind.Map);
             shared.SwitchHeld = true;
             e.Handled = true;
             return;
         }
-        if (e.Key is Key.T or Key.G or Key.R && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { Terrain: not null } modes)
+        bool terrain = map.Is(StudioKey.Terrain, e), ground = map.Is(StudioKey.Ground, e), roadway = map.Is(StudioKey.Roads, e);
+        if ((terrain || ground || roadway) && !looking && dragKind == DragKind.None && Session is { Terrain: not null } modes)
         {
-            if (!repeat && e.Key == Key.T) modes.SwitchMode();
-            else if (!repeat && e.Key == Key.G) modes.SwitchGround();
+            if (!repeat && terrain) modes.SwitchMode();
+            else if (!repeat && ground) modes.SwitchGround();
             else if (!repeat) modes.SwitchRoads();
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Home && !looking) { ViewWholeTerrain(); e.Handled = true; return; }
-        if (e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift or KeyModifiers.Alt && Session is not null)
+        if (!looking && map.Is(StudioKey.Whole, e)) { ViewWholeTerrain(); e.Handled = true; return; }
+        if (Session is not null)
         {
-            // They work during a drag too. Held down they switch once, not over and over.
-            if (e.PhysicalKey == SceneKeys.VerticalMode) { if (!repeat) Session.StandOnGround = !Session.StandOnGround; e.Handled = true; return; }
-            if (e.PhysicalKey == SceneKeys.SurfaceSnapping) { if (!repeat) Session.SnapToSurfaces = !Session.SnapToSurfaces; e.Handled = true; return; }
+            // They work during a drag too, whatever that has held. Held down they switch once, not over and over.
+            bool Pressed(StudioKey k) => map.Is(k, e) || map[k].Modifiers == KeyModifiers.None && map.IsKey(k, e) && e.KeyModifiers is KeyModifiers.Shift or KeyModifiers.Alt;
+            if (Pressed(StudioKey.VerticalMode)) { if (!repeat) Session.StandOnGround = !Session.StandOnGround; e.Handled = true; return; }
+            if (Pressed(StudioKey.SurfaceSnapping)) { if (!repeat) Session.SnapToSurfaces = !Session.SnapToSurfaces; e.Handled = true; return; }
         }
         DragWith(e.Key, down: true);
         if (Session is { IsLine: true } lining) LineKeysChanged(lining, e.Key, down: true);
@@ -935,7 +958,7 @@ public sealed partial class TerrainViewport : Control
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {
-            SetBrushMode(e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Key is Key.LeftCtrl or Key.RightCtrl, e.KeyModifiers.HasFlag(KeyModifiers.Shift) || e.Key is Key.LeftShift or Key.RightShift);
+            SetBrushMode(e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.Key is Key.LeftCtrl or Key.RightCtrl, shift);
             // The two keys right of P, whatever is printed on them.
             if (!looking && e.PhysicalKey is PhysicalKey.BracketLeft or PhysicalKey.BracketRight)
             {
@@ -944,20 +967,20 @@ public sealed partial class TerrainViewport : Control
                 return;
             }
         }
-        if (dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && Session is { IsObjects: true } s && SceneKeys.ToolFor(e.PhysicalKey) is { } tool)
+        if (dragKind == DragKind.None && Session is { IsObjects: true } s && map.ToolIndex(e) is >= 0 and var tool)
         {
-            s.Tool = tool;
+            s.Tool = (EditTool)tool;
             e.Handled = true;
             return;
         }
         // Ctrl+S saves and Ctrl+D copies: neither flies, not even when Ctrl is let go first.
-        if (SceneKeys.IsFlyKey(e.PhysicalKey) && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
+        if (map.IsFlyKey(e.PhysicalKey) && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
         {
             if (!repeat)
             {
                 if (keys.Count == 0) lastFrameTime = clock.Elapsed.TotalSeconds;
                 keys.Add(e.PhysicalKey);
-                if (Session is { IsBrush: true }) SetBrushMode(ctrl: false, fast);
+                if (Session is { IsBrush: true }) SetBrushMode(ctrl: false, shift);
                 RequestFrame();
             }
             e.Handled = true;
@@ -967,7 +990,7 @@ public sealed partial class TerrainViewport : Control
     /// <summary>A key pressed while a panel had the keyboard. True when it is one of the scene's, which has the keyboard from then on.</summary>
     internal bool TakeKey(KeyEventArgs e)
     {
-        if (!SceneKeys.WorksAnywhere(e) || !IsEffectivelyVisible) return false;
+        if (!Keys.WorksAnywhere(e) || !IsEffectivelyVisible) return false;
         Focus();
         OnKeyDown(e);
         return e.Handled;
@@ -976,7 +999,7 @@ public sealed partial class TerrainViewport : Control
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (e.Key == Key.M && Session is { } session) session.Shared.SwitchHeld = false;
+        if (Session is { } session && Keys.IsKey(StudioKey.SwitchView, e)) session.Shared.SwitchHeld = false;
         if (e.Key is Key.LeftAlt or Key.RightAlt && altWithMouse)
         {
             // Windows opens the menu bar when Alt is let go; after Alt+drag that is not what was meant.
@@ -986,8 +1009,8 @@ public sealed partial class TerrainViewport : Control
             Focus();
             e.Handled = true;
         }
-        fast = e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is not (Key.LeftShift or Key.RightShift);
         held.Remove(e.PhysicalKey);
+        fast = Keys.ShiftIsFaster ? e.KeyModifiers.HasFlag(KeyModifiers.Shift) && e.Key is not (Key.LeftShift or Key.RightShift) : held.Contains(Keys[StudioKey.Faster].Position);
         keys.Remove(e.PhysicalKey);
         DragWith(e.Key, down: false);
         if (Session is { IsLine: true } lining) LineKeysChanged(lining, e.Key, down: false);

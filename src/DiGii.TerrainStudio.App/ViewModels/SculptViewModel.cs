@@ -14,13 +14,9 @@ using Dock.Model.Mvvm.Controls;
 namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>One of the height brushes, for the buttons in the scene and the menu.</summary>
-public sealed partial class HeightToolItem(HeightTool tool, string name, Geometry icon) : ObservableObject
+public sealed partial class HeightToolItem(HeightTool tool, string name, Geometry icon) : PaletteItem(name, icon)
 {
     public HeightTool Tool { get; } = tool;
-    public string Name { get; } = name;
-    public Geometry Icon { get; } = icon;
-    public string Tip { get; } = $"{name} ({(int)tool + 1})";
-    [ObservableProperty] private bool isActive;
 }
 
 /// <summary>The Terrain panel: the height brush in use, what it leaves alone, the layer it works on and the imported heights.</summary>
@@ -34,6 +30,7 @@ public sealed partial class SculptViewModel : Tool
         this.session = session;
         Id = "Terrain";
         Title = "Terrain";
+        PaletteItem.Follow(session, Tools);
         session.SculptChanged += Refresh;
         session.HeightLayersChanged += Refresh;
         session.RampChanged += RefreshRamp;

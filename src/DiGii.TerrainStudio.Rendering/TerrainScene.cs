@@ -18,9 +18,10 @@ public sealed class TerrainScene : IDisposable
     private readonly GpuDevice gpu;
 
     /// <param name="assets">Where models and textures are read from; null draws every object as a box.</param>
-    public TerrainScene(GpuDevice gpu, TerrainWorld world, SatelliteTextures? satellite, IModelAssets? assets = null)
+    public TerrainScene(GpuDevice gpu, TerrainWorld world, SatelliteTextures? satellite, IModelAssets? assets = null, GraphicsQuality? quality = null)
     {
         this.gpu = gpu;
+        this.quality = quality ??= GraphicsQuality.Medium;
         World = world;
         var h = world.Heights;
 
@@ -36,8 +37,13 @@ public sealed class TerrainScene : IDisposable
         if (satellite is not null && satellite.LoadedTiles > 0)
             CreateSatellite(satellite);
 
-        Objects = new ObjectSet(gpu, world, assets);
+        Objects = new ObjectSet(gpu, world, assets, quality.ModelTexture);
     }
+
+    private readonly GraphicsQuality quality;
+
+    /// <summary>What it was made with: the size of its textures does not change afterwards.</summary>
+    public GraphicsQuality Quality => quality;
 
     public TerrainWorld World { get; }
 
@@ -227,7 +233,10 @@ public sealed class TerrainScene : IDisposable
         var tiles = sat.Tiles;
         var format = sat.Format == BlockFormat.Bc1 ? Format.BC1_UNorm : Format.BC3_UNorm;
         int slices = sat.LoadedTiles;
-        uint mips = (uint)sat.MipLevels;
+        // A picture too small for it keeps its last level.
+        int skip = satelliteSkip = Math.Clamp(quality.SatelliteSkip, 0, sat.MipLevels - 1);
+        uint mips = (uint)(sat.MipLevels - skip);
+        int width = Math.Max(4, sat.Width >> skip), height = Math.Max(4, sat.Height >> skip);
 
         var index = new ushort[tiles.Columns * tiles.Rows];
         Array.Fill(index, (ushort)0xFFFF);
@@ -245,16 +254,16 @@ public sealed class TerrainScene : IDisposable
                     index[c + r * tiles.Columns] = (ushort)slice;
                     for (int m = 0; m < mips; m++)
                     {
-                        var pin = GCHandle.Alloc(data[m], GCHandleType.Pinned);
+                        var pin = GCHandle.Alloc(data[m + skip], GCHandleType.Pinned);
                         pins.Add(pin);
-                        int mipWidth = Math.Max(1, sat.Width >> m);
+                        int mipWidth = Math.Max(1, width >> m);
                         init[slice * mips + m] = new SubresourceData(pin.AddrOfPinnedObject(), (uint)sat.RowPitch(mipWidth), 0);
                     }
                     slice++;
                 }
             }
 
-            var desc = new Texture2DDescription(format, (uint)sat.Width, (uint)sat.Height, (uint)slices, mips,
+            var desc = new Texture2DDescription(format, (uint)width, (uint)height, (uint)slices, mips,
                 BindFlags.ShaderResource, ResourceUsage.Default, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
             SatelliteArray = gpu.Device.CreateTexture2D(desc, init);
         }
@@ -268,10 +277,15 @@ public sealed class TerrainScene : IDisposable
         TileIndexView = gpu.Device.CreateShaderResourceView(TileIndexTexture);
         (SatelliteTiles, satelliteSlices, satelliteMips) = (tiles, index, mips);
         satelliteBlock = sat.Format == BlockFormat.Bc1 ? 8 : 16;
+        SatelliteBytes = Enumerable.Range(0, (int)mips).Sum(m => (long)((width >> m) + 3) / 4 * (((height >> m) + 3) / 4) * satelliteBlock) * slices;
     }
 
     private ushort[] satelliteSlices = [];
     private uint satelliteMips;
+    private int satelliteSkip;
+
+    /// <summary>Bytes of the satellite picture on the graphics card.</summary>
+    public long SatelliteBytes { get; private set; }
     private int satelliteBlock;
 
     /// <summary>Puts parts of the tiles that were painted on the graphics card.</summary>
@@ -280,9 +294,10 @@ public sealed class TerrainScene : IDisposable
         if (SatelliteArray is null || SatelliteTiles is not { } tiles) return;
         foreach (var p in parts)
         {
-            int at = p.Column + p.Row * tiles.Columns;
-            if ((uint)at >= (uint)satelliteSlices.Length || satelliteSlices[at] == 0xFFFF || p.Level >= satelliteMips) continue;
-            gpu.Context.UpdateSubresource(p.Data, SatelliteArray, satelliteSlices[at] * satelliteMips + (uint)p.Level, (uint)(p.Width / 4 * satelliteBlock), 0,
+            int at = p.Column + p.Row * tiles.Columns, level = p.Level - satelliteSkip;
+            if (level < 0) continue;
+            if ((uint)at >= (uint)satelliteSlices.Length || satelliteSlices[at] == 0xFFFF || level >= satelliteMips) continue;
+            gpu.Context.UpdateSubresource(p.Data, SatelliteArray, satelliteSlices[at] * satelliteMips + (uint)level, (uint)(p.Width / 4 * satelliteBlock), 0,
                 new Vortice.Mathematics.Box(p.X, p.Y, 0, p.X + p.Width, p.Y + p.Height, 1));
         }
     }

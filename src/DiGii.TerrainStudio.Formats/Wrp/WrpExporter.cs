@@ -18,7 +18,7 @@ public static class WrpExporter
     /// <paramref name="backupFolder"/>, when given (never beside the WRP, where the packer would take it).
     /// </summary>
     /// <param name="objects">The objects to write (a copy taken by the caller, so editing can go on); deleted ones are left out.</param>
-    public static WrpExportReport Write(string path, TerrainWorld world, IReadOnlyList<WorldObject> objects, string? backupFolder = null)
+    public static WrpExportReport Write(string path, TerrainWorld world, IReadOnlyList<WorldObject> objects, string? backupFolder = null, int keep = 5)
     {
         var sw = Stopwatch.StartNew();
         var warnings = new List<string>();
@@ -32,7 +32,7 @@ public static class WrpExporter
             using (var fs = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 20))
             using (var w = new BinaryWriterEx(fs))
                 wrp.Write(w);
-            string? backup = File.Exists(path) && backupFolder is not null ? Backup(path, backupFolder) : null;
+            string? backup = File.Exists(path) && backupFolder is not null ? Backup(path, backupFolder, keep) : null;
             File.Move(temp, path, overwrite: true);
             return new WrpExportReport(wrp.Objects.Count - 1, new FileInfo(path).Length, sw.Elapsed, warnings, backup);
         }
@@ -92,14 +92,14 @@ public static class WrpExporter
         return wrp;
     }
 
-    /// <summary>Copies the file about to be replaced; the five newest copies of each name are kept.</summary>
-    private static string Backup(string path, string folder)
+    /// <summary>Copies the file about to be replaced; the newest copies of each name are kept.</summary>
+    private static string Backup(string path, string folder, int keep)
     {
         Directory.CreateDirectory(folder);
         string name = Path.GetFileNameWithoutExtension(path);
         var copy = Path.Combine(folder, $"{name}_{DateTime.Now:yyyyMMdd_HHmmss_fff}.wrp");
         File.Copy(path, copy);
-        foreach (var old in Directory.GetFiles(folder, name + "_????????_??????_???.wrp").OrderByDescending(f => f, StringComparer.Ordinal).Skip(5))
+        foreach (var old in Directory.GetFiles(folder, name + "_????????_??????_???.wrp").OrderByDescending(f => f, StringComparer.Ordinal).Skip(Math.Max(1, keep)))
             File.Delete(old);
         return copy;
     }
