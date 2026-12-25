@@ -13,7 +13,21 @@
     <Style Selector="v|ToolOptionsView.medium StackPanel.long TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
   <Panel ClipToBounds="True">
-    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsTransformTool}">
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSelect}">
+      <c:Choice x:Name="TakeBox" IsChecked="{Binding TakesBox, Mode=TwoWay}" ToolTip.Tip="Drag a box around objects. Shift adds them, Ctrl takes them out.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.SelectBox}" /><TextBlock Text="Box" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <c:Choice x:Name="TakeLasso" IsChecked="{Binding TakesLasso, Mode=TwoWay}" ToolTip.Tip="Draw around objects. Shift adds them, Ctrl takes them out.">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Lasso}" /><TextBlock Text="Lasso" VerticalAlignment="Center" /></StackPanel>
+      </c:Choice>
+      <TextBlock Classes="muted word" Text="Take only" VerticalAlignment="Center" Margin="6,0,0,0" />
+      <ComboBox x:Name="TakeOnlyList" Width="110" ItemsSource="{x:Static vm:ToolDocumentViewModel.TakeNames}" SelectedIndex="{Binding TakeOnly, Mode=TwoWay}" ToolTip.Tip="What a click, a box or the lasso selects" />
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton x:Name="FindToggle" IsChecked="{Binding Session.IsFinding, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[Find], StringFormat='Look for objects by name, kind and where they stand ({0})'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Search}" /><TextBlock Text="Find objects" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsMoving}">
       <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Terrain level" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>

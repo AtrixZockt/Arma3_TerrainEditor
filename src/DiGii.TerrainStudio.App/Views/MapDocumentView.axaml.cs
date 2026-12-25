@@ -9,6 +9,7 @@ public partial class MapDocumentView : UserControl
     {
         InitializeComponent();
         Viewport.MarqueeChanged += box => SceneDocumentView.ShowMarquee(Marquee, box);
+        Viewport.LassoChanged += line => SceneDocumentView.ShowLasso(Loop, line);
         Sheet.Viewport = Viewport;
         Brush.Viewport = Viewport;
         Checks.Viewport = Viewport;

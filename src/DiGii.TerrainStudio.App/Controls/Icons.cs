@@ -11,6 +11,8 @@ public static class Icons
     public static Geometry Waiting { get; } = Geometry.Parse("M4 8v.010M8 8v.010M12 8v.010");
     public static Geometry Cross { get; } = Geometry.Parse("M4 4l8 8M12 4l-8 8");
     public static Geometry Select { get; } = Geometry.Parse("M4 2l8.500 7.200-3.900.5 2.100 4-1.900.9-1.900-4L4 13z");
+    public static Geometry SelectBox { get; } = Geometry.Parse("M2.500 5V2.500H5M7 2.500h2M11 2.500h2.500V5M13.500 7v2M13.500 11v2.500H11M9 13.500H7M5 13.500H2.500V11M2.500 9V7");
+    public static Geometry Lasso { get; } = Geometry.Parse("M8 2.500c3.300 0 6 1.700 6 3.900s-2.700 3.900-6 3.900-6-1.700-6-3.900 2.700-3.900 6-3.900zM4.500 9.600c-1.200.6-1.300 2.100 0 2.400s1.500 1 .7 2");
     public static Geometry Move { get; } = Geometry.Parse("M8 1.500v13M1.500 8h13M6.300 3.300L8 1.500l1.700 1.800M6.300 12.700L8 14.500l1.700-1.800M3.300 6.300L1.500 8l1.800 1.700M12.700 6.300L14.500 8l-1.800 1.700");
     public static Geometry Rotate { get; } = Geometry.Parse("M13 8a5 5 0 1 1-1.600-3.700M13 2.200v2.800h-2.800");
     public static Geometry Scale { get; } = Geometry.Parse("M2.500 9.500v4h4M13.500 6.500v-4h-4M3 13L13 3");

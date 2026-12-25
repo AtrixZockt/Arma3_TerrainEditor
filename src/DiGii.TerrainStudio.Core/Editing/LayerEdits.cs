@@ -1,5 +1,7 @@
+using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Objects;
 using DiGii.TerrainStudio.World;
+using DiGii.TerrainStudio.Zones;
 
 namespace DiGii.TerrainStudio.Editing;
 
@@ -83,6 +85,75 @@ public sealed class SplitLayer : IEdit
     private ObjectChange Change() => new(parts.SelectMany(p => p.Objects).ToArray(), Layers: true);
 
     private static void Put(TerrainWorld world, int[] objects, int layer)
+    {
+        foreach (int k in objects)
+        {
+            var o = world.Objects[k];
+            o.Layer = layer;
+            world.Objects[k] = o;
+        }
+    }
+}
+
+/// <summary>
+/// Puts everything of one layer into another and removes the empty one. Zones and lines that filled the old layer fill the
+/// other from then on, and their objects stay theirs.
+/// </summary>
+public sealed class MergeLayer : IEdit
+{
+    private readonly ObjectLayer from, into;
+    private readonly int[] objects;
+    private readonly List<(ZoneLayer Layer, string? Into, ObjectLayer? Target)> zones = [];
+    private readonly List<(int Index, ObjectLine Line)> lines = [];
+    private DeleteLayer? deleted;
+
+    public MergeLayer(TerrainWorld world, int from, int into)
+    {
+        (this.from, this.into) = (world.Layers[from], world.Layers[into]);
+        Name = $"Merge layer {this.from.Name} into {this.into.Name}";
+        objects = [.. Enumerable.Range(0, world.Objects.Count).Where(k => world.Objects[k].Layer == from)]; // deleted ones too: undo brings them back
+    }
+
+    public string Name { get; }
+
+    public ObjectChange Apply(TerrainWorld world)
+    {
+        bool Named(ObjectLayer? target, string? name) => target is not null && world.Layers.Contains(target) ? target == from : string.Equals(name, from.Name, StringComparison.OrdinalIgnoreCase);
+        zones.Clear();
+        foreach (var l in world.Zones.SelectMany(z => z.Recipe.Layers).Where(l => Named(l.Target, l.Into ?? l.Name)))
+        {
+            zones.Add((l, l.Into, l.Target));
+            l.Into = into.Name;
+            l.Target = into;
+        }
+        lines.Clear();
+        for (int i = 0; i < world.Lines.Count; i++)
+        {
+            var l = world.Lines[i];
+            if (!Named(l.Target, l.Into)) continue;
+            lines.Add((i, l));
+            world.Lines[i] = l with { Into = into.Name, Target = into };
+        }
+        Put(world, world.Layers.IndexOf(into));
+        (deleted = new DeleteLayer(world, world.Layers.IndexOf(from))).Apply(world);
+        return new ObjectChange(objects, Layers: true);
+    }
+
+    public ObjectChange Revert(TerrainWorld world)
+    {
+        deleted?.Revert(world);
+        deleted = null;
+        Put(world, world.Layers.IndexOf(from));
+        foreach (var (l, name, target) in zones)
+        {
+            l.Into = name;
+            l.Target = target;
+        }
+        foreach (var (i, l) in lines) world.Lines[i] = l;
+        return new ObjectChange(objects, Layers: true);
+    }
+
+    private void Put(TerrainWorld world, int layer)
     {
         foreach (int k in objects)
         {

@@ -542,7 +542,7 @@
           <TextBlock x:Name="PART_Label" Text="{TemplateBinding Label}" Width="{TemplateBinding LabelWidth}" Foreground="{DynamicResource StudioLabelBrush}"
                      TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Padding="0,0,4,0" />
           <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" VerticalContentAlignment="Center" />
-          <Button x:Name="PART_Reset" Classes="icon small" Grid.Column="2" IsVisible="False" Focusable="False" ToolTip.Tip="Back to the saved value"
+          <Button x:Name="PART_Reset" Classes="icon small" Grid.Column="2" IsVisible="False" Focusable="False" ToolTip.Tip="{TemplateBinding ResetTip}"
                   Command="{TemplateBinding ResetCommand}" CommandParameter="{TemplateBinding ResetParameter}">
             <c:Glyph Data="{x:Static c:Icons.Reset}" Size="12" />
           </Button>

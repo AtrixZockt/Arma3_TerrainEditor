@@ -283,12 +283,15 @@ public sealed class ObjectSet : IDisposable
     }
 
     /// <summary>Changes the highlight of many objects at once (a box selection, a whole layer).</summary>
-    public void SetHighlights(IReadOnlyCollection<int> off, IReadOnlyCollection<int> on)
+    public void SetHighlights(IReadOnlyCollection<int> off, IReadOnlyCollection<int> on) => SetHighlights(off, on.Select(k => new KeyValuePair<int, float>(k, 1)).ToArray());
+
+    /// <summary>The same, each with how strong it is, from 0 to 1.</summary>
+    public void SetHighlights(IReadOnlyCollection<int> off, IReadOnlyCollection<KeyValuePair<int, float>> on)
     {
         foreach (int k in off)
             if ((uint)k < (uint)count) instances[k].BoundsMin.W = 0;
-        foreach (int k in on)
-            if ((uint)k < (uint)count) instances[k].BoundsMin.W = 1;
+        foreach (var (k, strength) in on)
+            if ((uint)k < (uint)count) instances[k].BoundsMin.W = strength;
         if (InstanceBuffer is null) return;
         if (off.Count + on.Count > 2048)
         {
@@ -296,7 +299,7 @@ public sealed class ObjectSet : IDisposable
             return;
         }
         foreach (int k in off) Upload(k);
-        foreach (int k in on) Upload(k);
+        foreach (var (k, _) in on) Upload(k);
     }
 
     /// <summary>

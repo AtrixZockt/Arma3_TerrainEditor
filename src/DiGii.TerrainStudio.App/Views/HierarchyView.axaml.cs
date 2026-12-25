@@ -284,6 +284,10 @@ public partial class HierarchyView : UserControl
             Add("Rename…", m.RenameLayerCommand, layer).InputGesture = new KeyGesture(Key.F2);
             Add("Delete layer…", m.DeleteLayerCommand, layer);
             if (layer.Children.Select(c => c.Category).Distinct().Count() > 1) Add("Split by kind", m.SplitCommand, layer);
+            var merge = new MenuItem { Header = "Merge into" };
+            foreach (var other in m.OtherLayers(layer))
+                merge.Items.Add(new MenuItem { Header = new TextBlock { Text = other.Name }, IsEnabled = !other.Locked, Command = new RelayCommand(() => m.MergeInto(layer, other.Index)) });
+            if (merge.Items.Count > 0) menu.Items.Add(merge);
             var into = new MenuItem { Header = "Move to folder" };
             foreach (var f in m.Folders.Where(f => f != layer.Folder)) into.Items.Add(new MenuItem { Header = new TextBlock { Text = f }, Command = new RelayCommand(() => m.PutInFolder(layer, f)) });
             if (layer.Folder.Length > 0) into.Items.Add(new MenuItem { Header = "No folder", Command = new RelayCommand(() => m.PutInFolder(layer, "")) });

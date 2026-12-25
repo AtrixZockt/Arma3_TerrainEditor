@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.ModelListView"
+             x:DataType="vm:ModelListViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.line">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="CornerRadius" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Height" Value="22" /><Setter Property="Padding" Value="20,0,22,0" /><Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.line:pointerover"><Setter Property="Background" Value="{DynamicResource StudioHoverBrush}" /></Style>
+    <Style Selector="Button.line.sel"><Setter Property="Background" Value="{DynamicResource StudioSelectionBrush}" /><Setter Property="Foreground" Value="White" /></Style>
+  </UserControl.Styles>
+  <ItemsControl x:Name="List" ItemsSource="{Binding Rows}">
+    <ItemsControl.ItemTemplate>
+      <DataTemplate x:DataType="vm:ModelRow">
+        <Button Classes="line" Classes.sel="{Binding IsPicked}" Command="{Binding $parent[ItemsControl].((vm:ModelListViewModel)DataContext).PickCommand}" CommandParameter="{Binding}" ToolTip.Tip="{Binding Tip}">
+          <DockPanel>
+            <Panel DockPanel.Dock="Left" Width="14" Margin="0,0,6,0"><c:Glyph Size="13" Data="{Binding Symbol.Shape}" Fill="{Binding Symbol.Colour}" IsVisible="{Binding Symbol, Converter={x:Static ObjectConverters.IsNotNull}}" /></Panel>
+            <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
+            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </DockPanel>
+        </Button>
+      </DataTemplate>
+    </ItemsControl.ItemTemplate>
+  </ItemsControl>
+</UserControl>

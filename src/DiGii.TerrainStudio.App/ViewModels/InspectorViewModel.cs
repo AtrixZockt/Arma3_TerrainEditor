@@ -11,9 +11,6 @@ using Dock.Model.Mvvm.Controls;
 
 namespace DiGii.TerrainStudio.App.ViewModels;
 
-/// <summary>A model of the selection and how often it is in it.</summary>
-public sealed record InspectorRow(string Label, string Value);
-
 /// <summary>Details of the selected object, or of the selected model.</summary>
 public sealed partial class InspectorViewModel : Tool
 {
@@ -24,6 +21,7 @@ public sealed partial class InspectorViewModel : Tool
     {
         this.session = session;
         Template = new TemplateViewModel(session);
+        Group.PickedChanged += () => { foreach (var name in new[] { nameof(KeepText), nameof(CanKeep) }) OnPropertyChanged(name); };
         Id = "Inspector";
         Title = "Inspector";
         session.PropertyChanged += (_, e) =>
@@ -108,7 +106,21 @@ public sealed partial class InspectorViewModel : Tool
     public string GroupNote { get; private set; } = "";
     public string LockedText { get; private set; } = "";
     public bool IsLocked => LockedText.Length > 0;
-    public ObservableCollection<InspectorRow> Group { get; } = new();
+
+    /// <summary>The models of several objects; one can be picked to keep only its objects.</summary>
+    public ModelListViewModel Group { get; } = new("Click to pick it");
+    public bool CanKeep => HasGroup && Group.Picked >= 0 && Group.Kinds > 1;
+    public string KeepText => CanKeep ? "Keep only " + Group.PickedName : "Keep only one model";
+
+    [RelayCommand]
+    private void Keep()
+    {
+        if (!CanKeep || session.Terrain?.World is not { } world) return;
+        int model = Group.Picked;
+        session.TakeDrawn([.. session.Selection.Where(k => world.Objects[k].ModelIndex == model)], SelectMode.Replace);
+    }
+
+    [RelayCommand] private Task SaveSelection() => session.AskSaveSelectionAsync();
 
     // ---- Layer: a list to pick from; picking another one moves the selection there. ----
 
@@ -254,7 +266,7 @@ public sealed partial class InspectorViewModel : Tool
         foreach (var name in new[] { nameof(Heading), nameof(Hint), nameof(Path), nameof(ShortPath), nameof(HasObject), nameof(HasGroup), nameof(HasModel),
                      nameof(HasLayer), nameof(LayerIndex), nameof(CanEdit), nameof(CanReplace), nameof(IsReadOnly), nameof(ShowModel), nameof(TypeText), nameof(PlacedText),
                      nameof(TemplateText), nameof(SizeText), nameof(GroupNote), nameof(LockedText), nameof(IsLocked), nameof(HasNothing),
-                     nameof(HasTemplate), nameof(ShowPicture), nameof(HasLibraries) })
+                     nameof(HasTemplate), nameof(ShowPicture), nameof(HasLibraries), nameof(KeepText), nameof(CanKeep) })
             OnPropertyChanged(name);
     }
 
@@ -262,11 +274,11 @@ public sealed partial class InspectorViewModel : Tool
 
     private void Fill()
     {
-        Group.Clear();
         Template.Refresh();
         var world = session.Terrain?.World;
         var selection = session.Selection;
         HasGroup = world is not null && selection.Count > 1 && !HasTemplate;
+        Group.Show(world, HasGroup ? selection : [], Group.Picked);
         HasObject = world is not null && session.SelectedObject >= 0 && !HasGroup && !HasTemplate;
         HasLibraries = false;
         HasModel = world is not null && session.SelectedModel >= 0;
@@ -311,10 +323,7 @@ public sealed partial class InspectorViewModel : Tool
             CanEdit = editable > 0;
             if (editable < selection.Count)
                 LockedText = editable == 0 ? (layers.Count == 1 ? "This layer is locked." : "These layers are locked.") : $"{selection.Count - editable:N0} are in locked layers.";
-            var kinds = selection.GroupBy(k => world.Objects[k].ModelIndex).OrderByDescending(g => g.Count()).ToList();
-            foreach (var g in kinds.Take(12)) Group.Add(new(world.Models[g.Key].Name, $"{g.Count():N0}"));
-            if (kinds.Count > 12) Group.Add(new($"{kinds.Count - 12} other models", $"{kinds.Skip(12).Sum(g => g.Count()):N0}"));
-            GroupNote = kinds.Count == 1 ? "1 model" : $"{kinds.Count} models";
+            GroupNote = Group.Kinds == 1 ? "1 model" : $"{Group.Kinds} models";
             return;
         }
         if (!HasModel)

@@ -45,6 +45,9 @@ public sealed partial class EditorSession : ObservableObject
         Settings = settings ?? AppSettings.Load();
         ObjectsChanged += change => objectIndex?.Update(change.Objects);
         ObjectsChanged += NoteForChecks;
+        LayersChanged += QueueLook;
+        SurfacesChanged += QueueLook;
+        ZoneChanged += QueueLook;
         SelectionChanged += PrepareSurfaces;
         if (thumbnails is not null)
         {
@@ -111,7 +114,7 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the status bar says: with the brush what it would place, with a zone what it holds, else the newest message.</summary>
     public string StatusText => BuildText ?? ToolText ?? LastMessage;
-    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsLine && LineText.Length > 0 ? LineText : IsNames ? NamesText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : null;
+    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsLine && LineText.Length > 0 ? LineText : IsNames ? NamesText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : IsTransformTool ? PickText.Length > 0 ? PickText : FindText : null;
     public bool StatusIsWarning => BuildText is null && ToolText is null && LastEntry?.IsWarning == true;
     public bool StatusIsError => BuildText is null && ToolText is null && LastIsError;
     public bool LastIsError => LastEntry?.IsError == true;
@@ -160,6 +163,7 @@ public sealed partial class EditorSession : ObservableObject
 
     partial void OnTerrainChanged(LoadedTerrain? value)
     {
+        ForgetFound();
         StartHistory(value);
         StartBuilds(value);
         SelectedObject = -1;
@@ -252,6 +256,14 @@ public sealed partial class EditorSession : ObservableObject
         if (IsLine && SelectedLine is { } line) { FocusLine(line); return; }
         if (IsNames && (SelectedPlace is not null || SelectedSummit is not null)) { FocusPlace(); return; }
         if (Terrain is null || SelectedObject < 0) return;
+        if (selection.Count > 1)
+        {
+            // All of them in view, wherever they stand.
+            var (min, max) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+            foreach (int k in selection) (min, max) = (Vector3.Min(min, Terrain.World.Objects[k].Position), Vector3.Max(max, Terrain.World.Objects[k].Position));
+            Focus((min + max) / 2, Math.Max(25f, (max - min).Length() * 0.9f + 10));
+            return;
+        }
         var o = Terrain.World.Objects[SelectedObject];
         var m = Terrain.World.Models[o.ModelIndex];
         float size = m.HasBounds ? (m.BoundsMax!.Value - m.BoundsMin!.Value).Length() : 5f;

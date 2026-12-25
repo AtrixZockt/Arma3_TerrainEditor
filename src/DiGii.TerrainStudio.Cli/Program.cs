@@ -51,6 +51,8 @@ if (args.Length < 2 && args is not ["compositions"])
                                                          thumbnails of the models as the asset browser shows them
           dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20] [--pdrive P:\]
                                                          what the editor's checks find
+          dts find <file.wrp|.dtsproj|.tv4p> "Model=pinus; Kind=Tree; Road=Near; RoadDistance=5; SlopeMin=20" [--max 12] [--pdrive P:\]
+                                                         the objects that fit, as the editor's Find does
           dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
           dts layers <file.wrp|.dtsproj|.tv4p> <out folder> [--dry] [--pdrive P:\]
                                                         generates the satellite tiles, mask tiles and materials of the ground
@@ -268,6 +270,27 @@ switch (args[0])
         return failed == 0 ? 0 : 2;
 
         static float Vector3Max(System.Numerics.Vector3 a, System.Numerics.Vector3 b) => MathF.Max(MathF.Max(MathF.Max(a.X, a.Y), MathF.Max(a.Z, b.X)), MathF.Max(b.Y, b.Z));
+    }
+    case "find":
+    {
+        if (args.Length < 3) { Console.WriteLine("dts find <file.wrp|.dtsproj|.tv4p> \"Model=pinus; Kind=Tree\""); return 1; }
+        var opened = args[1].EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase) ? TerrainLoader.OpenProject(args[1])
+            : args[1].EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase) ? TerrainLoader.ImportTerrainBuilder(args[1], Option("--pdrive"))
+            : TerrainLoader.OpenWrp(args[1], Option("--pdrive"));
+        var world = opened.World;
+        if (args[2].Contains("Surface") && opened.Drive is { } drive) world.Mask = SurfaceMaskReader.Read(world, drive, []);
+        foreach (var asked in args[2].Split('|'))
+        {
+            var query = Query(asked);
+            var sw = Stopwatch.StartNew();
+            var found = query.Find(world);
+            if (Option("--at")?.Split(',').Select(float.Parse).ToArray() is [var east, var north] && Option("--within") is { } within)
+                found = [.. found.Where(k => new System.Numerics.Vector2(world.Objects[k].Position.X - east, world.Objects[k].Position.Z - north).Length() < float.Parse(within))];
+            Console.WriteLine($"{found.Count,8:N0} of {world.LiveObjectCount:N0} in {sw.Elapsed.TotalMilliseconds:0} ms: {asked.Trim()}");
+            foreach (var g in found.GroupBy(k => world.Objects[k].ModelIndex).OrderByDescending(g => g.Count()).Take(int.Parse(Option("--max") ?? "12")))
+                Console.WriteLine($"          {g.Count(),7:N0}  {world.Models[g.Key].Name,-34} e.g. {world.Objects[g.First()].Position.X:0}, {world.Objects[g.First()].Position.Z:0}");
+        }
+        return 0;
     }
     case "check":
     {
@@ -529,6 +552,13 @@ switch (args[0])
         var upload = Stopwatch.StartNew();
         var assets = loaded.Drive is { } drive && !HasFlag("--boxes") ? new ModelAssetReader(drive) : null;
         using var scene = new TerrainScene(gpu, loaded.World, loaded.Satellite, assets);
+        if (Option("--find") is { } sought) // lit as when they are selected
+        {
+            var lit = Query(sought).Find(loaded.World);
+            if (Option("--within") is { } within) lit = [.. lit.Where(k => new System.Numerics.Vector2(loaded.World.Objects[k].Position.X - at[0], loaded.World.Objects[k].Position.Z - at[1]).Length() < float.Parse(within))];
+            scene.Objects.SetHighlights([], lit);
+            Console.WriteLine($"Found        {lit.Count:N0} objects");
+        }
         if (Option("--paint") is not null || (Option("--ground") ?? "") is "surfaces" or "textures" || Option("--more") is { } jobs && File.ReadAllText(jobs) is var text && (text.Contains("textures") || text.Contains("game") || text.Contains("picture") || text.Contains("surfaces") || text.Contains("|paint")))
         {
             var took = Stopwatch.StartNew();
@@ -884,6 +914,20 @@ switch (args[0])
     default:
         Console.WriteLine("Unknown command " + args[0]);
         return 1;
+}
+
+// "Model=pinus; Kind=Tree; SlopeMin=20": the properties of ObjectQuery by name.
+static DiGii.TerrainStudio.Objects.ObjectQuery Query(string text)
+{
+    var query = new DiGii.TerrainStudio.Objects.ObjectQuery();
+    foreach (var part in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+    {
+        var (name, value) = (part[..part.IndexOf('=')].Trim(), part[(part.IndexOf('=') + 1)..].Trim());
+        var property = typeof(DiGii.TerrainStudio.Objects.ObjectQuery).GetProperty(name) ?? throw new ArgumentException($"There is nothing called {name} to look for");
+        var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        property.SetValue(query, type.IsEnum ? Enum.Parse(type, value, true) : Convert.ChangeType(value, type, CultureInfo.InvariantCulture));
+    }
+    return query;
 }
 
 string? Option(string name)

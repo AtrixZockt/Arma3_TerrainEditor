@@ -99,7 +99,7 @@
             </DockPanel>
             <ItemsControl ItemsSource="{Binding Start.Selected.Facts}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="vm:InspectorRow">
+                <DataTemplate x:DataType="vm:FactRow">
                   <c:PropertyRow Label="{Binding Label}" LabelWidth="104" Padding="14,0,0,0">
                     <TextBlock Text="{Binding Value}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip.Tip="{Binding Value}" />
                   </c:PropertyRow>

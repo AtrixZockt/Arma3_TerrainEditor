@@ -7,6 +7,9 @@ using DiGii.TerrainStudio.App.Services;
 
 namespace DiGii.TerrainStudio.App.ViewModels;
 
+/// <summary>Something known of a terrain: "Size", "10.24 km square".</summary>
+public sealed record FactRow(string Label, string Value);
+
 /// <summary>A terrain on the start screen's list, with what was known of it when it was last opened.</summary>
 public sealed class RecentItem
 {
@@ -24,7 +27,7 @@ public sealed class RecentItem
         var old = entry.Detail.Split(" · ");
         SizeText = entry.SizeMeters > 0 ? (entry.SizeMeters / 1000).ToString("0.###", Inv) + " km" : old.Length > 1 ? old[0] : "";
         ObjectsText = entry.SizeMeters > 0 ? entry.Objects.ToString("N0", Inv) : old.Length > 1 ? old[1].Replace(" objects", "") : "";
-        var facts = new List<InspectorRow> { new("Size", SizeText.Length > 0 ? SizeText + " square" : "") };
+        var facts = new List<FactRow> { new("Size", SizeText.Length > 0 ? SizeText + " square" : "") };
         if (entry.SizeMeters > 0)
         {
             facts.Add(new("Heights", string.Create(Inv, $"{entry.HeightGrid} × {entry.HeightGrid} at {entry.HeightCell:0.###} m")));
@@ -60,7 +63,7 @@ public sealed class RecentItem
         1 => "Yesterday, " + Entry.Opened.ToString("HH:mm", Inv),
         _ => Entry.Opened.ToString(Entry.Opened.Year == DateTime.Today.Year ? "d MMM" : "d MMM yyyy", Inv),
     };
-    public IReadOnlyList<InspectorRow> Facts { get; }
+    public IReadOnlyList<FactRow> Facts { get; }
 }
 
 /// <summary>The start screen: the terrains opened before, with a map of the one picked.</summary>

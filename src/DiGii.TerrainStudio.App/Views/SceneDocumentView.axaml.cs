@@ -9,6 +9,7 @@ public partial class SceneDocumentView : UserControl
     {
         InitializeComponent();
         Viewport.MarqueeChanged += box => ShowMarquee(Marquee, box);
+        Viewport.LassoChanged += line => ShowLasso(Loop, line);
         Brush.Viewport = Viewport;
         Checks.Viewport = Viewport;
         Zones.Viewport = Viewport;
@@ -17,6 +18,13 @@ public partial class SceneDocumentView : UserControl
         Roads.Viewport = Viewport;
         Names.Viewport = Viewport;
         Ball.Viewport = Viewport;
+    }
+
+    /// <summary>The line the lasso has drawn so far; its ends are joined.</summary>
+    internal static void ShowLasso(Avalonia.Controls.Shapes.Polygon loop, IReadOnlyList<Point>? line)
+    {
+        loop.IsVisible = line is not null;
+        loop.Points = line is null ? [] : [.. line];
     }
 
     /// <summary>Draws the selection box over the 3D image (the image is its own layer, so the box sits on top here).</summary>

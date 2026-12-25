@@ -55,7 +55,6 @@ public class SettingsTests
         Assert.NotNull(KeyMap.Refusal(StudioKey.Forward, KeyStroke.At(PhysicalKey.ArrowUp)));
         Assert.NotNull(KeyMap.Refusal(StudioKey.Focus, KeyStroke.Of(Key.Delete)));
         Assert.NotNull(KeyMap.Refusal(StudioKey.Check, KeyStroke.Of(Key.F1)));
-        Assert.NotNull(KeyMap.Refusal(StudioKey.Copy, KeyStroke.Of(Key.X, KeyModifiers.Control)));
         Assert.Null(KeyMap.FromPress(StudioKey.Save, PhysicalKey.ControlLeft, Key.LeftCtrl, KeyModifiers.Control)); // the rest is to come
         Assert.Equal(StudioKey.Faster, KeyMap.All.Single(k => KeyMap.FromPress(k, PhysicalKey.ShiftLeft, Key.LeftShift, KeyModifiers.Shift) is not null));
     }
@@ -195,6 +194,32 @@ public class SettingsTests
         d.View.Focus();
         d.Press(PhysicalKey.U);
         Assert.Equal(count - 1, d.Yard.World.LiveObjectCount);
+        d.Window.Close();
+    });
+
+    [Fact]
+    public Task All_the_rest_and_cut() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        int second = d.Yard.Add(SnappingTests.Crate, 220, 200), hidden = d.Yard.Add(SnappingTests.Crate, 240, 200), locked = d.Yard.Add(SnappingTests.Crate, 260, 200);
+        var w = d.Yard.World;
+        w.Layers.Add(new("hidden") { Visible = false });
+        w.Layers.Add(new("locked") { Locked = true });
+        w.Objects[hidden] = w.Objects[hidden] with { Layer = w.Layers.Count - 2 };
+        w.Objects[locked] = w.Objects[locked] with { Layer = w.Layers.Count - 1 };
+        d.View.Focus();
+        d.Press(PhysicalKey.A, RawInputModifiers.Control);
+        Assert.Equal([d.Crate, second], d.Session.Selection);
+        Assert.Empty(d.View.HeldKeys); // A alone flies
+        d.Session.Select([second]);
+        d.Press(PhysicalKey.I, RawInputModifiers.Control);
+        Assert.Equal([d.Crate], d.Session.Selection);
+        d.Press(PhysicalKey.X, RawInputModifiers.Control);
+        Assert.True(w.Objects[d.Crate].Deleted);
+        d.Press(PhysicalKey.V, RawInputModifiers.Control);
+        Assert.Equal(4, w.LiveObjectCount);
+        Assert.False(w.Objects[d.Session.Selection.Single()].Deleted);
         d.Window.Close();
     });
 

@@ -297,6 +297,12 @@ public sealed partial class HierarchyViewModel : Tool
         session.DeleteLayer(node.LayerIndex);
     }
 
+    /// <summary>The layers this one could be merged into, by name.</summary>
+    public IEnumerable<(int Index, string Name, bool Locked)> OtherLayers(HierarchyNode layer) =>
+        (session.Terrain?.World.Layers ?? []).Select((l, i) => (i, l.Name, l.Locked)).Where(l => l.i != layer.LayerIndex).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase);
+
+    public void MergeInto(HierarchyNode layer, int into) => session.MergeLayer(layer.LayerIndex, into);
+
     /// <summary>New objects go into this layer from now on.</summary>
     [RelayCommand]
     private void MakeTarget(HierarchyNode? node) { if (node is { IsLayer: true }) session.ActiveLayer = node.LayerIndex; }

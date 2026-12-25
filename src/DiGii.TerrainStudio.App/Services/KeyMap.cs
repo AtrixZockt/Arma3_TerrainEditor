@@ -14,7 +14,7 @@ public enum StudioKey
     /// <summary>The eight tools for objects; in the other modes the same keys pick that mode's tools, in their order.</summary>
     Tool1, Tool2, Tool3, Tool4, Tool5, Tool6, Tool7, Tool8,
     VerticalMode, SurfaceSnapping,
-    Undo, Redo, Copy, Paste, Duplicate, Replace,
+    Undo, Redo, Cut, Copy, Paste, Duplicate, Replace, SelectAll, Invert, Find,
     New, Open, Save, SaveAs, Check, Pack, Play,
 }
 
@@ -81,6 +81,8 @@ public sealed class KeyMap
         [StudioKey.Tool7] = KeyStroke.At(PhysicalKey.Digit7), [StudioKey.Tool8] = KeyStroke.At(PhysicalKey.Digit8),
         [StudioKey.VerticalMode] = KeyStroke.At(PhysicalKey.Quote), [StudioKey.SurfaceSnapping] = KeyStroke.At(PhysicalKey.Backslash),
         [StudioKey.Undo] = KeyStroke.Of(Key.Z, KeyModifiers.Control), [StudioKey.Redo] = KeyStroke.Of(Key.Y, KeyModifiers.Control),
+        [StudioKey.Cut] = KeyStroke.Of(Key.X, KeyModifiers.Control), [StudioKey.SelectAll] = KeyStroke.Of(Key.A, KeyModifiers.Control),
+        [StudioKey.Invert] = KeyStroke.Of(Key.I, KeyModifiers.Control), [StudioKey.Find] = KeyStroke.Of(Key.F, KeyModifiers.Control),
         [StudioKey.Copy] = KeyStroke.Of(Key.C, KeyModifiers.Control), [StudioKey.Paste] = KeyStroke.Of(Key.V, KeyModifiers.Control),
         [StudioKey.Duplicate] = KeyStroke.Of(Key.D, KeyModifiers.Control), [StudioKey.Replace] = KeyStroke.Of(Key.H, KeyModifiers.Control),
         [StudioKey.New] = KeyStroke.Of(Key.N, KeyModifiers.Control), [StudioKey.Open] = KeyStroke.Of(Key.O, KeyModifiers.Control),
@@ -201,7 +203,7 @@ public sealed class KeyMap
             case "F1": return "F1 shows the list of keys";
             case "F2": return "F2 renames";
         }
-        return stroke is { ByPosition: false, Modifiers: KeyModifiers.Control, Letter: Key.X or Key.A } ? $"{stroke.Text} is for text" : null;
+        return null;
     }
 }
 

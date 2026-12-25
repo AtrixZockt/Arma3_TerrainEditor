@@ -34,6 +34,12 @@ public abstract partial class ToolDocumentViewModel : Document
             {
                 foreach (var name in new[] { nameof(ToolSelect), nameof(ToolMove), nameof(ToolRotate), nameof(ToolScale), nameof(ToolBrush), nameof(ToolZone), nameof(ToolLine), nameof(ToolNames) }) OnPropertyChanged(name);
             }
+            else if (e.PropertyName == nameof(EditorSession.UsesLasso))
+            {
+                OnPropertyChanged(nameof(TakesBox));
+                OnPropertyChanged(nameof(TakesLasso));
+            }
+            else if (e.PropertyName == nameof(EditorSession.TakeOnly)) OnPropertyChanged(nameof(TakeOnly));
             else if (e.PropertyName == nameof(EditorSession.BrushErases))
             {
                 OnPropertyChanged(nameof(BrushPaints));
@@ -82,6 +88,12 @@ public abstract partial class ToolDocumentViewModel : Document
 
     [RelayCommand]
     private void SetTool(EditTool tool) => Session.Tool = tool;
+
+    public bool TakesBox { get => !Session.UsesLasso; set => Session.UsesLasso = !value; }
+    public bool TakesLasso { get => Session.UsesLasso; set => Session.UsesLasso = value; }
+
+    public static IReadOnlyList<string> TakeNames { get; } = [.. FindViewModel.KindNames.Skip(1).Prepend("Everything")];
+    public int TakeOnly { get => FindViewModel.IndexOf(Session.TakeOnly); set { if (value >= 0) Session.TakeOnly = FindViewModel.KindAt(value); } }
 
     // Two buttons, one of them always down.
     public bool BrushPaints { get => !Session.BrushErases; set { Session.BrushErases = !value; OnPropertyChanged(); OnPropertyChanged(nameof(BrushErases)); } }

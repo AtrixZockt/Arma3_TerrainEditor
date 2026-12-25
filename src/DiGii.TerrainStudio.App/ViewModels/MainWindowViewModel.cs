@@ -64,6 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ExportObjectsCommand.NotifyCanExecuteChanged();
                 ExportSelectedCommand.NotifyCanExecuteChanged();
                 CheckCommand.NotifyCanExecuteChanged();
+                FindCommand.NotifyCanExecuteChanged();
                 SwitchModeCommand.NotifyCanExecuteChanged();
                 ObjectsModeCommand.NotifyCanExecuteChanged();
                 TerrainModeCommand.NotifyCanExecuteChanged();
@@ -91,6 +92,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 OnPropertyChanged(nameof(SwitchRoadsText));
                 Factory.ShowPanelOf(session.Tool);
             }
+            if (e.PropertyName == nameof(EditorSession.UsesLasso)) OnPropertyChanged(nameof(Hints));
+            if (e.PropertyName == nameof(EditorSession.IsFinding) && session.IsSelect) Factory.ShowPanelOf(session.Tool);
             if (e.PropertyName == nameof(EditorSession.IsPicture) && session.IsGround)
             {
                 OnPropertyChanged(nameof(Hints));
@@ -147,6 +150,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRedo))]
     private void Redo() => Session.Redo();
     private bool CanRedo() => Session.CanRedo;
+
+    [RelayCommand]
+    private void Cut() => Session.CutSelection();
+
+    [RelayCommand]
+    private void SelectAll() => Session.SelectAll();
+
+    [RelayCommand]
+    private void InvertSelection() => Session.InvertSelection();
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private void Find() => Session.StartFinding();
+
+    [RelayCommand] private Task SaveSelection() => Session.AskSaveSelectionAsync();
+    [RelayCommand] private void UseSelection(string name) => Session.UseSelection(name);
+    [RelayCommand] private void DeleteSavedSelection(string name) => Session.DeleteSelectionNamed(name);
+    [RelayCommand] private Task SaveView() => Session.AskSaveViewAsync();
+    [RelayCommand] private void UseView(string name) => Session.UseView(name);
+    [RelayCommand] private void DeleteSavedView(string name) => Session.DeleteView(name);
 
     [RelayCommand]
     private void Copy() => Session.CopySelection();
@@ -369,11 +391,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [ObservableProperty] private IRootDock layout;
 
     private Hint Fly => new(Session.Keys.FlyText, "fly");
-    private Hint Frame => new(Session.Keys.Text(StudioKey.Focus), "frame");
+    private Hint Frame => new(Session.Keys.Text(StudioKey.Focus), "go to it");
     private Hint UndoHint => new(Session.Keys.Text(StudioKey.Undo), "undo");
     private Hint SceneHint => new(Session.Keys.Text(StudioKey.SwitchView), "back to the scene");
     private static readonly Hint Look = new("Right mouse", "look");
-    private Hint[] SelectHints => [new("Click", "select"), new("Drag", "box"), new("Ctrl", "add or take out"), Frame, Fly, Look];
+    private Hint[] SelectHints => [new("Drag", Session.UsesLasso ? "draw around them" : "select in a box"), new("Shift", "add"), new("Ctrl", "take out"), new(Session.Keys.Text(StudioKey.Find), "find"), Frame, Fly, Look];
     private Hint[] MoveHints => [new("Drag", "move"), new("Ctrl", "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), Frame, Fly, Look];
     private Hint[] RotateHints => [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), Frame, Fly, Look];
     private Hint[] ScaleHints => [new("Drag", "scale"), new("Alt", "copy"), Frame, Fly, Look];
@@ -461,7 +483,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The camera's keys are other ones on the map.</summary>
     private Hint[] ForView(Hint[] scene) => !OnMap ? scene
-        : [.. scene.Where(h => h != Fly && h != Look && h.What != "frame"), .. Session.IsTransformTool ? MapHints : MapToolHints];
+        : [.. scene.Where(h => h != Fly && h != Look && h != Frame), .. Session.IsTransformTool ? MapHints : MapToolHints];
 
     public string SwitchViewText => OnMap ? "Back to the scene" : "Map";
 

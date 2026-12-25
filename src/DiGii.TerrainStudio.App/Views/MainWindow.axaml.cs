@@ -68,8 +68,10 @@ public partial class MainWindow : Window, IFileDialogs
         System.Windows.Input.ICommand? command =
             keys.Is(StudioKey.New, e) ? m.NewTerrainCommand : keys.Is(StudioKey.Open, e) ? m.OpenCommand : keys.Is(StudioKey.Save, e) ? m.SaveCommand : keys.Is(StudioKey.SaveAs, e) ? m.SaveAsCommand
             : m.ShowEditor && keys.Is(StudioKey.Check, e) ? m.CheckCommand : m.ShowEditor && keys.Is(StudioKey.Pack, e) ? m.PackCommand : m.ShowEditor && keys.Is(StudioKey.Play, e) ? m.PlayCommand
+            : m.ShowEditor && keys.Is(StudioKey.Find, e) ? m.FindCommand
             : inText ? null
             : keys.Is(StudioKey.Undo, e) ? m.UndoCommand : keys.Is(StudioKey.Redo, e) || e.Key == Key.Z && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) ? m.RedoCommand
+            : keys.Is(StudioKey.Cut, e) ? m.CutCommand : keys.Is(StudioKey.SelectAll, e) ? m.SelectAllCommand : keys.Is(StudioKey.Invert, e) ? m.InvertSelectionCommand
             : keys.Is(StudioKey.Copy, e) ? m.CopyCommand : keys.Is(StudioKey.Paste, e) ? m.PasteCommand : keys.Is(StudioKey.Duplicate, e) ? m.DuplicateCommand : keys.Is(StudioKey.Replace, e) ? m.ReplaceCommand
             : null;
         if (command?.CanExecute(null) != true) return false;
@@ -224,6 +226,35 @@ public partial class MainWindow : Window, IFileDialogs
     {
         base.OnDataContextChanged(e);
         if (Model is { } m) m.Factory.PlaceOnScreen = PlaceOnScreen;
+    }
+
+    /// <summary>The saved selections stand at the end of the Edit menu, the saved views at the end of the View menu.</summary>
+    private void OnEditMenu(object? sender, RoutedEventArgs e)
+    {
+        if (Model is { } m && e.Source == EditMenu)
+            ShowSaved(EditMenu, SaveSelectionItem, m.Session.SavedSelections.Select(s => (s.Name, $"{s.Ids.Count:N0}")), "Delete a saved selection", m.UseSelectionCommand, m.DeleteSavedSelectionCommand);
+    }
+
+    private void OnViewMenu(object? sender, RoutedEventArgs e)
+    {
+        if (Model is { } m && e.Source == ViewMenu)
+            ShowSaved(ViewMenu, SaveViewItem, m.Session.SavedViews.Select(v => (v.Name, "")), "Delete a saved view", m.UseViewCommand, m.DeleteSavedViewCommand);
+    }
+
+    private static void ShowSaved(MenuItem menu, MenuItem after, IEnumerable<(string Name, string Note)> saved, string delete, System.Windows.Input.ICommand use, System.Windows.Input.ICommand remove)
+    {
+        while (menu.Items.Count > menu.Items.IndexOf(after) + 1) menu.Items.RemoveAt(menu.Items.Count - 1);
+        var gone = new MenuItem { Header = delete };
+        foreach (var (name, note) in saved)
+        {
+            // The name is a text of its own: it may hold an underscore.
+            var row = new DockPanel();
+            if (note.Length > 0) row.Children.Add(new TextBlock { Text = note, Classes = { "muted" }, Margin = new Thickness(24, 0, 0, 0), [DockPanel.DockProperty] = Avalonia.Controls.Dock.Right });
+            row.Children.Add(new TextBlock { Text = name });
+            menu.Items.Add(new MenuItem { Header = row, Command = use, CommandParameter = name });
+            gone.Items.Add(new MenuItem { Header = new TextBlock { Text = name }, Command = remove, CommandParameter = name });
+        }
+        if (gone.Items.Count > 0) menu.Items.Add(gone);
     }
 
     /// <summary>The menu of layouts shown last, for tests.</summary>

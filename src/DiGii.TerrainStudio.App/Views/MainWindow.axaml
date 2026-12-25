@@ -60,23 +60,30 @@
             <MenuItem Header="_Close terrain" Command="{Binding CloseTerrainCommand}" />
             <MenuItem Header="E_xit" Click="OnExit" />
           </MenuItem>
-          <MenuItem Header="_Edit" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="{Binding Session.UndoText}" InputGesture="{Binding Session.Keys.Gestures[Undo]}" Command="{Binding UndoCommand}" />
-            <MenuItem Header="{Binding Session.RedoText}" InputGesture="{Binding Session.Keys.Gestures[Redo]}" Command="{Binding RedoCommand}" />
+          <MenuItem x:Name="EditMenu" Header="_Edit" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnEditMenu">
+            <!-- Texts of their own: a name in them may hold an underscore. -->
+            <MenuItem InputGesture="{Binding Session.Keys.Gestures[Undo]}" Command="{Binding UndoCommand}"><MenuItem.Header><TextBlock Text="{Binding Session.UndoText}" /></MenuItem.Header></MenuItem>
+            <MenuItem InputGesture="{Binding Session.Keys.Gestures[Redo]}" Command="{Binding RedoCommand}"><MenuItem.Header><TextBlock Text="{Binding Session.RedoText}" /></MenuItem.Header></MenuItem>
             <Separator />
+            <MenuItem Header="Cu_t" InputGesture="{Binding Session.Keys.Gestures[Cut]}" Command="{Binding CutCommand}" />
             <MenuItem Header="_Copy" InputGesture="{Binding Session.Keys.Gestures[Copy]}" Command="{Binding CopyCommand}" />
             <MenuItem Header="_Paste at the cursor" InputGesture="{Binding Session.Keys.Gestures[Paste]}" Command="{Binding PasteCommand}" />
             <MenuItem Header="_Duplicate" InputGesture="{Binding Session.Keys.Gestures[Duplicate]}" Command="{Binding DuplicateCommand}" ToolTip.Tip="A copy in the same place, selected; or hold Alt while you drag a handle" />
             <MenuItem Header="De_lete" InputGesture="Delete" Command="{Binding DeleteCommand}" />
             <Separator />
+            <MenuItem Header="Select _all" InputGesture="{Binding Session.Keys.Gestures[SelectAll]}" Command="{Binding SelectAllCommand}" ToolTip.Tip="Every object but those of hidden and locked layers" />
+            <MenuItem Header="_Invert the selection" InputGesture="{Binding Session.Keys.Gestures[Invert]}" Command="{Binding InvertSelectionCommand}" />
             <MenuItem Header="Deselect" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
+            <MenuItem Header="_Find objects…" InputGesture="{Binding Session.Keys.Gestures[Find]}" Command="{Binding FindCommand}" ToolTip.Tip="By name, kind, layer and where they stand" />
             <Separator />
             <MenuItem Header="{Binding TerrainLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}" />
             <MenuItem Header="{Binding SeaLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SeaLevelTip}" />
             <MenuItem Header="{Binding SurfacesText}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SurfacesTip}" />
             <MenuItem Header="Join ends of walls and fences" ToggleType="CheckBox" IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" />
+            <Separator />
+            <MenuItem x:Name="SaveSelectionItem" Header="Save selection…" Command="{Binding SaveSelectionCommand}" IsEnabled="{Binding Session.HasSelection}" ToolTip.Tip="Keeps what is selected under a name, in this terrain's project" />
           </MenuItem>
-          <MenuItem Header="_View" IsVisible="{Binding ShowEditor}">
+          <MenuItem x:Name="ViewMenu" Header="_View" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnViewMenu">
             <MenuItem Header="Satellite picture" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
             <MenuItem Header="Objects" ToggleType="CheckBox" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" />
             <MenuItem Header="Objects as models (off: boxes)" ToggleType="CheckBox" IsChecked="{Binding Session.ShowModels, Mode=TwoWay}" />
@@ -84,8 +91,10 @@
             <MenuItem Header="Grid" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
             <Separator />
             <MenuItem Header="{Binding SwitchViewText}" InputGesture="{Binding Session.Keys.Gestures[SwitchView]}" Command="{Binding SwitchViewCommand}" />
-            <MenuItem Header="Frame the selection" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
+            <MenuItem Header="Go to the selection" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
             <MenuItem Header="Whole terrain" InputGesture="{Binding Session.Keys.Gestures[Whole]}" Command="{Binding ViewWholeTerrainCommand}" />
+            <Separator />
+            <MenuItem x:Name="SaveViewItem" Header="Save this view…" Command="{Binding SaveViewCommand}" ToolTip.Tip="Keeps where the camera of the scene stands under a name, in this terrain's project" />
           </MenuItem>
           <MenuItem Header="_Terrain" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="{Binding SwitchModeText}" InputGesture="{Binding Session.Keys.Gestures[Terrain]}" Command="{Binding SwitchModeCommand}" />

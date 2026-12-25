@@ -8,7 +8,8 @@ public static class ObjectPicker
 {
     /// <summary>Index into <see cref="TerrainWorld.Objects"/> and distance along the ray, or null. Deleted objects and hidden layers are skipped.</summary>
     /// <param name="among">Only these objects, when it is known which can be in the way; null for all.</param>
-    public static (int Index, float Distance)? Pick(TerrainWorld world, Vector3 origin, Vector3 direction, float maxDistance, IReadOnlyList<int>? among = null)
+    /// <param name="takes">Whether an object the ray hits counts; what is behind the others is found then.</param>
+    public static (int Index, float Distance)? Pick(TerrainWorld world, Vector3 origin, Vector3 direction, float maxDistance, IReadOnlyList<int>? among = null, Func<int, bool>? takes = null)
     {
         direction = Vector3.Normalize(direction);
         var objects = world.Objects;
@@ -40,7 +41,7 @@ public static class ObjectPicker
             if (!Matrix4x4.Invert(t, out var inv)) continue;
             var lo = Vector3.Transform(origin, inv);
             var ld = Vector3.TransformNormal(direction, inv);
-            if (IntersectBox(lo, ld, min, max, out float hit) && hit < bestT)
+            if (IntersectBox(lo, ld, min, max, out float hit) && hit < bestT && takes?.Invoke(k) != false)
             {
                 best = k;
                 bestT = hit;

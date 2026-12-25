@@ -18,7 +18,7 @@ public enum ViewKind { Scene, Map }
 public sealed class SharedScene
 {
     private readonly EditorSession session;
-    private int[] lit = [];
+    private Dictionary<int, float> lit = []; // the selection, and weaker what was found
     private int framePosted, reportedModels = -1;
 
     public SharedScene(EditorSession session)
@@ -29,6 +29,7 @@ public sealed class SharedScene
         MapCamera.LookDown(0, 0, 1000);
         session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorSession.Terrain)) OnTerrainChanged(); };
         session.SelectionChanged += UpdateHighlight;
+        session.FoundChanged += UpdateHighlight;
         session.ObjectsChanged += OnObjectsChanged;
         session.SurfacesLoaded += GiveSurfaces;
         session.SatelliteChanged += GiveSatellite;
@@ -124,6 +125,18 @@ public sealed class SharedScene
         if (Used == kind && shown.Count > 0) Used = shown[^1];
     }
 
+    /// <summary>Puts the camera of the scene where it stood when the view was saved, and brings the scene to the front.</summary>
+    public void LookFrom(World.SavedView view)
+    {
+        if (session.Terrain is not { } t) return;
+        SceneCamera.Position = new(view.X, MathF.Max(view.Y, t.World.Heights.Sample(view.X, view.Z) + 1), view.Z); // the ground may be higher now
+        (SceneCamera.Yaw, SceneCamera.Pitch) = (view.Yaw, view.Pitch);
+        SceneCamera.ClampPitch();
+        SceneCameraMoved?.Invoke();
+        Changed?.Invoke();
+        ShowView(ViewKind.Scene);
+    }
+
     /// <summary>Points the camera of the scene at a place picked on the map: from the side it looks from now, near enough to see houses.</summary>
     public void LookAtInScene(Vector3 place)
     {
@@ -184,7 +197,7 @@ public sealed class SharedScene
     {
         if (Gpu is not { } gpu || Renderer is not { } renderer || Scene is not { } scene) return null;
         var view = new ViewSettings();
-        if (lit.Length > 0) scene.Objects.SetHighlights(lit, []);
+        if (lit.Count > 0) scene.Objects.SetHighlights(lit.Keys, Array.Empty<int>());
         lit = [];
         try
         {
@@ -334,16 +347,19 @@ public sealed class SharedScene
         Changed?.Invoke();
     }
 
-    /// <summary>Tints the selected objects: only those whose state changed are sent to the graphics card.</summary>
+    private const float FoundLight = 0.75f;
+
+    /// <summary>Tints the selected and the found objects: only those whose state changed are sent to the graphics card.</summary>
     private void UpdateHighlight()
     {
         if (Scene is null) return;
-        var now = new HashSet<int>(session.Selection);
-        var old = new HashSet<int>(lit);
-        var off = lit.Where(k => !now.Contains(k)).ToArray();
-        var on = now.Where(k => !old.Contains(k)).ToArray();
+        var now = new Dictionary<int, float>();
+        foreach (int k in session.FoundLit) now[k] = FoundLight;
+        foreach (int k in session.Selection) now[k] = 1;
+        var off = lit.Keys.Where(k => !now.ContainsKey(k)).ToArray();
+        var on = now.Where(p => !lit.TryGetValue(p.Key, out float was) || was != p.Value).ToArray();
         if (off.Length + on.Length > 0) Scene.Objects.SetHighlights(off, on);
-        lit = now.ToArray();
+        lit = now;
     }
 
     /// <summary>Tells the console once the models in view have all arrived, with what could not be read.</summary>

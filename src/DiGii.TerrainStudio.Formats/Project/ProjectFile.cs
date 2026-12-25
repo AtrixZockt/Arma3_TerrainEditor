@@ -44,8 +44,35 @@ public sealed record ProjectHeader
     /// <summary>The colours painted on the satellite picture.</summary>
     public IReadOnlyList<string>? PictureColours { get; init; }
 
+    /// <summary>Selections and camera views kept under names.</summary>
+    public IReadOnlyList<PackedSelection>? Selections { get; init; }
+    public IReadOnlyList<SavedView>? Views { get; init; }
+
     /// <summary>What to tell about reading it. Not part of the file.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Notes { get; } = new();
+}
+
+/// <summary>A saved selection with its ids in ascending order, each as what it is above the one before, compressed.</summary>
+public sealed record PackedSelection(string Name, byte[] Ids)
+{
+    public static PackedSelection Of(SavedSelection s)
+    {
+        var ids = s.Ids.Order().ToArray();
+        for (int i = ids.Length - 1; i > 0; i--) ids[i] -= ids[i - 1];
+        using var into = new MemoryStream();
+        using (var z = new DeflateStream(into, CompressionLevel.Optimal)) z.Write(MemoryMarshal.AsBytes(ids.AsSpan()));
+        return new(s.Name, into.ToArray());
+    }
+
+    public SavedSelection Unpacked()
+    {
+        using var from = new DeflateStream(new MemoryStream(Ids), CompressionMode.Decompress);
+        using var all = new MemoryStream();
+        from.CopyTo(all);
+        var ids = MemoryMarshal.Cast<byte, int>(all.ToArray()).ToArray();
+        for (int i = 1; i < ids.Length; i++) ids[i] += ids[i - 1];
+        return new(Name, ids);
+    }
 }
 
 /// <summary>
@@ -106,6 +133,7 @@ public static class ProjectFile
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
                 OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Folders = world.Folders, PictureColours = world.PictureColours,
+                Selections = world.SavedSelections.Count > 0 ? [.. world.SavedSelections.Select(PackedSelection.Of)] : null, Views = world.SavedViews.Count > 0 ? world.SavedViews : null,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
             {
@@ -379,6 +407,8 @@ public static class ProjectFile
                     world.Layers.AddRange(layers);
                     world.Folders = header.Folders ?? [];
                     world.PictureColours = header.PictureColours ?? [];
+                    world.SavedSelections = [.. (header.Selections ?? []).Select(s => s.Unpacked())];
+                    world.SavedViews = header.Views ?? [];
                 }
             }
             using (var cmd = new SqliteCommand($"SELECT path, content, {(version >= 5 ? "file" : "NULL")} FROM libraries ORDER BY id", db))

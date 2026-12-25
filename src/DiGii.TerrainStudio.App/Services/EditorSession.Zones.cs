@@ -85,7 +85,7 @@ public sealed partial class EditorSession
         ZoneOutlineChanged?.Invoke();
     }
 
-    partial void OnLastEntryChanged(LogEntry? value) => ZoneText = LineText = RoadText = ""; // a new message is what counts now
+    partial void OnLastEntryChanged(LogEntry? value) => ZoneText = LineText = RoadText = PickText = ""; // a new message is what counts now
 
     private void LeaveZoneTool()
     {

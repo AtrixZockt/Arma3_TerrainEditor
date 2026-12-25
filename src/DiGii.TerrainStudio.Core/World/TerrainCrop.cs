@@ -261,6 +261,8 @@ public static class TerrainCrop
         made.Layers.AddRange(world.Layers.Select(l => l.Copy()));
         made.Libraries.AddRange(world.Libraries);
         foreach (var (file, print) in world.LibraryFiles) made.LibraryFiles[file] = print;
+        // The selections go by the objects' ids, which stay; the views move with the ground.
+        made.SavedViews = [.. world.SavedViews.Where(v => box.Has(v.X, v.Z)).Select(v => v with { X = (float)(v.X - s.West), Z = (float)(v.Z - s.South) })];
         if (s.Places) made.Places = [.. world.Places.Where(p => box.Has(p.X, p.Z)).Select(p => p with { X = (float)(p.X - s.West), Z = (float)(p.Z - s.South) })];
         var whole = s.Roads ? Roads(world, made, box) : [];
         if (s.Objects)
@@ -485,6 +487,7 @@ public static class TerrainCrop
             made.Objects.Add(copy);
         }
         var ids = made.Objects.Select(o => o.Id).ToHashSet();
+        made.SavedSelections = [.. world.SavedSelections.Select(s => s with { Ids = [.. s.Ids.Where(ids.Contains)] }).Where(s => s.Ids.Count > 0)];
         made.IgnoredFindings.UnionWith(world.IgnoredFindings.Where(f => ids.Contains(f.ObjectId)));
     }
 

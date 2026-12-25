@@ -67,7 +67,7 @@ public sealed partial class TerrainViewport : Control
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, a road's point, or a place name.
-    private enum DragKind { None, Handle, Body, Box, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name }
+    private enum DragKind { None, Handle, Body, Box, Lasso, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name }
     private DragKind dragKind;
     private GizmoHandle dragHandle;
     private TransformDrag? drag;
@@ -85,6 +85,10 @@ public sealed partial class TerrainViewport : Control
 
     /// <summary>The selection box being drawn (in this control's pixels), or null; the scene view draws it.</summary>
     public event Action<Rect?>? MarqueeChanged;
+
+    /// <summary>The line drawn around objects with the lasso, or null; drawn as the box is.</summary>
+    public event Action<IReadOnlyList<Point>?>? LassoChanged;
+    private readonly List<Point> lasso = [];
 
     /// <summary>The brush moved, changed or went: the overlay draws it anew.</summary>
     public event Action? BrushMoved;
@@ -726,7 +730,12 @@ public sealed partial class TerrainViewport : Control
                 case DragKind.Box:
                     dragKind = DragKind.None;
                     MarqueeChanged?.Invoke(null);
-                    BoxSelect(new Rect(pressPoint, pos).Normalize(), ModeFor(e.KeyModifiers));
+                    BoxSelect(new Rect(pressPoint, pos).Normalize(), DrawnMode(e.KeyModifiers));
+                    break;
+                case DragKind.Lasso:
+                    var around = lasso.ToArray();
+                    EndLasso();
+                    LassoSelect(around, DrawnMode(e.KeyModifiers));
                     break;
                 default:
                     if (Point.Distance(pos, pressPoint) >= 4) break;
@@ -757,6 +766,7 @@ public sealed partial class TerrainViewport : Control
         // Another window or a menu took the mouse mid-drag: keep what was done, as releasing would.
         if (dragKind is DragKind.Handle or DragKind.Body) EndDragNow(cancel: false);
         if (dragKind == DragKind.Box) { dragKind = DragKind.None; MarqueeChanged?.Invoke(null); }
+        if (dragKind == DragKind.Lasso) EndLasso();
         if (dragKind == DragKind.Brush) EndBrush(cancel: false);
         if (dragKind == DragKind.Corner) EndCorner(cancel: false);
         if (dragKind == DragKind.Sculpt) EndSculpt(cancel: false);
@@ -809,6 +819,11 @@ public sealed partial class TerrainViewport : Control
             if (dragKind == DragKind.None && Session is { IsTransformTool: true } && Point.Distance(pos, pressPoint) >= 4) StartLeftDrag(pressPoint);
             if (dragKind is DragKind.Handle or DragKind.Body) ContinueDrag(pos, e.KeyModifiers);
             else if (dragKind == DragKind.Box) MarqueeChanged?.Invoke(new Rect(pressPoint, pos).Normalize());
+            else if (dragKind == DragKind.Lasso && Point.Distance(pos, lasso[^1]) >= 3)
+            {
+                lasso.Add(pos);
+                LassoChanged?.Invoke(lasso);
+            }
         }
         else if (!looking && !panning)
         {
@@ -928,6 +943,7 @@ public sealed partial class TerrainViewport : Control
         {
             if (dragKind is DragKind.Handle or DragKind.Body) EndDragNow(cancel: true);
             else if (dragKind == DragKind.Box) { dragKind = DragKind.None; leftDown = false; MarqueeChanged?.Invoke(null); }
+            else if (dragKind == DragKind.Lasso) { leftDown = false; EndLasso(); }
             else if (dragKind == DragKind.Brush) { leftDown = false; EndBrush(cancel: true); }
             else if (dragKind == DragKind.Corner) { leftDown = false; EndCorner(cancel: true); }
             else if (dragKind == DragKind.Sculpt) { leftDown = false; EndSculpt(cancel: true); }
@@ -1064,6 +1080,9 @@ public sealed partial class TerrainViewport : Control
     private static SelectMode ModeFor(KeyModifiers m) =>
         m.HasFlag(KeyModifiers.Control) ? SelectMode.Toggle : m.HasFlag(KeyModifiers.Shift) ? SelectMode.Add : SelectMode.Replace;
 
+    /// <summary>With a box or a lasso Ctrl only takes out: what lies between would come in otherwise.</summary>
+    private static SelectMode DrawnMode(KeyModifiers m) => ModeFor(m) is SelectMode.Toggle ? SelectMode.Remove : ModeFor(m);
+
     /// <summary>The open terrain (editing works on it even while the 3D scene is still being built).</summary>
     private TerrainWorld? EditWorld => Session?.Terrain?.World;
 
@@ -1111,8 +1130,23 @@ public sealed partial class TerrainViewport : Control
             }
             if (drag is not null) { s.CancelDrag(drag); drag = null; }
         }
+        if (s is { IsSelect: true, UsesLasso: true })
+        {
+            dragKind = DragKind.Lasso;
+            lasso.Clear();
+            lasso.Add(from);
+            LassoChanged?.Invoke(lasso);
+            return;
+        }
         dragKind = DragKind.Box;
         MarqueeChanged?.Invoke(new Rect(from, from));
+    }
+
+    private void EndLasso()
+    {
+        dragKind = DragKind.None;
+        lasso.Clear();
+        LassoChanged?.Invoke(null);
     }
 
     private void BeginHandleDrag(GizmoHandle handle, Point pos, bool copy)
@@ -1275,8 +1309,19 @@ public sealed partial class TerrainViewport : Control
     /// <summary>Selects the objects whose middle lies inside a box on the screen (only those drawn now).</summary>
     private void BoxSelect(Rect box, SelectMode mode)
     {
+        if (box.Width >= 2 && box.Height >= 2) SelectWhere(box.Contains, mode);
+    }
+
+    /// <summary>The same with a line drawn around them; where it crosses itself, what is enclosed twice is outside.</summary>
+    private void LassoSelect(Point[] around, SelectMode mode)
+    {
+        var line = new DiGii.TerrainStudio.Zones.Outline([.. around.Select(p => new Vector2((float)p.X, (float)p.Y))]);
+        SelectWhere(p => line.Contains(new Vector2((float)p.X, (float)p.Y)), mode);
+    }
+
+    private void SelectWhere(Func<Point, bool> inside, SelectMode mode)
+    {
         if (EditWorld is not { } world || Session is not { } s) return;
-        if (box.Width < 2 || box.Height < 2) return;
         var list = new List<int>();
         if (View!.ShowObjects)
         {
@@ -1295,11 +1340,10 @@ public sealed partial class TerrainViewport : Control
                 var clip = Vector4.Transform(new Vector4(p, 1), vp);
                 if (clip.W <= 1e-4f) continue;
                 double x = (clip.X / clip.W * 0.5 + 0.5) * w, y = (0.5 - clip.Y / clip.W * 0.5) * h;
-                if (box.Contains(new Point(x, y))) list.Add(k);
+                if (inside(new Point(x, y)) && s.Takes(k)) list.Add(k);
             }
         }
-        if (list.Count == 0 && mode == SelectMode.Replace) s.ClearSelection();
-        else s.Select(list, mode);
+        s.TakeDrawn(list, mode);
     }
 
     /// <summary>The object under a pointer (in front of the ground), or null.</summary>
@@ -1309,7 +1353,7 @@ public sealed partial class TerrainViewport : Control
         var (eye, dir) = (Eye(pos), Ray(pos));
         var ground = world.Heights.Raycast(eye, dir, 100_000f);
         float maxDistance = ground is { } g ? Vector3.Distance(g, eye) + 1f : 20_000f;
-        return ObjectPicker.Pick(world, eye, dir, IsMap ? maxDistance : Math.Min(maxDistance, view.ObjectDrawDistance))?.Index ?? (IsMap ? SmallNear(world, eye) : null);
+        return ObjectPicker.Pick(world, eye, dir, IsMap ? maxDistance : Math.Min(maxDistance, view.ObjectDrawDistance), takes: Session is { } s ? s.Takes : null)?.Index ?? (IsMap && SmallNear(world, eye) is { } small && Session?.Takes(small) != false ? small : null);
     }
 
     private void Pick(Point pos, SelectMode mode)

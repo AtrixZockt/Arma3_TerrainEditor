@@ -77,6 +77,12 @@ public sealed class AppSettings
     /// <summary>What zones are filled with, saved under names; they serve every terrain. The first start has one to begin with.</summary>
     public List<ZoneRecipe> Recipes { get; set; } = [ZoneRecipe.PineForest()];
 
+    /// <summary>What was last looked for among the objects.</summary>
+    public SavedSearch Search { get; set; } = new("", new());
+
+    /// <summary>Searches saved under names; they serve every terrain.</summary>
+    public List<SavedSearch> Searches { get; set; } = [.. SavedSearch.Ready];
+
     /// <summary>What lines are made of, saved under names; the first start has those that need only the game's own objects.</summary>
     public List<LineRecipe> LineRecipes { get; set; } = [.. LineRecipe.Ready];
 
@@ -169,6 +175,8 @@ public sealed class AppSettings
                     (s.Generator ??= new()).Clamp();
                     s.Layouts = [.. (s.Layouts ?? []).Where(l => l is { Name.Length: > 0, Layout.Main: not null })];
                     if (s.Layout?.Main is null) s.Layout = null;
+                    if (s.Search is not { Name: not null, Query.Model: not null }) s.Search = new("", new());
+                    s.Searches = [.. (s.Searches ?? []).Where(x => x is { Name.Length: > 0, Query.Model: not null })];
                     foreach (var b in s.Brushes) b.Clamp();
                     foreach (var r in s.Recipes) r.Clamp();
                     s.LineRecipes = [.. (s.LineRecipes ?? []).OfType<LineRecipe>().Select(r => r.Clamped())];

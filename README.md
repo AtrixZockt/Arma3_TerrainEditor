@@ -217,7 +217,13 @@ the picture itself. Surfaces goes back.
 **Editing objects:**
 
 - **Select:** a left click selects an object, Ctrl+click adds or removes one, Shift+click adds. A drag on
-  empty ground draws a box that selects every object whose middle is inside it. Escape clears the selection.
+  empty ground draws a box that selects every object whose middle is inside it. With "Lasso" above the scene you draw around
+  them freely. Shift adds what is drawn around, Ctrl takes it out. Escape clears the selection. "Take only" limits clicks, box and lasso of
+  the select tool to one kind, buildings for example, even if other things stand in front.
+- **Find:** Ctrl+F opens a panel that looks for objects by name, kind, layer, zone, surface, distance to a road, slope, height, size
+  and height above the ground. What fits lights up and is counted by model; click a model for only its objects. "Select", "Add" and
+  "Take out" change the selection. Searches can be saved and work on every terrain.
+- **Saved selections and views:** at the end of the Edit and the View menu. They are kept in the terrain's project.
 - **Tools:** 1 select, 2 move, 3 rotate, 4 scale, 5 brush, 6 zones, 7 lines, 8 place names. The same tools stand at the left edge of the scene.
 - **Move:** drag an arrow (red east, green north, blue up), the square (flat on the ground plane) or the
   object itself (it follows the ground under the mouse). You can fly on while you drag; the object comes along.
@@ -235,16 +241,18 @@ the picture itself. Surfaces goes back.
   - Ctrl while dragging does the opposite of the step setting, Shift lets go of surfaces and ends.
 - **Copy:** Alt while dragging moves copies and leaves the originals. Ctrl+C and Ctrl+V paste at the mouse,
   each copy as high above what it stands on as its original (at sea level the group stays one piece); Ctrl+D duplicates
-  in place. Delete deletes.
+  in place, Ctrl+X cuts. Delete deletes.
+- **Select all, invert:** Ctrl+A takes every object, Ctrl+I everything that isn't selected. Hidden and locked layers are left out.
 - **Undo:** Ctrl+Z and Ctrl+Y (or Ctrl+Shift+Z), 500 steps; a whole drag is one step.
 - **Inspector:** one object shows its position, rotation and scale as fields. X and Y are map metres
   (Terrain Builder's X is shown below with the easting added). Z is the height of the model's zero point over
   the ground, the value Terrain Builder writes. Type a value and press Enter. Buttons put objects on the
-  ground, upright, or along the slope. Several objects show what they are, with Delete.
+  ground, upright, or along the slope. Several objects are listed by model; click one and "Keep only" to go on with its objects.
 - **Hierarchy:** place names, roads, lines, zones and layers each have a heading that stays in place, with a + to add one. The tool
   in use opens its own. A layer lists its models by kind: trees, bushes, rocks, buildings and so on.
 - **Layers** (right-click in the Hierarchy, also on its empty space): new, rename, lock, delete (undoable), show only one, move the
-  selection into a layer, select all of a layer, a kind or a model. "Split by kind" makes a layer of its own for each kind of object.
+  selection into a layer, select all of a layer, a kind or a model. "Split by kind" makes a layer of its own for each kind of object,
+  "Merge into" puts a layer into another one, with its zones and lines.
   Objects of a locked layer can be selected but not changed.
 - **Folders** keep layers together in the list and change nothing on the terrain. The + of "Layers" and a right-click make a
   new one. Drag a layer onto it, or onto another layer to put both into a new folder; drag it onto the heading "Layers" to take it out. "Move to folder" in its menu does the same. Layers start
@@ -443,6 +451,10 @@ dts check <file.wrp|.dtsproj|.tv4p> [--kind plantinbuilding] [--max 20] [--pdriv
                                                 looks for mistakes: missing models, objects outside the terrain, doubles,
                                                 plants in buildings, things on roads, gaps under buildings, objects in the
                                                 air, under the sea or under the ground; exit code 2 when there are errors
+dts find <file.wrp|.dtsproj|.tv4p> "Kind=Tree; Road=Near; RoadDistance=4" [--max 12] [--at x,z --within m]
+                                                counts the objects something is true for, by model; several searches with | between.
+                                                Also: Model, Layer, Surface, SlopeMin/Max, GroundMin/Max, AboveMin/Max, ScaleMin/Max;
+                                                dts render --find lights them in the picture
 dts compositions [--filter name|workshop number] [--save folder] [--pictures folder] [--size px] [--pdrive P:\]
                                                 the Arma 3 compositions of your profiles and the Workshop, how much of each
                                                 can stand on a terrain and which mods it needs; --save makes prefabs of them

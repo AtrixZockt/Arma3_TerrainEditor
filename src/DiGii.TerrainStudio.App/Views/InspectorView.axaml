@@ -68,20 +68,13 @@
 
         <c:Section Title="Selection" Note="{Binding GroupNote}" IsVisible="{Binding HasGroup}">
           <StackPanel>
-          <ItemsControl ItemsSource="{Binding Group}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:InspectorRow">
-                <DockPanel Height="20" Margin="20,0,22,0">
-                  <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Classes="muted" VerticalAlignment="Center" Margin="8,0,0,0" />
-                  <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                </DockPanel>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <UniformGrid Columns="2" ColumnSpacing="4" Margin="20,6,22,2">
+          <v:ModelListView x:Name="GroupList" DataContext="{Binding Group}" />
+          <Button x:Name="KeepButton" Classes="fill" Margin="20,6,22,0" Command="{Binding KeepCommand}" IsEnabled="{Binding CanKeep}" ToolTip.Tip="Click a model above, then this: the others are no longer selected"><TextBlock Text="{Binding KeepText}" TextTrimming="CharacterEllipsis" /></Button>
+          <UniformGrid Columns="2" ColumnSpacing="4" Margin="20,4,22,2">
             <Button Classes="fill" Content="Replace…" Command="{Binding ReplaceCommand}" IsEnabled="{Binding CanReplace}" ToolTip.Tip="{Binding Session.Keys.Texts[Replace], StringFormat='Another model in their place ({0})'}" />
             <Button Classes="fill" Content="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps them as a group you can place again, on any terrain" />
           </UniformGrid>
+          <Button Classes="fill" Margin="20,2,22,2" Content="Save selection…" Command="{Binding SaveSelectionCommand}" ToolTip.Tip="Keeps what is selected under a name; the Edit menu selects it again" />
           </StackPanel>
         </c:Section>
 

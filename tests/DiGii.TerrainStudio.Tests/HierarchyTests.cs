@@ -247,6 +247,41 @@ public class HierarchyTests
     });
 
     [Fact]
+    public Task A_layer_is_merged_into_another_with_its_zones() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var (y, s, _) = Open(t);
+        var world = y.World;
+        world.Objects.Add(world.Objects[0] with { Id = 90, Deleted = true });
+        world.Objects[0] = world.Objects[0] with { Zone = 7 };
+        var zone = new Zones.Zone { Id = 7, Name = "wood", Points = [new(10, 10), new(60, 10), new(60, 60)] };
+        zone.Recipe.Layers.Add(new Zones.ZoneLayer { Name = "Trees", Into = "things" });
+        world.Zones.Add(zone);
+        int things = world.Layers.FindIndex(l => l.Name == "things"), chora = world.Layers.FindIndex(l => l.Name == "City_chora");
+        var (into, count, before) = (world.Layers[chora], world.Layers.Count, world.Objects.Select(o => o.Layer).ToArray());
+        s.ActiveLayer = things;
+        world.Layers[chora].Locked = true;
+        s.MergeLayer(things, chora);
+        Assert.Equal(count, world.Layers.Count);
+        world.Layers[chora].Locked = false;
+
+        s.MergeLayer(things, chora);
+        Assert.Equal(count - 1, world.Layers.Count);
+        Assert.DoesNotContain(world.Layers, l => l.Name == "things");
+        Assert.All(world.Objects, o => Assert.Same(into, world.Layers[o.Layer]));
+        Assert.Equal(7, world.Objects[0].Zone);
+        Assert.Equal(("City_chora", into), (zone.Recipe.Layers[^1].Into, zone.Recipe.Layers[^1].Target));
+        Assert.Same(into, world.Layers[s.ActiveLayer]);
+        var after = world.Objects.Select(o => o.Layer).ToArray();
+        s.Undo();
+        Assert.Equal((count, "things"), (world.Layers.Count, zone.Recipe.Layers[^1].Into));
+        Assert.Equal(before, world.Objects.Select(o => o.Layer));
+        s.Redo();
+        Assert.Equal(after, world.Objects.Select(o => o.Layer));
+        Assert.Equal(1, world.Objects.Count(o => o.Deleted));
+    });
+
+    [Fact]
     public Task Only_one_layer_shows_and_then_all_again() => HeadlessUi.Run(() =>
     {
         using var t = new TempFolder();

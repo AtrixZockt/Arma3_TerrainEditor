@@ -22,8 +22,10 @@ public enum SelectMode
     Replace,
     /// <summary>Added to the selection (Shift).</summary>
     Add,
-    /// <summary>Each one added if not selected, taken out if it was (Ctrl).</summary>
+    /// <summary>Each one added if not selected, taken out if it was (Ctrl and a click).</summary>
     Toggle,
+    /// <summary>Taken out of the selection (Ctrl and a box or a lasso).</summary>
+    Remove,
 }
 
 /// <summary>Selection, undo and the object edits: everything that changes the terrain's objects.</summary>
@@ -139,16 +141,24 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(IsRoads));
         OnPropertyChanged(nameof(IsObjects));
         OnPropertyChanged(nameof(IsTransformTool));
+        OnPropertyChanged(nameof(IsSelect));
+        OnPropertyChanged(nameof(IsMoving));
         OnPropertyChanged(nameof(StatusText));
         OnPropertyChanged(nameof(StatusIsWarning));
         OnPropertyChanged(nameof(StatusIsError));
         ViewChanged?.Invoke();
+        if (IsFinding || PickText.Length > 0) FindingChanged();
         if (newValue == EditTool.Names) EnterNames();
         if (newValue == EditTool.Ground || newValue == EditTool.Roads && RoadList.Any(r => r.Paint is not null)) _ = EnsureMaskAsync();
     }
 
     /// <summary>Selecting, moving, turning or scaling: the tools that work on objects already there.</summary>
     public bool IsTransformTool => Tool is EditTool.Select or EditTool.Move or EditTool.Rotate or EditTool.Scale;
+
+    public bool IsSelect => Tool == EditTool.Select;
+
+    /// <summary>Moving, turning or scaling: these have the options for snapping.</summary>
+    public bool IsMoving => Tool is EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
     public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
@@ -207,6 +217,7 @@ public sealed partial class EditorSession
         SatelliteChangedBy(change);
         PictureChangedBy(change);
         RoadsChangedBy(change);
+        QueueLook();
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
         RaiseHistoryState();
@@ -236,22 +247,20 @@ public sealed partial class EditorSession
         var list = objects.Where(k => (uint)k < (uint)world.Objects.Count && !world.Objects[k].Deleted && IsLayerVisible(world, world.Objects[k].Layer)).ToList();
         if (mode == SelectMode.Replace) selection.Clear();
         var present = new HashSet<int>(selection);
+        var leaves = new HashSet<int>();
         foreach (int k in list)
         {
-            if (mode == SelectMode.Toggle && present.Contains(k))
-            {
-                selection.Remove(k);
-                present.Remove(k);
-                continue;
-            }
-            if (present.Add(k)) selection.Add(k);
-            else if (mode != SelectMode.Toggle)
+            if (mode == SelectMode.Remove) leaves.Add(k);
+            else if (present.Add(k)) selection.Add(k);
+            else if (mode == SelectMode.Toggle) leaves.Add(k);
+            else if (mode == SelectMode.Add && list.Count == 1)
             {
                 // Picked again: it becomes the last one (the inspector shows it).
                 selection.Remove(k);
                 selection.Add(k);
             }
         }
+        if (leaves.Count > 0) selection.RemoveAll(leaves.Contains);
         PublishSelection();
     }
 
@@ -260,6 +269,20 @@ public sealed partial class EditorSession
         if (selection.Count == 0) return;
         selection.Clear();
         PublishSelection();
+    }
+
+    /// <summary>Everything that shows and may be changed: hidden and locked layers are left out.</summary>
+    public void SelectAll()
+    {
+        if (Terrain is { } t) Select(Enumerable.Range(0, t.World.Objects.Count).Where(CanEdit));
+    }
+
+    /// <summary>What is not selected instead of what is, hidden and locked layers left out.</summary>
+    public void InvertSelection()
+    {
+        if (Terrain is not { } t) return;
+        var now = selection.ToHashSet();
+        Select(Enumerable.Range(0, t.World.Objects.Count).Where(k => !now.Contains(k) && CanEdit(k)).ToArray());
     }
 
     private static bool IsLayerVisible(TerrainWorld world, int layer) => (uint)layer >= (uint)world.Layers.Count || world.Layers[layer].Visible;
@@ -273,6 +296,7 @@ public sealed partial class EditorSession
         OnPropertyChanged(nameof(SelectedObjectText));
         OnPropertyChanged(nameof(Selection));
         if (selection.Count > 0) SelectTemplates(null, []);
+        PickText = "";
         SelectionChanged?.Invoke();
         ViewChanged?.Invoke();
     }
@@ -285,6 +309,7 @@ public sealed partial class EditorSession
         if (value >= 0) selection.Add(value);
         OnPropertyChanged(nameof(Selection));
         if (value >= 0) SelectTemplates(null, []);
+        PickText = "";
         SelectionChanged?.Invoke();
     }
 
@@ -406,6 +431,12 @@ public sealed partial class EditorSession
         }
         Select(Enumerable.Range(edit.First, edit.Count));
         return edit;
+    }
+
+    public void CutSelection()
+    {
+        if (EditableSelection().Length > 0) CopySelection();
+        DeleteSelection();
     }
 
     public void CopySelection()
@@ -576,6 +607,19 @@ public sealed partial class EditorSession
         History.Do(new SplitLayer(world, layer, parts));
         if (target && !world.Layers.Contains(from)) ActiveLayer = world.Layers.IndexOf((parts.Find(p => world.Models[world.Objects[p.Item2[0]].ModelIndex].Category == ObjectCategory.Building) is { Item1: not null } b ? b : parts[0]).Item1);
         Info($"Split {from.Name} into {parts.Count} layers");
+    }
+
+    /// <summary>Puts everything of a layer into another one; the empty layer goes.</summary>
+    public void MergeLayer(int layer, int into)
+    {
+        if (Terrain is not { } t || History is null || layer == into || (uint)layer >= (uint)t.World.Layers.Count || (uint)into >= (uint)t.World.Layers.Count) return;
+        var (from, to) = (t.World.Layers[layer], t.World.Layers[into]);
+        if (from.Locked || to.Locked) { Warn($"The layer {(from.Locked ? from : to).Name} is locked."); return; }
+        bool target = ActiveLayer == layer;
+        FinishPending();
+        History.Do(new MergeLayer(t.World, layer, into));
+        if (target) ActiveLayer = t.World.Layers.IndexOf(to);
+        Info($"Merged {from.Name} into {to.Name}");
     }
 
     public string UniqueLayerName(string name)

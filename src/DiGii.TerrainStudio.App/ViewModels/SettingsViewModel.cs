@@ -327,7 +327,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         ("Modes", [(StudioKey.Terrain, "Terrain"), (StudioKey.Ground, "Ground"), (StudioKey.Roads, "Roads")]),
         ("Tools", [(StudioKey.Tool1, "Select"), (StudioKey.Tool2, "Move"), (StudioKey.Tool3, "Rotate"), (StudioKey.Tool4, "Scale"), (StudioKey.Tool5, "Brush"), (StudioKey.Tool6, "Zones"), (StudioKey.Tool7, "Lines"), (StudioKey.Tool8, "Place names")]),
         ("Snapping", [(StudioKey.VerticalMode, "Vertical mode"), (StudioKey.SurfaceSnapping, "Surface snapping")]),
-        ("Objects", [(StudioKey.Undo, "Undo"), (StudioKey.Redo, "Redo"), (StudioKey.Copy, "Copy"), (StudioKey.Paste, "Paste at the cursor"), (StudioKey.Duplicate, "Duplicate"), (StudioKey.Replace, "Replace")]),
+        ("Objects", [(StudioKey.Undo, "Undo"), (StudioKey.Redo, "Redo"), (StudioKey.Cut, "Cut"), (StudioKey.Copy, "Copy"), (StudioKey.Paste, "Paste at the cursor"), (StudioKey.Duplicate, "Duplicate"), (StudioKey.Replace, "Replace"), (StudioKey.SelectAll, "Select all"), (StudioKey.Invert, "Invert the selection"), (StudioKey.Find, "Find objects")]),
         ("File and build", [(StudioKey.New, "New terrain"), (StudioKey.Open, "Open"), (StudioKey.Save, "Save"), (StudioKey.SaveAs, "Save as"), (StudioKey.Check, "Check"), (StudioKey.Pack, "Pack"), (StudioKey.Play, "Play in Arma")]),
     ];
 
