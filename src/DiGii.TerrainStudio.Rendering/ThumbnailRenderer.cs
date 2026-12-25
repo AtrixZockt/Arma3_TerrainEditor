@@ -11,10 +11,10 @@ namespace DiGii.TerrainStudio.Rendering;
 public sealed class ThumbnailRenderer : IDisposable
 {
     /// <summary>Bump when thumbnails would come out differently, so cached pictures are made again.</summary>
-    public const int Version = 2;
+    public const int Version = 3;
 
     /// <summary>The same for pictures of groups.</summary>
-    public const int GroupVersion = 3;
+    public const int GroupVersion = 4;
 
     /// <summary>Textures are dropped after this many models, so a long library does not fill the graphics card.</summary>
     private const int ModelsPerTextureCache = 48;

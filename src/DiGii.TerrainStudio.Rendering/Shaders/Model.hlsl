@@ -92,8 +92,11 @@ float3 MultiMaterial(PSIn input)
     return c * SampleStage(Shadow, 6, input).g;
 }
 
-float4 PSMain(PSIn input) : SV_Target
+// Finished pixels are always solid: the window blends the picture over its own background, so any alpha left
+// below 1 lets that background shine through. Cut-out edges therefore go into the coverage, never into alpha.
+float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
 {
+    coverage = 0xFFFFFFFF;
     float4 c = SectionColor;
     if (SectionFlags.z > 0)
         c = float4(MultiMaterial(input), 1);
@@ -102,12 +105,16 @@ float4 PSMain(PSIn input) : SV_Target
 
     if (SectionFlags.y == 1)
     {
-        // Cut out, with alpha to coverage: a sharp edge, smoothed by the multisampling. The smaller the texture
+        // Cut out: a sharp edge, smoothed by covering only a share of the pixel's samples. The smaller the texture
         // gets, the more a thin trunk or twig is mixed with the gaps beside it, so the share is raised with the
         // mip level. Without that, trunks vanish far away and the crowns seem to float.
         c.a *= 1 + 0.25 * max(0, Albedo.CalculateLevelOfDetail(AlbedoSampler, input.uv));
         c.a = saturate((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5);
-        clip(c.a - 0.01);
+        uint samples = GetRenderTargetSampleCount();
+        uint covered = (uint)round(c.a * samples);
+        clip((int)covered - 1);
+        coverage = (1u << covered) - 1;
+        c.a = 1;
     }
     else if (SectionFlags.y == 0)
     {

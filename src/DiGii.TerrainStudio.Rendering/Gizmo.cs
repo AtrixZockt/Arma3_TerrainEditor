@@ -187,7 +187,7 @@ internal sealed class GizmoRenderer : IDisposable
         });
         constants = d.CreateBuffer((uint)Marshal.SizeOf<HandleConstants>(), BindFlags.ConstantBuffer);
         noDepth = d.CreateDepthStencilState(DepthStencilDescription.None);
-        blend = d.CreateBlendState(BlendDescription.NonPremultiplied);
+        blend = d.CreateBlendState(SceneRenderer.Over);
 
         arrow = Upload(Arrow());
         shaft = Upload(Cylinder(0.022f, GizmoShape.ShaftStart, GizmoShape.CubeAt, 12));

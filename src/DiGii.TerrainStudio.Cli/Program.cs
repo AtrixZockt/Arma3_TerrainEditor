@@ -733,7 +733,7 @@ switch (args[0])
                 ? $"Pixel {px,-10} {loaded.World.Models[loaded.World.Objects[hh.Index].ModelIndex].Path} at {hh.Distance:0} m (object {hh.Index}, X {loaded.World.Objects[hh.Index].Position.X:0} Z {loaded.World.Objects[hh.Index].Position.Z:0})"
                 : $"Pixel {px,-10} no object");
         }
-        PngWriter.WriteBgra(args[2], pixels, w, hgt);
+        PngWriter.WriteBgra(args[2], pixels, w, hgt, keepAlpha: true);
         Console.WriteLine($"Written      {args[2]} (total {sw.ElapsedMilliseconds} ms)");
         return 0;
     }

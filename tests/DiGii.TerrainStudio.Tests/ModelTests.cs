@@ -294,4 +294,60 @@ public class ModelRenderingTests
         Assert.Equal(0, scene.Objects.LastBoxes);
         Assert.Equal(0, scene.Objects.Models.Waiting);
     }
+
+    /// <summary>One wall facing south whose texture goes from see-through on one side to solid on the other.</summary>
+    private sealed class FadingAssets : IModelAssets
+    {
+        public ModelMesh LoadMesh(string modelPath)
+        {
+            MeshVertex V(float x, float y) => new(new Vector3(x, y, 0), -Vector3.UnitZ, new Vector2((x + 2) / 4, (y + 2) / 4), Vector2.Zero);
+            return new ModelMesh(modelPath, [new MeshLod(1, [V(-2, -2), V(2, -2), V(2, 2), V(-2, 2)], [0, 1, 2, 0, 2, 3],
+                [new MeshSection(0, 6, @"a3\test\fading_ca.paa", Vector4.One)])]);
+        }
+
+        public TextureImage LoadTexture(string texturePath, int maxSize)
+        {
+            var px = new byte[64 * 64 * 4];
+            for (int k = 0; k < 64 * 64; k++)
+                (px[k * 4], px[k * 4 + 1], px[k * 4 + 2], px[k * 4 + 3]) = (0, 200, 0, (byte)(k % 64 * 4));
+            return new TextureImage(TextureFormat.Bgra8, 64, 64, [px]);
+        }
+    }
+
+    /// <summary>
+    /// The window lays the finished picture over its own light background by the picture's alpha: anything below solid
+    /// shows as a pale outline around leaves, or as water, glass and road edges that are too bright.
+    /// </summary>
+    [Theory]
+    [InlineData(@"a3\plants_f\tree\t_test_f.p3d", 4)] // cut out
+    [InlineData(@"a3\plants_f\tree\t_test_f.p3d", 1)]
+    [InlineData(@"a3\structures_f\households\test_f.p3d", 4)] // blended
+    public void The_finished_picture_is_solid_everywhere(string model, int samples)
+    {
+        using var gpu = Gpu();
+        if (gpu is null) { Assert.Skip("No Direct3D 11 device"); return; }
+
+        var (world, m) = World(model);
+        Assert.Equal(model.Contains("plants_f"), world.Models[m].Category == ObjectCategory.Tree);
+        using var scene = new TerrainScene(gpu, world, null, new FadingAssets());
+        using var renderer = new SceneRenderer(gpu);
+        using var target = RenderTarget.Create(gpu, 320, 180, samples: (uint)samples);
+        var camera = new Camera();
+        camera.LookAt(new Vector3(1280, 2, 1280), 0, -0.2f, 8);
+        var view = new ViewSettings { Gizmo = new GizmoState { Mode = GizmoMode.Move, Origin = new Vector3(1280, 2, 1280) } };
+        renderer.Render(target, camera, scene, view);
+        scene.Objects.Models.LoadWanted();
+        renderer.Render(target, camera, scene, view);
+        Assert.Equal((0, 1), (scene.Objects.LastBoxes, scene.Objects.DrawCount));
+
+        var px = target.ReadPixels(gpu);
+        int green = 0, least = 255;
+        for (int k = 0; k < px.Length; k += 4)
+        {
+            least = Math.Min(least, px[k + 3]);
+            if (px[k + 1] > px[k] + 30 && px[k + 1] > px[k + 2] + 30) green++;
+        }
+        Assert.True(green > 1000, $"the wall is missing: {green} green pixels");
+        Assert.True(least >= 254, $"alpha goes down to {least}");
+    }
 }

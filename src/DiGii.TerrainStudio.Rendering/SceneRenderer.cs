@@ -136,7 +136,7 @@ public sealed class SceneRenderer : IDisposable
     private int chunkCapacity;
     private readonly ID3D11RasterizerState rasterNoCull;
     private readonly ID3D11DepthStencilState depthWrite, depthRead;
-    private readonly ID3D11BlendState opaque, alphaBlend, alphaToCoverage;
+    private readonly ID3D11BlendState opaque, alphaBlend;
     private readonly ID3D11SamplerState linearClamp, satelliteSampler, modelSampler;
     private GpuSection? lastSection;
     private readonly GizmoRenderer gizmos;
@@ -200,15 +200,18 @@ public sealed class SceneRenderer : IDisposable
         depthWrite = d.CreateDepthStencilState(DepthStencilDescription.DepthReverseZ);
         depthRead = d.CreateDepthStencilState(DepthStencilDescription.DepthReadReverseZ);
         opaque = d.CreateBlendState(BlendDescription.Opaque);
-        alphaBlend = d.CreateBlendState(BlendDescription.NonPremultiplied);
-        var a2c = BlendDescription.Opaque;
-        a2c.AlphaToCoverageEnable = true;
-        alphaToCoverage = d.CreateBlendState(a2c);
+        alphaBlend = d.CreateBlendState(Over);
         linearClamp = d.CreateSamplerState(SamplerDescription.LinearClamp);
         satelliteSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Clamp, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
         modelSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Wrap, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
         gizmos = new GizmoRenderer(gpu);
     }
+
+    /// <summary>
+    /// Colours over what is there, by their alpha. Alpha itself adds up, so what was solid stays solid; Vortice's
+    /// NonPremultiplied multiplies it by itself and leaves water, glass and road edges see-through in the finished picture.
+    /// </summary>
+    internal static BlendDescription Over => new(Blend.SourceAlpha, Blend.InverseSourceAlpha, Blend.One, Blend.InverseSourceAlpha);
 
     /// <summary>Terrain chunks drawn in the last frame, for the statistics overlay.</summary>
     public int LastTerrainChunks { get; private set; }
@@ -428,16 +431,16 @@ public sealed class SceneRenderer : IDisposable
     private void DrawModels(ObjectSet objects, bool blended)
     {
         if (objects.Draws.Count == 0 || objects.IdBuffer is null) return;
-        var currentBlend = BeginModels(objects.InstanceView!, blended);
+        BeginModels(objects.InstanceView!, blended);
         foreach (var draw in objects.Draws)
         {
             var model = objects.Models.Get(draw.Model);
             if (model is null || (blended && !model.HasBlend)) continue;
-            DrawModel(model, model.Lods[draw.Lod], objects.IdBuffer, draw.Count, draw.Start, blended, ref currentBlend);
+            DrawModel(model, model.Lods[draw.Lod], objects.IdBuffer, draw.Count, draw.Start, blended);
         }
     }
 
-    private ID3D11BlendState BeginModels(ID3D11ShaderResourceView instances, bool blended)
+    private void BeginModels(ID3D11ShaderResourceView instances, bool blended)
     {
         var ctx = gpu.Context;
         modelProgram.Bind(ctx);
@@ -446,13 +449,11 @@ public sealed class SceneRenderer : IDisposable
         ctx.PSSetConstantBuffer(1, sectionConstants);
         ctx.PSSetSampler(0, modelSampler);
         ctx.OMSetDepthStencilState(blended ? depthRead : depthWrite);
-        var blend = blended ? alphaBlend : opaque;
-        ctx.OMSetBlendState(blend);
+        ctx.OMSetBlendState(blended ? alphaBlend : opaque);
         lastSection = null;
-        return blend;
     }
 
-    private void DrawModel(GpuModel model, GpuLod lod, ID3D11Buffer idBuffer, int count, int start, bool blended, ref ID3D11BlendState currentBlend)
+    private void DrawModel(GpuModel model, GpuLod lod, ID3D11Buffer idBuffer, int count, int start, bool blended)
     {
         var ctx = gpu.Context;
         ctx.IASetVertexBuffers(0, new[] { model.Vertices, idBuffer }, new uint[] { (uint)Objects.MeshVertex.Size, 4 }, new uint[] { 0, 0 });
@@ -460,11 +461,6 @@ public sealed class SceneRenderer : IDisposable
         foreach (var section in lod.Sections)
         {
             if ((section.Alpha == AlphaMode.Blend) != blended) continue;
-            if (!blended)
-            {
-                var wanted = section.Alpha == AlphaMode.Cutout ? alphaToCoverage : opaque;
-                if (wanted != currentBlend) { ctx.OMSetBlendState(wanted); currentBlend = wanted; }
-            }
             SetSection(section);
             ctx.DrawIndexedInstanced(section.IndexCount, (uint)count, section.FirstIndex, lod.BaseVertex, (uint)start);
             LastModelTriangles += section.IndexCount / 3 * (long)count;
@@ -520,13 +516,13 @@ public sealed class SceneRenderer : IDisposable
             singleId = gpu.Device.CreateBuffer(new uint[] { 0 }, BindFlags.VertexBuffer, ResourceUsage.Immutable);
         }
 
-        var blend = BeginModels(singleInstanceView, blended: false);
-        foreach (var model in models) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: false, ref blend);
+        BeginModels(singleInstanceView, blended: false);
+        foreach (var model in models) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: false);
         if (models.Any(m => m.HasBlend))
         {
-            blend = BeginModels(singleInstanceView, blended: true);
+            BeginModels(singleInstanceView, blended: true);
             foreach (var model in models)
-                if (model.HasBlend) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: true, ref blend);
+                if (model.HasBlend) DrawModel(model, model.Lods[0], singleId!, 1, 0, blended: true);
         }
         target.Resolve(ctx);
     }
@@ -611,7 +607,6 @@ public sealed class SceneRenderer : IDisposable
         modelSampler.Dispose();
         satelliteSampler.Dispose();
         linearClamp.Dispose();
-        alphaToCoverage.Dispose();
         alphaBlend.Dispose();
         opaque.Dispose();
         depthRead.Dispose();
