@@ -65,6 +65,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ImportObjectsCommand.NotifyCanExecuteChanged();
                 ShapesCommand.NotifyCanExecuteChanged();
                 ExportShapesCommand.NotifyCanExecuteChanged();
+                TerrainPictureCommand.NotifyCanExecuteChanged();
                 ExportObjectsCommand.NotifyCanExecuteChanged();
                 ExportSelectedCommand.NotifyCanExecuteChanged();
                 CheckCommand.NotifyCanExecuteChanged();
@@ -296,6 +297,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportShapes() => Session.AskShapesAsync(export: true);
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task TerrainPicture() => Session.AskTerrainPictureAsync();
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportObjects(TbHeights heights) => ExportText(false, heights);

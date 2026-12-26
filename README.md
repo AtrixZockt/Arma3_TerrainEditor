@@ -203,6 +203,14 @@ the picture itself. Surfaces goes back.
 - **Export:** zones, lines, roads, place names, the selected objects and the frame of the terrain, each as a file of its own with
   a table. What was exported can be imported again.
 
+**A picture of the terrain** (File › Export or Terrain › Picture of the terrain…) for a briefing, a web page or another program.
+
+- **Ground:** heights in colour, heights in grey (16 bits, as a heightmap), only light and shade, how steep it is, or the satellite picture.
+- **On top:** light and shade from any side, contour lines each 10, 20 or 50 m, roads, place names, a scale and a legend.
+- **Shows** the whole terrain, what the Map tab shows once you zoom in there, or the surroundings of the picked zone.
+- **Saved** with 2048, 4096 or 8192 pixels as PNG, JPG or TIF; a TIF says where it lies, for QGIS. "Copy" puts it on the clipboard.
+  Lines and text grow with the picture, so the preview shows how it will look.
+
 **Crop or enlarge** (Terrain › Crop or enlarge…) makes a new terrain out of the open one, which stays as it is.
 - **Frame:** drag it on the map or pull its corners; or take a size, type one, or put it around the land.
 - **Heights:** point for point where the distance between them stays the same, else fitted to the new grid. The second row of

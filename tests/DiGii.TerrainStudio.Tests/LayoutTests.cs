@@ -148,7 +148,7 @@ public class LayoutTests
         HeadlessUi.Pump(5);
         var groups = menu.Items.OfType<MenuItem>().Where(m => m.ItemCount > 0).ToList();
         Assert.Equal(["Heights", "Surfaces", "Satellite picture", "Roads"], groups.Select(g => g.Header as string));
-        Assert.InRange(menu.Items.OfType<MenuItem>().Count(), 7, 10);
+        Assert.InRange(menu.Items.OfType<MenuItem>().Count(), 7, 11);
         foreach (var g in groups)
         {
             g.IsSubMenuOpen = true;

@@ -63,6 +63,7 @@
             <MenuItem Header="_Export" IsVisible="{Binding ShowEditor}">
               <MenuItem Header="_WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
               <MenuItem Header="Shapefiles…" Command="{Binding ExportShapesCommand}" ToolTip.Tip="Zones, lines, roads, names, the selection and the frame, for QGIS or Terrain Builder" />
+              <MenuItem Header="Picture of the terrain…" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names" />
               <MenuItem Header="Heights" ToolTip.Tip="The ground as it is now, with every layer that is shown">
                 <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
                 <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
@@ -167,6 +168,7 @@
             </MenuItem>
             <Separator />
             <MenuItem Header="Shapefiles…" Command="{Binding ShapesCommand}" ToolTip.Tip="Zones, heights, ground, walls, roads, objects and names from QGIS or Terrain Builder, and back" />
+            <MenuItem Header="Picture of the terrain…" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names" />
             <MenuItem Header="Crop or enlarge…" Command="{Binding CropCommand}" ToolTip.Tip="Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is." />
             <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />
           </MenuItem>

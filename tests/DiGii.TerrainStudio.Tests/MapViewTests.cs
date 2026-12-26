@@ -418,7 +418,7 @@ public class MapViewTests
     [InlineData(0.3f, 150, 20f)]
     [InlineData(19f, 150, 2000f)]
     [InlineData(4f, 150, 500f)]
-    public void The_scale_bar_has_a_round_length(float metresPerPixel, float pixels, float metres) => Assert.Equal(metres, MapOverlay.BarFor(metresPerPixel, pixels));
+    public void The_scale_bar_has_a_round_length(float metresPerPixel, float pixels, float metres) => Assert.Equal(metres, MapMarks.BarFor(metresPerPixel, pixels));
 
     /// <summary>The owner's terrain on the map, to look at: the picture beneath is a real one. Runs only when DTS_TEST_SHOTS names a folder. Its files are only read.</summary>
     [Fact]

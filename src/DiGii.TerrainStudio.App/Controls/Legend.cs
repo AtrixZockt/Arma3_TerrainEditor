@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.Rendering;
 using DiGii.TerrainStudio.World;
 
@@ -34,23 +35,7 @@ internal static class Legend
         const double bar = 132;
         var stops = TerrainViewport.StopsOf(ground, world);
         float low = stops[0].Value, high = stops[^1].Value, span = Math.Max(1e-3f, high - low);
-        var labels = new List<(float Value, string Text)>();
-        if (ground == GroundColour.Slope)
-            foreach (int d in (ReadOnlySpan<int>)[0, 15, 30, 45, 60]) labels.Add((d, d + "°"));
-        else
-        {
-            // Both ends exactly, round heights between, and the sea by its name.
-            string format = span < 10 ? "0.0" : "0";
-            string Metres(float h) => (h < 0 ? "−" : "") + MathF.Abs(h).ToString(format, CultureInfo.InvariantCulture);
-            labels.Add((high, Metres(high) + " m"));
-            labels.Add((low, Metres(low) + " m"));
-            float room = span * 15 / (float)bar;
-            if (low < -room && high > room) labels.Add((0, "Sea"));
-            float step = MapOverlay.BarFor(span, 1);
-            step = span / step > 5 ? step : step / 2;
-            for (float h = MathF.Ceiling(low / step) * step; h < high; h += step)
-                if (labels.All(l => Math.Abs(l.Value - h) > room)) labels.Add((h, Metres(h)));
-        }
+        var labels = MapMarks.LabelsOf(ground, stops, (float)bar);
         var texts = labels.Select(l => (l.Value, Text: new FormattedText(l.Text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Plain, 11, Ink))).ToList();
         double width = 9 + 12 + 7 + texts.Max(l => l.Text.Width) + 9, height = bar + 18;
         double left = size.Width - 10 - width, top = size.Height - 10 - height;

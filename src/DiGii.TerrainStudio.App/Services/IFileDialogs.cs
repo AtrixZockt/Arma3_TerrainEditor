@@ -69,7 +69,11 @@ public interface IFileDialogs
     /// <summary>The window for shapefiles; it does what it is asked to by itself.</summary>
     Task ShapesAsync(ViewModels.ShapesViewModel form);
 
+    /// <summary>The window that draws the terrain as a map; it saves and copies by itself.</summary>
+    Task TerrainPictureAsync(ViewModels.TerrainPictureViewModel form);
+
     Task CopyTextAsync(string text);
+    Task CopyPictureAsync(Avalonia.Media.Imaging.Bitmap picture);
 
     /// <summary>Opens a web page in the browser.</summary>
     void OpenPage(string address);

@@ -142,6 +142,9 @@ public sealed class AppSettings
     /// <summary>How the satellite picture was last made from the ground.</summary>
     public SatelliteSettings Satellite { get; set; } = new();
 
+    /// <summary>What the last picture of a terrain showed.</summary>
+    public TerrainPictureSettings TerrainPicture { get; set; } = new();
+
     /// <summary>What was last generated.</summary>
     public GeneratorChoice Generator { get; set; } = new();
 
@@ -189,6 +192,7 @@ public sealed class AppSettings
                     (s.Roads ??= new()).Clamp();
                     (s.Build ??= new()).Clamp();
                     (s.Satellite ??= new()).Clamp();
+                    s.TerrainPicture = (s.TerrainPicture ?? new()).Clamped();
                     (s.Generator ??= new()).Clamp();
                     s.Layouts = [.. (s.Layouts ?? []).Where(l => l is { Name.Length: > 0, Layout.Main: not null })];
                     if (s.Layout?.Main is null) s.Layout = null;

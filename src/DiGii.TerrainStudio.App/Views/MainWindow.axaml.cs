@@ -197,6 +197,8 @@ public partial class MainWindow : Window, IFileDialogs
 
     public Task ShapesAsync(ShapesViewModel form) => new ShapesWindow { DataContext = form }.ShowDialog(this);
 
+    public Task TerrainPictureAsync(TerrainPictureViewModel form) => new TerrainPictureWindow { DataContext = form }.ShowDialog(this);
+
     public Task UnpackAsync(UnpackViewModel form) => new UnpackWindow { DataContext = form }.ShowDialog(Front);
 
     public async Task<string?> OpenFolderAsync(string title)
@@ -208,6 +210,11 @@ public partial class MainWindow : Window, IFileDialogs
     public async Task CopyTextAsync(string text)
     {
         if (Front.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
+    }
+
+    public async Task CopyPictureAsync(Avalonia.Media.Imaging.Bitmap picture)
+    {
+        if (Clipboard is { } clipboard) await clipboard.SetBitmapAsync(picture);
     }
 
     public void OpenPage(string address)

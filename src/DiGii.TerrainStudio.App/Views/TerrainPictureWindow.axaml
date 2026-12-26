@@ -1,0 +1,80 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:svc="using:DiGii.TerrainStudio.App.Services"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.TerrainPictureWindow"
+        x:DataType="vm:TerrainPictureViewModel"
+        Title="Picture of the terrain" Width="1040" Height="736" MinWidth="820" MinHeight="600" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="112" /></Style>
+    <Style Selector="Button.seg"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="Padding" Value="0" /></Style>
+    <Style Selector="Button.ground"><Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="Height" Value="34" /><Setter Property="Padding" Value="4,0" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" /></Style>
+    <Style Selector="Button.ground:pointerover /template/ ContentPresenter"><Setter Property="Background" Value="#444444" /></Style>
+    <Style Selector="Button.ground.on /template/ ContentPresenter"><Setter Property="Background" Value="{DynamicResource StudioSelectionBrush}" /></Style>
+    <Style Selector="TextBlock.fact"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Foreground" Value="{DynamicResource StudioMutedBrush}" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button MinHeight="24" Content="Close" Command="{Binding CloseCommand}" IsCancel="True" />
+          <Button x:Name="CopyButton" MinHeight="24" Content="Copy" Command="{Binding CopyCommand}" ToolTip.Tip="To paste it into another program, at most 4,096 pixels a side" />
+          <Button x:Name="SaveButton" MinHeight="24" Classes="primary" Content="Save picture…" Command="{Binding SaveCommand}" />
+        </StackPanel>
+        <TextBlock x:Name="SummaryText" Classes="muted" Classes.error="{Binding Failed}" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="352,*">
+      <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+        <ScrollViewer>
+          <StackPanel>
+            <c:Section Title="Ground">
+              <ItemsControl x:Name="GroundList" ItemsSource="{Binding Grounds}" Margin="12,4,12,6">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PictureGroundItem">
+                    <Button Classes="ground" Classes.on="{Binding IsOn}" Command="{Binding TakeCommand}">
+                      <StackPanel Orientation="Horizontal" Spacing="9">
+                        <Border Width="40" Height="28" CornerRadius="2" ClipToBounds="True"><Image Source="{Binding Look}" Stretch="UniformToFill" /></Border>
+                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </c:Section>
+            <c:Section Title="On top" IsVisible="{Binding IsMap}">
+              <StackPanel>
+                <c:PropertyRow Label="Light and shade"><c:NumberField x:Name="ShadeField" Text="{Binding Shade, Mode=TwoWay}" Slider="{Binding ShadeSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                <c:PropertyRow Label="Light from" IsVisible="{Binding HasLight}"><ComboBox x:Name="LightBox" ItemsSource="{x:Static vm:TerrainPictureViewModel.Lights}" SelectedIndex="{Binding LightIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Maps are lit from the north-west; from the south, valleys can look like ridges" /></c:PropertyRow>
+                <c:PropertyRow Label="Contour lines"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"><CheckBox x:Name="ContoursBox" IsChecked="{Binding Contours, Mode=TwoWay}" /><Panel Grid.Column="1"><UniformGrid Rows="1" ColumnSpacing="1"><Button Classes="seg" Classes.on="{Binding Is10}" Content="10 m" Command="{Binding StepCommand}" CommandParameter="10" /><Button Classes="seg" Classes.on="{Binding Is20}" Content="20 m" Command="{Binding StepCommand}" CommandParameter="20" /><Button Classes="seg" Classes.on="{Binding Is50}" Content="50 m" Command="{Binding StepCommand}" CommandParameter="50" /></UniformGrid></Panel></Grid></c:PropertyRow>
+                <c:PropertyRow Label="Sea" IsVisible="{Binding HasSea}"><UniformGrid Rows="1" ColumnSpacing="1"><Button Classes="seg" Classes.on="{Binding IsDeep}" Content="With its depth" Command="{Binding SeaCommand}" CommandParameter="deep" /><Button Classes="seg" Classes.on="{Binding IsPlain}" Content="One blue" Command="{Binding SeaCommand}" CommandParameter="plain" /></UniformGrid></c:PropertyRow>
+                <c:PropertyRow Label="Roads"><CheckBox x:Name="RoadsBox" IsChecked="{Binding Roads, Mode=TwoWay}" /></c:PropertyRow>
+                <c:PropertyRow Label="Place names"><CheckBox x:Name="NamesBox" IsChecked="{Binding Names, Mode=TwoWay}" /></c:PropertyRow>
+                <c:PropertyRow Label="Scale and legend"><CheckBox x:Name="LegendBox" IsChecked="{Binding Legend, Mode=TwoWay}" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="For other programs" IsVisible="{Binding IsGrey}">
+              <StackPanel>
+                <c:PropertyRow Label="Black"><TextBlock Classes="fact" Text="{Binding BlackText}" /></c:PropertyRow>
+                <c:PropertyRow Label="White"><TextBlock Classes="fact" Text="{Binding WhiteText}" /></c:PropertyRow>
+                <c:PropertyRow Label="Depth"><TextBlock Classes="fact" Text="{Binding DepthText}" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="Picture">
+              <StackPanel>
+                <c:PropertyRow Label="Shows"><ComboBox x:Name="PartBox" ItemsSource="{Binding Parts}" SelectedIndex="{Binding PartIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Also what the Map tab shows, once you zoom in there, or the picked zone" /></c:PropertyRow>
+                <c:PropertyRow Label="Pixels"><UniformGrid Rows="1" ColumnSpacing="1"><Button Classes="seg" Classes.on="{Binding Is2048}" Content="2048" Command="{Binding SizeCommand}" CommandParameter="2048" /><Button Classes="seg" Classes.on="{Binding Is4096}" Content="4096" Command="{Binding SizeCommand}" CommandParameter="4096" /><Button Classes="seg" Classes.on="{Binding Is8192}" Content="8192" Command="{Binding SizeCommand}" CommandParameter="8192" /></UniformGrid></c:PropertyRow>
+                <c:PropertyRow Label=""><TextBlock Classes="fact" Text="{Binding PixelText}" /></c:PropertyRow>
+                <c:PropertyRow Label="Written as"><UniformGrid Rows="1" ColumnSpacing="1"><Button Classes="seg" Classes.on="{Binding IsPng}" Content="PNG" Command="{Binding SaveAsCommand}" CommandParameter="{x:Static svc:PictureType.Png}" /><Button Classes="seg" Classes.on="{Binding IsJpg}" Content="JPG" Command="{Binding SaveAsCommand}" CommandParameter="{x:Static svc:PictureType.Jpg}" IsVisible="{Binding IsMap}" /><Button Classes="seg" Classes.on="{Binding IsTif}" Content="TIF" Command="{Binding SaveAsCommand}" CommandParameter="{x:Static svc:PictureType.Tif}" /></UniformGrid></c:PropertyRow>
+                <c:PropertyRow Label="" IsVisible="{Binding IsTif}"><TextBlock Classes="fact" Text="{Binding TypeText}" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+      <Border Grid.Column="1" Background="#262626" Padding="12"><Image x:Name="Picture" Source="{Binding Map}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border>
+    </Grid>
+  </DockPanel>
+</Window>

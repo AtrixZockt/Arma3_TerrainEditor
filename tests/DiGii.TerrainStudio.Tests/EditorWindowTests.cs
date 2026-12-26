@@ -124,6 +124,10 @@ public sealed class FakeDialogs : IFileDialogs
     public Func<GeneratorViewModel, Task>? OnGenerate { get; set; }
     public Func<CropViewModel, Task>? OnCrop { get; set; }
     public Task CropAsync(CropViewModel form) => OnCrop?.Invoke(form) ?? Task.CompletedTask;
+    public Func<TerrainPictureViewModel, Task>? OnTerrainPicture { get; set; }
+    public Task TerrainPictureAsync(TerrainPictureViewModel form) => OnTerrainPicture?.Invoke(form) ?? Task.CompletedTask;
+    public Avalonia.PixelSize? PictureCopied { get; private set; }
+    public Task CopyPictureAsync(Avalonia.Media.Imaging.Bitmap picture) { PictureCopied = picture.PixelSize; return Task.CompletedTask; }
     public Func<ShapesViewModel, Task>? OnShapes { get; set; }
     public Task ShapesAsync(ShapesViewModel form) => OnShapes?.Invoke(form) ?? Task.CompletedTask;
     public Task GenerateAsync(GeneratorViewModel form) => OnGenerate?.Invoke(form) ?? Task.CompletedTask;

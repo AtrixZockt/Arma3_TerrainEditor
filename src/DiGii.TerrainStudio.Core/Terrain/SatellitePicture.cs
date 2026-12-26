@@ -6,11 +6,19 @@ namespace DiGii.TerrainStudio.Terrain;
 public static class SatellitePicture
 {
     /// <summary>R, G, B, A rows, north on top. Black where a tile is missing.</summary>
-    public static byte[] Render(SatelliteTextures sat, float terrainSize, int pixels)
+    public static byte[] Render(SatelliteTextures sat, float terrainSize, int pixels) => Render(sat, 0, terrainSize, terrainSize / pixels, pixels, pixels);
+
+    /// <summary>A part of it.</summary>
+    /// <param name="west">World X of its left edge.</param>
+    /// <param name="north">World Z of its top edge.</param>
+    /// <param name="wanted">Metres a pixel.</param>
+    public static byte[] Render(SatelliteTextures sat, float west, float north, float wanted, int width, int height)
     {
         var tiles = sat.Tiles;
+        int Column(float x) => Math.Clamp((int)MathF.Floor((x - tiles.FirstTileWest - tiles.Inset) / tiles.TileStep), 0, tiles.Columns - 1);
+        int Row(float z) => Math.Clamp((int)MathF.Floor((tiles.FirstTileNorth - tiles.Inset - z) / tiles.TileStep), 0, tiles.Rows - 1);
+        var (firstColumn, lastColumn, firstRow, lastRow) = (Column(west), Column(west + width * wanted), Row(north), Row(north - height * wanted));
         // The level whose pixels are just finer than those asked for.
-        float wanted = terrainSize / pixels;
         int mip = 0;
         while (mip + 1 < sat.MipLevels && tiles.TileWorldSize / (sat.Width >> mip + 1) <= wanted * 1.01f) mip++;
         int w = sat.Width >> mip, h = sat.Height >> mip;
@@ -18,20 +26,20 @@ public static class SatellitePicture
         Parallel.For(0, tiles.Columns * tiles.Rows, i =>
         {
             var (c, r) = (i % tiles.Columns, i / tiles.Columns);
-            if (sat.Data[c, r] is { } mips) decoded[c, r] = BlockColours.Decode(mips[mip], w, h, sat.Format);
+            if (c >= firstColumn && c <= lastColumn && r >= firstRow && r <= lastRow && sat.Data[c, r] is { } mips) decoded[c, r] = BlockColours.Decode(mips[mip], w, h, sat.Format);
         });
 
-        var made = new byte[pixels * pixels * 4];
-        Parallel.For(0, pixels, y =>
+        var made = new byte[width * height * 4];
+        Parallel.For(0, height, y =>
         {
-            float z = terrainSize - (y + 0.5f) * wanted;
-            int r = Math.Clamp((int)MathF.Floor((tiles.FirstTileNorth - tiles.Inset - z) / tiles.TileStep), 0, tiles.Rows - 1);
+            float z = north - (y + 0.5f) * wanted;
+            int r = Row(z);
             float v = (tiles.FirstTileNorth - r * tiles.TileStep - z) / tiles.TileWorldSize * h - 0.5f;
-            for (int x = 0; x < pixels; x++)
+            for (int x = 0; x < width; x++)
             {
-                float wx = (x + 0.5f) * wanted;
-                int c = Math.Clamp((int)MathF.Floor((wx - tiles.FirstTileWest - tiles.Inset) / tiles.TileStep), 0, tiles.Columns - 1);
-                int to = (y * pixels + x) * 4;
+                float wx = west + (x + 0.5f) * wanted;
+                int c = Column(wx);
+                int to = (y * width + x) * 4;
                 made[to + 3] = 255;
                 if (decoded[c, r] is not { } from) continue;
                 var colour = Sample(from, w, h, (wx - tiles.FirstTileWest - c * tiles.TileStep) / tiles.TileWorldSize * w - 0.5f, v);

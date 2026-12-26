@@ -224,16 +224,9 @@ public sealed class MapOverlay : Control
 
     // ---- Scale ----
 
-    /// <summary>The longest of 1, 2, 5, 10, 20, ... metres that fits in some pixels.</summary>
-    internal static float BarFor(float metresPerPixel, float pixels)
-    {
-        float most = metresPerPixel * pixels, ten = MathF.Pow(10, MathF.Floor(MathF.Log10(most)));
-        return most >= ten * 5 ? ten * 5 : most >= ten * 2 ? ten * 2 : ten;
-    }
-
     private void DrawScale(DrawingContext context, Sheet map)
     {
-        float metres = BarFor(map.MetresPerPixel, 150);
+        float metres = MapMarks.BarFor(map.MetresPerPixel, 150);
         double length = metres / map.MetresPerPixel;
         var (text, _) = Text(metres >= 1000 ? $"{metres / 1000:0} km" : $"{metres:0} m", Plain, 11);
         double top = map.Height - 10 - 28;
