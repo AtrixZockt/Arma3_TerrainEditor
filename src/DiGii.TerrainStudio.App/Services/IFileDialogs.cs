@@ -75,6 +75,9 @@ public interface IFileDialogs
     /// <summary>What was found on this PC, at the first start.</summary>
     Task FirstStartAsync(ViewModels.FirstStartViewModel form);
 
+    /// <summary>The manual, in a window that stays open beside this one. Asked for again it comes to the front.</summary>
+    void ShowGuide(ViewModels.GuideViewModel form);
+
     /// <summary>Help › About.</summary>
     Task AboutAsync(ViewModels.AboutViewModel form);
 

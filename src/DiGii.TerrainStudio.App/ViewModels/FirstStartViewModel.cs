@@ -10,8 +10,11 @@ public sealed partial class FirstStartViewModel : ObservableObject
     private readonly EditorSession session;
     private readonly SettingsViewModel settings;
 
-    public FirstStartViewModel(EditorSession session, SettingsViewModel settings)
+    private readonly Action<string?>? guide;
+
+    public FirstStartViewModel(EditorSession session, SettingsViewModel settings, Action<string?>? guide = null)
     {
+        this.guide = guide;
         this.session = session;
         this.settings = settings;
         settings.PropertyChanged += OnSettings;
@@ -52,6 +55,9 @@ public sealed partial class FirstStartViewModel : ObservableObject
 
     public string Note => settings.FolderNote.Length > 0 ? settings.FolderNote : HasGame && HasFiles && !LacksPacker ? "" : "You can start without them and choose them later.";
     public bool NoteWarns => settings.FolderNote.Length > 0;
+
+    /// <summary>The page about the project drive and what else is needed.</summary>
+    [RelayCommand] private void Guide() => guide?.Invoke("what-you-need");
 
     [RelayCommand] private Task Choose(string what) => settings.ChooseCommand.ExecuteAsync(what);
 

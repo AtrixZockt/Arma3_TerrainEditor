@@ -37,7 +37,7 @@
       <Border Classes="row">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <Panel VerticalAlignment="Center"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasFiles}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !HasFiles}" /></Panel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="The game's unpacked files" /><TextBlock x:Name="FilesLine" Classes="muted" Text="{Binding FilesText}" /></StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="The game's unpacked files" /><TextBlock x:Name="FilesLine" Classes="muted" Text="{Binding FilesText}" /><Button x:Name="GuideLink" Classes="link" Content="How to get them" Command="{Binding GuideCommand}" IsVisible="{Binding !HasFiles}" /></StackPanel>
           <Button x:Name="ChooseDrive" Grid.Column="2" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="drive" VerticalAlignment="Center" />
         </Grid>
       </Border>

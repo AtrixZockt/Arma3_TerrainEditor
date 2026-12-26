@@ -14,6 +14,15 @@ dotnet test --solution DiGii.TerrainStudio.slnx -c Release
 Tests that need the game's files on a project drive skip themselves without them.
 [docs/DESIGN.md](docs/DESIGN.md) says how the program is built and why.
 
+## The manual
+
+Its pages are the Markdown files in [docs/guide](docs/guide/en/SUMMARY.md). The program shows the same files (F1), so change them there and nowhere else.
+
+- A new page also needs a line in `SUMMARY.md`. A page about a tool or window is opened by F1 through `GuideViewModel.PageFor` or `GuideWindow.PageOf`.
+- The program understands headings, lists, tables, pictures, links, bold, italic and code. The tests say so if a page uses more.
+- Keys are written as `<kbd>T</kbd>`, by their name on an American keyboard. The program shows them as the reader has set them.
+- Pictures lie in `docs/guide/pictures`. No folders or names of your PC should be seen on them.
+
 ## Titles of commits and pull requests
 
 The change log of a release is made from them, so they say where and what:

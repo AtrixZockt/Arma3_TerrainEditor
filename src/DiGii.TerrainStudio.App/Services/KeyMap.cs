@@ -201,7 +201,7 @@ public sealed class KeyMap
             case "Enter" or "Return" or "Tab" or "Delete" or "Back" or "Backspace" or "Escape" or "NumPadEnter": return $"{stroke.Text} is used by the tools and lists";
             case "ArrowUp" or "ArrowDown" or "ArrowLeft" or "ArrowRight" or "Up" or "Down" or "Left" or "Right": return "The arrow keys always fly";
             case "BracketLeft" or "BracketRight": return $"{stroke.Text} changes the size of the brush";
-            case "F1": return "F1 shows the list of keys";
+            case "F1": return "F1 opens the manual";
             case "F2": return "F2 renames";
         }
         return null;

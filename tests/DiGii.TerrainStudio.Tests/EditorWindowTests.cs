@@ -137,6 +137,9 @@ public sealed class FakeDialogs : IFileDialogs
     public void ShowSettings(SettingsViewModel form) => SettingsShown = form;
     public Func<FirstStartViewModel, Task>? OnFirstStart { get; set; }
     public Task FirstStartAsync(FirstStartViewModel form) => OnFirstStart?.Invoke(form) ?? Task.CompletedTask;
+    /// <summary>The manual as it was asked for last.</summary>
+    public GuideViewModel? GuideShown { get; private set; }
+    public void ShowGuide(GuideViewModel form) => GuideShown = form;
     public AboutViewModel? AboutShown { get; private set; }
     public Task AboutAsync(AboutViewModel form) { AboutShown = form; return Task.CompletedTask; }
     public string? Copied { get; private set; }

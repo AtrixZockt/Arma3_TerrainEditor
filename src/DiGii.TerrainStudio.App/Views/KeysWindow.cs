@@ -52,7 +52,7 @@ public sealed class KeysWindow : Window
         for (int i = 0; i < parts.Length; i++) Grid.SetColumn(parts[i], i);
         grid.Children.AddRange(parts);
         Content = grid;
-        KeyDown += (_, e) => { if (e.Key is Key.Escape or Key.F1) { Close(); e.Handled = true; } };
+        KeyDown += (_, e) => { if (e.Key == Key.Escape) { Close(); e.Handled = true; } };
     }
 
     private static Border Line() => new() { Background = new SolidColorBrush(Color.Parse("#232323")) };

@@ -602,7 +602,8 @@ public class PictureModeTests
                         where heights.Sample(at.Item1, at.Item2) > 8 select at).First();
         view.Camera.LookAt(new Vector3(px, heights.Sample(px, pz), pz), 0.4f, -0.75f, 160);
         HeadlessUi.Pump(5);
-        await HeadlessUi.Until(() => { s.Shared.Scene!.Objects.Models.LoadWanted(); return s.Shared.Scene.MiddleView is not null; });
+        s.Shared.WantGameLook(); // a view asks for it when it draws, which it does not without a screen
+        await HeadlessUi.Until(() => { s.Shared.Scene!.Objects.Models.LoadWanted(); return s.Shared.Scene.MiddleView is not null; }, 80); // the models come first, for up to 60 s
         var times = new List<double>();
         void Drag(double x0, double y0, double x1, double y1)
         {

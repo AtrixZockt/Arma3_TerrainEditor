@@ -143,14 +143,25 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public UpdatesViewModel Updates { get; }
 
     [RelayCommand]
-    private Task About() => dialogs?.AboutAsync(new AboutViewModel(Session, dialogs)) ?? Task.CompletedTask;
+    private Task About() => dialogs?.AboutAsync(new AboutViewModel(Session, dialogs, Guide)) ?? Task.CompletedTask;
 
     /// <summary>The first time the program is used, what it found on this PC.</summary>
     public async Task FirstStartAsync()
     {
         if (Session.Settings.FirstStartDone || dialogs is null) return;
-        await dialogs.FirstStartAsync(new FirstStartViewModel(Session, settings ??= new SettingsViewModel(Session, Updates)));
+        await dialogs.FirstStartAsync(new FirstStartViewModel(Session, settings ??= new SettingsViewModel(Session, Updates), Guide));
         Start.RefreshRecent();
+    }
+
+    private GuideViewModel? guide;
+
+    /// <summary>The manual, at a page or at the one about what is being done.</summary>
+    [RelayCommand]
+    private void Guide(string? page = null)
+    {
+        guide ??= new GuideViewModel(Session, dialogs);
+        guide.Go(page ?? GuideViewModel.PageFor(Session, ShowEditor));
+        dialogs?.ShowGuide(guide);
     }
 
     private SettingsViewModel? settings;

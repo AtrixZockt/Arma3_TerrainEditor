@@ -7,12 +7,13 @@ using DiGii.TerrainStudio.App.Services;
 namespace DiGii.TerrainStudio.App.ViewModels;
 
 /// <summary>Help › About: which version this is, and where to go with questions.</summary>
-public sealed partial class AboutViewModel(EditorSession session, IFileDialogs? dialogs) : ObservableObject
+public sealed partial class AboutViewModel(EditorSession session, IFileDialogs? dialogs, Action<string?>? guide = null) : ObservableObject
 {
     public string VersionText { get; } = "Version " + UpdatesViewModel.Version;
 
     [ObservableProperty] private string copyText = "Copy version and PC details";
 
+    [RelayCommand] private void Guide() => guide?.Invoke("what-you-need");
     [RelayCommand] private void Source() => dialogs?.OpenPage(VelopackUpdates.Project);
     [RelayCommand] private void Report() => dialogs?.OpenPage(VelopackUpdates.Project + "/issues/new/choose");
     [RelayCommand] private void Licences() => dialogs?.OpenPage(VelopackUpdates.Project + "/blob/master/THIRD-PARTY-NOTICES.md");

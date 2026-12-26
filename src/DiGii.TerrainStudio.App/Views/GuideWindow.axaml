@@ -1,0 +1,41 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.GuideWindow"
+        x:DataType="vm:GuideViewModel"
+        Title="Manual" Width="1100" Height="740" MinWidth="620" MinHeight="360" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="ListBox#ContentsList ListBoxItem" x:DataType="vm:GuideEntry"><Setter Property="MinHeight" Value="22" /><Setter Property="Padding" Value="22,0,8,0" /><Setter Property="IsEnabled" Value="{Binding IsPage}" /></Style>
+    <Style Selector="ListBox#ContentsList ListBoxItem:disabled"><Setter Property="Padding" Value="14,7,8,2" /><Setter Property="Opacity" Value="1" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="TextBlock.key"><Setter Property="Foreground" Value="{DynamicResource StudioStrongBrush}" /></Style>
+  </Window.Styles>
+  <Grid ColumnDefinitions="240,*">
+    <Border BorderBrush="#232323" BorderThickness="0,0,1,0" Background="{DynamicResource StudioBarBrush}">
+      <DockPanel>
+        <TextBox x:Name="FindBox" DockPanel.Dock="Top" Classes="search" Margin="8" PlaceholderText="Search the manual" Text="{Binding Find, Mode=TwoWay}" />
+        <Panel>
+          <ListBox x:Name="ContentsList" ItemsSource="{Binding Contents}" SelectedItem="{Binding Selected, Mode=TwoWay}" Background="Transparent" BorderThickness="0" Margin="0,0,0,8">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:GuideEntry"><TextBlock Text="{Binding Title}" Classes.muted="{Binding IsGroup}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <TextBlock Classes="muted" Text="Nothing found" IsVisible="{Binding FindsNothing}" Margin="14,4" VerticalAlignment="Top" />
+        </Panel>
+      </DockPanel>
+    </Border>
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Bottom" Height="40" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,0">
+        <DockPanel LastChildFill="False">
+          <Button x:Name="PreviousButton" DockPanel.Dock="Left" MinHeight="24" Content="{Binding PreviousText}" Command="{Binding PreviousCommand}" IsVisible="{Binding HasPrevious}" VerticalAlignment="Center" />
+          <Button x:Name="NextButton" DockPanel.Dock="Right" MinHeight="24" Content="{Binding NextText}" Command="{Binding NextCommand}" IsVisible="{Binding HasNext}" VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+      <ScrollViewer x:Name="PageScroll">
+        <c:GuidePageView x:Name="PageView" Page="{Binding Page}" Keys="{Binding Session.Keys}" Sought="{Binding Find}" MaxWidth="720" Margin="32,22,32,28" />
+      </ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>

@@ -13,6 +13,17 @@ namespace DiGii.TerrainStudio.App.Views;
 
 public partial class MainWindow : Window, IFileDialogs
 {
+    static MainWindow() => KeyDownEvent.AddClassHandler<Window>((w, e) =>
+    {
+        // F1 in any window of the program: the page about it.
+        if (e.Key != Key.F1 || e.KeyModifiers != KeyModifiers.None || e.Handled) return;
+        var main = w;
+        while (main is not (null or MainWindow)) main = main.Owner as Window;
+        if (main is not MainWindow { Model: { } model }) return;
+        model.GuideCommand.Execute(GuideWindow.PageOf(w));
+        e.Handled = true;
+    });
+
     public MainWindow()
     {
         InitializeComponent();
@@ -53,7 +64,7 @@ public partial class MainWindow : Window, IFileDialogs
     /// <summary>Menu shortcuts that work wherever the focus is (a text field keeps its own Ctrl+Z, C and V).</summary>
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key == Key.F1) { OnKeys(this, e); e.Handled = true; return; }
+        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.Shift) { OnKeys(this, e); e.Handled = true; return; }
         if (Model is { } m && RunShortcut(m, e)) { e.Handled = true; return; }
         if (!e.Handled && Model is { ShowEditor: true } && !IsTyping && Scene is { } scene && scene.TakeKey(e)) { e.Handled = true; return; }
     }
@@ -186,10 +197,25 @@ public partial class MainWindow : Window, IFileDialogs
         settingsWindow.Show(this); // beside this one, which stays usable
     }
 
+    private GuideWindow? guideWindow;
+
+    public void ShowGuide(GuideViewModel form)
+    {
+        if (guideWindow is { } open)
+        {
+            if (open.WindowState == WindowState.Minimized) open.WindowState = WindowState.Normal;
+            open.Activate();
+            return;
+        }
+        guideWindow = new GuideWindow { DataContext = form };
+        guideWindow.Closed += (_, _) => guideWindow = null;
+        guideWindow.Show(this); // beside this one, also while a window that asks something is open
+    }
+
     public Task TerrainSettingsAsync(TerrainSettingsViewModel form) => new TerrainSettingsWindow { DataContext = form }.ShowDialog(this);
 
     /// <summary>The window in front: this one, or the one open above it, which asks something of its own.</summary>
-    private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible && (w is not SettingsWindow || w.IsActive)) ?? this;
+    private Window Front => OwnedWindows.LastOrDefault(w => w.IsVisible && w is not GuideWindow && (w is not SettingsWindow || w.IsActive)) ?? this;
 
     public Task GenerateAsync(GeneratorViewModel form) => new GeneratorWindow { DataContext = form }.ShowDialog(Front);
 

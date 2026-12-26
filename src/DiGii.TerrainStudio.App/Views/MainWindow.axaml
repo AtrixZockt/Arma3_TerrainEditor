@@ -220,7 +220,8 @@
             <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
           </MenuItem>
           <MenuItem Header="_Help">
-            <MenuItem Header="Keys and mouse…" Click="OnKeys" InputGesture="F1" />
+            <MenuItem Header="Manual" Command="{Binding GuideCommand}" InputGesture="F1" />
+            <MenuItem Header="Keys and mouse…" Click="OnKeys" InputGesture="Shift+F1" />
             <MenuItem Header="Open the log file" Click="OnOpenLog" />
             <Separator />
             <MenuItem Header="Look for a new version…" Command="{Binding SettingsCommand}" CommandParameter="Updates" />
