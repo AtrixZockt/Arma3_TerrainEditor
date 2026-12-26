@@ -63,7 +63,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ExportWrpCommand.NotifyCanExecuteChanged();
                 GenerateLayersCommand.NotifyCanExecuteChanged();
                 ImportObjectsCommand.NotifyCanExecuteChanged();
-                ImportZonesCommand.NotifyCanExecuteChanged();
+                ShapesCommand.NotifyCanExecuteChanged();
+                ExportShapesCommand.NotifyCanExecuteChanged();
                 ExportObjectsCommand.NotifyCanExecuteChanged();
                 ExportSelectedCommand.NotifyCanExecuteChanged();
                 CheckCommand.NotifyCanExecuteChanged();
@@ -76,7 +77,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 ImportHeightsCommand.NotifyCanExecuteChanged();
                 GenerateHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
-                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, ImportRoadsCommand, ExportRoadsCommand, AddSurfaceCommand, SatelliteCommand, CropCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+                foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, AddSurfaceCommand, SatelliteCommand, CropCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
@@ -291,13 +292,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
-    private async Task ImportZones()
-    {
-        if (dialogs is null) return;
-        var path = await dialogs.OpenFileAsync("Import zones", "Shapefile with areas (*.shp)", ["*.shp"]);
-        if (path is null || !await Session.ImportZonesAsync(path)) return;
-        Session.Tool = EditTool.Zone;
-    }
+    private Task Shapes() => Session.AskShapesAsync();
+
+    [RelayCommand(CanExecute = nameof(HasTerrain))]
+    private Task ExportShapes() => Session.AskShapesAsync(export: true);
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private Task ExportObjects(TbHeights heights) => ExportText(false, heights);
@@ -372,10 +370,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void RoadsMode() => Session.Tool = EditTool.Roads;
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void RoadTool(RoadTool tool) => Session.SetRoadTool(tool);
-    [RelayCommand(CanExecute = nameof(HasTerrain))]
-    private Task ImportRoads() => Session.AskImportRoadsAsync();
-    [RelayCommand(CanExecute = nameof(HasTerrain))]
-    private Task ExportRoads() => Session.AskExportRoadsAsync();
 
     /// <summary>Looks through the whole terrain for mistakes and shows what it found.</summary>
     [RelayCommand(CanExecute = nameof(HasTerrain))]

@@ -364,7 +364,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
         return wet > 3 * last;
     }
 
-    private static byte[] Turned(byte[] rgba)
+    internal static byte[] Turned(byte[] rgba)
     {
         for (int i = 0; i < rgba.Length; i += 4) (rgba[i], rgba[i + 2]) = (rgba[i + 2], rgba[i]);
         return rgba;

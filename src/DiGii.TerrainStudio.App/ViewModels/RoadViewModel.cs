@@ -226,9 +226,9 @@ public sealed partial class RoadViewModel : Tool
     public string FileText => session.Terrain is not { } t ? "" : session.RoadList.Count == 0 && !t.World.RoadsAreOwn ? "none yet"
         : !t.World.RoadsAreOwn ? "roads.shp, as it is" : session.RoadFile is null ? "roads.shp, once it has a folder on the project drive" : "roads.shp, written when you pack";
     [RelayCommand]
-    private Task Import() => session.AskImportRoadsAsync();
+    private Task Import() => session.AskShapesAsync(ShapeUse.Roads);
     [RelayCommand]
-    private Task Export() => session.AskExportRoadsAsync();
+    private Task Export() => session.AskShapesAsync(output: ShapeOutput.Roads);
     [RelayCommand]
     private void FitAgain() => session.FitRoadsAgain();
 

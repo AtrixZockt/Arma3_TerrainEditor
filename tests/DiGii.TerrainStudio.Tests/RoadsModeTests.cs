@@ -9,6 +9,7 @@ using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.App.ViewModels;
 using DiGii.TerrainStudio.App.Views;
 using DiGii.TerrainStudio.Editing;
+using DiGii.TerrainStudio.Formats.Shapes;
 using DiGii.TerrainStudio.Formats.Project;
 using DiGii.TerrainStudio.Rendering;
 using DiGii.TerrainStudio.Roads;
@@ -428,12 +429,13 @@ public class RoadsModeTests
         var d = new Desk(t, Hills);
         d.Draw((480, 640), (640, 660), (800, 640));
         d.Tap(PhysicalKey.Digit2);
-        var file = t.File("out.shp");
-        Assert.True(await d.Session.ExportRoadsAsync(file));
+        var file = t.File(d.Session.ShapeFileName(ShapeOutput.Roads));
+        Assert.True(await d.Session.ExportShapesAsync(Path.GetDirectoryName(file)!, [ShapeOutput.Roads], fromCorner: false));
         d.Session.DeleteRoad(d.Only.Id);
         HeadlessUi.Pump(5);
         Assert.Empty(d.Session.RoadList);
-        Assert.True(await d.Session.ImportRoadsAsync(file, replace: false));
+        var frame = d.Session.Terrain!.World.Mapframe;
+        Assert.True(await d.Session.ImportShapesAsync([new(ShapeFile.Open(file), ShapeUse.Roads) { RoadType = new(0, 0) }], new(frame.Easting, frame.Northing)));
         HeadlessUi.Pump(5);
         var road = d.Only;
         Assert.False(road.Fit); // the ground stays as it is until it is fitted

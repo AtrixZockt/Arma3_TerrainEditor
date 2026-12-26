@@ -162,6 +162,28 @@ public class LayoutTests
         d.Window.Close();
     });
 
+    [Fact]
+    public Task The_file_menu_has_all_that_comes_in_and_goes_out() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_File");
+        menu.Open();
+        HeadlessUi.Pump(5);
+        var groups = menu.Items.OfType<MenuItem>().Where(m => m.ItemCount > 0).ToList();
+        Assert.Equal(["_Import", "_Export"], groups.Select(g => g.Header as string));
+        foreach (var g in groups)
+        {
+            g.IsSubMenuOpen = true;
+            HeadlessUi.Pump(5);
+            EditorWindowTests.Shot(d.Window, $"menu-file{(g.Header as string)!.ToLowerInvariant()}.png");
+            foreach (var item in g.Items.OfType<MenuItem>().Where(i => i.ItemCount == 0)) Assert.True(item.Command?.CanExecute(item.CommandParameter), item.Header as string);
+            g.IsSubMenuOpen = false;
+        }
+        menu.Close();
+        d.Window.Close();
+    });
+
     private static List<string?> Items(Desk d)
     {
         var button = d.Window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "LayoutButton");

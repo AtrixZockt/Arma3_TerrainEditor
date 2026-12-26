@@ -124,6 +124,8 @@ public sealed class FakeDialogs : IFileDialogs
     public Func<GeneratorViewModel, Task>? OnGenerate { get; set; }
     public Func<CropViewModel, Task>? OnCrop { get; set; }
     public Task CropAsync(CropViewModel form) => OnCrop?.Invoke(form) ?? Task.CompletedTask;
+    public Func<ShapesViewModel, Task>? OnShapes { get; set; }
+    public Task ShapesAsync(ShapesViewModel form) => OnShapes?.Invoke(form) ?? Task.CompletedTask;
     public Task GenerateAsync(GeneratorViewModel form) => OnGenerate?.Invoke(form) ?? Task.CompletedTask;
     public Task<string?> OpenFolderAsync(string title) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     /// <summary>The settings the window was asked to show.</summary>

@@ -49,7 +49,33 @@
             <MenuItem Header="_Save" InputGesture="{Binding Session.Keys.Gestures[Save]}" Command="{Binding SaveCommand}" />
             <MenuItem Header="Save _as…" InputGesture="{Binding Session.Keys.Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
             <Separator />
-            <MenuItem Header="Export _WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
+            <MenuItem Header="_Import" IsVisible="{Binding ShowEditor}">
+              <MenuItem Header="Shapefiles…" Command="{Binding ShapesCommand}" ToolTip.Tip="Areas, lines and points from QGIS or Terrain Builder" />
+              <MenuItem Header="Heights…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
+              <MenuItem Header="Satellite picture…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
+              <MenuItem Header="Surface mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
+              <MenuItem Header="Objects from a text file">
+                <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+                <MenuItem Header="Heights above sea level…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+              </MenuItem>
+              <MenuItem Header="Compositions…" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
+            </MenuItem>
+            <MenuItem Header="_Export" IsVisible="{Binding ShowEditor}">
+              <MenuItem Header="_WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
+              <MenuItem Header="Shapefiles…" Command="{Binding ExportShapesCommand}" ToolTip.Tip="Zones, lines, roads, names, the selection and the frame, for QGIS or Terrain Builder" />
+              <MenuItem Header="Heights" ToolTip.Tip="The ground as it is now, with every layer that is shown">
+                <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
+                <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
+                <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
+                <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
+              </MenuItem>
+              <MenuItem Header="Satellite picture…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece" />
+              <MenuItem Header="Surface mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
+              <MenuItem Header="Objects as a text file">
+                <MenuItem Header="Heights above ground…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+                <MenuItem Header="Heights above sea level…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+              </MenuItem>
+            </MenuItem>
             <Separator />
             <MenuItem Header="_Pack" InputGesture="{Binding Session.Keys.Gestures[Pack]}" Command="{Binding PackCommand}" ToolTip.Tip="Writes what is out of date and packs the terrain into its mod" />
             <MenuItem Header="P_lay in Arma" InputGesture="{Binding Session.Keys.Gestures[Play]}" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is" />
@@ -138,11 +164,9 @@
             <MenuItem Header="Roads">
               <MenuItem Header="Draw a road" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
               <MenuItem Header="Find a gentle way" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="Looks for a road between two places that is not too steep" />
-              <Separator />
-              <MenuItem Header="Import…" Command="{Binding ImportRoadsCommand}" ToolTip.Tip="The lines of a shapefile, such as a roads.shp" />
-              <MenuItem Header="Export…" Command="{Binding ExportRoadsCommand}" ToolTip.Tip="As a shapefile. Packing writes the terrain's own roads.shp by itself." />
             </MenuItem>
             <Separator />
+            <MenuItem Header="Shapefiles…" Command="{Binding ShapesCommand}" ToolTip.Tip="Zones, heights, ground, walls, roads, objects and names from QGIS or Terrain Builder, and back" />
             <MenuItem Header="Crop or enlarge…" Command="{Binding CropCommand}" ToolTip.Tip="Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is." />
             <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />
           </MenuItem>
@@ -162,7 +186,6 @@
               <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
               <MenuItem Header="Heights above sea level…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
             </MenuItem>
-            <MenuItem Header="Import zones from a shapefile…" Command="{Binding ImportZonesCommand}" ToolTip.Tip="The areas of a .shp become zones, the holes in them clearings" />
             <Separator />
             <MenuItem Header="Export the selection as text">
               <MenuItem Header="Heights above ground…" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />

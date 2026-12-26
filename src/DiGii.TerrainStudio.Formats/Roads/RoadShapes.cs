@@ -71,26 +71,10 @@ public static partial class RoadShapes
     /// <summary>ID, ORDER and NAME, row by row (0 or nothing where they are empty or missing).</summary>
     private static List<(int Type, int Order, string Name)> ReadTable(string path)
     {
-        var table = new List<(int, int, string)>();
-        if (!File.Exists(path)) return table;
-        var d = File.ReadAllBytes(path);
-        if (d.Length < 33) return table;
-        int rows = BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(4));
-        int header = BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(8)), row = BinaryPrimitives.ReadUInt16LittleEndian(d.AsSpan(10));
-        int offset = 1;
-        var fields = new Dictionary<string, (int Start, int Size)>(StringComparer.OrdinalIgnoreCase);
-        for (int p = 32; p + 32 <= header && d[p] != 13; p += 32)
-        {
-            fields.TryAdd(Encoding.ASCII.GetString(d, p, 11).Split('\0')[0], (offset, d[p + 16]));
-            offset += d[p + 16];
-        }
-        for (int r = 0; r < rows && header + (r + 1) * row <= d.Length; r++)
-        {
-            string Of(string name) => fields.TryGetValue(name, out var f) ? Encoding.Latin1.GetString(d, header + r * row + f.Start, f.Size).Trim(' ', '\0') : "";
-            int Number(string name) => double.TryParse(Of(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? (int)v : 0;
-            table.Add((Number("ID"), Number("ORDER"), Of("NAME")));
-        }
-        return table;
+        var table = ShapeTable.Read(path);
+        int id = table.Find("ID"), order = table.Find("ORDER"), name = table.Find("NAME");
+        static int Number(string[] row, int column) => column >= 0 ? (int)(ShapeTable.Number(row[column]) ?? 0) : 0;
+        return [.. table.Rows.Select(r => (Number(r, id), Number(r, order), name >= 0 ? r[name] : ""))];
     }
 
     private static Dictionary<int, RoadType> ReadLibrary(string path)
@@ -173,35 +157,15 @@ public static partial class RoadShapes
         return kept;
     }
 
-    private static byte[] Table(IReadOnlyList<Road> roads)
-    {
-        (string Name, char Kind, int Size)[] fields = [("ID", 'N', 30), ("ORDER", 'N', 30), ("NAME", 'C', NameWidth)];
-        int header = 32 + fields.Length * 32 + 1, row = 1 + fields.Sum(f => f.Size);
-        var d = new byte[header + row * roads.Count + 1];
-        var today = DateTime.Today;
-        (d[0], d[1], d[2], d[3]) = (3, (byte)(today.Year - 1900), (byte)today.Month, (byte)today.Day);
-        BinaryPrimitives.WriteInt32LittleEndian(d.AsSpan(4), roads.Count);
-        BinaryPrimitives.WriteUInt16LittleEndian(d.AsSpan(8), (ushort)header);
-        BinaryPrimitives.WriteUInt16LittleEndian(d.AsSpan(10), (ushort)row);
-        d[29] = 0x57; // the language: Windows ANSI
-        for (int i = 0; i < fields.Length; i++)
-        {
-            int at = 32 + i * 32;
-            Encoding.ASCII.GetBytes(fields[i].Name, d.AsSpan(at));
-            (d[at + 11], d[at + 16]) = ((byte)fields[i].Kind, (byte)fields[i].Size);
-        }
-        d[header - 1] = 13;
-        for (int r = 0; r < roads.Count; r++)
-        {
-            var text = " " + roads[r].Type.ToString(CultureInfo.InvariantCulture).PadLeft(30) + roads[r].Order.ToString(CultureInfo.InvariantCulture).PadLeft(30) + Fitting(roads[r].Name).PadRight(NameWidth);
-            Encoding.Latin1.GetBytes(text, d.AsSpan(header + r * row));
-        }
-        d[^1] = 26;
-        return d;
-    }
+    private static byte[] Table(IReadOnlyList<Road> roads) => TableOf(roads).Write().Table;
 
-    // As Terrain Builder writes it. The game does not read it, other programs ask for it.
-    private const string Projection = """PROJCS["UTM destination coordinate system.",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",3],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",0],UNIT["Meter",1]]""";
+    /// <summary>The columns the game reads, and a row for each road.</summary>
+    public static ShapeTable TableOf(IReadOnlyList<Road> roads) => new(
+        [new("ID", 'N', 30), new("ORDER", 'N', 30), new("NAME", 'C', NameWidth)],
+        [.. roads.Select(r => new[] { r.Type.ToString(CultureInfo.InvariantCulture), r.Order.ToString(CultureInfo.InvariantCulture), Fitting(r.Name) })]);
+
+    /// <summary>The .prj as Terrain Builder writes it. The game does not read it, other programs ask for it.</summary>
+    public const string Projection = """PROJCS["UTM destination coordinate system.",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",3],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",0],UNIT["Meter",1]]""";
 
     /// <summary>RoadsLib.cfg with these kinds of road.</summary>
     public static string LibraryText(IEnumerable<RoadType> types)

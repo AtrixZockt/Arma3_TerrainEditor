@@ -387,7 +387,10 @@ public class ZoneEditingTests
             File.WriteAllBytes(file, Shape(5, [[Ring(easting + 100, 100, 200, false), Ring(easting + 150, 150, 50, true)], [Ring(easting + 600, 600, 100, false)], [Ring(easting + 9_000, 100, 50, false)]]));
             Assert.Equal(new[] { 0, 0, 1, 2 }, ShapeFile.Areas(file).Select(a => a.Record));
             Assert.Empty(ShapeFile.Lines(file));
-            Assert.True(await s.ImportZonesAsync(file));
+            var job = new ShapeJob(ShapeFile.Open(file), ShapeUse.Zones) { Recipe = new(s.Settings.Recipes[0].Name), FillZones = false };
+            bool corner = s.ShapesCountFromCorner(job.Layer.Parts);
+            Assert.Equal(easting == 0, corner);
+            Assert.True(await s.ImportShapesAsync([job], new(easting, 0)));
             Assert.Equal(new[] { ("woods 1", false, 4.0), ("woods clearing 1", true, 0.25), ("woods 2", false, 1.0) }, world.Zones.Select(z => (z.Name, z.KeepClear, z.Area / 10_000)));
             Assert.Equal(new Vector2(100, 100), world.Zones[0].Points[0]);
             Assert.Equal(4, world.Zones[0].Points.Length);
@@ -400,8 +403,7 @@ public class ZoneEditingTests
         Assert.Equal(0, world.LiveObjectCount);
 
         File.WriteAllText(t.File("bad.shp"), "no shapes");
-        Assert.False(await s.ImportZonesAsync(t.File("bad.shp")));
-        Assert.True(s.LastIsError);
+        Assert.Throws<FormatException>(() => ShapeFile.Open(t.File("bad.shp")));
     });
 
     /// <summary>A shapefile of polygons (5) or lines (3), each record with its rings.</summary>

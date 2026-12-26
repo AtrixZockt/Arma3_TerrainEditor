@@ -191,7 +191,17 @@ the picture itself. Surfaces goes back.
 - **Kinds of road** come from the terrain's `roadslib.cfg`. A new terrain starts with the usual ones and can have more (Road types
   panel). A `roadslib.cfg` written by hand is only read.
 - **Into the game:** a pack or Export WRP writes `roads.shp` only when roads were changed here, asks before it goes over a file the
-  editor did not write, and copies that file first. Import and Export in the Terrain menu take any shapefile with lines.
+  editor did not write, and copies that file first. Any shapefile with lines can become roads (Terrain › Shapefiles…).
+
+**Shapefiles** (File › Import or Export, also Terrain › Shapefiles…) come in from QGIS, Terrain Builder and other programs, and go out to them.
+
+- **Import:** add one or more `.shp` files and say what each becomes: areas become zones, heights or ground, lines become walls and
+  fences or roads, points become objects or place names. Models, names, surfaces, heights and road types can come from a column of
+  the file's table. All files together are one undo step.
+- **Where they lie:** whether a file counts from Terrain Builder's 200,000 or from the corner is found by itself, and the map shows
+  the shapes before anything is changed. Shapes outside the terrain are left out.
+- **Export:** zones, lines, roads, place names, the selected objects and the frame of the terrain, each as a file of its own with
+  a table. What was exported can be imported again.
 
 **Crop or enlarge** (Terrain › Crop or enlarge…) makes a new terrain out of the open one, which stays as it is.
 - **Frame:** drag it on the map or pull its corners; or take a size, type one, or put it around the land.
@@ -362,9 +372,7 @@ sea, and gaps under buildings.
 - **Uneven edge** lets the edge wander inwards, so the straight outline does not show. The random seed decides where
   things stand; Shuffle tries another.
 - **Recipes** are saved like brushes, for every terrain.
-- **From a shapefile:** Objects › Import zones from a shapefile takes its polygons as zones and their holes as
-  clearings, with or without Terrain Builder's easting. They stay empty until filled (right-click Zones in the
-  Hierarchy to fill all).
+- **From a shapefile:** Terrain › Shapefiles… takes its areas as zones and their holes as clearings.
 
 **Lines** (7) set objects along a line: walls, fences, barriers, street lamps, rows of trees, and poles with their wires.
 
@@ -442,7 +450,7 @@ where the 3D camera is.
 
 **Export and import** (File menu):
 
-- **Export WRP** (File menu) writes the 8WVR file pboProject packs. A file already there is copied to
+- **Export WRP** (File › Export › WRP…) writes the 8WVR file pboProject packs. A file already there is copied to
   `%LOCALAPPDATA%\DiGii Terrain Studio\backups` first (the five newest are kept, or as many as the settings say). The console lists what may
   cause trouble: models not found, objects outside the terrain, ground without material.
 - **Import objects** reads a Terrain Builder object text file into a new layer named after the file, as one undo

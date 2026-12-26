@@ -484,27 +484,6 @@ public sealed partial class EditorSession
 
     // ---- Areas of a shapefile ----
 
-    /// <summary>The areas of a shapefile become zones, the holes in them clearings. They are not filled yet.</summary>
-    public async Task<bool> ImportZonesAsync(string path)
-    {
-        if (Terrain is not { } t || History is null) return false;
-        var world = t.World;
-        if (await ReadOutlinesAsync(path) is not { Count: > 0 } outlines || Terrain != t) return false;
-        CommitZone();
-        var added = new List<Zone>();
-        int id = world.NewZoneId();
-        string file = Path.GetFileNameWithoutExtension(path);
-        foreach (var (points, hole) in outlines)
-        {
-            var z = NewZone(world, points, hole, id++);
-            z.Name = $"{file} {(hole ? "clearing " : "")}{added.Count(a => a.KeepClear == hole) + 1}";
-            added.Add(z);
-        }
-        Record($"Import {added.Count:N0} zones", steps => steps.Do(new ChangeZones("", world.Zones.ToArray(), [.. world.Zones, .. added])));
-        Info($"Imported {added.Count(z => !z.KeepClear):N0} zones and {added.Count(z => z.KeepClear):N0} clearings from {Path.GetFileName(path)}. They are not filled yet: right-click Zones in the Hierarchy to fill them all.");
-        return true;
-    }
-
     /// <summary>The outlines in a shapefile that lie on the terrain, in its metres; null when it cannot be read or holds none.</summary>
     private async Task<List<(Vector2[] Points, bool Hole)>?> ReadOutlinesAsync(string path)
     {
@@ -514,12 +493,9 @@ public sealed partial class EditorSession
         {
             var rings = await Task.Run(() => ShapeFile.Areas(path));
             if (rings.Count == 0) { Warn($"{Path.GetFileName(path)} holds no areas."); return null; }
-            // Terrain Builder adds 200,000 to the easting; a file drawn elsewhere may count from the corner.
-            bool Inside(Vector2 p) => p.X >= -1 && p.Y >= -1 && p.X <= world.SizeMeters + 1 && p.Y <= world.SizeMeters + 1;
-            int Count(double e, double n) => rings.Count(r => r.OnMap(e, n).Any(Inside));
             var frame = world.Mapframe;
-            bool plain = Count(frame.Easting, frame.Northing) < Count(0, 0);
-            var made = rings.Select(r => (Points: plain ? r.OnMap(0, 0) : r.OnMap(frame.Easting, frame.Northing), Hole: r.Clockwise < 0)).Where(r => r.Points.Any(Inside)).ToList();
+            bool plain = ShapesCountFromCorner(rings);
+            var made = rings.Select(r => (Points: plain ? r.OnMap(0, 0) : r.OnMap(frame.Easting, frame.Northing), Hole: r.Clockwise < 0)).Where(r => r.Points.Any(q => OnTerrain(world, q))).ToList();
             if (made.Count < rings.Count) Warn($"{rings.Count - made.Count:N0} areas lie outside the terrain and were left out.");
             return made;
         }

@@ -685,9 +685,9 @@ public sealed partial class HierarchyViewModel : Tool
     [RelayCommand]
     private void FitRoads() => session.FitRoadsAgain();
     [RelayCommand]
-    private Task ImportRoads() => session.AskImportRoadsAsync();
+    private Task ImportRoads() => session.AskShapesAsync(ShapeUse.Roads);
     [RelayCommand]
-    private Task ExportRoads() => session.AskExportRoadsAsync();
+    private Task ExportRoads() => session.AskShapesAsync(output: ShapeOutput.Roads);
 
     // ---- The menu of place names ----
 

@@ -66,6 +66,9 @@ public interface IFileDialogs
     /// <summary>The window that crops or enlarges the terrain; what to make is in its Result.</summary>
     Task CropAsync(ViewModels.CropViewModel form);
 
+    /// <summary>The window for shapefiles; it does what it is asked to by itself.</summary>
+    Task ShapesAsync(ViewModels.ShapesViewModel form);
+
     Task CopyTextAsync(string text);
 
     /// <summary>Opens a web page in the browser.</summary>
