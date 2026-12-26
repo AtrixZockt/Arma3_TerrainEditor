@@ -16,16 +16,20 @@ public sealed class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var session = new EditorSession();
-            session.Info("DiGii Terrain Studio " + typeof(App).Assembly.GetName().Version?.ToString(3));
+            session.Info("DiGii Terrain Studio " + UpdatesViewModel.Version);
             var window = new MainWindow();
-            window.DataContext = new MainWindowViewModel(session, window);
+            var model = new MainWindowViewModel(session, window, new VelopackUpdates());
+            window.DataContext = model;
             desktop.MainWindow = window;
+            desktop.Exit += (_, _) => model.Updates.Finish();
 
             // A WRP or project given on the command line (or dropped on the exe) opens right away.
             var file = desktop.Args?.FirstOrDefault(a => a.EndsWith(".wrp", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".dtsproj", StringComparison.OrdinalIgnoreCase));
             window.Opened += async (_, _) =>
             {
                 session.ApplySafety();
+                _ = model.Updates.StartAsync();
+                await model.FirstStartAsync();
                 if (await session.OfferSafetyCopiesAsync()) return;
                 if ((file ?? session.LastTerrain) is { } open) await session.OpenAsync(open);
             };

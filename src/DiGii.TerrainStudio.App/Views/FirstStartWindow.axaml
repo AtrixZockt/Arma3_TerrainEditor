@@ -1,0 +1,52 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.FirstStartWindow"
+        x:DataType="vm:FirstStartViewModel"
+        Title="DiGii Terrain Studio" Width="760" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="Border.row"><Setter Property="MinHeight" Value="52" /><Setter Property="Padding" Value="16,7" /><Setter Property="BorderBrush" Value="#292929" /><Setter Property="BorderThickness" Value="0,0,0,1" /></Style>
+    <Style Selector="Border.row TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Border.row Button"><Setter Property="MinHeight" Value="24" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Height="48" Padding="16,0">
+      <DockPanel>
+        <Button x:Name="StartButton" DockPanel.Dock="Right" MinHeight="24" Padding="18,0" Classes="primary" Content="Start" Click="OnStart" IsDefault="True" VerticalAlignment="Center" />
+        <TextBlock x:Name="NoteText" Classes="muted" Classes.warn="{Binding NoteWarns}" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <StackPanel>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="16">
+        <c:AppIcon Width="48" Height="48" />
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Classes="strong" Text="Before the first terrain" FontSize="18" LineHeight="24" />
+          <TextBlock Classes="muted" Text="What the program found on this PC. Everything here can be changed later in File › Settings." TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+      <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="On this PC" Margin="16,0" VerticalAlignment="Center" /></Border>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <Panel VerticalAlignment="Center"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasGame}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !HasGame}" /></Panel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="Arma 3" /><TextBlock x:Name="GameLine" Classes="muted" Text="{Binding GameText}" /></StackPanel>
+          <Button x:Name="ChooseGame" Grid.Column="2" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="arma" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+          <Panel VerticalAlignment="Center"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasFiles}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !HasFiles}" /></Panel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="The game's unpacked files" /><TextBlock x:Name="FilesLine" Classes="muted" Text="{Binding FilesText}" /></StackPanel>
+          <Button x:Name="ChooseDrive" Grid.Column="2" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="drive" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+      <Border Classes="row">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+          <Panel VerticalAlignment="Center" MinWidth="16"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasPacker}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding LacksPacker}" /></Panel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="A program that packs terrains" /><TextBlock x:Name="PackerLine" Classes="muted" Text="{Binding PackerText}" /></StackPanel>
+        </Grid>
+      </Border>
+    </StackPanel>
+  </DockPanel>
+</Window>

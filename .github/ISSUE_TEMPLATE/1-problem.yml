@@ -1,0 +1,70 @@
+name: Problem
+description: Something does not work, looks wrong or crashes
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One problem for each report, please. Look first whether [somebody reported it already](../issues?q=is%3Aissue).
+        You can write in English or German.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: And what did you expect instead? Pictures help; drop them into the field.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open a terrain with …
+        2. Click …
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where in the program?
+      options:
+        - Opening, saving, importing or exporting
+        - Placing and moving objects, prefabs, brush
+        - Zones and lines (forests, walls, fences, power lines)
+        - Shaping the ground
+        - Surfaces and satellite picture
+        - Roads
+        - Place names and terrain settings
+        - Checks, packing and starting the game
+        - Views, graphics or speed
+        - Installing and updating
+        - Somewhere else
+    validations:
+      required: true
+  - type: textarea
+    id: pc
+    attributes:
+      label: Version and PC
+      description: "In the program: Help › About… › Copy version and PC details. Then paste it here."
+      placeholder: |
+        Terrain Studio 0.9.0
+        Windows: …
+        Graphics card: …
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log file
+      description: |
+        Drop the file `log.txt` into this field: Help › Open the log file, or the folder `%LOCALAPPDATA%\DiGii Terrain Studio`.
+        **After a crash** take `log-before.txt` from the same folder, if you have started the program again since.
+        The log holds names of folders on your PC. Look through it before you send it.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: "For example: which mods the terrain uses, and whether it is a new one, from Terrain Builder or from a WRP. If you can share the terrain, say so."

@@ -207,6 +207,10 @@ public partial class MainWindow : Window, IFileDialogs
         return folders.FirstOrDefault()?.TryGetLocalPath();
     }
 
+    public Task FirstStartAsync(FirstStartViewModel form) => new FirstStartWindow { DataContext = form }.ShowDialog(this);
+
+    public Task AboutAsync(AboutViewModel form) => new AboutWindow { DataContext = form }.ShowDialog(this);
+
     public async Task CopyTextAsync(string text)
     {
         if (Front.Clipboard is { } clipboard) await clipboard.SetTextAsync(text);
@@ -234,7 +238,9 @@ public partial class MainWindow : Window, IFileDialogs
     protected override void OnDataContextChanged(EventArgs e)
     {
         base.OnDataContextChanged(e);
-        if (Model is { } m) m.Factory.PlaceOnScreen = PlaceOnScreen;
+        if (Model is not { } m) return;
+        m.Factory.PlaceOnScreen = PlaceOnScreen;
+        m.Updates.RestartWanted += Close;
     }
 
     /// <summary>The saved selections stand at the end of the Edit menu, the saved views at the end of the View menu.</summary>
@@ -331,5 +337,6 @@ public partial class MainWindow : Window, IFileDialogs
             closeConfirmed = true;
             Close();
         }
+        else m.Updates.WantsRestart = false;
     }
 }

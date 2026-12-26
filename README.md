@@ -3,18 +3,29 @@
 A free, open-source terrain editor for Arma 3 that replaces Terrain Builder: shape the ground, paint
 surfaces, place objects and roads in a real 3D view, then build and test with Mikero's tools or HEMTT.
 
-**Status:** early development (milestones M3, terrain and ground, and M4, build and test, in progress). It makes a new terrain from a
-mapframe (flat, from a heightmap file or from a WRP's heights) and saves it as a project; it also opens
-exported WRPs, saved projects and Terrain Builder projects (`.tv4p`, with object layers and template
-libraries; the Terrain Builder files are only read). Terrains show in 3D with their satellite image and every object as its
-real model (read from the P3D files on the project drive, with textures and Arma's multi materials), in a
-freely dockable layout with hierarchy, inspector, an asset browser with model pictures, and console. Objects can be
-selected, moved, turned, scaled, copied, replaced, placed, painted with a brush and filled into outlined zones, with undo,
-and exported as a WRP for pboProject. The ground can be shaped with brushes, on layers above the imported heights, and its surfaces painted.
-The satellite picture comes from a file or is made from the ground.
-The Build panel packs the terrain with pboProject or HEMTT and starts Arma 3 on it.
-Roads are drawn as curves, with the ground fitted to them; walls, fences, power lines and rows of trees are set along a line. Not there yet: place names. See
-[docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
+![The icon: two peaks and a sun](src/DiGii.TerrainStudio.App/Assets/icon.svg)
+
+It opens Terrain Builder projects (`.tv4p`, only read, never changed), exported WRPs and its own projects, or makes a new terrain
+from a heightmap, a WRP's heights or a generated island. Terrains show in 3D with their satellite picture and every object as its
+real model, and as a map. You shape the ground on layers, paint surfaces and the satellite picture, draw roads, fill zones with
+forest, set walls, fences and power lines along a line, place prefabs and Eden compositions, and set place names. The Build panel
+packs the terrain with pboProject or HEMTT and starts Arma 3 on it. It needs neither Terrain Builder nor GameRealisticMap.
+
+**Status:** version 0.9, the first for others to try. See [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
+
+## Installing
+
+Windows 10 or 11, 64-bit. Take `DiGiiTerrainStudio-win-Setup.exe` from the [releases](../../releases). It needs no administrator and no
+.NET, and puts the program into your user folder. Or take the `Portable.zip`, unpack it anywhere and start it from there.
+
+- Windows may warn about an unknown publisher, because the setup is not signed: More info › Run anyway.
+- For models, textures and surfaces the program needs the unpacked files of the game on a project drive (`P:\a3`): Arma 3 Tools make the
+  drive, Mikero's Arma3P unpacks the game onto it. To bring a terrain into the game you need pboProject or HEMTT.
+- **New versions** are loaded in the background and installed when you close the program; a note in the title bar says so. File › Settings ›
+  Updates changes that. The program only asks GitHub for the list of versions.
+- Uninstalling (Windows settings › Apps) leaves your terrains, settings and backups where they are: `%LOCALAPPDATA%\DiGii Terrain Studio`.
+- **Something is wrong?** Help › About… › Report a problem. After a crash, the log is `log.txt` in the folder above, or `log-before.txt` once
+  the program has been started again.
 
 ## Building
 

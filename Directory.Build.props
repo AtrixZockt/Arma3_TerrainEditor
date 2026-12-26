@@ -8,7 +8,7 @@
     <Product>DiGii Terrain Studio</Product>
     <Authors>DiGii and contributors</Authors>
     <Copyright>Copyright (c) 2026 DiGii and contributors</Copyright>
-    <Version>0.1.0</Version>
+    <Version>0.9.0</Version>
     <NeutralLanguage>en</NeutralLanguage>
     <!-- The vendored BIS libraries target netstandard and are not annotated for nullability. -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>

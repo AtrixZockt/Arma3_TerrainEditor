@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        xmlns:v="using:DiGii.TerrainStudio.App.Views"
         x:Class="DiGii.TerrainStudio.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="Settings" Width="640" Height="560" MinWidth="560" MinHeight="360" ShowInTaskbar="False"
@@ -108,6 +109,30 @@
               <c:PropertyRow Label="Field of view" IsChanged="{Binding FieldChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="field"><c:NumberField x:Name="FieldField" Text="{Binding Field, Mode=TwoWay}" Slider="{Binding FieldSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="From the top of the picture to the bottom: more shows more and makes things look smaller" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer x:Name="UpdatesPage" DataContext="{Binding Updates}" x:DataType="vm:UpdatesViewModel" IsVisible="{Binding $parent[Window].((vm:SettingsViewModel)DataContext).IsUpdates}">
+        <StackPanel>
+          <c:Section Title="Version">
+            <StackPanel>
+              <c:PropertyRow Label="This one"><TextBlock Classes="strong" Text="{Binding ThisVersion}" VerticalAlignment="Center" /></c:PropertyRow>
+              <c:PropertyRow Label="Newest">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock x:Name="NewestText" Classes="muted" Classes.good="{Binding IsGood}" Text="{Binding StateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Button x:Name="LookButton" Grid.Column="1" Content="{Binding ActionText}" Command="{Binding LookCommand}" />
+                </Grid>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+          <c:Section Title="New versions">
+            <StackPanel>
+              <c:PropertyRow Label="When there is one" IsChanged="{Binding WishChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="wish"><ComboBox x:Name="WishBox" ItemsSource="{x:Static vm:UpdatesViewModel.Wishes}" SelectedIndex="{Binding WishIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+              <c:PropertyRow Label="Test versions too" IsChanged="{Binding TestVersions}" ResetCommand="{Binding ResetCommand}" ResetParameter="tests"><CheckBox x:Name="TestsCheck" IsChecked="{Binding TestVersions, Mode=TwoWay}" Content="newer, less tried out" /></c:PropertyRow>
+              <c:PropertyRow Label=""><TextBlock Classes="muted" Text="The program only asks GitHub for the list of versions." VerticalAlignment="Center" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+          <c:Section Title="{Binding NewsTitle}" IsVisible="{Binding HasNews}"><v:NewsList Margin="20,6,20,10" /></c:Section>
         </StackPanel>
       </ScrollViewer>
 

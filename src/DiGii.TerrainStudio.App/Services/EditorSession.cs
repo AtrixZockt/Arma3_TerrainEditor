@@ -207,8 +207,23 @@ public sealed partial class EditorSession : ObservableObject
     public void Warn(string text) => Add(LogLevel.Warning, text);
     public void Error(string text) => Add(LogLevel.Error, text);
 
-    /// <summary>The log is also written beside the settings (%LOCALAPPDATA%\DiGii Terrain Studio\log.txt), new for every start.</summary>
+    /// <summary>
+    /// The log is also written beside the settings (%LOCALAPPDATA%\DiGii Terrain Studio\log.txt), new for every start. The one
+    /// before stays as log-before.txt: after a crash the program has been started again when somebody looks for it.
+    /// </summary>
     public string LogFile => Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "log.txt");
+
+    public string LogBefore => Path.Combine(Path.GetDirectoryName(LogFile)!, "log-before.txt");
+
+    private static string? crashLog;
+
+    /// <summary>The program ends because of an error nobody caught: what it was goes to the end of the log.</summary>
+    public static void LogCrash(object error)
+    {
+        if (crashLog is not { } file) return;
+        try { File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} Crash   {error}{Environment.NewLine}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
 
     private readonly object logLock = new();
     private bool logStarted;
@@ -222,7 +237,9 @@ public sealed partial class EditorSession : ObservableObject
                 if (!logStarted)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(LogFile)!);
+                    if (File.Exists(LogFile)) File.Move(LogFile, LogBefore, overwrite: true);
                     File.WriteAllText(LogFile, "");
+                    crashLog = LogFile;
                     logStarted = true;
                 }
                 File.AppendAllText(LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {level,-7} {text}{Environment.NewLine}");

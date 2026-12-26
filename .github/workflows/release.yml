@@ -1,0 +1,77 @@
+# Started by hand: Actions › Release › Run workflow. Makes the setup, the portable program and the update packages, writes the
+# change log from the commits since the last release, and puts it all into a release on GitHub.
+name: Release
+run-name: Release ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, such as 0.9.1 (or 0.9.1-beta.1 for a test version)"
+        required: true
+        type: string
+      publish:
+        description: "Publish it right away. Otherwise it waits as a draft, and nobody gets it before you publish it."
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: release
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  VERSION: ${{ inputs.version }}
+  REPO: ${{ github.server_url }}/${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # the change log needs the commits and tags
+
+      - name: Check the version
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$ ]] || { echo "::error::'$VERSION' is not a version. Write it like 0.9.1 or 0.9.1-beta.1, without a v."; exit 1; }
+          if git rev-parse -q --verify "refs/tags/v$VERSION" > /dev/null; then echo "::error::There is a release v$VERSION already."; exit 1; fi
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Write the change log
+        run: |
+          python tools/changelog.py "$VERSION" notes.md
+          { echo "# Version $VERSION"; echo; cat notes.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build the program
+        run: |
+          dotnet publish src/DiGii.TerrainStudio.App -c Release -r win-x64 --self-contained -p:Version="$VERSION" -o publish
+          cp notes.md publish/whats-new.md
+
+      - name: Get the release before, for small updates
+        continue-on-error: true # there is none before the first
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dotnet tool restore
+          dotnet vpk download github --repoUrl "$REPO" --token "$GH_TOKEN" --outputDir releases $([[ "$VERSION" == *-* ]] && echo --pre)
+
+      - name: Pack
+        run: bash tools/pack.sh "$VERSION" publish notes.md releases
+
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          dotnet vpk upload github --repoUrl "$REPO" --token "$GH_TOKEN" --outputDir releases \
+            --releaseName "Version $VERSION" --tag "v$VERSION" --targetCommitish "$GITHUB_SHA" \
+            $([[ "$VERSION" == *-* ]] && echo --pre) $([[ "$PUBLISH" == true ]] && echo --publish)

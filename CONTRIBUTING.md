@@ -1,0 +1,43 @@
+# Contributing
+
+Reports of problems and ideas go into the [issues](../../issues/new/choose). For larger changes, open an issue before you write code.
+
+## Building
+
+Windows and the .NET 10 SDK are all it needs:
+
+```
+dotnet build DiGii.TerrainStudio.slnx -c Release
+dotnet test --solution DiGii.TerrainStudio.slnx -c Release
+```
+
+Tests that need the game's files on a project drive skip themselves without them.
+[docs/DESIGN.md](docs/DESIGN.md) says how the program is built and why.
+
+## Titles of commits and pull requests
+
+The change log of a release is made from them, so they say where and what:
+
+```
+Roads - Fix a junction without a crossing
+Surfaces - Add a brush that keeps roads clear
+Views - Improve the speed of forests far away
+```
+
+| First word after the dash | In the change log under |
+|---|---|
+| Add | ADDED |
+| Fix | FIXED |
+| Improve | IMPROVED |
+| Change, Remove and all others | CHANGED |
+| anything, with `Translation -` in front | TRANSLATIONS |
+
+Titles that start with `Build`, `Docs`, `Tests` or `CI`, and commits with `[skip changelog]` in the text, are left out.
+
+## Making a release
+
+1. For a word before the list, write `docs/releases/<version>.md` and push it. It is optional, but the first release needs it.
+2. On GitHub: Actions › Release › Run workflow. Type the version (`0.9.1`, or `0.9.1-beta.1` for a test version).
+3. The release waits as a draft under Releases. Read it, change what you like, and press Publish. Installed programs find it from then on.
+
+`tools/pack.sh` makes the same files on your own PC, without uploading anything.

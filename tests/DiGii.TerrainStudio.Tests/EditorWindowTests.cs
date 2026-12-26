@@ -135,6 +135,10 @@ public sealed class FakeDialogs : IFileDialogs
     /// <summary>The settings the window was asked to show.</summary>
     public SettingsViewModel? SettingsShown { get; private set; }
     public void ShowSettings(SettingsViewModel form) => SettingsShown = form;
+    public Func<FirstStartViewModel, Task>? OnFirstStart { get; set; }
+    public Task FirstStartAsync(FirstStartViewModel form) => OnFirstStart?.Invoke(form) ?? Task.CompletedTask;
+    public AboutViewModel? AboutShown { get; private set; }
+    public Task AboutAsync(AboutViewModel form) { AboutShown = form; return Task.CompletedTask; }
     public string? Copied { get; private set; }
     public Task CopyTextAsync(string text) { Copied = text; return Task.CompletedTask; }
     public string? PageOpened { get; private set; }

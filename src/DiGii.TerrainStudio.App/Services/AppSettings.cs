@@ -66,6 +66,13 @@ public sealed class AppSettings
     /// <summary>The terrain used last opens by itself at the start.</summary>
     public bool OpenLastTerrain { get; set; }
 
+    /// <summary>What happens with newer versions of the program, and whether those still being tried out count.</summary>
+    public UpdateWish Updates { get; set; }
+    public bool TestVersions { get; set; }
+
+    /// <summary>The window of the first start has been seen.</summary>
+    public bool FirstStartDone { get; set; }
+
     public List<RecentTerrain> Recent { get; set; } = new();
 
     /// <summary>The object brush as it was last used.</summary>
@@ -177,6 +184,8 @@ public sealed class AppSettings
                 if (s is not null)
                 {
                     s.FilePath = path;
+                    if (!Enum.IsDefined(s.Updates)) s.Updates = UpdateWish.Install;
+                    s.FirstStartDone |= s.Recent.Count > 0; // used before there was such a window
                     s.Brush.Clamp();
                     s.Sculpt.Clamp();
                     (s.Graphics ??= new()).Clamp();

@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             x:Class="DiGii.TerrainStudio.App.Views.NewsList"
+             x:DataType="vm:UpdatesViewModel">
+  <StackPanel Spacing="4">
+    <ItemsControl ItemsSource="{Binding News}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="x:String">
+          <Grid ColumnDefinitions="12,*" Margin="0,2">
+            <Ellipse Width="4" Height="4" Fill="{DynamicResource StudioMutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6,0,0" />
+            <TextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <Button Classes="link" Content="All changes" Command="{Binding ShowAllCommand}" />
+  </StackPanel>
+</UserControl>

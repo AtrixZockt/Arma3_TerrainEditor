@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.AboutWindow"
+        x:DataType="vm:AboutViewModel"
+        Title="About DiGii Terrain Studio" Width="520" SizeToContent="Height" CanResize="False" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,0">
+      <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button x:Name="CopyButton" MinHeight="24" Content="{Binding CopyText}" Command="{Binding CopyCommand}" ToolTip.Tip="For a report of a problem: version, Windows, graphics card and memory. No names and no folders." />
+        <Button MinHeight="24" Classes="primary" Content="Close" Click="OnClose" IsDefault="True" IsCancel="True" />
+      </StackPanel>
+    </Border>
+    <StackPanel>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="18" Margin="20,20,20,16">
+        <c:AppIcon Width="72" Height="72" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Spacing="8">
+          <StackPanel>
+            <TextBlock Classes="strong" Text="DiGii Terrain Studio" FontSize="18" LineHeight="24" />
+            <TextBlock x:Name="VersionLine" Text="{Binding VersionText}" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="A free terrain editor for Arma 3. Open source under the MIT License. © 2026 DiGii and contributors." TextWrapping="Wrap" />
+          <TextBlock Classes="muted" Text="Not made or endorsed by Bohemia Interactive." TextWrapping="Wrap" />
+        </StackPanel>
+      </Grid>
+      <c:Section Title="Links">
+        <StackPanel Margin="20,8,20,12" Spacing="4" HorizontalAlignment="Left">
+          <Button Classes="link" Content="Source code on GitHub" Command="{Binding SourceCommand}" />
+          <Button Classes="link" Content="Report a problem" Command="{Binding ReportCommand}" />
+          <Button Classes="link" Content="Licences of the parts used" Command="{Binding LicencesCommand}" />
+        </StackPanel>
+      </c:Section>
+    </StackPanel>
+  </DockPanel>
+</Window>

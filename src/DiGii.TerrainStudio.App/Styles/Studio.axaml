@@ -16,6 +16,7 @@
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
   <Style Selector="TextBlock.warn"><Setter Property="Foreground" Value="{DynamicResource StudioWarnBrush}" /></Style>
+  <Style Selector="TextBlock.good"><Setter Property="Foreground" Value="{DynamicResource StudioGoodBrush}" /></Style>
   <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource StudioErrorBrush}" /></Style>
 
   <!-- The menu bar: grey under the mouse, the open lists below it blue. -->
@@ -24,6 +25,17 @@
   </Style>
 
   <!-- A row of buttons at the top of a panel. -->
+  <!-- Text that opens a web page. -->
+  <Style Selector="Button.link">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="#7DB4E6" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="MinHeight" Value="20" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.link:pointerover"><Setter Property="Background" Value="Transparent" /><Setter Property="Foreground" Value="#A9CFF2" /></Style>
+
   <Style Selector="Border.strip">
     <Setter Property="Height" Value="28" />
     <Setter Property="Padding" Value="6,0" />

@@ -46,9 +46,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly EditorSession session;
     private readonly DispatcherTimer saving;
 
-    public SettingsViewModel(EditorSession session)
+    public SettingsViewModel(EditorSession session, UpdatesViewModel? updates = null)
     {
         this.session = session;
+        Updates = updates ?? new UpdatesViewModel(session, session.Dialogs, null);
         saving = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         saving.Tick += (_, _) => Flush();
         KeyGroup Group(string title, params (StudioKey, string)[] keys) => new(title, [.. keys.Select(k => new KeyRow(k.Item1, k.Item2, this))]);
@@ -82,13 +83,15 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ---- Pages ----
 
-    public IReadOnlyList<string> Pages { get; } = ["General", "Graphics", "Camera", "Keys"];
+    public IReadOnlyList<string> Pages { get; } = ["General", "Graphics", "Camera", "Keys", "Updates"];
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsGraphics), nameof(IsCamera), nameof(IsKeys))] private string page = "General";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsGraphics), nameof(IsCamera), nameof(IsKeys), nameof(IsUpdates))] private string page = "General";
     public bool IsGeneral => Page == "General";
     public bool IsGraphics => Page == "Graphics";
     public bool IsCamera => Page == "Camera";
     public bool IsKeys => Page == "Keys";
+    public bool IsUpdates => Page == "Updates";
+    public UpdatesViewModel Updates { get; }
     partial void OnPageChanged(string value) => StopWaiting();
 
     // ---- General ----

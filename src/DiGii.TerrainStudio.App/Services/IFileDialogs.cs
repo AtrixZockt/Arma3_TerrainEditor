@@ -72,6 +72,12 @@ public interface IFileDialogs
     /// <summary>The window that draws the terrain as a map; it saves and copies by itself.</summary>
     Task TerrainPictureAsync(ViewModels.TerrainPictureViewModel form);
 
+    /// <summary>What was found on this PC, at the first start.</summary>
+    Task FirstStartAsync(ViewModels.FirstStartViewModel form);
+
+    /// <summary>Help › About.</summary>
+    Task AboutAsync(ViewModels.AboutViewModel form);
+
     Task CopyTextAsync(string text);
     Task CopyPictureAsync(Avalonia.Media.Imaging.Bitmap picture);
 

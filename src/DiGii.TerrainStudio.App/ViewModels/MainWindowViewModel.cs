@@ -18,8 +18,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly IFileDialogs? dialogs;
 
-    public MainWindowViewModel(EditorSession session, IFileDialogs? dialogs = null)
+    public MainWindowViewModel(EditorSession session, IFileDialogs? dialogs = null, IUpdates? updates = null)
     {
+        Updates = new UpdatesViewModel(session, dialogs, updates);
         Session = session;
         this.dialogs = dialogs;
         Factory = new StudioDockFactory(session);
@@ -138,13 +139,27 @@ public sealed partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Newer versions of the program.</summary>
+    public UpdatesViewModel Updates { get; }
+
+    [RelayCommand]
+    private Task About() => dialogs?.AboutAsync(new AboutViewModel(Session, dialogs)) ?? Task.CompletedTask;
+
+    /// <summary>The first time the program is used, what it found on this PC.</summary>
+    public async Task FirstStartAsync()
+    {
+        if (Session.Settings.FirstStartDone || dialogs is null) return;
+        await dialogs.FirstStartAsync(new FirstStartViewModel(Session, settings ??= new SettingsViewModel(Session, Updates)));
+        Start.RefreshRecent();
+    }
+
     private SettingsViewModel? settings;
 
     /// <summary>The settings of the program. The window stays open beside this one; asked for again it comes to the front.</summary>
     [RelayCommand]
     private void Settings(string? page = null)
     {
-        settings ??= new SettingsViewModel(Session);
+        settings ??= new SettingsViewModel(Session, Updates);
         if (page is not null) settings.Page = page;
         dialogs?.ShowSettings(settings);
     }

@@ -97,7 +97,7 @@ public sealed partial class StartViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelected))] private RecentItem? selected;
     public bool HasSelected => Selected is not null;
 
-    public string Version { get; } = "Terrain Studio " + typeof(StartViewModel).Assembly.GetName().Version?.ToString(2);
+    public string Version { get; } = "Terrain Studio " + UpdatesViewModel.Version;
 
     public string DriveText => session.Settings.EffectiveProjectDrive() is { } d
         ? (d.Length > 3 ? d.TrimEnd('\\', '/') : d) : "not found";

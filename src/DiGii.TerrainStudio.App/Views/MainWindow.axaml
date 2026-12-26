@@ -14,6 +14,7 @@
         WindowStartupLocation="CenterScreen"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaTitleBarHeightHint="28"
+        Icon="/Assets/icon.ico"
         DragDrop.AllowDrop="True">
 
   <!-- The window draws its own title bar (below), so Avalonia's is left empty. -->
@@ -221,9 +222,33 @@
           <MenuItem Header="_Help">
             <MenuItem Header="Keys and mouse…" Click="OnKeys" InputGesture="F1" />
             <MenuItem Header="Open the log file" Click="OnOpenLog" />
+            <Separator />
+            <MenuItem Header="Look for a new version…" Command="{Binding SettingsCommand}" CommandParameter="Updates" />
+            <MenuItem Header="About…" Command="{Binding AboutCommand}" />
           </MenuItem>
         </Menu>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Panel DataContext="{Binding Updates}" x:DataType="vm:UpdatesViewModel" IsVisible="{Binding HasNote}" VerticalAlignment="Center" Margin="0,0,10,0" WindowDecorationProperties.ElementRole="User">
+            <Button x:Name="NewVersion" Classes="primary" Height="20" MinHeight="20" Padding="10,0" CornerRadius="10" Content="{Binding NoteText}" Command="{Binding FlipCommand}" WindowDecorationProperties.ElementRole="User" />
+            <Popup PlacementTarget="{Binding #NewVersion}" Placement="BottomEdgeAlignedRight" VerticalOffset="4" IsOpen="{Binding IsOpen, Mode=TwoWay}" IsLightDismissEnabled="True">
+              <Border x:Name="NewVersionNote" Width="380" Background="{DynamicResource StudioPanelBrush}" BorderBrush="#4A4A4A" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                  <StackPanel Margin="16,12,16,10">
+                    <TextBlock Classes="strong" Text="{Binding Title}" FontSize="14" LineHeight="20" />
+                    <TextBlock Classes="muted" Text="{Binding SubTitle}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="What is new" Margin="16,0" VerticalAlignment="Center" /></Border>
+                  <v:NewsList Margin="16,8,16,10" />
+                  <Border BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,10">
+                    <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+                      <Button MinHeight="24" Content="Later" Command="{Binding LaterCommand}" />
+                      <Button x:Name="GoButton" MinHeight="24" Classes="primary" Content="{Binding GoText}" Command="{Binding GoCommand}" />
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Border>
+            </Popup>
+          </Panel>
           <Button Classes="icon window" Click="OnMinimise" WindowDecorationProperties.ElementRole="MinimizeButton"><c:Glyph Data="{x:Static c:Icons.Minimise}" /></Button>
           <Button Classes="icon window" Click="OnMaximise" WindowDecorationProperties.ElementRole="MaximizeButton"><c:Glyph x:Name="MaximiseGlyph" Data="{x:Static c:Icons.Maximise}" /></Button>
           <Button Classes="icon window close" Click="OnExit" WindowDecorationProperties.ElementRole="CloseButton"><c:Glyph Data="{x:Static c:Icons.WindowClose}" /></Button>

@@ -1,0 +1,21 @@
+name: Idea
+description: Something new, or something that could be easier
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What do you want to do?
+      description: The goal on your terrain, not only the button you miss. You can write in English or German.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+      description: In Terrain Studio, Terrain Builder or another program, or not at all.
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it work?
+      description: Pictures and sketches are welcome.
