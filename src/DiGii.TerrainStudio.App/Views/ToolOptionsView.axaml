@@ -11,6 +11,9 @@
     <Style Selector="v|ToolOptionsView.narrow TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="v|ToolOptionsView.tight TextBlock.name"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="v|ToolOptionsView.medium StackPanel.long TextBlock.word"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="v|ToolOptionsView.small StackPanel.areas TextBlock.say"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="v|ToolOptionsView.smaller StackPanel.areas.ground TextBlock.say"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="StackPanel.fills TextBlock.name"><Setter Property="IsVisible" Value="False" /></Style>
   </UserControl.Styles>
   <Panel ClipToBounds="True">
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSelect}">
@@ -164,7 +167,20 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ruler}" /><TextBlock Text="Show the lengths" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSculpt}">
+    <StackPanel Classes="areas" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.Fill.IsActive}">
+      <ToggleButton x:Name="AreaEdit" IsChecked="{Binding Sculpt.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="Pick an area, drag its corners, click an edge to add one">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="AreaDraw" IsChecked="{Binding Sculpt.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline and fill it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="Draw area" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <TextBlock Classes="muted say" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="AreaLayer" Width="130" ItemsSource="{Binding Sculpt.Fill.Layers}" SelectedIndex="{Binding Sculpt.Fill.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the area" />
+      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="Fill the area again after each change of its outline or settings">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="Fill again as I edit" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.ShowsBrushes}">
       <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="Raise the ground; Ctrl lowers it">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="Raise" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
@@ -176,7 +192,7 @@
       <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
       <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the changes" />
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsGround}">
+    <StackPanel Classes.fills="{Binding Ground.Fill.IsActive}" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsGround}">
       <c:Choice x:Name="SurfacePage" IsChecked="{Binding Ground.IsSurfacePage, Mode=TwoWay}" ToolTip.Tip="Paint which surface lies where">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Drop}" /><TextBlock Classes="name" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
@@ -193,7 +209,20 @@
           <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Stamp}" /><TextBlock Classes="word" Text="Set the source" VerticalAlignment="Center" /></StackPanel>
         </ToggleButton>
       </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding !Ground.IsPicturePage}">
+      <StackPanel Classes="areas ground" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.Fill.IsActive}">
+      <ToggleButton x:Name="GroundAreaEdit" IsChecked="{Binding Ground.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="Pick an area, drag its corners, click an edge to add one">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="GroundAreaDraw" IsChecked="{Binding Ground.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline and fill it">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="Draw area" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <TextBlock Classes="muted say" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="AreaSurface" Width="130" ItemsSource="{Binding Ground.Fill.Surfaces}" SelectedIndex="{Binding Ground.Fill.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What the area is filled with. Ctrl and a click pick it from the ground." />
+      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="Fill the area again after each change of its outline or settings">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="Fill again as I edit" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.ShowsBrushes}">
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasRadius}">
         <TextBlock Classes="muted name" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
         <c:NumberField Width="120" Text="{Binding Ground.Radius, Mode=TwoWay}" Slider="{Binding Ground.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />

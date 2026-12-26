@@ -141,6 +141,12 @@ public sealed class TerrainWorld
     /// </summary>
     public List<Lines.ObjectLine> Lines { get; } = new();
 
+    /// <summary>
+    /// Outlines filled with a height or a surface, in the order they were filled: a later one lies over the earlier. As with zones,
+    /// one in this list is only ever replaced (<see cref="Editing.ChangeAreas"/>).
+    /// </summary>
+    public List<Areas.FilledArea> FilledAreas { get; } = new();
+
     /// <summary>What the checks found and the owner of the terrain means to be so. Changed only by <see cref="Checks.IgnoreFindings"/>.</summary>
     public HashSet<Checks.IgnoredFinding> IgnoredFindings { get; } = new();
 
@@ -196,6 +202,7 @@ public sealed class TerrainWorld
         foreach (var (file, print) in LibraryFiles) copy.LibraryFiles[file] = print;
         copy.Zones.AddRange(Zones);
         copy.Lines.AddRange(Lines);
+        copy.FilledAreas.AddRange(FilledAreas);
         copy.IgnoredFindings.UnionWith(IgnoredFindings);
         return copy;
     }

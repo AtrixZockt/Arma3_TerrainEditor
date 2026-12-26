@@ -41,6 +41,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         session.RoadsChanged += () => { if (session.IsRoads) OnPropertyChanged(nameof(Hints)); };
         session.MeasureChanged += () => { if (session.IsMeasure) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
+        session.AreasChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
+        session.AreaOutlineChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
         session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
@@ -434,8 +436,19 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] MapHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), SceneHint];
     private Hint[] MapToolHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), SceneHint];
 
+    private Hint[] FillHints()
+    {
+        if (Session.IsPickingHeight) return [new("Click", "take the height"), new("Esc", "cancel")];
+        if (Session.DrawsArea)
+            return Session.AreaDrawing.Count == 0 ? [new("Click", "first corner"), Fly, Look, new("Esc", Session.AreaList.Any() ? "back to the areas" : "done")]
+                : [new("Click", "next corner"), new(Session.AreaDrawing.Count > 2 ? "Click the first" : "Enter", "close and fill it"), new("Backspace", "take back the last"), new("Esc", "cancel")];
+        if (Session.SelectedArea is not { } a) return [new("Click", "pick an area"), Fly, Look, UndoHint, new("Esc", "done")];
+        return [new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", Session.AreaCorner >= 0 ? "remove it" : "delete the area"), new("Enter", a is { IsFilled: true, Stale: false } ? "done" : "fill it"), UndoHint];
+    }
+
     private Hint[] SculptHints()
     {
+        if (Session.IsFill) return FillHints();
         var back = new Hint(Session.Keys.Text(StudioKey.Terrain), "back to objects");
         var tool = Session.Sculpt.Tool;
         if (tool == Editing.HeightTool.Ramp) return [new("Drag", "from one end to the other"), new("Ctrl+wheel", "width"), UndoHint, back];
@@ -457,6 +470,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] PaintHints()
     {
         if (Session.IsPicture) return PictureHints();
+        if (Session.IsFill) return FillHints();
         var hints = new List<Hint>
         {
             Session.Paint.Tool switch

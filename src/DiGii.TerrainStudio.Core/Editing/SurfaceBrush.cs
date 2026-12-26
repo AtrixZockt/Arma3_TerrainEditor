@@ -20,6 +20,8 @@ public enum SurfaceTool
     Restore,
     /// <summary>Takes the rarest surfaces out of every tile that holds more than the game draws.</summary>
     Fit,
+    /// <summary>Covers the inside of an outline, which can still be changed later (<see cref="AreaWork"/>).</summary>
+    Area,
 }
 
 /// <summary>What a surface brush does. A pixel has one surface and no shades, so soft edges and thin cover are patches.</summary>
@@ -141,6 +143,52 @@ public sealed class SurfaceStroke(TerrainWorld world, SurfaceMask mask, SurfaceB
         return made;
     }
 
+    /// <summary>Covers the inside of an outline.</summary>
+    /// <param name="uneven">Metres by which the edge may leave it.</param>
+    /// <param name="held">Pixels to leave as they are.</param>
+    public PixelArea Cover(Vector2[] outline, float uneven, IReadOnlySet<int> held)
+    {
+        changed = PixelArea.Empty;
+        if (outline.Length < 3) return changed;
+        var (lo, hi) = (outline.Aggregate(Vector2.Min), outline.Aggregate(Vector2.Max));
+        if (hi.X + uneven < 0 || hi.Y + uneven < 0 || lo.X - uneven > mask.Size * mask.Resolution || lo.Y - uneven > mask.Size * mask.Resolution) return changed;
+        var (x0, y0) = mask.PixelAt(MathF.Max(0, lo.X - uneven), hi.Y + uneven);
+        var (x1, y1) = mask.PixelAt(hi.X + uneven, MathF.Max(0, lo.Y - uneven));
+        int width = x1 - x0 + 1;
+        var (left, top) = mask.WorldAt(x0, y0);
+        var inside = Areas.AreaRaster.Inside(outline, left, top, mask.Resolution, -mask.Resolution, width, y1 - y0 + 1, MathF.Max(mask.Resolution, uneven * 1.2f));
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                float d = inside[x - x0 + (y - y0) * width];
+                if (d <= -uneven || mask[x, y] == brush.Surface || held.Contains(x + y * mask.Size)) continue;
+                var (wx, wz) = mask.WorldAt(x, y);
+                if (uneven > 0 && d < uneven && d + Math.Clamp(HeightStroke.Bumps(wx / (uneven * 2.5f), wz / (uneven * 2.5f), brush.Seed + 40) * 1.6f, -1, 1) * uneven <= 0) continue;
+                if ((brush.Cover >= 1 || Patch(wx, wz) < brush.Cover) && Allowed(x, y, wx, wz)) Put(x, y, brush.Surface);
+            }
+        return changed;
+    }
+
+    /// <summary>Gives back what lay under a filled area before it. What was painted there since stays.</summary>
+    /// <param name="held">Takes the pixels that were painted since: areas below this one leave them too.</param>
+    public PixelArea GiveBack(Areas.AreaPaint paint, HashSet<int> held)
+    {
+        changed = PixelArea.Empty;
+        foreach (var (t, (was, now)) in paint.Blocks)
+        {
+            int left = t % columns * N, top = t / columns * N;
+            for (int i = 0; i < was.Length; i++)
+            {
+                if (now[i] == SavedMask.Nothing) continue;
+                int x = left + i % N, y = top + i / N, p = x + y * mask.Size;
+                if (held.Contains(p)) continue;
+                if (mask[x, y] == now[i]) Write(x, y, was[i]);
+                else held.Add(p);
+            }
+        }
+        return changed;
+    }
+
     /// <summary>The step for the history, or null when nothing changed. The mask is as after it already.</summary>
     public ChangeSurfaces? Finish()
     {
@@ -150,7 +198,7 @@ public sealed class SurfaceStroke(TerrainWorld world, SurfaceMask mask, SurfaceB
             var now = Copy(t);
             if (!now.AsSpan().SequenceEqual(was)) tiles.Add((t, was, now));
         }
-        return tiles.Count == 0 ? null : new ChangeSurfaces(brush.Tool switch { SurfaceTool.Blend => "Blend surfaces", SurfaceTool.Roads => "Paint along roads", SurfaceTool.Restore => "Restore imported surfaces", SurfaceTool.Fit => "Fit tiles to six surfaces", SurfaceTool.Fill => "Fill with " + mask.Surfaces[brush.Surface].Name, _ => "Paint " + mask.Surfaces[brush.Surface].Name }, tiles);
+        return tiles.Count == 0 ? null : new ChangeSurfaces(brush.Tool switch { SurfaceTool.Blend => "Blend surfaces", SurfaceTool.Roads => "Paint along roads", SurfaceTool.Restore => "Restore imported surfaces", SurfaceTool.Fit => "Fit tiles to six surfaces", SurfaceTool.Fill or SurfaceTool.Area => "Fill with " + mask.Surfaces[brush.Surface].Name, _ => "Paint " + mask.Surfaces[brush.Surface].Name }, tiles);
     }
 
     private void Dab(Vector2 at)
@@ -362,6 +410,9 @@ public sealed class ChangeSurfaces(string name, IReadOnlyList<(int Tile, byte[] 
 
     /// <summary>Pixels that have another surface.</summary>
     public int Pixels => tiles.Sum(t => { int n = 0; for (int i = 0; i < t.Before.Length; i++) if (t.Before[i] != t.After[i]) n++; return n; });
+
+    /// <summary>The blocks of the mask it touches, with their pixels before and after.</summary>
+    public IReadOnlyList<(int Tile, byte[] Before, byte[] After)> Tiles => tiles;
 
     private ObjectChange Write(TerrainWorld world, bool after)
     {

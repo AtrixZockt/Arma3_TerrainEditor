@@ -41,6 +41,7 @@ public sealed partial class GroundViewModel : Tool
     {
         this.session = session;
         Picture = new PictureViewModel(session);
+        Fill = new FillViewModel(session, Areas.AreaKind.Surface);
         Id = "Ground";
         Title = "Ground";
         PaletteItem.Follow(session, Tools);
@@ -48,7 +49,7 @@ public sealed partial class GroundViewModel : Tool
         session.SurfacesChanged += Refresh;
         session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsGroundBusy)) Refresh();
+            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsFill) or nameof(EditorSession.IsGroundBusy)) Refresh();
             else if (e.PropertyName is nameof(EditorSession.CursorText)) QueueCursor();
         };
         session.ObjectsChanged += change => { if (change.Surface is not null) QueueCursor(); };
@@ -59,6 +60,10 @@ public sealed partial class GroundViewModel : Tool
     private SurfaceSettings S => session.Paint;
     private static SurfaceSettings First => SurfaceSettings.First;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+    /// <summary>The page for filled areas, in place of the brushes'.</summary>
+    public FillViewModel Fill { get; }
+    public bool ShowsBrushes => !IsPicturePage && !session.IsFill;
 
     // ---- The two pages ----
 
@@ -81,6 +86,7 @@ public sealed partial class GroundViewModel : Tool
     [
         new(SurfaceTool.Paint, Icons.Drop), new(SurfaceTool.Blend, Icons.Blend), new(SurfaceTool.Fill, Icons.Bucket),
         new(SurfaceTool.Roads, Icons.Along), new(SurfaceTool.Everywhere, Icons.Rules), new(SurfaceTool.Restore, Icons.Reset),
+        new(SurfaceTool.Area, Icons.Area),
     ];
 
     [RelayCommand]
@@ -91,7 +97,7 @@ public sealed partial class GroundViewModel : Tool
     public bool IsRoads => S.Tool == SurfaceTool.Roads;
     public bool IsBlend => S.Tool == SurfaceTool.Blend;
     public bool IsRules => S.Tool == SurfaceTool.Everywhere;
-    public bool HasRadius => S.Tool is not (SurfaceTool.Fill or SurfaceTool.Everywhere);
+    public bool HasRadius => S.Tool is not (SurfaceTool.Fill or SurfaceTool.Everywhere or SurfaceTool.Area);
     public bool HasSurface => S.Tool is not (SurfaceTool.Blend or SurfaceTool.Restore);
     public bool HasCover => S.Tool is SurfaceTool.Paint or SurfaceTool.Fill or SurfaceTool.Everywhere;
     public bool HasGrain => S.Tool is SurfaceTool.Paint or SurfaceTool.Everywhere;

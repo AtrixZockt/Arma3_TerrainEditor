@@ -70,6 +70,7 @@ public sealed partial class EditorSession
         CommitHeights();
         EndPaint();
         CommitRoad();
+        CommitArea();
     }
 
     /// <summary>

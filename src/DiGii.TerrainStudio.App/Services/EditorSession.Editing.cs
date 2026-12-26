@@ -122,6 +122,7 @@ public sealed partial class EditorSession
     partial void OnToolChanged(EditTool oldValue, EditTool newValue)
     {
         if (oldValue is not (EditTool.Sculpt or EditTool.Ground or EditTool.Roads)) objectsTool = oldValue;
+        LeaveFill();
         LeaveSculpt();
         LeaveGround();
         EndStroke();
@@ -150,6 +151,7 @@ public sealed partial class EditorSession
         ViewChanged?.Invoke();
         if (IsFinding || PickText.Length > 0) FindingChanged();
         if (newValue == EditTool.Names) EnterNames();
+        FillToolChanged();
         if (newValue == EditTool.Ground || newValue == EditTool.Roads && RoadList.Any(r => r.Paint is not null)) _ = EnsureMaskAsync();
     }
 
@@ -162,13 +164,13 @@ public sealed partial class EditorSession
     public bool IsMoving => Tool is EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
-    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
 
     public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
     public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
     public string UndoTip => $"{UndoText} ({Keys.Text(StudioKey.Undo)})";
     public string RedoTip => $"{RedoText} ({Keys.Text(StudioKey.Redo)})";
-    public bool CanUndo => (History?.CanUndo ?? false) || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
+    public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
@@ -190,6 +192,7 @@ public sealed partial class EditorSession
         ForgetSurfaces();
         ForgetGrid();
         ForgetLibraries();
+        ForgetAreas();
         ForgetSculpt();
         ForgetGround();
         ForgetRoads();
@@ -218,6 +221,7 @@ public sealed partial class EditorSession
         LibrariesChangedBy(change);
         HeightsChangedBy(change);
         SurfacesChangedBy(change);
+        AreasChangedBy(change);
         SatelliteChangedBy(change);
         PictureChangedBy(change);
         RoadsChangedBy(change);

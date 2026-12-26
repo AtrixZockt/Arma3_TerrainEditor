@@ -111,7 +111,7 @@ public sealed partial class EditorSession
         FinishPending();
         if (t.World.HeightLayers.FirstOrDefault(l => l.Id == id) is not { } layer) return;
         if (layer.Locked) { Warn($"Height layer {layer.Name} is locked."); return; }
-        SetHeightLayers("Delete height layer", t.World.HeightLayers.Where(l => l.Id != id).ToArray(), layer.Area(t.World.Heights));
+        SetHeightLayers("Delete height layer", t.World.HeightLayers.Where(l => l.Id != id).ToArray(), layer.Area(t.World.Heights), [.. t.World.FilledAreas.Where(a => a.Kind != Areas.AreaKind.Height || a.Layer != id)]);
     }
 
     /// <summary>Why a layer cannot become one with the layer below it, or null.</summary>
@@ -136,10 +136,13 @@ public sealed partial class EditorSession
         if (i < 0) return;
         if (MergeProblem(layers[i]) is { } problem) { Warn(problem + "."); return; }
         var area = layers[i].Area(t.World.Heights).With(layers[i - 1].Area(t.World.Heights));
+        var areas = AreaWork.Merged(t.World.FilledAreas, layers[i], layers[i - 1]);
+        int lost = t.World.FilledAreas.Count - areas.Count;
         layers[i - 1] = layers[i].MergedInto(layers[i - 1]);
         layers.RemoveAt(i);
         activeHeights = layers[i - 1].Id;
-        SetHeightLayers("Merge height layers", layers, area);
+        SetHeightLayers("Merge height layers", layers, area, areas);
+        if (lost > 0) Info($"{lost} filled area{(lost == 1 ? " is" : "s are")} ordinary ground now: a layer of theirs had less than full strength.");
     }
 
     /// <summary>How much of the layer counts, 0 to 1. Dragging shows it at once and is one step in the end.</summary>
@@ -183,6 +186,13 @@ public sealed partial class EditorSession
         if (heightStep is not { } step || History is null) { heightStep = null; return; }
         heightStep = null;
         History.Record(step.Edit, step.Edit.Change);
+    }
+
+    private void SetHeightLayers(string name, IReadOnlyList<HeightLayer> layers, GridArea area, IReadOnlyList<Areas.FilledArea> areas)
+    {
+        var world = Terrain!.World;
+        var edit = ChangeHeights.To(world, name, layers, area, objectsFollow: Sculpt.ObjectsFollow);
+        History?.Do(areas.SequenceEqual(world.FilledAreas) ? edit : new CompositeEdit(name, edit, new ChangeAreas("", world.FilledAreas.ToArray(), areas)));
     }
 
     private void SetHeightLayers(string name, IReadOnlyList<HeightLayer> layers, GridArea area, float[]? ground = null, string? source = null) =>

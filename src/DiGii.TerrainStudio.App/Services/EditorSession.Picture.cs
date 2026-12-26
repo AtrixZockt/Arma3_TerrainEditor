@@ -48,10 +48,12 @@ public sealed partial class EditorSession
         if (Picture.Page == on) return;
         EndPaint();
         IsPicking = false;
+        LeaveFill();
         Picture.Page = on;
         GroundText = "";
         PaintEdited();
         OnPropertyChanged(nameof(IsPicture));
+        FillToolChanged();
     }
 
     public void SetPictureTool(PictureTool tool)

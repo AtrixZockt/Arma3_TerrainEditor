@@ -42,7 +42,13 @@ public sealed partial class TerrainViewport
     /// <summary>The corner of the zone worked on under a pointer, else the edge.</summary>
     private (int Corner, int Edge) ZoneHit(Point at)
     {
-        if (EditWorld is not { } world || Session is not { ZoneMode: ZoneMode.Edit, SelectedZone.Points: { } points }) return (-1, -1);
+        return Session is { ZoneMode: ZoneMode.Edit, SelectedZone.Points: { } points } ? OutlineHit(points, at) : (-1, -1);
+    }
+
+    /// <summary>The corner of an outline under a pointer, else the edge.</summary>
+    private (int Corner, int Edge) OutlineHit(Vector2[] points, Point at)
+    {
+        if (EditWorld is not { } world) return (-1, -1);
         int corner = -1, edge = -1;
         double best = CornerReach;
         for (int i = 0; i < points.Length; i++)

@@ -9,8 +9,8 @@ public sealed class SculptSettings
 {
     public const float MinRadius = 2, MaxRadius = 500;
 
-    // By HeightTool: raise, smooth, flatten, ramp, roughen, erode, terrace, restore.
-    private static readonly float[] FirstRadii = [60, 60, 45, 14, 60, 70, 65, 30], FirstEdges = [90, 50, 45, 60, 60, 60, 35, 40];
+    // By HeightTool: raise, smooth, flatten, ramp, roughen, erode, terrace, restore, and the areas that need neither.
+    private static readonly float[] FirstRadii = [60, 60, 45, 14, 60, 70, 65, 30, 30], FirstEdges = [90, 50, 45, 60, 60, 60, 35, 40, 40];
 
     public HeightTool Tool { get; set; }
 
@@ -65,8 +65,8 @@ public sealed class SculptSettings
         if (!Enum.IsDefined(Tool)) Tool = HeightTool.Raise;
         if (!Enum.IsDefined(Way)) Way = FlattenWay.Both;
         if (!Enum.IsDefined(Ground)) Ground = GroundColour.Satellite;
-        if (Radii?.Length != FirstRadii.Length) Radii = [.. FirstRadii];
-        if (Edges?.Length != FirstEdges.Length) Edges = [.. FirstEdges];
+        Radii = [.. (Radii ?? []).Take(FirstRadii.Length), .. FirstRadii.Skip(Radii?.Length ?? 0)]; // a tool that came since has its first values
+        Edges = [.. (Edges ?? []).Take(FirstEdges.Length), .. FirstEdges.Skip(Edges?.Length ?? 0)];
         for (int i = 0; i < Radii.Length; i++) (Radii[i], Edges[i]) = (Math.Clamp(Radii[i], MinRadius, MaxRadius), Math.Clamp(Edges[i], 0, 100));
         Speed = Math.Clamp(Speed, 0.1f, 100);
         BumpSpeed = Math.Clamp(BumpSpeed, 0.1f, 100);

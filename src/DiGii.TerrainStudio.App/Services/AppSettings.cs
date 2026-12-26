@@ -104,6 +104,12 @@ public sealed class AppSettings
     /// <summary>A zone is filled again after each change of its outline or settings.</summary>
     public bool RefillZones { get; set; } = true;
 
+    /// <summary>A filled area is filled again after each change of its outline or settings, and what the next one starts with.</summary>
+    public bool RefillAreas { get; set; } = true;
+    public Areas.FilledArea HeightFill { get; set; } = FirstHeightFill;
+    public Areas.FilledArea SurfaceFill { get; set; } = FirstSurfaceFill;
+    internal static readonly Areas.FilledArea FirstHeightFill = new() { Id = 0 }, FirstSurfaceFill = new() { Id = 0, Kind = Areas.AreaKind.Surface };
+
     /// <summary>Moved and placed objects stand on floors, roofs and piers, not only on the ground.</summary>
     public bool SnapToSurfaces { get; set; } = true;
 
@@ -177,6 +183,8 @@ public sealed class AppSettings
                     s.SafetyMinutes = Math.Clamp(s.SafetyMinutes, 1, 60);
                     s.BackupsKept = Math.Clamp(s.BackupsKept, 1, 50);
                     (s.Paint ??= new()).Clamp();
+                    s.HeightFill = (s.HeightFill ?? FirstHeightFill).Clamped() with { Id = 0, Kind = Areas.AreaKind.Height, Height = 0, OwnHeight = false };
+                    s.SurfaceFill = (s.SurfaceFill ?? FirstSurfaceFill).Clamped() with { Id = 0, Kind = Areas.AreaKind.Surface };
                     (s.Picture ??= new()).Clamp();
                     (s.Roads ??= new()).Clamp();
                     (s.Build ??= new()).Clamp();

@@ -44,8 +44,10 @@ public sealed partial class EditorSession
         SculptLowers = false;
         Tool = EditTool.Sculpt;
         if (Sculpt.Tool == tool) return;
+        LeaveFill();
         Sculpt.Tool = tool;
         SculptText = "";
+        FillToolChanged();
         SculptEdited();
     }
 
@@ -99,6 +101,7 @@ public sealed partial class EditorSession
     public bool BeginSculpt(Vector3 ground, bool ctrl = false, bool shift = false)
     {
         if (Terrain is not { } t || History is null) return false;
+        if (IsFill) return false;
         FinishPending();
         var tool = shift && Sculpt.Tool != HeightTool.Ramp ? HeightTool.Smooth : Sculpt.Tool;
         if (SculptProblem(tool) is { } problem)
@@ -174,6 +177,12 @@ public sealed partial class EditorSession
     /// <summary>Takes the height to flatten to from the ground.</summary>
     public void PickHeight(Vector3 ground)
     {
+        if (IsFill)
+        {
+            IsPickingHeight = false;
+            EditArea(a => a with { Height = MathF.Round(ground.Y, 2), OwnHeight = true });
+            return;
+        }
         Sculpt.Height = MathF.Round(ground.Y, 2);
         Sculpt.FixedHeight = true;
         IsPickingHeight = false;

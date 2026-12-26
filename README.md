@@ -384,6 +384,20 @@ sea, and gaps under buildings.
   be exported to a file (right-click) and imported.
 - **What is yours stays:** setting a line again replaces only what the line placed. "Release objects" turns all of them into ordinary objects.
 
+**Filling an area** brings all the ground inside an outline to a height, or covers it with a surface: a place for a village, a helipad, a
+field. It is the last tool of the Terrain mode (9) and of the Ground mode (7), in the scene and on the map.
+
+- **Draw it:** click corner after corner and then the first one again. It is filled at once. An outline can also come from a zone, from a
+  shapefile, or from the measuring tool ("Fill it…").
+- **A height:** "To a height" makes it level, at the average of its edge or at a height you type or pick from the ground. "Raise or lower"
+  keeps its shape. "Even out" takes bumps and hollows out and leaves the edge as it is. "Slope around" is how far the ground outside goes
+  along. The panel says how much earth is dug off and banked up. Ground under buildings and roads stays as it is.
+- **A surface:** exactly along the outline or with an uneven edge, all of it or in patches, and only on some slopes or surfaces. Where a
+  tile has 6 surfaces already, the rarest one makes room, or the area is not filled there.
+- **It stays adjustable:** click an area later to drag its corners or change its settings, and it is filled again from the ground as it was
+  before. What you shaped or painted on it by hand stays. "Take back" gives the old ground back and keeps the outline.
+- The areas are listed in the Hierarchy, those of heights under their height layer. They are saved in the project.
+
 **Measuring** (9) changes nothing on the terrain. It works in the scene and on the map.
 
 - **Way:** click point after point. The length stands on each side and the total at the end; the Measure panel has the length as on a map
@@ -394,7 +408,7 @@ sea, and gaps under buildings.
   Escape clears it. It stays while you use other tools.
 - **"Stay on the ground"** off: points can be set on roofs, floors and piers too, and the lengths go straight from point to point. That
   way you can measure how high a house is.
-- **"Make a road", "Make a line", "Make a zone"** use the points as they are. "Copy" (Ctrl+C) puts all numbers on the clipboard as text.
+- **"Make a road", "Make a line", "Make a zone", "Fill it…"** use the points as they are. "Copy" (Ctrl+C) puts all numbers on the clipboard as text.
 
 **Place names** (8) are the names on the game's map: towns, hills, bays. The tool works in the scene and on the map.
 

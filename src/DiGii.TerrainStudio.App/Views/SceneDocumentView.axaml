@@ -52,6 +52,7 @@
       <c:ZoneOverlay x:Name="Zones" />
       <c:GridOverlay x:Name="Lattice" />
       <c:LineOverlay x:Name="Lines" />
+      <c:FillOverlay x:Name="Areas" />
       <c:SculptOverlay x:Name="Sculpting" />
       <c:RoadOverlay x:Name="Roads" />
       <c:NameOverlay x:Name="Names" />

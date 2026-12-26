@@ -287,5 +287,6 @@ public sealed class CompositeEdit(string name, params IEdit[] edits) : IEdit
         changes.Any(c => c.Satellite),
         changes.Any(c => c.Roads),
         changes.Any(c => c.Lines),
-        changes.Any(c => c.Places));
+        changes.Any(c => c.Places),
+        Areas: changes.Any(c => c.Areas));
 }

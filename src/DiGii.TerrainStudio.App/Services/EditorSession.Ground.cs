@@ -64,9 +64,11 @@ public sealed partial class EditorSession
         ShowPicturePage(false);
         Tool = EditTool.Ground;
         if (Paint.Tool == tool) return;
+        LeaveFill();
         Paint.Tool = tool;
         GroundText = "";
         PaintEdited();
+        FillToolChanged();
     }
 
     public void SetActiveSurface(int surface)
@@ -75,6 +77,7 @@ public sealed partial class EditorSession
         EndPaint();
         Paint.Surface = m.Surfaces[surface].Name;
         PaintEdited();
+        if (IsFill && area is not null) EditArea(a => a with { Surface = Paint.Surface });
     }
 
     public void PaintEdited()
@@ -221,7 +224,7 @@ public sealed partial class EditorSession
     /// <param name="restore">Takes painting back instead, whatever the tool (Shift).</param>
     public bool BeginPaint(Vector3 ground, bool restore = false)
     {
-        if (Terrain is not { } t || History is null || !IsPicture && Paint.Tool == SurfaceTool.Everywhere) return false;
+        if (Terrain is not { } t || History is null || !IsPicture && Paint.Tool is SurfaceTool.Everywhere or SurfaceTool.Area) return false;
         if (Mask is not { } mask) { _ = EnsureMaskAsync(); return false; }
         if (IsPicture) return BeginPicture(t, mask, ground, restore);
         FinishPending();
@@ -394,7 +397,9 @@ public sealed partial class EditorSession
             });
             if (Terrain != t) return false;
             if (version != paintVersion || Mask != mask) { Warn($"The ground was changed while {name} was read. Import it again."); return false; }
-            History.Do(new ReplaceMask(mask, made));
+            if (t.World.FilledAreas.Any(a => a.Paint is not null))
+                History.Do(new CompositeEdit("Import mask", new ReplaceMask(mask, made), new ChangeAreas("", t.World.FilledAreas.ToArray(), AreaWork.OnMask(t.World.FilledAreas, mask, made))));
+            else History.Do(new ReplaceMask(mask, made));
             foreach (var n in notes) Warn("Mask: " + n);
             int over = Enumerable.Range(0, made.Tiles.Count * made.Tiles.Count).Count(k => made.SurfacesIn(k % made.Tiles.Count, k / made.Tiles.Count) > SurfaceMask.MostPerTile);
             Info($"Imported the mask {name}{(made.Painted() > 0 ? "; what was painted stays on top" : "")}.");
@@ -472,7 +477,7 @@ public sealed partial class EditorSession
     public static string SurfaceToolName(SurfaceTool tool) => tool switch
     {
         SurfaceTool.Paint => "Paint", SurfaceTool.Blend => "Blend borders", SurfaceTool.Fill => "Fill a patch", SurfaceTool.Roads => "Along roads",
-        SurfaceTool.Everywhere => "Whole terrain by rules", _ => "Restore",
+        SurfaceTool.Everywhere => "Whole terrain by rules", SurfaceTool.Area => "Fill an area", _ => "Restore",
     };
 
     /// <summary>942 m² or 1.4 ha.</summary>

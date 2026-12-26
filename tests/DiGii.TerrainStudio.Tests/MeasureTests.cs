@@ -241,12 +241,11 @@ public class MeasureTests
         Assert.Null(Panel<MeasureView>());
         Assert.Null(Panel<MeasureProfileView>());
 
-        // In the other modes the key has no tool, and does nothing.
+        // In the Terrain mode the key has another tool.
         s.Tool = EditTool.Sculpt;
-        var brush = s.Sculpt.Tool;
         view.Focus();
         Tap(PhysicalKey.Digit9);
-        Assert.Equal((EditTool.Sculpt, brush), (s.Tool, s.Sculpt.Tool));
+        Assert.Equal((EditTool.Sculpt, HeightTool.Area), (s.Tool, s.Sculpt.Tool));
         window.Close();
     });
 

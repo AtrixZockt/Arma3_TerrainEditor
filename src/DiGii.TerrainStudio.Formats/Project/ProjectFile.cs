@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using DiGii.TerrainStudio.Areas;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Lines;
@@ -78,15 +79,15 @@ public sealed record PackedSelection(string Name, byte[] Ids)
 /// <summary>
 /// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the imported heights in
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
-/// libraries (path, plus a copy for when the file is gone) and every object as the WRP stores it.
+/// libraries (path, plus a copy for when the file is gone), the filled areas with what lay under them and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config) and 13 (nothing painted on the satellite picture) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) and 14 (no filled areas) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 14;
+    public const int FormatVersion = 15;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -119,6 +120,9 @@ public static class ProjectFile
                 CREATE TABLE libraries(id INTEGER PRIMARY KEY, path TEXT, content TEXT NOT NULL, file TEXT);
                 CREATE TABLE zones(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE lines(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE areas(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE area_ground(area INTEGER NOT NULL, tile INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(area, tile)) WITHOUT ROWID;
+                CREATE TABLE area_paint(area INTEGER NOT NULL, block INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(area, block)) WITHOUT ROWID;
                 CREATE TABLE roads(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE road_types(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
@@ -289,6 +293,8 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
 
+            SaveAreas(db, tx, world);
+
             if (world.RoadsAreOwn)
             {
                 using var cmd = Command(db, tx, "INSERT INTO roads(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c");
@@ -433,6 +439,7 @@ public static class ProjectFile
         }
 
         if (version >= 10) LoadRoads(db, world, header);
+        if (version >= 15) LoadAreas(db, world);
         if (version >= 11)
         {
             using var cmd = new SqliteCommand("SELECT points, content FROM lines ORDER BY id", db);
@@ -544,6 +551,79 @@ public static class ProjectFile
             }
         world.RoadsAreOwn = true;
         world.SetRoads(roads);
+    }
+
+    /// <param name="Filled">It is filled, even when that changed nothing.</param>
+    /// <param name="Size">Of the mask its pixels are for.</param>
+    private sealed record AreaHeader(FilledArea Area, bool Filled, int Size, IReadOnlyList<string>? Surfaces);
+
+    private static void SaveAreas(SqliteConnection db, SqliteTransaction tx, TerrainWorld world)
+    {
+        using var area = Command(db, tx, "INSERT INTO areas(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c");
+        using var ground = Command(db, tx, "INSERT INTO area_ground(area, tile, data) VALUES($a, $t, $d)", "$a", "$t", "$d");
+        using var paint = Command(db, tx, "INSERT INTO area_paint(area, block, data) VALUES($a, $t, $d)", "$a", "$t", "$d");
+        for (int i = 0; i < world.FilledAreas.Count; i++)
+        {
+            var a = world.FilledAreas[i];
+            area.Parameters[0].Value = i; // their order; the area's own id is in the content
+            area.Parameters[1].Value = MemoryMarshal.AsBytes(a.Points.AsSpan()).ToArray();
+            area.Parameters[2].Value = JsonSerializer.Serialize(new AreaHeader(a, a.IsFilled, a.Paint?.Size ?? 0, a.Paint?.Surfaces), Json);
+            area.ExecuteNonQuery();
+            foreach (var (t, after) in a.Ground?.After ?? new Dictionary<int, HeightTile>())
+            {
+                var before = a.Ground!.Before[t];
+                ground.Parameters[0].Value = i;
+                ground.Parameters[1].Value = t;
+                ground.Parameters[2].Value = Pack([.. before.Keep, .. before.Add, .. after.Keep, .. after.Add]);
+                ground.ExecuteNonQuery();
+            }
+            foreach (var (t, (before, after)) in a.Paint?.Blocks ?? new Dictionary<int, (byte[], byte[])>())
+            {
+                paint.Parameters[0].Value = i;
+                paint.Parameters[1].Value = t;
+                paint.Parameters[2].Value = Deflate([.. before, .. after]);
+                paint.ExecuteNonQuery();
+            }
+        }
+    }
+
+    private static void LoadAreas(SqliteConnection db, TerrainWorld world)
+    {
+        const int n = HeightTile.Size * HeightTile.Size, m = SurfaceMask.Block * SurfaceMask.Block;
+        var ground = new Dictionary<int, (Dictionary<int, HeightTile> Before, Dictionary<int, HeightTile> After)>();
+        using (var cmd = new SqliteCommand("SELECT area, tile, data FROM area_ground", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                if (!ground.TryGetValue(r.GetInt32(0), out var of)) ground[r.GetInt32(0)] = of = ([], []);
+                var all = Unpack((byte[])r[2], 4 * n);
+                of.Before[r.GetInt32(1)] = new HeightTile(all[..n], all[n..(2 * n)]);
+                of.After[r.GetInt32(1)] = new HeightTile(all[(2 * n)..(3 * n)], all[(3 * n)..]);
+            }
+        var paint = new Dictionary<int, Dictionary<int, (byte[], byte[])>>();
+        using (var cmd = new SqliteCommand("SELECT area, block, data FROM area_paint", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                if (!paint.TryGetValue(r.GetInt32(0), out var of)) paint[r.GetInt32(0)] = of = [];
+                var both = new byte[2 * m];
+                Inflate((byte[])r[2], both);
+                of[r.GetInt32(1)] = (both[..m], both[m..]);
+            }
+        using (var cmd = new SqliteCommand("SELECT id, points, content FROM areas ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                int i = r.GetInt32(0);
+                var h = JsonSerializer.Deserialize<AreaHeader>(r.GetString(2), Json)!;
+                var marks = ground.GetValueOrDefault(i);
+                world.FilledAreas.Add(h.Area with
+                {
+                    Points = MemoryMarshal.Cast<byte, Vector2>((byte[])r[1]).ToArray(),
+                    Ground = h.Filled && h.Area.Kind == AreaKind.Height ? new(marks.Before ?? [], marks.After ?? []) : null,
+                    Paint = h.Filled && h.Area.Kind == AreaKind.Surface ? new(h.Size, h.Surfaces ?? [], paint.GetValueOrDefault(i) ?? []) : null,
+                });
+            }
     }
 
     private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength, bool OfRoads = false);

@@ -14,6 +14,9 @@ public partial class ToolOptionsView : UserControl
     /// <summary>What the two pages of the Ground mode need with their names.</summary>
     private const double WideForPages = 600;
 
+    /// <summary>What the tool for filled areas needs, in the Terrain and in the Ground mode.</summary>
+    private const double WideForAreas = 530, WideForGroundAreas = 600;
+
     public ToolOptionsView()
     {
         InitializeComponent();
@@ -22,6 +25,8 @@ public partial class ToolOptionsView : UserControl
             Classes.Set("narrow", e.NewSize.Width < Wide);
             Classes.Set("tight", e.NewSize.Width < WideForPages);
             Classes.Set("medium", e.NewSize.Width < WideForLines);
+            Classes.Set("small", e.NewSize.Width < WideForAreas);
+            Classes.Set("smaller", e.NewSize.Width < WideForGroundAreas);
         };
     }
 }

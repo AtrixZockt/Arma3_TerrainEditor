@@ -51,5 +51,6 @@ public sealed partial class MeasureViewModel : Tool
     [RelayCommand] private void MakeRoad() => session.MeasureToRoad();
     [RelayCommand] private void MakeLine() => session.MeasureToLine();
     [RelayCommand] private void MakeZone() => session.MeasureToZone();
+    [RelayCommand] private Task FillIt(Areas.AreaKind kind) => session.MeasureToFill(kind);
     [RelayCommand] private Task Copy() => session.CopyMeasureAsync();
 }

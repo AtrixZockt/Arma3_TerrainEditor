@@ -21,6 +21,8 @@ public enum HeightTool
     Terrace,
     /// <summary>Takes back what the layer did here.</summary>
     Restore,
+    /// <summary>No brush: an outline filled with a height, which can still be changed later (<see cref="AreaWork"/>).</summary>
+    Area,
 }
 
 /// <summary>Which way <see cref="HeightTool.Flatten"/> may move the ground.</summary>

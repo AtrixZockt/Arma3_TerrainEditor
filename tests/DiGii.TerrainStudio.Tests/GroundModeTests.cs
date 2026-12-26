@@ -159,15 +159,15 @@ public class GroundModeTests
         Assert.Contains(d.Model.Hints, h => h is { Key: "Drag", What: "paint" });
         EditorWindowTests.Shot(d.Window, "ground-window.png");
 
-        SurfaceTool[] order = [SurfaceTool.Paint, SurfaceTool.Blend, SurfaceTool.Fill, SurfaceTool.Roads, SurfaceTool.Everywhere, SurfaceTool.Restore];
-        for (int i = 0; i < 6; i++)
+        SurfaceTool[] order = [SurfaceTool.Paint, SurfaceTool.Blend, SurfaceTool.Fill, SurfaceTool.Roads, SurfaceTool.Everywhere, SurfaceTool.Restore, SurfaceTool.Area];
+        for (int i = 0; i < 7; i++)
         {
             d.Tap(PhysicalKey.Digit1 + i);
             Assert.Equal(order[i], d.Session.Paint.Tool);
             Assert.Equal(d.Panel.ToolName, d.Panel.Tools.Single(x => x.IsActive).Name);
         }
-        d.Tap(PhysicalKey.Digit7);
-        Assert.Equal(SurfaceTool.Restore, d.Session.Paint.Tool);
+        d.Tap(PhysicalKey.Digit8);
+        Assert.Equal(SurfaceTool.Area, d.Session.Paint.Tool);
 
         // From the ground to the terrain and back to the objects: their tool and both panels are as before.
         d.Tap(PhysicalKey.T);

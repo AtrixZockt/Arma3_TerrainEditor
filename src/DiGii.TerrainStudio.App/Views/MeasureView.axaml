@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
              xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:a="using:DiGii.TerrainStudio.Areas"
              x:Class="DiGii.TerrainStudio.App.Views.MeasureView"
              x:DataType="vm:MeasureViewModel">
   <UserControl.DataTemplates>
@@ -20,7 +21,17 @@
             <Button x:Name="MakeRoad" Classes="fill" Height="24" Content="Make a road" Command="{Binding MakeRoadCommand}" ToolTip.Tip="A road through these points, of the type used last" />
             <Button x:Name="MakeLine" Classes="fill" Height="24" Content="Make a line" Command="{Binding MakeLineCommand}" ToolTip.Tip="A wall, fence or power line along these points, of the recipe used last" />
           </UniformGrid>
-          <Button x:Name="MakeZone" Classes="fill" Height="24" Content="Make a zone" Command="{Binding MakeZoneCommand}" IsVisible="{Binding IsArea}" ToolTip.Tip="A zone with this outline, of the recipe used last" />
+          <UniformGrid Rows="1" ColumnSpacing="4" IsVisible="{Binding IsArea}">
+            <Button x:Name="MakeZone" Classes="fill" Height="24" Content="Make a zone" Command="{Binding MakeZoneCommand}" ToolTip.Tip="A zone with this outline, of the recipe used last" />
+            <Button x:Name="FillIt" Classes="fill" Height="24" Content="Fill it…" ToolTip.Tip="Fill this area with a height or with a surface">
+              <Button.Flyout>
+                <MenuFlyout Placement="TopEdgeAlignedLeft">
+                  <MenuItem Header="With a height" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Height}" />
+                  <MenuItem Header="With a surface" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Surface}" />
+                </MenuFlyout>
+              </Button.Flyout>
+            </Button>
+          </UniformGrid>
         </Panel>
       </DockPanel>
     </Border>

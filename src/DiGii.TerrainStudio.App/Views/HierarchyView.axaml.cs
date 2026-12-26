@@ -80,6 +80,7 @@ public partial class HierarchyView : UserControl
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Line) Model?.FrameLineCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.Area) Model?.FrameAreaCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit) Model?.ShowPlaceCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
         else Model?.ToggleOpenCommand.Execute(row);
@@ -120,6 +121,12 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.Delete when row.Road is not null:
                 m.DeleteRoadCommand.Execute(row);
+                break;
+            case Key.F2 when row.Area is not null:
+                m.RenameAreaCommand.Execute(row);
+                break;
+            case Key.Delete when row.Area is not null:
+                m.DeleteAreaCommand.Execute(row);
                 break;
             case Key.F2 when row.Heights is not null:
                 m.RenameHeightsCommand.Execute(row);
@@ -177,6 +184,16 @@ public partial class HierarchyView : UserControl
                 menu.Items.Add(new Separator());
             }
             Add("Add a name", m.AddNameCommand, null);
+            Show();
+            return;
+        }
+        if (row.Area is { } area)
+        {
+            Add("Show it in the scene", m.FrameAreaCommand, row);
+            Add(area is { IsFilled: true, Stale: false } ? "Take back" : "Fill", m.TurnAreaCommand, row);
+            menu.Items.Add(new Separator());
+            Add("Rename…", m.RenameAreaCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add("Delete", m.DeleteAreaCommand, row).InputGesture = new KeyGesture(Key.Delete);
             Show();
             return;
         }

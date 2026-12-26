@@ -2,13 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
              xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
              x:Class="DiGii.TerrainStudio.App.Views.SculptView"
              x:DataType="vm:SculptViewModel">
   <UserControl.Styles>
     <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
     <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
   </UserControl.Styles>
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <Panel>
+  <v:FillView x:Name="Areas" DataContext="{Binding Fill}" IsVisible="{Binding IsActive}" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Fill.IsActive}">
     <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
       <c:Section Title="{Binding ToolName}">
         <StackPanel>
@@ -140,4 +143,5 @@
       </c:Section>
     </WrapPanel>
   </ScrollViewer>
+  </Panel>
 </UserControl>

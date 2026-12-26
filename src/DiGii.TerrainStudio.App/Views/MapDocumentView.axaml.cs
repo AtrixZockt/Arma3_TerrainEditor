@@ -16,6 +16,7 @@ public partial class MapDocumentView : UserControl
         Zones.Viewport = Viewport;
         Lattice.Viewport = Viewport;
         Lines.Viewport = Viewport;
+        Areas.Viewport = Viewport;
         Sculpting.Viewport = Viewport;
         Roads.Viewport = Viewport;
         Names.Viewport = Viewport;

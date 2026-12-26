@@ -190,6 +190,19 @@ public sealed partial class EditorSession
         AddZone(m.Points, clearing: false);
     }
 
+    /// <summary>Fills the area with the height or the surface used last.</summary>
+    public async Task MeasureToFill(Areas.AreaKind kind)
+    {
+        if (Measured is not { IsClosed: true } m) return;
+        if (kind == Areas.AreaKind.Surface)
+        {
+            SetSurfaceTool(SurfaceTool.Area);
+            if (!await EnsureMaskAsync() || !IsFill) return;
+        }
+        else SetHeightTool(HeightTool.Area);
+        AddAreas([m.Points]);
+    }
+
     public async Task CopyMeasureAsync()
     {
         if (Measured is not { Points.Length: > 1 } m || Dialogs is null) return;

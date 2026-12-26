@@ -11,7 +11,9 @@
     <Style Selector="TextBlock.over"><Setter Property="Foreground" Value="{DynamicResource StudioErrorBrush}" /></Style>
     <Style Selector="TextBlock.full"><Setter Property="Foreground" Value="{DynamicResource StudioWarnBrush}" /></Style>
   </UserControl.Styles>
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+  <Panel>
+  <v:FillView x:Name="Areas" DataContext="{Binding Fill}" IsVisible="{Binding IsActive}" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Fill.IsActive}">
     <Panel>
     <v:PictureView x:Name="PicturePage" DataContext="{Binding Picture}" IsVisible="{Binding $parent[UserControl].((vm:GroundViewModel)DataContext).IsPicturePage}" />
     <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}" IsVisible="{Binding !IsPicturePage}">
@@ -136,4 +138,5 @@
     </WrapPanel>
     </Panel>
   </ScrollViewer>
+  </Panel>
 </UserControl>

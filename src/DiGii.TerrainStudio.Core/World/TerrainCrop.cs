@@ -465,6 +465,8 @@ public static class TerrainCrop
             kept.Add(l.Id);
         }
         if (cutLines > 0) notes.Add($"{(cutLines == 1 ? "A line crosses" : $"{cutLines} lines cross")} the edge: what is inside stays as single objects.");
+        int filled = world.FilledAreas.Count(a => a.IsFilled && a.Points.Any(p => box.Has(p.X, p.Y)));
+        if (filled > 0) notes.Add($"{(filled == 1 ? "The filled area is" : $"The {filled} filled areas are")} ordinary ground in the part: as filled, but no longer to be changed as an area.");
 
         var models = new Dictionary<int, int>();
         var (ground, below) = (made.Heights, world.Heights);

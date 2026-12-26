@@ -77,7 +77,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit }
+public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area }
 
 /// <summary>
 /// A row as the hierarchy shows it, or the heading of a section. The eye and the lock of a folder are those of all
@@ -140,6 +140,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The height layer the row stands for; null for the imported heights below them all.</summary>
     public HeightLayer? Heights { get; set; }
+
+    /// <summary>The filled area of this row.</summary>
+    public Areas.FilledArea? Area { get; set; }
 
     [ObservableProperty] private string name = "";
     [ObservableProperty] private string? tip;
@@ -215,6 +218,7 @@ public sealed partial class HierarchyViewModel : Tool
             if (session.IsSculpt && !rebuildPosted) BuildRows();
         };
         session.SurfacesChanged += () => { if (session.IsGround && !rebuildPosted) BuildRows(); };
+        session.AreasChanged += () => { if ((session.IsSculpt || session.IsGround) && !rebuildPosted) BuildRows(); };
         session.PictureEdited += OnPicture;
         session.SatelliteChanged += OnPicture;
         void OnPicture() { if (session.IsPicture && !rebuildPosted) BuildRows(); }
@@ -482,9 +486,15 @@ public sealed partial class HierarchyViewModel : Tool
             foreach (var s in Sections) s.ShowSelected();
             markedKey = null;
             if (value.Section is { } section) open.Add(section.Head.Key); // it does not fold under the mouse when the tool changes
+            if (value.Area is { } area)
+            {
+                session.OpenArea(area.Id);
+                return;
+            }
             if (value.Kind == HierarchyKind.Heights)
             {
                 byHeights = true;
+                if (session.IsFill) session.SelectArea(0);
                 if (value.Heights is { } h) session.SelectHeightLayer(h.Id);
                 return;
             }
@@ -534,6 +544,7 @@ public sealed partial class HierarchyViewModel : Tool
     private void ShowSelectedRow()
     {
         var row = markedKey is { } key && Rows.FirstOrDefault(r => r.Key == key) is { } marked ? marked
+            : session.IsFill && session.SelectedArea is { } area ? Rows.FirstOrDefault(r => r.Area?.Id == area.Id)
             : byHeights && session.IsSculpt ? Rows.FirstOrDefault(r => r.Heights is { } h && h.Id == session.ActiveHeightLayer?.Id)
             : byRoad && session.IsRoads ? session.SelectedRoad is { } road ? Rows.FirstOrDefault(r => r.Road?.Id == road.Id) : null
             : byPlace && session.IsNames ? session.SelectedPlace is { } place ? Rows.FirstOrDefault(r => r.Place?.Id == place.Id)
@@ -741,6 +752,28 @@ public sealed partial class HierarchyViewModel : Tool
         session.LineMode = LineMode.Draw;
     }
 
+    // ---- The menu of filled areas ----
+
+    [RelayCommand]
+    private void FrameArea(HierarchyRow? row) { if (row?.Area is { } a) session.FocusArea(a); }
+    [RelayCommand]
+    private void TurnArea(HierarchyRow? row)
+    {
+        if (row?.Area is not { } a) return;
+        session.OpenArea(a.Id);
+        if (session.SelectedArea is { IsFilled: true, Stale: false }) session.EmptyArea();
+        else session.FillArea();
+    }
+    [RelayCommand]
+    private Task DeleteArea(HierarchyRow? row) => row?.Area is { } a ? session.DeleteAreaAsync(a.Id) : Task.CompletedTask;
+    [RelayCommand]
+    private async Task RenameArea(HierarchyRow? row)
+    {
+        if (row?.Area is not { } a || session.Dialogs is not { } d) return;
+        var name = await d.AskTextAsync("Rename area", "Name of the area", a.Name);
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim() != a.Name) session.RenameArea(a.Id, name);
+    }
+
     // ---- The menu of zones ----
 
     [RelayCommand]
@@ -833,6 +866,7 @@ public sealed partial class HierarchyViewModel : Tool
                         var r = Row("heights " + l.Id, HierarchyKind.Heights, 0);
                         (r.Heights, r.Name, r.CountText, r.Symbol, r.IsShown, r.IsLocked) = (l, l.Name, AreaOf(l), MapSymbol.Heights, l.Visible, l.Locked);
                         list.Add(r);
+                        if (session.IsFill) list.AddRange(AreaRows(a => a.Layer == l.Id));
                     }
                     if (searching) return list;
                     if (world.HeightLayers.Find(l => l.OfRoads) is { } fitted)
@@ -869,7 +903,7 @@ public sealed partial class HierarchyViewModel : Tool
                     (hand.Name, hand.CountText, hand.Symbol) = ("Painted by hand", painted == 0 ? "" : EditorSession.PatchText(painted * (double)mask.Resolution * mask.Resolution), MapSymbol.Paint);
                     var below = Row(HierarchyRow.MaskKey, HierarchyKind.Ground, 0);
                     (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported mask", MapSymbol.Mask, true, mask.Source);
-                    return [hand, below];
+                    return [hand, .. session.IsFill ? AreaRows(_ => true) : [], below];
                 });
 
             var summits = session.IsNames ? session.FreeSummits : [];
@@ -946,6 +980,14 @@ public sealed partial class HierarchyViewModel : Tool
         Rows = [.. Sections.SelectMany(s => s.Rows.Prepend(s.Head))];
         ShowSelectedRow();
         foreach (var s in Sections) s.Refresh();
+
+        // The filled areas of the mode, the one filled last on top as the layers are.
+        List<HierarchyRow> AreaRows(Func<Areas.FilledArea, bool> which) => [.. session.AreaList.Where(which).Reverse().Select(a =>
+        {
+            var r = Row("area " + a.Id, HierarchyKind.Area, 1);
+            (r.Area, r.Name, r.CountText, r.Symbol) = (a, a.Name, a.IsFilled ? EditorSession.AreaText(a.Size) : "not filled", MapSymbol.Zone);
+            return r;
+        })];
 
         // Folders and layers in one order from A to Z; in a layer the kinds of objects, in those the models.
         List<HierarchyRow> LayerRows()

@@ -31,12 +31,13 @@ public sealed partial class SculptViewModel : Tool
         Id = "Terrain";
         Title = "Terrain";
         PaletteItem.Follow(session, Tools);
+        Fill = new FillViewModel(session, Areas.AreaKind.Height);
         session.SculptChanged += Refresh;
         session.HeightLayersChanged += Refresh;
         session.RampChanged += RefreshRamp;
         session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsSculpt)) Refresh();
+            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsFill)) Refresh();
             else if (e.PropertyName == nameof(EditorSession.IsPickingHeight)) OnPropertyChanged(nameof(Picking));
             else if (e.PropertyName is nameof(EditorSession.CursorText) or nameof(EditorSession.CursorHeight)) QueueCursor();
         };
@@ -48,6 +49,10 @@ public sealed partial class SculptViewModel : Tool
     private static SculptSettings First => SculptSettings.First;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <summary>The page for filled areas, in place of the brushes'.</summary>
+    public FillViewModel Fill { get; }
+    public bool ShowsBrushes => session.IsSculpt && !session.IsFill;
+
     // ---- The brushes ----
 
     public IReadOnlyList<HeightToolItem> Tools { get; } =
@@ -55,6 +60,7 @@ public sealed partial class SculptViewModel : Tool
         new(HeightTool.Raise, "Raise and lower", Icons.Raise), new(HeightTool.Smooth, "Smooth", Icons.Smooth), new(HeightTool.Flatten, "Flatten", Icons.Flatten),
         new(HeightTool.Ramp, "Ramp", Icons.Ramp), new(HeightTool.Roughen, "Roughen", Icons.Roughen), new(HeightTool.Erode, "Erode", Icons.Erode),
         new(HeightTool.Terrace, "Terraces", Icons.Terrace), new(HeightTool.Restore, "Restore", Icons.Reset),
+        new(HeightTool.Area, "Fill an area", Icons.Area),
     ];
 
     [RelayCommand]

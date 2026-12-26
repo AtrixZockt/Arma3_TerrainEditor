@@ -29,8 +29,8 @@ public sealed class KeysWindow : Window
 
     private static (string Title, (string Keys, string What)[] Rows)[] Third(KeyMap k) =>
     [
-        ("Terrain", [(Tools(k, 0, 4), "raise, smooth, flatten, ramp"), (Tools(k, 4, 4), "roughen, erode, terraces, restore"), ("Drag", "shape the ground"), ("Ctrl + drag", "lower instead of raise"), ("Ctrl + click", "with flatten: pick the height"), ("Shift + drag", "smooth"), ("Ctrl + wheel, [ ]", "size")]),
-        ("Ground", [(Tools(k, 0, 3), "paint, blend borders, fill"), (Tools(k, 3, 3), "along roads, whole terrain, restore"), ("Ctrl + click", "pick the surface"), ("Shift + drag", "restore"), ("Enter", "whole terrain: paint it"), ("Ctrl + wheel, [ ]", "size")]),
+        ("Terrain", [(Tools(k, 0, 4), "raise, smooth, flatten, ramp"), (Tools(k, 4, 4), "roughen, erode, terraces, restore"), (k.ToolText(8), "fill an area; its corners as with zones"), ("Drag", "shape the ground"), ("Ctrl + drag", "lower instead of raise"), ("Ctrl + click", "with flatten: pick the height"), ("Shift + drag", "smooth"), ("Ctrl + wheel, [ ]", "size")]),
+        ("Ground", [(Tools(k, 0, 3), "paint, blend borders, fill"), (Tools(k, 3, 3), "along roads, whole terrain, restore"), (k.ToolText(6), "fill an area; its corners as with zones"), ("Ctrl + click", "pick the surface"), ("Shift + drag", "restore"), ("Enter", "whole terrain: paint it"), ("Ctrl + wheel, [ ]", "size")]),
         ("Roads", [(Tools(k, 0, 2), "edit points, draw a road"), (Tools(k, 2, 2), "find a gentle way, cut in two"), ("Drag a point", "move it; an end joins a road near it"), ("Click the line", "add a point; drag it on"), ("Backspace", "take back the last point"), ("Del", "remove the point, else the road"), ("Enter", "finish the road, or take the way found")]),
         ("Place names", [("Click", "pick a name or a summit"), ("Drag", "move a name"), ("Double-click, Enter", "type its name"), ("Del", "remove it")]),
         ("Measure", [("Click", "set a point; the first one closes it"), ("Drag", "move a point"), ("Backspace", "take back the last point"), ("Enter", "end it"), (k.Text(StudioKey.Copy), "copy the numbers"), ("Esc", "clear, then done")]),
