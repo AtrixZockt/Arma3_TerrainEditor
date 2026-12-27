@@ -143,7 +143,7 @@ public class LayoutTests
     {
         using var t = new TempFolder();
         var d = new Desk(t);
-        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_Terrain");
+        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == Tr("_Terrain"));
         menu.Open();
         HeadlessUi.Pump(5);
         var groups = menu.Items.OfType<MenuItem>().Where(m => m.ItemCount > 0).ToList();
@@ -167,7 +167,7 @@ public class LayoutTests
     {
         using var t = new TempFolder();
         var d = new Desk(t);
-        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == "_File");
+        var menu = d.Window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.Header as string == Tr("_File"));
         menu.Open();
         HeadlessUi.Pump(5);
         var groups = menu.Items.OfType<MenuItem>().Where(m => m.ItemCount > 0).ToList();

@@ -14,9 +14,9 @@ namespace DiGii.TerrainStudio.App.ViewModels;
 public sealed partial class RoadTypeItem(RoadType type) : ObservableObject
 {
     public RoadType Type { get; } = type;
-    public string Name { get; } = type.Name.Length > 0 ? type.Name : $"Type {type.Id}";
+    public string Name { get; } = type.Name.Length > 0 ? type.Name : Tr($"Type {type.Id}");
     public string Width { get; } = string.Create(CultureInfo.InvariantCulture, $"{type.Width:0.#} m");
-    public string Tip => $"{Name}, {Width} wide\n{Type.Texture ?? "no picture"}";
+    public string Tip => Tr($"{Name}, {Width} wide\n{Type.Texture ?? Tr("no picture")}");
     [ObservableProperty] private Bitmap? picture;
 }
 
@@ -31,7 +31,7 @@ public sealed partial class RoadTypesViewModel : Tool
     {
         this.session = session;
         Id = "RoadTypes";
-        Title = "Road types";
+        Title = Tr("Road types");
         session.RoadsChanged += Queue;
         session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsRoads)) Queue(); };
         Queue();
@@ -54,8 +54,8 @@ public sealed partial class RoadTypesViewModel : Tool
     /// <summary>Why the kinds cannot be changed here; shown over the buttons.</summary>
     public string? Problem { get; private set; }
     public bool CanChange => session.Terrain is not null && Problem is null;
-    public string AddTip => Problem ?? "Another kind of road for this terrain";
-    public string EditTip => Problem ?? "Another name, width or picture for the selected kind";
+    public string AddTip => Problem ?? Tr("Another kind of road for this terrain");
+    public string EditTip => Problem ?? Tr("Another name, width or picture for the selected kind");
 
     [RelayCommand]
     private Task Add() => session.AskRoadTypeAsync(null);

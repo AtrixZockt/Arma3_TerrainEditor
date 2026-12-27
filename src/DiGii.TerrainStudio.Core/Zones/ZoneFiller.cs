@@ -20,16 +20,16 @@ public sealed class ZoneFiller(TerrainWorld world, ObjectIndex index, Func<Brush
     /// <summary>Why the zone cannot be filled now, or null.</summary>
     public string? Problem(Zone zone)
     {
-        if (zone.KeepClear) return $"{zone.Name} is kept clear";
-        if (zone.Points.Length < 3) return "A zone needs at least three corners";
+        if (zone.KeepClear) return Tr($"{zone.Name} is kept clear");
+        if (zone.Points.Length < 3) return Tr("A zone needs at least three corners");
         var layers = zone.Recipe.Layers.Where(l => l.Enabled).ToList();
-        if (layers.Count == 0) return $"{zone.Name} has no layer to fill it with";
-        if (!layers.Any(l => l.Fill.Items.Any(i => i.Share > 0 && model(i) is not null))) return $"None of the models of {zone.Name} can be placed";
+        if (layers.Count == 0) return Tr($"{zone.Name} has no layer to fill it with");
+        if (!layers.Any(l => l.Fill.Items.Any(i => i.Share > 0 && model(i) is not null))) return Tr($"None of the models of {zone.Name} can be placed");
         if (layers.Select(l => l.Fill.SurfaceProblem(world)).FirstOrDefault(p => p is not null) is { } surfaces) return surfaces;
         // Its own objects are replaced wherever they are, so none of those layers may be locked either.
         var used = world.Objects.Where(o => o.Zone == zone.Id && !o.Deleted && (uint)o.Layer < (uint)world.Layers.Count).Select(o => world.Layers[o.Layer]).ToHashSet();
         foreach (var l in layers) if (Find(l) is { } target) used.Add(target);
-        return used.FirstOrDefault(l => l.Locked) is { } locked ? $"Layer {locked.Name} is locked" : null;
+        return used.FirstOrDefault(l => l.Locked) is { } locked ? Tr($"Layer {locked.Name} is locked") : null;
     }
 
     /// <summary>Replaces what the zone placed before. Call <see cref="Problem"/> first.</summary>
@@ -43,7 +43,7 @@ public sealed class ZoneFiller(TerrainWorld world, ObjectIndex index, Func<Brush
             changes.Add(edit.Apply(world));
             edits.Add(edit);
         }
-        if (old.Length > 0) Do(new DeleteObjects(old, "Clear"));
+        if (old.Length > 0) Do(new DeleteObjects(old, Tr("Clear")));
 
         var clearings = world.Zones.Where(z => z.KeepClear && z.Id != zone.Id).Select(z => new Outline(z.Points)).ToList();
         var brush = new ObjectBrush(world, index);
@@ -73,10 +73,10 @@ public sealed class ZoneFiller(TerrainWorld world, ObjectIndex index, Func<Brush
         int total = world.Objects.Count - first;
         if (total > 0)
         {
-            edits.Add(AddObjects.Added("Fill", world, first));
+            edits.Add(AddObjects.Added(Tr("Fill"), world, first));
             changes.Add(new ObjectChange(Enumerable.Range(first, total).ToArray(), Structure: true));
         }
-        return new ZoneFill(new CompositeEdit($"Fill {zone.Name}", edits.ToArray()), CompositeEdit.Merge(changes), old.Length, counts);
+        return new ZoneFill(new CompositeEdit(Tr($"Fill {zone.Name}"), edits.ToArray()), CompositeEdit.Merge(changes), old.Length, counts);
     }
 
     /// <summary>The object layer a zone's layer goes into, when the terrain has it.</summary>

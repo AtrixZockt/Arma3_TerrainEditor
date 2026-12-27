@@ -59,11 +59,11 @@ public sealed class LineWork(TerrainWorld world, ObjectIndex index, Func<string,
     /// <summary>Why the objects of the line cannot be set now, or null.</summary>
     public string? Problem(ObjectLine line)
     {
-        if (line.Points.Length < 2 && line.Follow is null) return "A line needs at least two points";
-        if (line.Recipe.Kind != LineKind.Wired && line.Recipe.Pieces.Count == 0) return $"{line.Name} has no pieces: drag models from Assets into it";
+        if (line.Points.Length < 2 && line.Follow is null) return Tr("A line needs at least two points");
+        if (line.Recipe.Kind != LineKind.Wired && line.Recipe.Pieces.Count == 0) return Tr($"{line.Name} has no pieces: drag models from Assets into it");
         var used = Own(line.Id).Select(k => world.Objects[k].Layer).Distinct().Where(l => (uint)l < (uint)world.Layers.Count).Select(l => world.Layers[l]).ToHashSet();
         if (Target(line) is { } into) used.Add(into);
-        return used.FirstOrDefault(l => l.Locked) is { } locked ? $"Layer {locked.Name} is locked" : null;
+        return used.FirstOrDefault(l => l.Locked) is { } locked ? Tr($"Layer {locked.Name} is locked") : null;
     }
 
     private int[] Own(int id) => ObjectZones.Of(world, id);

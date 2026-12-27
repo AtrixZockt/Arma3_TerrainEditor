@@ -102,7 +102,7 @@ public abstract partial class ToolDocumentViewModel : Document
     public bool TakesBox { get => !Session.UsesLasso; set => Session.UsesLasso = !value; }
     public bool TakesLasso { get => Session.UsesLasso; set => Session.UsesLasso = value; }
 
-    public static IReadOnlyList<string> TakeNames { get; } = [.. FindViewModel.KindNames.Skip(1).Prepend("Everything")];
+    public static IReadOnlyList<string> TakeNames { get; } = [.. FindViewModel.KindNames.Skip(1).Prepend(Tr("Everything"))];
     public int TakeOnly { get => FindViewModel.IndexOf(Session.TakeOnly); set { if (value >= 0) Session.TakeOnly = FindViewModel.KindAt(value); } }
 
     // Two buttons, one of them always down.
@@ -145,12 +145,12 @@ public abstract partial class ToolDocumentViewModel : Document
 }
 
 /// <summary>The terrain in 3D.</summary>
-public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : ToolDocumentViewModel(session, brush, line, sculpt, ground, road, "Scene");
+public sealed class SceneDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : ToolDocumentViewModel(session, brush, line, sculpt, ground, road, Tr("Scene"));
 
 /// <summary>The terrain from above.</summary>
 public sealed class MapDocumentViewModel : ToolDocumentViewModel
 {
-    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : base(session, brush, line, sculpt, ground, road, "Map")
+    public MapDocumentViewModel(EditorSession session, ObjectBrushViewModel brush, LineViewModel line, SculptViewModel sculpt, GroundViewModel ground, RoadViewModel road) : base(session, brush, line, sculpt, ground, road, Tr("Map"))
     {
         session.Map.PropertyChanged += (_, e) =>
         {
@@ -188,7 +188,7 @@ public sealed partial class ConsoleViewModel : Tool
     {
         Session = session;
         Id = "Console";
-        Title = "Console";
+        Title = Tr("Console");
         session.Log.CollectionChanged += OnLog;
         Filter();
     }

@@ -70,6 +70,9 @@ public sealed class AppSettings
     public UpdateWish Updates { get; set; }
     public bool TestVersions { get; set; }
 
+    /// <summary>The language of the program, "en" or "de"; empty: the one of Windows. It counts from the next start.</summary>
+    public string Language { get; set; } = "";
+
     /// <summary>The window of the first start has been seen.</summary>
     public bool FirstStartDone { get; set; }
 

@@ -50,7 +50,7 @@ public static class SatelliteTextureLoader
                 {
                     if (!File.Exists(f.File))
                     {
-                        problems.Add($"{Path.ChangeExtension(f.GamePath, ".paa")}: missing (only the source image exists until the terrain is packed once)");
+                        problems.Add(Tr($"{Path.ChangeExtension(f.GamePath, ".paa")}: missing (only the source image exists until the terrain is packed once)"));
                         continue;
                     }
                     try { queue.Add((f.C, f.R, f.GamePath, File.ReadAllBytes(f.File))); }
@@ -68,16 +68,16 @@ public static class SatelliteTextureLoader
                 {
                     var img = PaaImage.Read(new MemoryStream(data, writable: false));
                     if (img.Format == PaaFormat.Unsupported || img.Mips.Count == 0)
-                        problems.Add($"{gamePath}: not DXT1 or DXT5");
+                        problems.Add(Tr($"{gamePath}: not DXT1 or DXT5"));
                     else
                         loaded[c, r] = img;
                 }
                 catch (Exception e) when (e is IOException or InvalidDataException or EndOfStreamException or IndexOutOfRangeException or ArgumentException)
                 {
-                    problems.Add($"{gamePath}: unreadable ({e.Message})");
+                    problems.Add(Tr($"{gamePath}: unreadable ({e.Message})"));
                 }
                 int n = Interlocked.Increment(ref done);
-                if (n % 50 == 0) progress?.Report($"Satellite tiles {n} / {total}");
+                if (n % 50 == 0) progress?.Report(Tr($"Satellite tiles {n} / {total}"));
             }
         })).ToArray();
         Task.WaitAll(decoders.Append(reader).ToArray());
@@ -99,7 +99,7 @@ public static class SatelliteTextureLoader
                 if (img is null) continue;
                 if (img.Format != first.Format || img.Width != first.Width || img.Height != first.Height)
                 {
-                    problems.Add($"{tiles.SatellitePaths[c, r]}: {img.Width} x {img.Height} {img.Format}, the others are {first.Width} x {first.Height} {first.Format}");
+                    problems.Add(Tr($"{tiles.SatellitePaths[c, r]}: {img.Width} x {img.Height} {img.Format}, the others are {first.Width} x {first.Height} {first.Format}"));
                     continue;
                 }
                 mipLevels = Math.Min(mipLevels, img.Mips.Count);

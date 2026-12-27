@@ -17,7 +17,7 @@ public sealed class ChangeLibraries(string name, IReadOnlyList<TemplateLibrary> 
     }
 
     public static ChangeLibraries Remove(TerrainWorld world, TemplateLibrary library) =>
-        new($"Take out library {library.Name}", world.Libraries.ToArray(), world.Libraries.Where(l => l.Key != library.Key).ToArray());
+        new(Tr($"Take out library {library.Name}"), world.Libraries.ToArray(), world.Libraries.Where(l => l.Key != library.Key).ToArray());
 
     /// <summary>Another place in the list: the first library with a template's name is the one that counts. Null when it cannot move further.</summary>
     public static ChangeLibraries? Move(TerrainWorld world, TemplateLibrary library, int by)
@@ -28,7 +28,7 @@ public sealed class ChangeLibraries(string name, IReadOnlyList<TemplateLibrary> 
         var moved = after[k];
         after.RemoveAt(k);
         after.Insert(to, moved);
-        return new ChangeLibraries($"Move library {library.Name}", world.Libraries.ToArray(), after);
+        return new ChangeLibraries(Tr($"Move library {library.Name}"), world.Libraries.ToArray(), after);
     }
 
     public string Name => name;

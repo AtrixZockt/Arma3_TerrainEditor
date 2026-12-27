@@ -198,7 +198,7 @@ public sealed class SurfaceStroke(TerrainWorld world, SurfaceMask mask, SurfaceB
             var now = Copy(t);
             if (!now.AsSpan().SequenceEqual(was)) tiles.Add((t, was, now));
         }
-        return tiles.Count == 0 ? null : new ChangeSurfaces(brush.Tool switch { SurfaceTool.Blend => "Blend surfaces", SurfaceTool.Roads => "Paint along roads", SurfaceTool.Restore => "Restore imported surfaces", SurfaceTool.Fit => "Fit tiles to six surfaces", SurfaceTool.Fill or SurfaceTool.Area => "Fill with " + mask.Surfaces[brush.Surface].Name, _ => "Paint " + mask.Surfaces[brush.Surface].Name }, tiles);
+        return tiles.Count == 0 ? null : new ChangeSurfaces(brush.Tool switch { SurfaceTool.Blend => Tr("Blend surfaces"), SurfaceTool.Roads => Tr("Paint along roads"), SurfaceTool.Restore => Tr("Restore imported surfaces"), SurfaceTool.Fit => Tr("Fit tiles to six surfaces"), SurfaceTool.Fill or SurfaceTool.Area => Tr("Fill with ") + mask.Surfaces[brush.Surface].Name, _ => Tr("Paint ") + mask.Surfaces[brush.Surface].Name }, tiles);
     }
 
     private void Dab(Vector2 at)
@@ -379,7 +379,7 @@ public sealed class ChangeSurfaceList(string name, IReadOnlyList<GroundSurface> 
 
     private static ObjectChange Put(TerrainWorld world, IReadOnlyList<GroundSurface> list)
     {
-        var mask = world.Mask ?? throw new InvalidOperationException("The terrain has no surface mask.");
+        var mask = world.Mask ?? throw new InvalidOperationException(Tr("The terrain has no surface mask."));
         mask.Surfaces.Clear();
         mask.Surfaces.AddRange(list);
         return new ObjectChange([], Surface: PixelArea.Empty);
@@ -389,7 +389,7 @@ public sealed class ChangeSurfaceList(string name, IReadOnlyList<GroundSurface> 
 /// <summary>Another mask was imported below what was painted by hand.</summary>
 public sealed class ReplaceMask(SurfaceMask before, SurfaceMask after) : IEdit
 {
-    public string Name => "Import mask";
+    public string Name => Tr("Import mask");
     public ObjectChange Apply(TerrainWorld world) => Put(world, after);
     public ObjectChange Revert(TerrainWorld world) => Put(world, before);
 
@@ -417,7 +417,7 @@ public sealed class ChangeSurfaces(string name, IReadOnlyList<(int Tile, byte[] 
     private ObjectChange Write(TerrainWorld world, bool after)
     {
         const int N = SurfaceStroke.N;
-        var mask = world.Mask ?? throw new InvalidOperationException("The terrain has no surface mask.");
+        var mask = world.Mask ?? throw new InvalidOperationException(Tr("The terrain has no surface mask."));
         int columns = (mask.Size + N - 1) / N;
         var area = PixelArea.Empty;
         foreach (var (t, was, now) in tiles)

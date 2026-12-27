@@ -12,25 +12,25 @@
   </UserControl.Styles>
   <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
-      <c:Section Title="Road" IsVisible="{Binding HasRoad}" Symbol="{Binding Source={x:Static c:MapSymbol.Road}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Road}, Path=Colour}">
+      <c:Section Title="{Tr 'Road'}" IsVisible="{Binding HasRoad}" Symbol="{Binding Source={x:Static c:MapSymbol.Road}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Road}, Path=Colour}">
         <StackPanel>
-          <c:PropertyRow Label="Name"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" /></c:PropertyRow>
-          <c:PropertyRow Label="Type">
+          <c:PropertyRow Label="{Tr 'Name'}"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Type'}">
             <UniformGrid Columns="2" ColumnSpacing="4">
-              <Button x:Name="TypeButton" Classes="fill" Content="{Binding TypeName}" Command="{Binding ShowTypesCommand}" ToolTip.Tip="Another kind of road, from the Road types panel" />
+              <Button x:Name="TypeButton" Classes="fill" Content="{Binding TypeName}" Command="{Binding ShowTypesCommand}" ToolTip.Tip="{Tr 'Another kind of road, from the Road types panel'}" />
               <TextBlock Classes="value muted" Text="{Binding WidthText}" />
             </UniformGrid>
           </c:PropertyRow>
-          <c:PropertyRow Label="Length"><TextBlock Classes="value" Text="{Binding LengthText}" ToolTip.Tip="{Binding LengthText}" /></c:PropertyRow>
-          <c:PropertyRow Label="Sharpest curve"><TextBlock Classes="value" Classes.warn="{Binding CurveTight}" Text="{Binding CurveText}" ToolTip.Tip="On Altis 95 % of the curves of wide roads have a radius over 34 m" /></c:PropertyRow>
-          <c:PropertyRow Label="Starts"><TextBlock Classes="value" Text="{Binding StartText}" ToolTip.Tip="{Binding StartText}" /></c:PropertyRow>
-          <c:PropertyRow Label="Ends"><TextBlock Classes="value" Text="{Binding EndText}" ToolTip.Tip="{Binding EndText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Length'}"><TextBlock Classes="value" Text="{Binding LengthText}" ToolTip.Tip="{Binding LengthText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Sharpest curve'}"><TextBlock Classes="value" Classes.warn="{Binding CurveTight}" Text="{Binding CurveText}" ToolTip.Tip="{Tr 'On Altis 95 % of the curves of wide roads have a radius over 34 m'}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Starts'}"><TextBlock Classes="value" Text="{Binding StartText}" ToolTip.Tip="{Binding StartText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Ends'}"><TextBlock Classes="value" Text="{Binding EndText}" ToolTip.Tip="{Binding EndText}" /></c:PropertyRow>
         </StackPanel>
       </c:Section>
 
       <c:Section Title="{Binding PointTitle}" IsVisible="{Binding HasPoint}">
         <StackPanel>
-          <c:PropertyRow Label="Position">
+          <c:PropertyRow Label="{Tr 'Position'}">
             <UniformGrid Columns="2" ColumnSpacing="4">
               <c:NumberField x:Name="PointXField" Text="{Binding PointX, Mode=TwoWay}" Prefix="X" PrefixBrush="#E8776F" />
               <c:NumberField x:Name="PointYField" Text="{Binding PointY, Mode=TwoWay}" Prefix="Y" PrefixBrush="#97CC64" />
@@ -38,89 +38,89 @@
           </c:PropertyRow>
           <c:PropertyRow Label="">
             <UniformGrid Columns="2" ColumnSpacing="4">
-              <Button x:Name="RemovePoint" Classes="fill" Content="Delete" Command="{Binding RemovePointCommand}" IsEnabled="{Binding CanRemovePoint}" ToolTip.Tip="Takes the point out; the road runs on without it (Del)" />
-              <Button x:Name="SplitHere" Classes="fill" Content="Split here" Command="{Binding SplitCommand}" IsEnabled="{Binding CanSplit}" ToolTip.Tip="Two roads from here on, each with its own type and settings" />
+              <Button x:Name="RemovePoint" Classes="fill" Content="{Tr 'Delete'}" Command="{Binding RemovePointCommand}" IsEnabled="{Binding CanRemovePoint}" ToolTip.Tip="{Tr 'Takes the point out; the road runs on without it (Del)'}" />
+              <Button x:Name="SplitHere" Classes="fill" Content="{Tr 'Split here'}" Command="{Binding SplitCommand}" IsEnabled="{Binding CanSplit}" ToolTip.Tip="{Tr 'Two roads from here on, each with its own type and settings'}" />
             </UniformGrid>
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="New roads" IsVisible="{Binding HasNone}">
+      <c:Section Title="{Tr 'New roads'}" IsVisible="{Binding HasNone}">
         <StackPanel>
-          <c:PropertyRow Label="Type"><ComboBox x:Name="NewType" ItemsSource="{Binding Types}" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}" /></c:PropertyRow>
-          <c:PropertyRow Label="Join roads">
+          <c:PropertyRow Label="{Tr 'Type'}"><ComboBox x:Name="NewType" ItemsSource="{Binding Types}" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Join roads'}">
             <DockPanel>
               <CheckBox IsChecked="{Binding Join, Mode=TwoWay}" />
-              <TextBlock Classes="value muted" Text="ends snap to a road near them" />
+              <TextBlock Classes="value muted" Text="{Tr 'ends snap to a road near them'}" />
             </DockPanel>
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Ground under it">
+      <c:Section Title="{Tr 'Ground under it'}">
         <StackPanel>
-          <c:PropertyRow Label="Fit to the road">
+          <c:PropertyRow Label="{Tr 'Fit to the road'}">
             <DockPanel>
-              <CheckBox x:Name="FitCheck" IsChecked="{Binding Fit, Mode=TwoWay}" ToolTip.Tip="Kept in a height layer of its own, so the ground comes back when the road moves away" />
+              <CheckBox x:Name="FitCheck" IsChecked="{Binding Fit, Mode=TwoWay}" ToolTip.Tip="{Tr 'Kept in a height layer of its own, so the ground comes back when the road moves away'}" />
               <TextBlock Classes="value muted" Text="{Binding FitText}" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Steepest" IsVisible="{Binding Fit}" IsChanged="{Binding SteepestChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="steepest">
-            <c:NumberField x:Name="SteepestField" Text="{Binding Steepest, Mode=TwoWay}" Slider="{Binding SteepestSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="The road cuts into hills and is banked over dips to stay below this. On Altis 95 % of the wide roads stay under 11 %, of the narrow ones under 20 %." />
+          <c:PropertyRow Label="{Tr 'Steepest'}" IsVisible="{Binding Fit}" IsChanged="{Binding SteepestChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="steepest">
+            <c:NumberField x:Name="SteepestField" Text="{Binding Steepest, Mode=TwoWay}" Slider="{Binding SteepestSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'The road cuts into hills and is banked over dips to stay below this. On Altis 95 % of the wide roads stay under 11 %, of the narrow ones under 20 %.'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Even out over" IsVisible="{Binding Moves}" IsChanged="{Binding EvenChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="even">
-            <c:NumberField Text="{Binding Even, Mode=TwoWay}" Slider="{Binding EvenSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Bumps along the road shorter than this are smoothed away" />
+          <c:PropertyRow Label="{Tr 'Even out over'}" IsVisible="{Binding Moves}" IsChanged="{Binding EvenChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="even">
+            <c:NumberField Text="{Binding Even, Mode=TwoWay}" Slider="{Binding EvenSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Bumps along the road shorter than this are smoothed away'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Level beside it" IsVisible="{Binding Moves}" IsChanged="{Binding VergeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="verge">
-            <c:NumberField Text="{Binding Verge, Mode=TwoWay}" Slider="{Binding VergeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the edge of the road outwards" />
+          <c:PropertyRow Label="{Tr 'Level beside it'}" IsVisible="{Binding Moves}" IsChanged="{Binding VergeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="verge">
+            <c:NumberField Text="{Binding Verge, Mode=TwoWay}" Slider="{Binding VergeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'From the edge of the road outwards'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Side slope" IsVisible="{Binding Moves}" IsChanged="{Binding BanksChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="banks">
-            <c:NumberField Text="{Binding Banks, Mode=TwoWay}" Slider="{Binding BanksSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How steep the ground beside it leads back to the hill" />
+          <c:PropertyRow Label="{Tr 'Side slope'}" IsVisible="{Binding Moves}" IsChanged="{Binding BanksChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="banks">
+            <c:NumberField Text="{Binding Banks, Mode=TwoWay}" Slider="{Binding BanksSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How steep the ground beside it leads back to the hill'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Steepest part" IsVisible="{Binding HasRoad}"><TextBlock Classes="value" Classes.warn="{Binding SteepestMuch}" Text="{Binding SteepestText}" /></c:PropertyRow>
-          <c:PropertyRow Label="Moves" IsVisible="{Binding Moves}"><TextBlock Classes="value" Text="{Binding MovesText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Steepest part'}" IsVisible="{Binding HasRoad}"><TextBlock Classes="value" Classes.warn="{Binding SteepestMuch}" Text="{Binding SteepestText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Moves'}" IsVisible="{Binding Moves}"><TextBlock Classes="value" Text="{Binding MovesText}" /></c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Plants and rocks">
+      <c:Section Title="{Tr 'Plants and rocks'}">
         <StackPanel>
-          <c:PropertyRow Label="Clear the way">
+          <c:PropertyRow Label="{Tr 'Clear the way'}">
             <DockPanel>
-              <CheckBox x:Name="ClearCheck" IsChecked="{Binding Clear, Mode=TwoWay}" ToolTip.Tip="Trees, bushes and rocks on the road go, and come back when it moves away. Those in locked or hidden layers stay." />
+              <CheckBox x:Name="ClearCheck" IsChecked="{Binding Clear, Mode=TwoWay}" ToolTip.Tip="{Tr 'Trees, bushes and rocks on the road go, and come back when it moves away. Those in locked or hidden layers stay.'}" />
               <TextBlock Classes="value muted" Text="{Binding ClearText}" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Beside the road" IsVisible="{Binding HasRoad}" IsEnabled="{Binding Clear}" IsChanged="{Binding BesideChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="beside">
-            <c:NumberField Text="{Binding Beside, Mode=TwoWay}" Slider="{Binding BesideSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the edge of the road outwards" />
+          <c:PropertyRow Label="{Tr 'Beside the road'}" IsVisible="{Binding HasRoad}" IsEnabled="{Binding Clear}" IsChanged="{Binding BesideChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="beside">
+            <c:NumberField Text="{Binding Beside, Mode=TwoWay}" Slider="{Binding BesideSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'From the edge of the road outwards'}" />
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Paint beside it" IsVisible="{Binding HasRoad}">
+      <c:Section Title="{Tr 'Paint beside it'}" IsVisible="{Binding HasRoad}">
         <StackPanel>
-          <c:PropertyRow Label="Paint">
+          <c:PropertyRow Label="{Tr 'Paint'}">
             <DockPanel>
-              <CheckBox x:Name="PaintCheck" IsChecked="{Binding Paints, Mode=TwoWay}" ToolTip.Tip="A strip of this surface under the road and along both sides" />
+              <CheckBox x:Name="PaintCheck" IsChecked="{Binding Paints, Mode=TwoWay}" ToolTip.Tip="{Tr 'A strip of this surface under the road and along both sides'}" />
               <ComboBox x:Name="PaintBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" IsEnabled="{Binding Paints}" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Width" IsVisible="{Binding Paints}" IsChanged="{Binding PaintWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="paint">
-            <c:NumberField Text="{Binding PaintWidth, Mode=TwoWay}" Slider="{Binding PaintSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="From the edge of the road outwards" />
+          <c:PropertyRow Label="{Tr 'Width'}" IsVisible="{Binding Paints}" IsChanged="{Binding PaintWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="paint">
+            <c:NumberField Text="{Binding PaintWidth, Mode=TwoWay}" Slider="{Binding PaintSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'From the edge of the road outwards'}" />
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section x:Name="AllRoads" Title="All roads" Note="{Binding CountText}" IsExpanded="False">
+      <c:Section x:Name="AllRoads" Title="{Tr 'All roads'}" Note="{Binding CountText}" IsExpanded="False">
         <StackPanel>
-          <c:PropertyRow Label="In the game"><TextBlock Classes="value" Text="{Binding FileText}" ToolTip.Tip="{Binding FileText}" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'In the game'}"><TextBlock Classes="value" Text="{Binding FileText}" ToolTip.Tip="{Binding FileText}" /></c:PropertyRow>
           <c:PropertyRow Label="">
             <UniformGrid Columns="2" ColumnSpacing="4">
-              <Button Classes="fill" Content="Import shapefile…" Command="{Binding ImportCommand}" />
-              <Button Classes="fill" Content="Export…" Command="{Binding ExportCommand}" IsEnabled="{Binding HasRoads}" />
+              <Button Classes="fill" Content="{Tr 'Import shapefile…'}" Command="{Binding ImportCommand}" />
+              <Button Classes="fill" Content="{Tr 'Export…'}" Command="{Binding ExportCommand}" IsEnabled="{Binding HasRoads}" />
             </UniformGrid>
           </c:PropertyRow>
           <c:PropertyRow Label="">
-            <Button Classes="fill" Content="Fit the ground again" Command="{Binding FitAgainCommand}" IsEnabled="{Binding HasFitted}" ToolTip.Tip="To every road that has it fitted, after the hills around them were reshaped" />
+            <Button Classes="fill" Content="{Tr 'Fit the ground again'}" Command="{Binding FitAgainCommand}" IsEnabled="{Binding HasFitted}" ToolTip.Tip="{Tr 'To every road that has it fitted, after the hills around them were reshaped'}" />
           </c:PropertyRow>
         </StackPanel>
       </c:Section>

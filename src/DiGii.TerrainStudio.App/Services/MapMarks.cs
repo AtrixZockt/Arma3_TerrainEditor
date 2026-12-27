@@ -34,7 +34,7 @@ internal static class MapMarks
             labels.Add((high, Metres(high) + " m"));
             labels.Add((low, Metres(low) + " m"));
             float room = span * 15 / bar;
-            if (low < -room && high > room) labels.Add((0, "Sea"));
+            if (low < -room && high > room) labels.Add((0, Tr("Sea")));
             float step = BarFor(span, 1);
             step = span / step > 5 ? step : step / 2;
             for (float h = MathF.Ceiling(low / step) * step; h < high; h += step)

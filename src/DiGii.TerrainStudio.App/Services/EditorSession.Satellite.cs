@@ -38,9 +38,9 @@ public sealed partial class EditorSession
         if (IsLoading || IsGroundWorking || !await EnsureMaskAsync() || Terrain is not { } t || Mask is not { } mask || History is null) return false;
         FinishPending();
         var (world, copy, colours, known, version) = (t.World.Snapshot(), mask.Copy(), SatelliteColours, t.Satellite, paintVersion);
-        var name = source is FileSource f ? "Import satellite picture" : "Make satellite picture";
+        var name = source is FileSource f ? Tr("Import satellite picture") : Tr("Make satellite picture");
         IsLoading = true;
-        LoadingText = "Making the satellite picture";
+        LoadingText = Tr("Making the satellite picture");
         try
         {
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
@@ -63,15 +63,15 @@ public sealed partial class EditorSession
                 return (made, shows);
             });
             if (Terrain != t) return false;
-            if (after is null) { Warn("The picture lies beside the terrain; nothing was changed."); return false; }
-            if (version != paintVersion || Mask != mask) { Warn("The ground was changed while the satellite picture was made. Make it again."); return false; }
+            if (after is null) { Warn(Tr("The picture lies beside the terrain; nothing was changed.")); return false; }
+            if (version != paintVersion || Mask != mask) { Warn(Tr("The ground was changed while the satellite picture was made. Make it again.")); return false; }
             History.Do(new ChangeSatellite(name, before, after, mask, shown));
-            Info(string.Create(CultureInfo.InvariantCulture, $"{(source is FileSource of ? $"The satellite picture was taken from {of.File.Name}" : "The satellite picture was made from the ground")} ({clock.Elapsed.TotalSeconds:0.0} s). It goes into the terrain's tiles when you pack or export."));
+            Info(Tr($"{(source is FileSource of ? Tr($"The satellite picture was taken from {of.File.Name}") : Tr("The satellite picture was made from the ground"))} ({clock.Elapsed.TotalSeconds:0.0} s). It goes into the terrain's tiles when you pack or export."));
             return true;
         }
         catch (Exception e)
         {
-            Error("Could not make the satellite picture: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            Error(Tr("Could not make the satellite picture: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
             return false;
         }
         finally { IsLoading = false; }
@@ -111,9 +111,9 @@ public sealed partial class EditorSession
     public async Task AskExportSatelliteAsync()
     {
         if (Terrain is not { } t || Dialogs is null) return;
-        if (t.Satellite is null) { Warn("This terrain has no satellite picture yet. Terrain › Satellite picture › Import or make… makes one."); return; }
+        if (t.Satellite is null) { Warn(Tr("This terrain has no satellite picture yet. Terrain › Satellite picture › Import or make… makes one.")); return; }
         var folder = Path.GetDirectoryName(ProjectPath ?? DefaultProjectFile(t.World.Name))!;
-        var path = await Dialogs.SaveFileAsync("Export satellite picture", Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_satellite.png"), "PNG picture", "*.png");
+        var path = await Dialogs.SaveFileAsync(Tr("Export satellite picture"), Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_satellite.png"), Tr("PNG picture"), "*.png");
         if (path is not null) await ExportSatelliteAsync(path);
     }
 
@@ -124,17 +124,17 @@ public sealed partial class EditorSession
         FinishPending();
         var (world, copy, colours, paint) = (t.World.Snapshot(), mask.Copy(), SatelliteColours, Paint.ColourSatellite);
         IsLoading = true;
-        LoadingText = "Writing the satellite picture";
+        LoadingText = Tr("Writing the satellite picture");
         try
         {
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
             await Task.Run(() => SatelliteMaker.Export(path, world, copy, t.Drive, colours, paint, progress));
-            Info($"Exported the satellite picture to {path}: {copy.Size:N0} × {copy.Size:N0} pixels. Import it again with Terrain › Satellite picture › Import or make…");
+            Info(Tr($"Exported the satellite picture to {path}: {copy.Size:N0} × {copy.Size:N0} pixels. Import it again with Terrain › Satellite picture › Import or make…"));
             return true;
         }
         catch (Exception e)
         {
-            Error("Could not export the satellite picture: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            Error(Tr("Could not export the satellite picture: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
             return false;
         }
         finally { IsLoading = false; }

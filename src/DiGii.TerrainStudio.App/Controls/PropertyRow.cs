@@ -19,7 +19,7 @@ public sealed class PropertyRow : ContentControl
     public static readonly StyledProperty<ICommand?> ResetCommandProperty = AvaloniaProperty.Register<PropertyRow, ICommand?>(nameof(ResetCommand));
     public static readonly StyledProperty<object?> ResetParameterProperty = AvaloniaProperty.Register<PropertyRow, object?>(nameof(ResetParameter));
 
-    public static readonly StyledProperty<string?> ResetTipProperty = AvaloniaProperty.Register<PropertyRow, string?>(nameof(ResetTip), "Back to the saved value");
+    public static readonly StyledProperty<string?> ResetTipProperty = AvaloniaProperty.Register<PropertyRow, string?>(nameof(ResetTip), Tr("Back to the saved value"));
 
     public string? Label { get => GetValue(LabelProperty); set => SetValue(LabelProperty, value); }
     public double LabelWidth { get => GetValue(LabelWidthProperty); set => SetValue(LabelWidthProperty, value); }

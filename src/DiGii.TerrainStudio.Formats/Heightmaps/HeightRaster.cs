@@ -10,8 +10,8 @@ public sealed class HeightRaster
 {
     public HeightRaster(int width, int height, float[] values, string format)
     {
-        if (width < 2 || height < 2) throw new InvalidDataException("A heightmap needs at least 2 x 2 samples.");
-        if (values.Length != (long)width * height) throw new ArgumentException("Value count does not match the size.");
+        if (width < 2 || height < 2) throw new InvalidDataException(Tr("A heightmap needs at least 2 x 2 samples."));
+        if (values.Length != (long)width * height) throw new ArgumentException(Tr("Value count does not match the size."));
         Width = width;
         Height = height;
         Values = values;
@@ -57,10 +57,10 @@ public sealed class HeightRaster
     public string Describe()
     {
         var parts = new List<string> { $"{Format}, {Width:N0} × {Height:N0}" };
-        if (CellSize is { } c) parts.Add($"{c:0.###} m cells ({Width * c / 1000:0.##} km)");
-        if (HasCoordinates) parts.Add($"origin {OriginX:0.##} / {OriginY:0.##}");
-        parts.Add(HasUnits ? $"heights {Min:0.##} to {Max:0.##} m" : "no units: give the lowest and highest height");
-        if (MissingSamples > 0) parts.Add($"{MissingSamples:N0} samples without data");
+        if (CellSize is { } c) parts.Add(Tr($"{c:0.###} m cells ({Width * c / 1000:0.##} km)"));
+        if (HasCoordinates) parts.Add(Tr($"origin {OriginX:0.##} / {OriginY:0.##}"));
+        parts.Add(HasUnits ? Tr($"heights {Min:0.##} to {Max:0.##} m") : Tr("no units: give the lowest and highest height"));
+        if (MissingSamples > 0) parts.Add(Tr($"{MissingSamples:N0} samples without data"));
         return string.Join(", ", parts);
     }
 

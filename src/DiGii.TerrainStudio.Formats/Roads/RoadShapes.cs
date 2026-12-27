@@ -92,7 +92,7 @@ public static partial class RoadShapes
                 types[type] = new(type, road.GetNumber("width") is > 0 and var width ? (float)width : DefaultWidth)
                 {
                     Texture = Of("mainStrTex"), EndTexture = Of("mainTerTex"), Material = Of("mainMat"), Map = road.GetString("map") ?? "",
-                    Name = said.GetValueOrDefault(type) is { Length: > 0 } about ? about : $"Type {type}", PathOffset = (float)(road.GetNumber("AIpathOffset") ?? 1.5),
+                    Name = said.GetValueOrDefault(type) is { Length: > 0 } about ? about : Tr($"Type {type}"), PathOffset = (float)(road.GetNumber("AIpathOffset") ?? 1.5),
                 };
             }
         return types;

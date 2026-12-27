@@ -73,7 +73,7 @@ public sealed partial class FillViewModel : ObservableObject
             var all = session.HeightLayers;
             if (refreshing || value < 0 || value >= all.Count) return;
             int id = all[all.Count - 1 - value].Id;
-            if (Picked) session.EditArea(a => a with { Layer = id }, "Move area to another layer");
+            if (Picked) session.EditArea(a => a with { Layer = id }, Tr("Move area to another layer"));
             session.SelectHeightLayer(id);
         }
     }
@@ -93,7 +93,7 @@ public sealed partial class FillViewModel : ObservableObject
 
     public string Height { get => A.OwnHeight || Picked && A.IsFilled ? A.Height.ToString("0.0#", Inv) : ""; set => Number(value, (a, v) => a with { Height = v, OwnHeight = true }); }
     public bool HasOwnHeight => A.OwnHeight;
-    public string HeightNote => A.OwnHeight ? "" : "the average of its edge";
+    public string HeightNote => A.OwnHeight ? "" : Tr("the average of its edge");
     public bool Picking { get => session.IsPickingHeight; set => session.IsPickingHeight = value; }
 
     public string By { get => A.By.ToString("0.0#", Inv); set => Number(value, (a, v) => a with { By = v }); }
@@ -131,7 +131,7 @@ public sealed partial class FillViewModel : ObservableObject
     public bool BySurface { get => A.Where.BySurface; set => Where(w => w with { BySurface = value }); }
     public bool SurfaceChanged => A.Where.BySurface || A.Where.Over.Count > 0;
     public ObservableCollection<SurfaceChoice> Over { get; } = [];
-    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + n.ToLowerInvariant())) : "All";
+    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + Texts.Lower(n))) : Tr("All");
     private void SetOver(string id, bool on) => Where(w => w with { BySurface = true, Over = on ? [.. w.Over.Where(o => !Same(o, id)), id] : [.. w.Over.Where(o => !Same(o, id))] });
     private void Where(Func<SurfaceWhere, SurfaceWhere> change) => Set(a => a with { Where = change(a.Where) });
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
@@ -140,11 +140,11 @@ public sealed partial class FillViewModel : ObservableObject
     public bool MakeRoomChanged => A.GiveWay != First.GiveWay;
     public string Room { get => Text(A.GiveWay); set => Number(value, (a, v) => a with { GiveWay = MathF.Max(1, v) }); }
     public string MakeRoomText => A.Gone.Count > 0 && session.Mask is { } m
-        ? string.Join(", ", A.Gone.Select(g => EditorSession.Nice(g.Surface, m).ToLowerInvariant())) + (A.Gone.Count == 1 ? " gives way there, " : " give way there, ") + EditorSession.PatchText(A.Gone.Sum(g => g.SquareMetres))
-        : !MakeRoom ? "the area is not filled there" : A.Full.Count > 0 ? "the rarest covers more than this" : "the rarest surface gives way";
+        ? string.Join(", ", A.Gone.Select(g => Texts.Lower(EditorSession.Nice(g.Surface, m)))) + (A.Gone.Count == 1 ? Tr(" gives way there, ") : Tr(" give way there, ")) + EditorSession.PatchText(A.Gone.Sum(g => g.SquareMetres))
+        : !MakeRoom ? Tr("the area is not filled there") : A.Full.Count > 0 ? Tr("the rarest covers more than this") : Tr("the rarest surface gives way");
 
     /// <summary>The tile that is fullest under the area, and whether that is in the way.</summary>
-    public string TileLabel { get; private set; } = "Tiles";
+    public string TileLabel { get; private set; } = Tr("Tiles");
     public string TileText { get; private set; } = "";
     public bool TileIsFull { get; private set; }
 
@@ -153,8 +153,8 @@ public sealed partial class FillViewModel : ObservableObject
     // ---- This area ----
 
     public string SizeText => session.DrawsArea && IsActive
-        ? session.AreaDrawing.Count is 0 ? "click the first corner" : $"{session.AreaDrawing.Count} corner{(session.AreaDrawing.Count == 1 ? "" : "s")} so far"
-        : Picked && session.SelectedArea is { } a ? $"{EditorSession.AreaText(a.Size)}, {a.Points.Length} corners" : "none picked";
+        ? session.AreaDrawing.Count is 0 ? Tr("click the first corner") : Tr($"{session.AreaDrawing.Count} corner{(session.AreaDrawing.Count == 1 ? "" : "s")} so far")
+        : Picked && session.SelectedArea is { } a ? Tr($"{EditorSession.AreaText(a.Size)}, {a.Points.Length} corners") : Tr("none picked");
     public string DugText { get; private set; } = "";
     public string BankedText { get; private set; } = "";
     public string WasText { get; private set; } = "";
@@ -175,9 +175,9 @@ public sealed partial class FillViewModel : ObservableObject
     private void Next() => session.NextArea();
 
     public bool IsDone => Picked && A is { IsFilled: true, Stale: false };
-    public string TurnText => IsDone ? "Take back" : "Fill";
+    public string TurnText => IsDone ? Tr("Take back") : Tr("Fill");
     public bool CanTurn => Picked || session.DrawsArea && IsActive && session.AreaDrawing.Count > 2;
-    public string TurnTip => IsDone ? "The ground as it was before this area; its outline and settings stay" : "Fill it as it is set here (Enter)";
+    public string TurnTip => IsDone ? Tr("The ground as it was before this area; its outline and settings stay") : Tr("Fill it as it is set here (Enter)");
     [RelayCommand]
     private void Turn() { if (IsDone) session.EmptyArea(); else session.FillArea(); }
 
@@ -265,22 +265,22 @@ public sealed partial class FillViewModel : ObservableObject
 
     private void RefreshHeights()
     {
-        Put(Layers, [.. session.HeightLayers.Reverse().Select(l => l.Name + (l.Locked ? "  (locked)" : l.Visible ? "" : "  (hidden)")).DefaultIfEmpty("By hand")]);
+        Put(Layers, [.. session.HeightLayers.Reverse().Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)"))).DefaultIfEmpty(Tr("By hand"))]);
         var a = Picked ? session.SelectedArea : null;
         var layer = session.HeightLayers.FirstOrDefault(l => l.Id == a?.Layer);
         if (ReferenceEquals(a?.Ground, measured?.Ground) && ReferenceEquals(layer, measuredIn) && a is not null) return;
         (measured, measuredIn) = (a, layer);
         (DugText, BankedText) = ("", "");
         if (a is null || session.Terrain is not { } t) return;
-        if (!a.IsFilled) { DugText = BankedText = "not filled"; return; }
+        if (!a.IsFilled) { DugText = BankedText = Tr("not filled"); return; }
         var (dug, deep, banked, high) = AreaWork.Volumes(t.World, a);
-        DugText = dug < 0.5 ? "nothing" : string.Create(Inv, $"{dug:#,0} m³, up to {deep:0.0} m deep");
-        BankedText = banked < 0.5 ? "nothing" : string.Create(Inv, $"{banked:#,0} m³, up to {high:0.0} m high");
+        DugText = dug < 0.5 ? Tr("nothing") : Tr($"{dug:#,0} m³, up to {deep:0.0} m deep");
+        BankedText = banked < 0.5 ? Tr("nothing") : Tr($"{banked:#,0} m³, up to {high:0.0} m high");
     }
 
     private void RefreshSurfaces()
     {
-        (WasText, TileLabel, TileText, TileIsFull) = ("", "Tiles", "", false);
+        (WasText, TileLabel, TileText, TileIsFull) = ("", Tr("Tiles"), "", false);
         if (session.Mask is not { } mask) return;
         Put(Surfaces, [.. mask.Surfaces.Select(s => EditorSession.Nice(s.Name, mask))]);
         if (!mask.Surfaces.Select(s => s.Name).SequenceEqual(Over.Select(o => o.Id)))
@@ -290,20 +290,20 @@ public sealed partial class FillViewModel : ObservableObject
         }
         foreach (var o in Over) o.IsOn = A.Where.Over.Any(n => Same(n, o.Id));
         if (!Picked || session.SelectedArea is not { } a) return;
-        if (!a.IsFilled) WasText = "not filled";
+        if (!a.IsFilled) WasText = Tr("not filled");
         else if (a.Paint?.For(mask)?.Was(a.Surface) is { Count: > 0 } was)
         {
             // A few stray pixels do not say what lay there.
             int all = was.Sum(w => w.Pixels);
-            WasText = string.Join(", ", was.Where((w, i) => i == 0 || w.Pixels > all * 0.03).Take(4).Select(w => EditorSession.Nice(w.Surface, mask).ToLowerInvariant()));
+            WasText = string.Join(", ", was.Where((w, i) => i == 0 || w.Pixels > all * 0.03).Take(4).Select(w => Texts.Lower(EditorSession.Nice(w.Surface, mask))));
         }
-        else if (a.Full.Count > 0) WasText = "not filled, no room";
-        else WasText = EditorSession.Nice(a.Surface, mask).ToLowerInvariant() + " already";
+        else if (a.Full.Count > 0) WasText = Tr("not filled, no room");
+        else WasText = Texts.Lower(EditorSession.Nice(a.Surface, mask)) + Tr(" already");
 
         if (a.Full.Count > 0)
         {
-            (TileLabel, TileIsFull) = (a.Full.Count == 1 ? $"Tile {a.Full[0].Column}, {a.Full[0].Row}" : $"{a.Full.Count} tiles", true);
-            TileText = a.Full.Count == 1 ? "has its 6 surfaces already" : "have their 6 surfaces already";
+            (TileLabel, TileIsFull) = (a.Full.Count == 1 ? Tr($"Tile {a.Full[0].Column}, {a.Full[0].Row}") : Tr($"{a.Full.Count} tiles"), true);
+            TileText = a.Full.Count == 1 ? Tr("has its 6 surfaces already") : Tr("have their 6 surfaces already");
             return;
         }
         var (lo, hi) = (a.Points.Aggregate(System.Numerics.Vector2.Min), a.Points.Aggregate(System.Numerics.Vector2.Max));
@@ -312,8 +312,8 @@ public sealed partial class FillViewModel : ObservableObject
         var (c0, r0) = mask.TileOf(x0, y0);
         var (c1, r1) = mask.TileOf(x1, y1);
         var (n, c, r) = (from row in Enumerable.Range(r0, r1 - r0 + 1) from column in Enumerable.Range(c0, c1 - c0 + 1) select (mask.SurfacesIn(column, row), column, row)).Max();
-        TileLabel = $"Tile {c}, {r}";
-        TileText = n > SurfaceMask.MostPerTile ? $"{n} surfaces, {n - SurfaceMask.MostPerTile} too many" : $"{n} surface{(n == 1 ? "" : "s")}{(a.IsFilled ? ", this one is among them" : "")}";
+        TileLabel = Tr($"Tile {c}, {r}");
+        TileText = n > SurfaceMask.MostPerTile ? Tr($"{n} surfaces, {n - SurfaceMask.MostPerTile} too many") : Tr($"{n} surface{(n == 1 ? "" : "s")}{(a.IsFilled ? Tr(", this one is among them") : "")}");
         TileIsFull = n > SurfaceMask.MostPerTile;
     }
 

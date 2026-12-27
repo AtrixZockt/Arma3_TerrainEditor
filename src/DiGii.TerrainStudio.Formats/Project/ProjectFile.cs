@@ -353,12 +353,12 @@ public static class ProjectFile
         int app = Convert.ToInt32(Scalar(db, "PRAGMA application_id"));
         int version = Convert.ToInt32(Scalar(db, "PRAGMA user_version"));
         if (app != ApplicationId)
-            throw new InvalidDataException($"{Path.GetFileName(path)} is not a Terrain Studio project.");
+            throw new InvalidDataException(Tr($"{Path.GetFileName(path)} is not a Terrain Studio project."));
         if (version > FormatVersion)
-            throw new InvalidDataException($"{Path.GetFileName(path)} was saved by a newer Terrain Studio (format {version}); update to open it.");
+            throw new InvalidDataException(Tr($"{Path.GetFileName(path)} was saved by a newer Terrain Studio (format {version}); update to open it."));
 
-        var json = (string?)Scalar(db, "SELECT value FROM meta WHERE key = 'terrain'") ?? throw new InvalidDataException("The project has no terrain settings.");
-        var header = JsonSerializer.Deserialize<ProjectHeader>(json, Json) ?? throw new InvalidDataException("The terrain settings cannot be read.");
+        var json = (string?)Scalar(db, "SELECT value FROM meta WHERE key = 'terrain'") ?? throw new InvalidDataException(Tr("The project has no terrain settings."));
+        var header = JsonSerializer.Deserialize<ProjectHeader>(json, Json) ?? throw new InvalidDataException(Tr("The terrain settings cannot be read."));
 
         var heights = new float[header.SamplesX * header.SamplesZ];
         using (var cmd = new SqliteCommand("SELECT tx, tz, data FROM height_tiles", db))
@@ -371,7 +371,7 @@ public static class ProjectFile
             AddonPath = header.AddonPath,
             LayersFolder = header.LayersFolder,
             SourcePath = path,
-            SourceFormat = "Terrain Studio project",
+            SourceFormat = Tr("Terrain Studio project"),
             Mapframe = header.Mapframe,
             HeightSource = header.HeightSource,
             Game = header.Game,
@@ -681,12 +681,12 @@ public static class ProjectFile
         }
         world.LibraryFiles[path] = print!; // when the file is another one by now, saving to it asks first
         world.Libraries.Add(own);
-        if (theirs != print) notes.Add($"Template library {own.Name}: both this project and {Path.GetFileName(path)} were changed since. The project's version is used; saving it asks before it writes over the file.");
+        if (theirs != print) notes.Add(Tr($"Template library {own.Name}: both this project and {Path.GetFileName(path)} were changed since. The project's version is used; saving it asks before it writes over the file."));
     }
 
     private static SqliteConnection Open(string path, bool create)
     {
-        if (!create && !File.Exists(path)) throw new FileNotFoundException("Project not found.", path);
+        if (!create && !File.Exists(path)) throw new FileNotFoundException(Tr("Project not found."), path);
         var cs = new SqliteConnectionStringBuilder
         {
             DataSource = path,

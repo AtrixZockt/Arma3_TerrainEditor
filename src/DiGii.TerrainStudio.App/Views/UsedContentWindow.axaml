@@ -4,7 +4,7 @@
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
         x:Class="DiGii.TerrainStudio.App.Views.UsedContentWindow"
         x:DataType="vm:UsedContentViewModel"
-        Title="Mods and DLCs used" Width="980" Height="640" MinWidth="760" MinHeight="420" ShowInTaskbar="False"
+        Title="{Tr 'Mods and DLCs used'}" Width="980" Height="640" MinWidth="760" MinHeight="420" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
@@ -17,9 +17,9 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Close" MinHeight="24" Click="OnClose" IsCancel="True" />
-        <Button DockPanel.Dock="Left" MinHeight="24" Command="{Binding CopyModsCommand}" ToolTip.Tip="Their names with the Workshop pages, for the description of your terrain and its required items">
-          <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="Copy the list of mods" VerticalAlignment="Center" /></StackPanel>
+        <Button DockPanel.Dock="Right" Content="{Tr 'Close'}" MinHeight="24" Click="OnClose" IsCancel="True" />
+        <Button DockPanel.Dock="Left" MinHeight="24" Command="{Binding CopyModsCommand}" ToolTip.Tip="{Tr 'Their names with the Workshop pages, for the description of your terrain and its required items'}">
+          <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="{Tr 'Copy the list of mods'}" VerticalAlignment="Center" /></StackPanel>
         </Button>
         <TextBlock Classes="muted" Text="{Binding Copied}" VerticalAlignment="Center" Margin="12,0" TextTrimming="CharacterEllipsis" />
       </DockPanel>
@@ -35,12 +35,12 @@
             <c:Glyph Size="14" Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding IsConfigFine}" />
             <c:Glyph Size="14" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding HasConfigLine}" />
           </Panel>
-          <Button DockPanel.Dock="Right" Classes="quiet" Content="Show config.cpp" Command="{Binding ShowConfigCommand}" IsVisible="{Binding HasConfig}" ToolTip.Tip="{Binding ConfigPath}" />
+          <Button DockPanel.Dock="Right" Classes="quiet" Content="{Tr 'Show config.cpp'}" Command="{Binding ShowConfigCommand}" IsVisible="{Binding HasConfig}" ToolTip.Tip="{Binding ConfigPath}" />
           <TextBlock Text="{Binding ConfigText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <DockPanel IsVisible="{Binding HasConfigLine}">
-          <Button DockPanel.Dock="Right" MinHeight="24" Margin="6,0,0,0" VerticalAlignment="Top" Command="{Binding CopyLineCommand}" ToolTip.Tip="What config.cpp requires now, and what it lacks">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="Copy the line" VerticalAlignment="Center" /></StackPanel>
+          <Button DockPanel.Dock="Right" MinHeight="24" Margin="6,0,0,0" VerticalAlignment="Top" Command="{Binding CopyLineCommand}" ToolTip.Tip="{Tr 'What config.cpp requires now, and what it lacks'}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.Copy}" /><TextBlock Text="{Tr 'Copy the line'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
           <TextBox x:Name="Line" Text="{Binding ConfigLine, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="76" FontFamily="Consolas, Cascadia Mono, monospace" Padding="7,5" />
         </DockPanel>
@@ -51,11 +51,11 @@
       <DockPanel>
         <Border DockPanel.Dock="Top" Height="22" Background="#2B2B2B" BorderBrush="#232323" BorderThickness="0,1">
           <Grid ColumnDefinitions="*,84,76,84,188" Margin="12,0,14,0">
-            <TextBlock Classes="muted" Text="Name" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" Classes="muted" Text="From" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="2" Classes="muted" Text="Objects" VerticalAlignment="Center" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="3" Classes="muted" Text="Models" VerticalAlignment="Center" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="4" Classes="muted" Text="State" VerticalAlignment="Center" Margin="16,0,0,0" />
+            <TextBlock Classes="muted" Text="{Tr 'Name'}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Tr 'From'}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Classes="muted" Text="{Tr 'Objects'}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="3" Classes="muted" Text="{Tr 'Models'}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="4" Classes="muted" Text="{Tr 'State'}" VerticalAlignment="Center" Margin="16,0,0,0" />
           </Grid>
         </Border>
         <Panel>
@@ -91,13 +91,13 @@
             <TextBlock Text="{Binding Selected.Name}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" TextTrimming="CharacterEllipsis" />
             <TextBlock Classes="muted" Text="{Binding AboutText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AboutText}" />
             <WrapPanel Margin="0,7,0,0" ItemSpacing="6" LineSpacing="6">
-              <Button MinHeight="24" IsVisible="{Binding HasPage}" Command="{Binding OpenPageCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.OpenPage}" /><TextBlock Text="Open in Workshop" VerticalAlignment="Center" /></StackPanel></Button>
-              <Button MinHeight="24" IsVisible="{Binding HasObjects}" Content="Select its objects" Command="{Binding SelectObjectsCommand}" ToolTip.Tip="Closes this window and selects them in the scene, to look at or to replace them" />
+              <Button MinHeight="24" IsVisible="{Binding HasPage}" Command="{Binding OpenPageCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.OpenPage}" /><TextBlock Text="{Tr 'Open in Workshop'}" VerticalAlignment="Center" /></StackPanel></Button>
+              <Button MinHeight="24" IsVisible="{Binding HasObjects}" Content="{Tr 'Select its objects'}" Command="{Binding SelectObjectsCommand}" ToolTip.Tip="{Tr 'Closes this window and selects them in the scene, to look at or to replace them'}" />
             </WrapPanel>
             <TextBlock Classes="warn" Text="{Binding LackText}" IsVisible="{Binding HasLack}" TextWrapping="Wrap" Margin="0,8,0,0" />
-            <Button MinHeight="24" Margin="0,5,0,0" IsVisible="{Binding CanAdd}" Command="{Binding AddCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.AddToDrive}" /><TextBlock Text="Add to project drive…" VerticalAlignment="Center" /></StackPanel></Button>
+            <Button MinHeight="24" Margin="0,5,0,0" IsVisible="{Binding CanAdd}" Command="{Binding AddCommand}"><StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="13" Data="{x:Static c:Icons.AddToDrive}" /><TextBlock Text="{Tr 'Add to project drive…'}" VerticalAlignment="Center" /></StackPanel></Button>
           </StackPanel>
-          <Border DockPanel.Dock="Top" Classes="head" IsVisible="{Binding HasAddons}"><TextBlock Classes="strong" Text="Addons for config.cpp" VerticalAlignment="Center" /></Border>
+          <Border DockPanel.Dock="Top" Classes="head" IsVisible="{Binding HasAddons}"><TextBlock Classes="strong" Text="{Tr 'Addons for config.cpp'}" VerticalAlignment="Center" /></Border>
           <ScrollViewer DockPanel.Dock="Top" MaxHeight="120" IsVisible="{Binding HasAddons}">
             <ItemsControl ItemsSource="{Binding Addons}" Margin="0,4,0,6">
               <ItemsControl.ItemTemplate>
@@ -107,7 +107,7 @@
                       <c:Glyph Size="13" Data="{x:Static c:Icons.Check}" Stroke="1.8" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding IsThere}" />
                       <c:Glyph Size="13" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsMissing}" />
                     </Panel>
-                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="unconfirmed" IsVisible="{Binding IsGuess}" VerticalAlignment="Center" />
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Tr 'unconfirmed'}" IsVisible="{Binding IsGuess}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                 </DataTemplate>
@@ -115,13 +115,13 @@
             </ItemsControl>
           </ScrollViewer>
           <TextBlock DockPanel.Dock="Top" Classes="warn" Text="{Binding AddonsNote}" TextWrapping="Wrap" Margin="12,0,12,8" IsVisible="{Binding AddonsNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-          <Border DockPanel.Dock="Top" Classes="head"><TextBlock Classes="strong" Text="What is used of it" VerticalAlignment="Center" /></Border>
+          <Border DockPanel.Dock="Top" Classes="head"><TextBlock Classes="strong" Text="{Tr 'What is used of it'}" VerticalAlignment="Center" /></Border>
           <ListBox ItemsSource="{Binding Files}" Padding="0,4">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:UsedModel">
                 <DockPanel Height="21" Margin="12,0" Background="Transparent" ToolTip.Tip="{Binding Path}">
                   <TextBlock DockPanel.Dock="Left" Width="50" TextAlignment="Right" Classes="muted" Text="{Binding Count}" Margin="0,0,9,0" VerticalAlignment="Center" />
-                  <TextBlock DockPanel.Dock="Right" Classes="warn" Text="missing" IsVisible="{Binding !OnDrive}" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="Not on the project drive" />
+                  <TextBlock DockPanel.Dock="Right" Classes="warn" Text="{Tr 'missing'}" IsVisible="{Binding !OnDrive}" VerticalAlignment="Center" Margin="6,0,0,0" ToolTip.Tip="{Tr 'Not on the project drive'}" />
                   <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
               </DataTemplate>

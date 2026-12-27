@@ -24,16 +24,16 @@ public sealed partial class ReplaceViewModel : ObservableObject, IDisposable
         var kinds = objects.GroupBy(k => world.Objects[k].ModelIndex).OrderByDescending(g => g.Count()).ToList();
         var model = world.Models[kinds[0].Key];
         string count = objects.Length.ToString("N0", CultureInfo.InvariantCulture);
-        OldName = kinds.Count == 1 ? model.Name : $"{kinds.Count} models";
-        OldNote = objects.Length == 1 ? "1 object" : count + " objects";
+        OldName = kinds.Count == 1 ? model.Name : Tr($"{kinds.Count} models");
+        OldNote = objects.Length == 1 ? Tr("1 object") : count + Tr(" objects");
         if (kinds.Count == 1)
         {
             oldPath = model.Path;
             if (model.HasBounds) OldNote += ", " + AssetsViewModel.SizeText(model.BoundsMin!.Value, model.BoundsMax!.Value);
         }
         OldSymbol = HierarchyViewModel.SymbolOf(model.Category);
-        Title = objects.Length == 1 ? "Replace " + model.Name : $"Replace {count} {(kinds.Count == 1 ? model.Name : "objects")}";
-        LeftText = left == 0 ? "" : left == 1 ? "1 more is in a hidden or locked layer and stays." : $"{left.ToString("N0", CultureInfo.InvariantCulture)} more are in hidden or locked layers and stay.";
+        Title = objects.Length == 1 ? Tr("Replace ") + model.Name : Tr($"Replace {count} {(kinds.Count == 1 ? model.Name : Tr("objects"))}");
+        LeftText = left == 0 ? "" : left == 1 ? Tr("1 more is in a hidden or locked layer and stays.") : Tr($"{left.ToString("N0", CultureInfo.InvariantCulture)} more are in hidden or locked layers and stay.");
 
         Assets = new AssetsViewModel(session, picker: true);
         Assets.ShowType(HierarchyViewModel.CategoryName(model.Category));
@@ -54,10 +54,10 @@ public sealed partial class ReplaceViewModel : ObservableObject, IDisposable
     public bool HasLeft => LeftText.Length > 0;
     [ObservableProperty] private Bitmap? oldPicture;
 
-    public string NewName => Assets.Picked.Count switch { 0 => "Pick a model", 1 => Assets.Picked[0].Name, var n => $"{n} models, mixed evenly" };
+    public string NewName => Assets.Picked.Count switch { 0 => Tr("Pick a model"), 1 => Assets.Picked[0].Name, var n => Tr($"{n} models, mixed evenly") };
     public string NewNote => Assets.Picked.Count switch
     {
-        0 => "Ctrl picks several, to mix them",
+        0 => Tr("Ctrl picks several, to mix them"),
         1 => Assets.Picked[0].Size == "—" ? Assets.Picked[0].Category : Assets.Picked[0].Size,
         _ => string.Join(", ", Assets.Picked.Select(p => p.Name)),
     };

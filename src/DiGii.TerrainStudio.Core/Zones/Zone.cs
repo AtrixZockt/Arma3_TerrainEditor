@@ -123,13 +123,13 @@ public sealed class ZoneRecipe
         const string tree = @"a3\plants_f\tree\", bush = @"a3\plants_f\bush\", stone = @"a3\rocks_f\";
         return new ZoneRecipe
         {
-            Name = "Pine forest, Altis",
+            Name = Tr("Pine forest, Altis"),
             UnevenEdge = 8,
             Layers =
             [
                 new ZoneLayer
                 {
-                    Id = 1, Name = "Trees", EdgeDensity = 0.65f, EdgeWidth = 15,
+                    Id = 1, Name = Tr("Trees"), EdgeDensity = 0.65f, EdgeWidth = 15,
                     Fill = new BrushSettings { Density = 130, ScaleMin = 0.8f, ScaleMax = 1.15f, Items =
                     [
                         Item(tree + "t_PinusS2s_b_F.p3d", 57), Item(tree + "t_PinusS2s_F.p3d", 24), Item(tree + "t_PinusS1s_F.p3d", 13),
@@ -138,7 +138,7 @@ public sealed class ZoneRecipe
                 },
                 new ZoneLayer
                 {
-                    Id = 2, Name = "Bushes",
+                    Id = 2, Name = Tr("Bushes"),
                     Fill = new BrushSettings { Density = 40, ScaleMin = 0.65f, ScaleMax = 1.12f, Items =
                     [
                         Item(bush + "b_FicusC1s_F.p3d", 59), Item(bush + "b_NeriumO2d_F.p3d", 17), Item(bush + "b_FicusC2d_F.p3d", 16), Item(bush + "b_FicusC2s_F.p3d", 8),
@@ -146,7 +146,7 @@ public sealed class ZoneRecipe
                 },
                 new ZoneLayer
                 {
-                    Id = 3, Name = "Stones",
+                    Id = 3, Name = Tr("Stones"),
                     Fill = new BrushSettings { Density = 11, ScaleMin = 0.5f, ScaleMax = 1.1f, Lean = 10, Items =
                     [
                         Item(stone + @"sharp\SharpStone_02_LC.p3d", 30, 0.1f), Item(stone + @"sharp\SharpStone_03_LC.p3d", 20, 0.1f), Item(stone + @"sharp\SharpStone_01_LC.p3d", 20, 0.1f),

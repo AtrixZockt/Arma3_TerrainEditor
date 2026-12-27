@@ -41,18 +41,18 @@ public sealed class PboFile
                     continue;
                 }
                 if (n.Length == 0) break;
-                if (size < 0 || entries.Count > 500_000) throw new InvalidDataException("not a PBO");
+                if (size < 0 || entries.Count > 500_000) throw new InvalidDataException(Tr("not a PBO"));
                 entries.Add(new PboEntry(n, kind == Compressed && original > 0, kind == Compressed && original > 0 ? original : size, size, 0));
             }
         }
-        catch (EndOfStreamException) { throw new InvalidDataException("not a PBO"); }
+        catch (EndOfStreamException) { throw new InvalidDataException(Tr("not a PBO")); }
         long at = f.Position;
         for (int i = 0; i < entries.Count; i++)
         {
             entries[i] = entries[i] with { Offset = at };
             at += entries[i].Stored;
         }
-        if (at > f.Length) throw new InvalidDataException("the PBO is cut off");
+        if (at > f.Length) throw new InvalidDataException(Tr("the PBO is cut off"));
         Entries = entries;
         Prefix = Folder(prefix, path);
     }
@@ -78,7 +78,7 @@ public sealed class PboFile
         var name = new List<byte>();
         for (byte b; (b = r.ReadByte()) != 0;)
         {
-            if (name.Count > 1000) throw new InvalidDataException("not a PBO");
+            if (name.Count > 1000) throw new InvalidDataException(Tr("not a PBO"));
             name.Add(b);
         }
         return Encoding.UTF8.GetString(name.ToArray());
@@ -115,22 +115,22 @@ public sealed class PboFile
     /// <summary>LZSS as the game packs files: flag bits from the lowest, 1 for a byte as it is, 0 for an offset of 12 bits back and a length of 3 to 18.</summary>
     internal static byte[] Unpack(ReadOnlySpan<byte> packed, int size)
     {
-        if (size > 1 << 29) throw new InvalidDataException("a packed file of impossible size");
+        if (size > 1 << 29) throw new InvalidDataException(Tr("a packed file of impossible size"));
         var to = new byte[size];
         int p = 0, n = 0;
         while (n < size)
         {
-            if (p >= packed.Length) throw new InvalidDataException("a packed file ends early");
+            if (p >= packed.Length) throw new InvalidDataException(Tr("a packed file ends early"));
             int flags = packed[p++];
             for (int bit = 0; bit < 8 && n < size; bit++, flags >>= 1)
             {
                 if ((flags & 1) != 0)
                 {
-                    if (p >= packed.Length) throw new InvalidDataException("a packed file ends early");
+                    if (p >= packed.Length) throw new InvalidDataException(Tr("a packed file ends early"));
                     to[n++] = packed[p++];
                     continue;
                 }
-                if (p + 2 > packed.Length) throw new InvalidDataException("a packed file ends early");
+                if (p + 2 > packed.Length) throw new InvalidDataException(Tr("a packed file ends early"));
                 int pair = BinaryPrimitives.ReadUInt16LittleEndian(packed[p..]);
                 p += 2;
                 int back = (pair & 0xff) + ((pair & 0xf000) >> 4), length = ((pair & 0x0f00) >> 8) + 3;

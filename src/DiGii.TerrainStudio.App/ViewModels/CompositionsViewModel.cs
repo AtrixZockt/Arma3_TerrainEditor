@@ -49,7 +49,7 @@ public sealed partial class CompositionRow : ObservableObject
     public bool IsWorkshop => Found.Profile is null;
     public Geometry Icon => IsWorkshop ? Icons.Cloud : Icons.Person;
     public string FromText => IsWorkshop ? "Steam Workshop" : Found.Profile!.Name;
-    public string DateText => Found.Changed.ToString("d MMM yyyy", CultureInfo.InvariantCulture);
+    public string DateText => Found.Changed.ToString(Tr("d MMM yyyy"), Texts.Culture);
 
     /// <summary>What of it can be used; made anew when mods were added to the project drive.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText), nameof(CountTip), nameof(IsFew), nameof(CanImport), nameof(NeedText), nameof(NeedTip), nameof(HasGap))]
@@ -69,8 +69,8 @@ public sealed partial class CompositionRow : ObservableObject
     public int Lacking => Mods.Sum(n => n.ToAdd);
     public bool IsComplete => Total > 0 && Usable == Total;
     public bool IsFew => Total > 0 && Usable * 2 < Total;
-    public string CountText => Total == 0 ? "units only" : IsComplete ? Number(Total) : $"{Number(Usable)} of {Number(Total)}";
-    public string CountTip => $"{Number(Usable)} of {Number(Total)} objects can be imported";
+    public string CountText => Total == 0 ? Tr("units only") : IsComplete ? Number(Total) : Tr($"{Number(Usable)} of {Number(Total)}");
+    public string CountTip => Tr($"{Number(Usable)} of {Number(Total)} objects can be imported");
 
     /// <summary>The mods it is made with; the game itself goes without saying.</summary>
     public IEnumerable<CompositionNeed> Mods => Report.Needs.Where(n => !n.IsGame);
@@ -84,7 +84,7 @@ public sealed partial class CompositionRow : ObservableObject
             return show.Count == 0 ? "" : show.Count == 1 ? show[0].Name : $"{show[0].Name} +{show.Count - 1}";
         }
     }
-    public string? NeedTip => Mods.Any() ? string.Join("\n", Mods.Select(n => $"{n.Name}: {Number(n.Objects)} {(n.Objects == 1 ? "object" : "objects")}{(!n.Installed ? ", missing or encrypted" : n.ToAdd > 0 ? $", {Number(n.ToAdd)} not on the project drive" : "")}")) : null;
+    public string? NeedTip => Mods.Any() ? string.Join("\n", Mods.Select(n => $"{n.Name}: {Number(n.Objects)} {(n.Objects == 1 ? Tr("object") : Tr("objects"))}{(!n.Installed ? Tr(", missing or encrypted") : n.ToAdd > 0 ? Tr($", {Number(n.ToAdd)} not on the project drive") : "")}")) : null;
 
     public bool Matches(string words) => Name.Contains(words, StringComparison.OrdinalIgnoreCase) || Author.Contains(words, StringComparison.OrdinalIgnoreCase) || Report.Needs.Any(n => n.Name.Contains(words, StringComparison.OrdinalIgnoreCase));
 
@@ -130,7 +130,7 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
     // ---- Reading ----
 
     /// <summary>What it is busy with; empty once the list is there.</summary>
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy), nameof(NothingText))] private string busyText = "Reading the addons of the game and the mods…";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBusy), nameof(NothingText))] private string busyText = Tr("Reading the addons of the game and the mods…");
     [ObservableProperty] private double busyPart;
     public bool IsBusy => BusyText.Length > 0;
 
@@ -141,7 +141,7 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         {
             var said = new Progress<double>(p => BusyPart = 100 * p);
             classes = await session.Arma.LoadAsync(said, token);
-            BusyText = "Reading the compositions…";
+            BusyText = Tr("Reading the compositions…");
             var problems = new List<string>();
             var (found, own) = await Task.Run(() =>
             {
@@ -151,11 +151,11 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
                 return (list, from);
             }, token);
             profiles = own;
-            foreach (var p in problems) session.Warn("Composition " + p);
+            foreach (var p in problems) session.Warn(Tr("Composition ") + p);
             await AddAsync(found, token);
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Error("Could not read the compositions: " + e.Message); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Error(Tr("Could not read the compositions: ") + e.Message); }
         BusyText = "";
         ShowSources();
         Fill();
@@ -214,12 +214,12 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         CompositionSource Of(string name, Geometry icon, Func<FoundComposition, bool> has) => new(name, icon, Count(has), has);
         pick ??= Source?.Name;
         Sources.Clear();
-        Sources.Add(Of("Everything", Icons.Layers, _ => true));
-        Sources.Add(new("Arma 3 profiles", null, 0, null));
+        Sources.Add(Of(Tr("Everything"), Icons.Layers, _ => true));
+        Sources.Add(new(Tr("Arma 3 profiles"), null, 0, null));
         foreach (var p in profiles) Sources.Add(Of(p.Name, Icons.Person, c => c.Profile == p));
         Sources.Add(new("Steam", null, 0, null));
         Sources.Add(Of("Workshop", Icons.Cloud, c => c.Profile is null));
-        if (folders.Count > 0) Sources.Add(new("Folders", null, 0, null));
+        if (folders.Count > 0) Sources.Add(new(Tr("Folders"), null, 0, null));
         foreach (var f in folders) Sources.Add(Of(FolderName(f), Icons.Folder, c => c.Profile?.Folder == f));
         Source = Sources.FirstOrDefault(s => s.IsSource && s.Name == pick) ?? Sources[0];
     }
@@ -230,15 +230,15 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
     [RelayCommand]
     private async Task AddFolder()
     {
-        if (IsBusy || session.Dialogs is not { } d || await d.OpenFolderAsync("A folder with compositions") is not { } folder) return;
+        if (IsBusy || session.Dialogs is not { } d || await d.OpenFolderAsync(Tr("A folder with compositions")) is not { } folder) return;
         if (folders.Contains(folder, StringComparer.OrdinalIgnoreCase)) { ShowSources(FolderName(folder)); return; }
-        BusyText = "Reading the compositions…";
+        BusyText = Tr("Reading the compositions…");
         try
         {
             var problems = new List<string>();
             var found = await Task.Run(() => CompositionFinder.InFolder(folder, problems), stop.Token);
-            foreach (var p in problems) session.Warn("Composition " + p);
-            if (found.Count == 0) { Note = $"There are no compositions in {folder}."; return; }
+            foreach (var p in problems) session.Warn(Tr("Composition ") + p);
+            if (found.Count == 0) { Note = Tr($"There are no compositions in {folder}."); return; }
             folders.Add(folder);
             session.Settings.Save();
             await AddAsync(found, stop.Token);
@@ -306,8 +306,8 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         OnPropertyChanged(nameof(AllTicked));
     }
 
-    public string ShownText => IsBusy ? "" : Rows.Count == 1 ? "1 composition" : $"{CompositionRow.Number(Rows.Count)} compositions";
-    public string NothingText => IsBusy || Rows.Count > 0 ? "" : all.Count == 0 ? "No compositions found in your Arma 3 profiles or among your Workshop items." : "No composition matches.";
+    public string ShownText => IsBusy ? "" : Rows.Count == 1 ? Tr("1 composition") : Tr($"{CompositionRow.Number(Rows.Count)} compositions");
+    public string NothingText => IsBusy || Rows.Count > 0 ? "" : all.Count == 0 ? Tr("No compositions found in your Arma 3 profiles or among your Workshop items.") : Tr("No composition matches.");
 
     /// <summary>The box above the list: everything in it that can be imported is ticked, nothing is, or some (null).</summary>
     public bool? AllTicked
@@ -342,28 +342,28 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         ImportCommand.NotifyCanExecuteChanged();
     }
 
-    public string TickedText => Ticked is { Count: > 0 } t ? $"{t.Count} ticked, {CompositionRow.Number(t.Sum(r => r.Usable))} objects{(t.Sum(r => r.Lacking) is > 0 and var more ? $", {CompositionRow.Number(more)} more with their mods" : "")}" : "Nothing ticked";
-    public string ImportText => Ticked.Count > 1 ? $"Import {Ticked.Count} as prefabs" : "Import as prefab";
+    public string TickedText => Ticked is { Count: > 0 } t ? Tr($"{t.Count} ticked, {CompositionRow.Number(t.Sum(r => r.Usable))} objects{(t.Sum(r => r.Lacking) is > 0 and var more ? Tr($", {CompositionRow.Number(more)} more with their mods") : "")}") : Tr("Nothing ticked");
+    public string ImportText => Ticked.Count > 1 ? Tr($"Import {Ticked.Count} as prefabs") : Tr("Import as prefab");
 
     /// <summary>What just happened; else what to know about the ticked ones.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NoteText))] private string note = "";
     public string NoteText => Note.Length > 0 ? Note
-        : session.Drive is null ? "There is no project drive, so no model can be found."
-        : Ticked.Count(r => r.IsImported) is > 0 and var again ? $"{again} already {(again > 1 ? "prefabs" : "a prefab")}, will be replaced"
-        : Ticked.Any(r => r.IsWorkshop) ? "Workshop compositions are other people\u2019s work: ask before you release a terrain with them" : "";
+        : session.Drive is null ? Tr("There is no project drive, so no model can be found.")
+        : Ticked.Count(r => r.IsImported) is > 0 and var again ? Tr($"{again} already {(again > 1 ? Tr("prefabs") : Tr("a prefab"))}, will be replaced")
+        : Ticked.Any(r => r.IsWorkshop) ? Tr("Workshop compositions are other people\u2019s work: ask before you release a terrain with them") : "";
 
     // ---- The one shown on the right ----
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NoPictureText))] private Bitmap? picture;
     private string? pictureFile;
     private bool pictureComes;
-    public string NoPictureText => Picture is not null || Selected is null ? "" : Selected.Usable == 0 ? "Nothing in it can be shown" : pictureComes ? "" : "No picture";
+    public string NoPictureText => Picture is not null || Selected is null ? "" : Selected.Usable == 0 ? Tr("Nothing in it can be shown") : pictureComes ? "" : Tr("No picture");
 
-    public string AboutText => Selected is not { } r ? "" : string.Join("  \u00b7  ", new[] { "by " + (r.Author.Length > 0 ? r.Author : "unknown"), CategoryText(r.Found.Composition.Category), r.DateText }.Where(s => s.Length > 0));
-    public string PlaceText => Selected?.IsWorkshop == true ? "Open in Workshop" : "Show folder";
+    public string AboutText => Selected is not { } r ? "" : string.Join("  \u00b7  ", new[] { Tr("by ") + (r.Author.Length > 0 ? r.Author : Tr("unknown")), CategoryText(r.Found.Composition.Category), r.DateText }.Where(s => s.Length > 0));
+    public string PlaceText => Selected?.IsWorkshop == true ? Tr("Open in Workshop") : Tr("Show folder");
     public Geometry PlaceIcon => Selected?.IsWorkshop == true ? Icons.OpenPage : Icons.Folder;
     public string? PlaceTip => Selected is not { } r ? null : r.IsWorkshop ? ArmaFolders.WorkshopPage(r.Found.WorkshopId) : r.Found.Composition.Folder;
-    public string SumText => Selected is not { } r ? "" : r.Total == 0 ? "none" : r.IsComplete ? $"all {CompositionRow.Number(r.Total)}" : $"{CompositionRow.Number(r.Usable)} of {CompositionRow.Number(r.Total)}";
+    public string SumText => Selected is not { } r ? "" : r.Total == 0 ? Tr("none") : r.IsComplete ? Tr($"all {CompositionRow.Number(r.Total)}") : Tr($"{CompositionRow.Number(r.Usable)} of {CompositionRow.Number(r.Total)}");
     public ObservableCollection<CompositionCount> Counts { get; } = new();
     public ObservableCollection<CompositionMod> MadeWith { get; } = new();
 
@@ -399,27 +399,27 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         {
             if (r.Count(why) is > 0 and var n) Counts.Add(new(N(n), n == 1 ? one : more, tip, gap, !gap));
         }
-        Counts.Add(new(N(r.Usable), "will be imported"));
-        Left(LeftOut.NotOnDrive, "model is not on the project drive", "models are not on the project drive", "They can be used once their mod is on the project drive.", true);
-        Left(LeftOut.Unknown, "mod is missing or encrypted", "mods are missing or encrypted", "Without the mod there is no way to tell which model it is:\n" + string.Join("\n", r.UnknownClasses.Take(12).Select(u => $"{u.Count} × {u.Class}")) + (r.UnknownClasses.Count > 12 ? $"\nand {r.UnknownClasses.Count - 12} more" : ""), true);
-        Left(LeftOut.Vehicle, "vehicle, weapon or item", "vehicles, weapons or items", "Not part of a terrain.");
-        Left(LeftOut.Invisible, "invisible object", "invisible, such as triggers and sounds", "Not part of a terrain.");
-        Left(LeftOut.Stray, "left behind far from the rest", "left behind far from the rest", "It would stand somewhere on the terrain, unnoticed.");
+        Counts.Add(new(N(r.Usable), Tr("will be imported")));
+        Left(LeftOut.NotOnDrive, Tr("model is not on the project drive"), Tr("models are not on the project drive"), Tr("They can be used once their mod is on the project drive."), true);
+        Left(LeftOut.Unknown, Tr("mod is missing or encrypted"), Tr("mods are missing or encrypted"), Tr("Without the mod there is no way to tell which model it is:\n") + string.Join("\n", r.UnknownClasses.Take(12).Select(u => $"{u.Count} × {u.Class}")) + (r.UnknownClasses.Count > 12 ? Tr($"\nand {r.UnknownClasses.Count - 12} more") : ""), true);
+        Left(LeftOut.Vehicle, Tr("vehicle, weapon or item"), Tr("vehicles, weapons or items"), Tr("Not part of a terrain."));
+        Left(LeftOut.Invisible, Tr("invisible object"), Tr("invisible, such as triggers and sounds"), Tr("Not part of a terrain."));
+        Left(LeftOut.Stray, Tr("left behind far from the rest"), Tr("left behind far from the rest"), Tr("It would stand somewhere on the terrain, unnoticed."));
 
         var game = r.Needs.Where(n => n.IsGame).ToList();
-        if (game.Count > 0) MadeWith.Add(new(N(game.Sum(n => n.Objects)), "Arma 3 and its DLCs", game.Sum(n => n.ToAdd) is > 0 and var lack ? $"{N(lack)} not on the project drive" : "", string.Join("\n", game.Select(n => $"{n.Name}: {N(n.Objects)}")) + (game.Any(n => n.ToAdd > 0) ? "\nUnpack the game's data again, with Arma3P or the Arma 3 Tools." : "")));
+        if (game.Count > 0) MadeWith.Add(new(N(game.Sum(n => n.Objects)), Tr("Arma 3 and its DLCs"), game.Sum(n => n.ToAdd) is > 0 and var lack ? Tr($"{N(lack)} not on the project drive") : "", string.Join("\n", game.Select(n => $"{n.Name}: {N(n.Objects)}")) + (game.Any(n => n.ToAdd > 0) ? Tr("\nUnpack the game's data again, with Arma3P or the Arma 3 Tools.") : "")));
         foreach (var n in r.Needs.Where(n => !n.IsGame).OrderByDescending(n => n.Objects))
         {
             bool encrypted = !n.Installed && classes.Mods.Any(m => m.IsCreatorDlc && m.Name == n.Name);
             MadeWith.Add(new(N(n.Objects), n.Name,
-                encrypted ? "encrypted, cannot be read" : !n.Installed ? "not installed" : n.ToAdd == 0 ? "" : n.ToAdd == n.Objects ? "not on the project drive" : $"{N(n.ToAdd)} not on the project drive",
-                encrypted ? "The addons of this DLC are encrypted, so the editor cannot tell which models they have." : null,
+                encrypted ? Tr("encrypted, cannot be read") : !n.Installed ? Tr("not installed") : n.ToAdd == 0 ? "" : n.ToAdd == n.Objects ? Tr("not on the project drive") : Tr($"{N(n.ToAdd)} not on the project drive"),
+                encrypted ? Tr("The addons of this DLC are encrypted, so the editor cannot tell which models they have.") : null,
                 n.WorkshopId > 0 ? ArmaFolders.WorkshopPage(n.WorkshopId) : null, n.ToAdd > 0));
         }
         // Classes of mods that are not here: the composition itself names the addons it was made with.
         int strange = r.UnknownClasses.Where(u => CreatorDlcs.OfClass(u.Class) is null).Sum(u => u.Count);
         var absent = row.Found.Composition.RequiredAddons.Where(a => classes.OwnerOf(a) is null && CreatorDlcs.OfClass(a) is null).ToList();
-        if (strange > 0) MadeWith.Add(new(N(strange), absent.Count == 0 ? "A mod that is not installed" : string.Join(", ", absent.Take(3)) + (absent.Count > 3 ? $" +{absent.Count - 3}" : ""), "not installed", absent.Count == 0 ? null : "Addons it was made with that are not on this computer:\n" + string.Join("\n", absent.Take(30))));
+        if (strange > 0) MadeWith.Add(new(N(strange), absent.Count == 0 ? Tr("A mod that is not installed") : string.Join(", ", absent.Take(3)) + (absent.Count > 3 ? $" +{absent.Count - 3}" : ""), Tr("not installed"), absent.Count == 0 ? null : Tr("Addons it was made with that are not on this computer:\n") + string.Join("\n", absent.Take(30))));
         if (row.Usable > 0) _ = PictureAsync(row);
         OnPropertyChanged(nameof(NoPictureText));
     }
@@ -474,17 +474,17 @@ public sealed partial class CompositionsViewModel : ObservableObject, IDisposabl
         IsImporting = true;
         try
         {
-            if (await session.AskUnpackAsync(classes!, Lacking(rows), "import") is var answer && answer == UnpackOutcome.Cancelled) { if (session.Drive is not null) await RecountAsync(); return; }
+            if (await session.AskUnpackAsync(classes!, Lacking(rows), Tr("import")) is var answer && answer == UnpackOutcome.Cancelled) { if (session.Drive is not null) await RecountAsync(); return; }
             if (answer == UnpackOutcome.Done) await RecountAsync();
             var made = (await MakeAsync(rows, stop.Token)).Where(p => p.Items.Count > 0).ToList();
-            if (made.Count == 0 || !session.ImportPrefabs(made)) { Note = made.Count == 0 ? "None of the models could be read." : session.LastMessage; return; }
+            if (made.Count == 0 || !session.ImportPrefabs(made)) { Note = made.Count == 0 ? Tr("None of the models could be read.") : session.LastMessage; return; }
             ticking = true;
             foreach (var r in rows) r.IsTicked = false;
             ticking = false;
             foreach (var r in all) r.IsImported = IsPrefab(r.Found);
             TellTicked();
             Fill();
-            Note = made.Count == 1 ? $"{made[0].Name} is in Assets \u203a Prefabs now." : $"{made.Count} prefabs are in Assets \u203a Prefabs now.";
+            Note = made.Count == 1 ? Tr($"{made[0].Name} is in Assets \u203a Prefabs now.") : Tr($"{made.Count} prefabs are in Assets \u203a Prefabs now.");
         }
         catch (OperationCanceledException) { }
         finally

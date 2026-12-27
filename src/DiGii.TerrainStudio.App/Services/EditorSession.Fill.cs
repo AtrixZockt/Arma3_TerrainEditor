@@ -207,7 +207,7 @@ public sealed partial class EditorSession
 
     private void ShowAreaDrawing()
     {
-        SayFill(areaDrawing.Count == 0 ? "" : "Drawing an area");
+        SayFill(areaDrawing.Count == 0 ? "" : Tr("Drawing an area"));
         AreaOutlineChanged?.Invoke();
         AreasChanged?.Invoke();
     }
@@ -216,7 +216,7 @@ public sealed partial class EditorSession
     public bool FinishArea()
     {
         if (Terrain is null || !DrawsArea) return false;
-        if (areaDrawing.Count < 3) { SayFill("It takes three corners at least"); return false; }
+        if (areaDrawing.Count < 3) { SayFill(Tr("It takes three corners at least")); return false; }
         return AddAreas([areaDrawing.ToArray()]);
     }
 
@@ -225,10 +225,10 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || History is null || outlines.Count == 0) return false;
         FinishPending();
-        if (FillKind == AreaKind.Surface && Mask is null) { SayFill("The surfaces of the ground are not read yet"); _ = EnsureMaskAsync(); return false; }
+        if (FillKind == AreaKind.Surface && Mask is null) { SayFill(Tr("The surfaces of the ground are not read yet")); _ = EnsureMaskAsync(); return false; }
         var world = t.World;
         HeightLayer? create = null;
-        if (FillKind == AreaKind.Height && ActiveHeightLayer is null) create = new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = "By hand" };
+        if (FillKind == AreaKind.Height && ActiveHeightLayer is null) create = new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = Tr("By hand") };
         var kept = FillKind == AreaKind.Height ? Settings.HeightFill : Settings.SurfaceFill;
         int id = world.FilledAreas.Select(a => a.Id).DefaultIfEmpty().Max() + 1;
         var taken = world.FilledAreas.Select(a => a.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -236,7 +236,7 @@ public sealed partial class EditorSession
         for (int i = 0, n = 1; i < outlines.Count; i++)
         {
             string name = names?[i] ?? "";
-            if (name.Length == 0) { while (taken.Contains("Area " + n)) n++; name = "Area " + n; }
+            if (name.Length == 0) { while (taken.Contains("Area " + n)) n++; name = Tr("Area ") + n; }
             taken.Add(name);
             added.Add(kept with
             {
@@ -250,7 +250,7 @@ public sealed partial class EditorSession
         area = added[^1];
         AreaCorner = -1;
         DrawsArea = false;
-        Fill(outlines.Count == 1 ? "Fill an area" : $"Fill {outlines.Count} areas", [.. world.FilledAreas, .. added], [.. added.Select(a => a.Id)], [], create);
+        Fill(outlines.Count == 1 ? Tr("Fill an area") : Tr($"Fill {outlines.Count} areas"), [.. world.FilledAreas, .. added], [.. added.Select(a => a.Id)], [], create);
         return true;
     }
 
@@ -281,7 +281,7 @@ public sealed partial class EditorSession
     {
         if (History is null) return;
         bool first = areaStep is null;
-        areaStep = step ?? areaStep ?? "Change area " + area!.Name;
+        areaStep = step ?? areaStep ?? Tr("Change area ") + area!.Name;
         if (first) RaiseHistoryState();
         areaTimer ??= new DispatcherTimer(ZonePause, DispatcherPriority.Background, (_, _) => CommitArea()) { IsEnabled = false };
         areaTimer.Stop();
@@ -304,7 +304,7 @@ public sealed partial class EditorSession
         if (!fill && differs && before.IsFilled) a = area = a with { Stale = true };
         Fill(step, [.. t.World.FilledAreas.Select(o => o.Id == a.Id ? a : o)], fill ? [a.Id] : [], []);
         if (problem is not null) SayFill(problem);
-        else if (!fill && differs && before.IsFilled) SayFill("Changed, but not filled again: press Enter");
+        else if (!fill && differs && before.IsFilled) SayFill(Tr("Changed, but not filled again: press Enter"));
     }
 
     public void MoveAreaCorner(Vector2 to)
@@ -345,11 +345,11 @@ public sealed partial class EditorSession
         if (DrawsArea) { RemoveLastAreaPoint(); return; }
         if (area is null) return;
         if (AreaCorner < 0) { DeleteArea(area.Id); return; }
-        if (area.Points.Length <= 3) { SayFill("An area keeps three corners at least"); return; }
+        if (area.Points.Length <= 3) { SayFill(Tr("An area keeps three corners at least")); return; }
         int gone = AreaCorner;
         AreaCorner = -1;
         area = area with { Points = [.. area.Points[..gone], .. area.Points[(gone + 1)..]] };
-        EndAreaOutline("Remove corner");
+        EndAreaOutline(Tr("Remove corner"));
     }
 
     /// <summary>Enter: fills the outline being drawn or an area that is not as it says, else is done with it.</summary>
@@ -381,14 +381,14 @@ public sealed partial class EditorSession
         if (area is null) { AddAreas([points]); return; }
         AreaCorner = -1;
         area = area with { Points = points };
-        EndAreaOutline("Another outline");
+        EndAreaOutline(Tr("Another outline"));
     }
 
     /// <summary>The areas of a shapefile as outlines: one for the area worked on, or new areas.</summary>
     public async Task AskAreaShapesAsync()
     {
         if (Terrain is null || Dialogs is null) return;
-        var path = await Dialogs.OpenFileAsync("Fill the areas of a shapefile", "Shapefile", ["*.shp"]);
+        var path = await Dialogs.OpenFileAsync(Tr("Fill the areas of a shapefile"), Tr("Shapefile"), ["*.shp"]);
         if (path is not null) await AreasFromShapesAsync(path);
     }
 
@@ -396,7 +396,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || await ReadOutlinesAsync(path) is not { } read || Terrain != t || !IsFill) return false;
         var outlines = read.Where(r => !r.Hole).Select(r => r.Points).ToList();
-        if (read.Count > outlines.Count) Warn($"{Path.GetFileName(path)} has holes in its areas; they are filled as well.");
+        if (read.Count > outlines.Count) Warn(Tr($"{Path.GetFileName(path)} has holes in its areas; they are filled as well."));
         if (outlines.Count == 0) return false;
         if (outlines.Count == 1) { TakeOutline(outlines[0]); return true; }
         SelectArea(0);
@@ -410,7 +410,7 @@ public sealed partial class EditorSession
         FinishPending();
         if (!t.World.FilledAreas.Any(a => a.Id == id)) return;
         var after = t.World.FilledAreas.Select(a => a.Id == id ? a with { Name = name.Trim() } : a).ToArray();
-        History?.Do(new ChangeAreas("Rename area", t.World.FilledAreas.ToArray(), after));
+        History?.Do(new ChangeAreas(Tr("Rename area"), t.World.FilledAreas.ToArray(), after));
     }
 
     public async Task DeleteAreaAsync(int id)
@@ -427,9 +427,9 @@ public sealed partial class EditorSession
         if (t.World.FilledAreas.FirstOrDefault(a => a.Id == id) is not { } gone) return;
         if (gone.IsFilled && FillProblem(gone) is { } problem) { Warn(problem + "."); return; }
         if (area?.Id == id) (area, AreaCorner) = (null, -1);
-        Fill("Delete area " + gone.Name, [.. t.World.FilledAreas.Where(a => a.Id != id)], [], []);
+        Fill(Tr("Delete area ") + gone.Name, [.. t.World.FilledAreas.Where(a => a.Id != id)], [], []);
         DrawWhenEmpty();
-        SayFill($"Deleted {gone.Name}");
+        SayFill(Tr($"Deleted {gone.Name}"));
     }
 
     public void FocusArea(FilledArea on)
@@ -445,11 +445,11 @@ public sealed partial class EditorSession
     /// <summary>Why an area cannot be filled or taken back now, or null.</summary>
     private string? FillProblem(FilledArea a, HeightLayer? create = null)
     {
-        if (Terrain is not { } t) return "No terrain open";
-        if (a.Kind == AreaKind.Surface) return Mask is null ? "The surfaces of the ground are not read yet" : null;
+        if (Terrain is not { } t) return Tr("No terrain open");
+        if (a.Kind == AreaKind.Surface) return Mask is null ? Tr("The surfaces of the ground are not read yet") : null;
         if (create is not null) return null;
-        if (t.World.HeightLayers.FirstOrDefault(l => l.Id == a.Layer) is not { } layer) return "Its height layer is gone";
-        return layer.Locked ? $"Height layer {layer.Name} is locked" : !layer.Visible ? $"Height layer {layer.Name} is hidden" : layer.Strength <= 0 ? $"Height layer {layer.Name} has a strength of 0 %" : null;
+        if (t.World.HeightLayers.FirstOrDefault(l => l.Id == a.Layer) is not { } layer) return Tr("Its height layer is gone");
+        return layer.Locked ? Tr($"Height layer {layer.Name} is locked") : !layer.Visible ? Tr($"Height layer {layer.Name} is hidden") : layer.Strength <= 0 ? Tr($"Height layer {layer.Name} has a strength of 0 %") : null;
     }
 
     /// <summary>Fills the area worked on, or closes the outline being drawn and fills that.</summary>
@@ -460,7 +460,7 @@ public sealed partial class EditorSession
         areaTimer?.Stop();
         areaStep = null; // what was set just now goes along
         if (FillProblem(a) is { } problem) { Warn(problem + "."); SayFill(problem); return false; }
-        Fill("Fill " + a.Name, [.. t.World.FilledAreas.Select(o => o.Id == a.Id ? a : o)], [a.Id], []);
+        Fill(Tr("Fill ") + a.Name, [.. t.World.FilledAreas.Select(o => o.Id == a.Id ? a : o)], [a.Id], []);
         return true;
     }
 
@@ -470,12 +470,12 @@ public sealed partial class EditorSession
         CommitArea();
         if (Terrain is not { } t || History is null || area is not { IsFilled: true } a) return;
         if (FillProblem(a) is { } problem) { Warn(problem + "."); SayFill(problem); return; }
-        Fill("Take back " + a.Name, t.World.FilledAreas.ToArray(), [], [a.Id]);
-        SayFill($"Took back {a.Name}: the ground is as it was");
+        Fill(Tr("Take back ") + a.Name, t.World.FilledAreas.ToArray(), [], [a.Id]);
+        SayFill(Tr($"Took back {a.Name}: the ground is as it was"));
     }
 
     /// <summary>Which tiles had no room for the surface of an area.</summary>
-    private static string FullText(FilledArea a) => a.Full.Count == 1 ? $"tile {a.Full[0].Column}, {a.Full[0].Row} has its 6 surfaces already" : $"{a.Full.Count} tiles have their 6 surfaces already";
+    private static string FullText(FilledArea a) => a.Full.Count == 1 ? Tr($"tile {a.Full[0].Column}, {a.Full[0].Row} has its 6 surfaces already") : Tr($"{a.Full.Count} tiles have their 6 surfaces already");
 
     private void Fill(string step, IReadOnlyList<FilledArea> after, int[] fill, int[] empty, HeightLayer? create = null)
     {
@@ -489,8 +489,8 @@ public sealed partial class EditorSession
         finally { recordingArea = false; }
         TakeArea(area?.Id ?? 0);
         AreasChanged?.Invoke();
-        if (fill.Length > 1) SayFill($"Filled {fill.Length} areas");
+        if (fill.Length > 1) SayFill(Tr($"Filled {fill.Length} areas"));
         else if (fill.Length == 1 && world.FilledAreas.FirstOrDefault(a => a.Id == fill[0]) is { } a)
-            SayFill(a.Full.Count > 0 ? (a.Paint is { Blocks.Count: 0 } ? "Not filled: " : "Filled in part: ") + FullText(a) : $"Filled an area: {AreaText(a.Size)}" + (a.Kind == AreaKind.Surface && Mask is { } m ? ", " + Nice(a.Surface, m).ToLowerInvariant() : ""));
+            SayFill(a.Full.Count > 0 ? (a.Paint is { Blocks.Count: 0 } ? Tr("Not filled: ") : Tr("Filled in part: ")) + FullText(a) : Tr($"Filled an area: {AreaText(a.Size)}") + (a.Kind == AreaKind.Surface && Mask is { } m ? ", " + Nice(a.Surface, m).ToLowerInvariant() : ""));
     }
 }

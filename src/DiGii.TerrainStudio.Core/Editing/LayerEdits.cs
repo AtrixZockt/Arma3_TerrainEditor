@@ -53,7 +53,7 @@ public sealed class SplitLayer : IEdit
         this.index = index;
         this.parts = parts.ToArray();
         var layer = world.Layers[index];
-        Name = $"Split layer {layer.Name}";
+        Name = Tr($"Split layer {layer.Name}");
         int moved = parts.Sum(p => p.Objects.Length), live = 0;
         foreach (var o in world.Objects) if (o.Layer == index && !o.Deleted) live++;
         bool Named(ObjectLayer? target, string? into) => target is not null ? target == layer : string.Equals(into, layer.Name, StringComparison.OrdinalIgnoreCase);
@@ -110,7 +110,7 @@ public sealed class MergeLayer : IEdit
     public MergeLayer(TerrainWorld world, int from, int into)
     {
         (this.from, this.into) = (world.Layers[from], world.Layers[into]);
-        Name = $"Merge layer {this.from.Name} into {this.into.Name}";
+        Name = Tr($"Merge layer {this.from.Name} into {this.into.Name}");
         objects = [.. Enumerable.Range(0, world.Objects.Count).Where(k => world.Objects[k].Layer == from)]; // deleted ones too: undo brings them back
     }
 

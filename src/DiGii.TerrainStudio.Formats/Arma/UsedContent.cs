@@ -172,7 +172,7 @@ public sealed partial class UsedContent
         {
             text.Append(s.Name);
             if (s.IsCreatorDlc) text.Append(" (Creator DLC)");
-            else if (s.IsExpansion) text.Append(" (DLC of Arma 3 that has to be switched on in the launcher)");
+            else if (s.IsExpansion) text.Append(Tr(" (DLC of Arma 3 that has to be switched on in the launcher)"));
             if (s.Mod is { WorkshopId: > 0 } m) text.Append(": ").Append(ArmaFolders.WorkshopPage(m.WorkshopId));
             text.AppendLine();
         }

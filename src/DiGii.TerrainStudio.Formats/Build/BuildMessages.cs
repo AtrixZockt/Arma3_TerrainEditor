@@ -46,28 +46,28 @@ public static partial class BuildMessages
 
         var said = new List<BuildMessage>();
         if (wrp && !success) said.Add(CannotOpenWrp(tools));
-        if (memory) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, "The packer ran out of memory", "Close other programs, above all the game, and try again."));
-        if (space) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, "The disk is full", "The packer needs room for a second copy of the terrain on the project drive."));
-        if (denied) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, "Windows refused a file", "Another program holds it, or it is write-protected. The full log names it."));
+        if (memory) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, Tr("The packer ran out of memory"), Tr("Close other programs, above all the game, and try again.")));
+        if (space) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, Tr("The disk is full"), Tr("The packer needs room for a second copy of the terrain on the project drive.")));
+        if (denied) said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, Tr("Windows refused a file"), Tr("Another program holds it, or it is write-protected. The full log names it.")));
         if (missing.Count > 0)
-            said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, missing.Count == 1 ? "A file is missing" : $"{N(missing.Count)} files are missing", Some(missing) + (success ? " The terrain was packed without." : "")));
+            said.Add(new(success ? BuildLevel.Warning : BuildLevel.Bad, missing.Count == 1 ? Tr("A file is missing") : Tr($"{N(missing.Count)} files are missing"), Some(missing) + (success ? Tr(" The terrain was packed without.") : "")));
         if (!success)
-            foreach (var o in others.Distinct().Take(6)) said.Add(new(BuildLevel.Bad, (hemtt ? "HEMTT" : "pboProject") + " reports an error", o));
+            foreach (var o in others.Distinct().Take(6)) said.Add(new(BuildLevel.Bad, (hemtt ? "HEMTT" : "pboProject") + Tr(" reports an error"), o));
         if (!success && said.Count == 0)
-            said.Add(new(BuildLevel.Bad, (hemtt ? "HEMTT" : "pboProject") + " gave up", last.Count == 0 ? "It left no log." : "The last it said: " + string.Join("  ", last)));
+            said.Add(new(BuildLevel.Bad, (hemtt ? "HEMTT" : "pboProject") + Tr(" gave up"), last.Count == 0 ? Tr("It left no log.") : Tr("The last it said: ") + string.Join("  ", last)));
 
         if (binMake > 0)
-            said.Add(new(BuildLevel.Info, $"Binarize could not start BinMake.exe, {N(binMake)} times",
-                "Materials stay readable text in the PBO, which works in the game." + (tools.ToolsFolder is { } t && !t.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? $" It looks for Arma 3 Tools on C:, yours are on {t[..2]}." : "")));
+            said.Add(new(BuildLevel.Info, Tr($"Binarize could not start BinMake.exe, {N(binMake)} times"),
+                Tr("Materials stay readable text in the PBO, which works in the game.") + (tools.ToolsFolder is { } t && !t.StartsWith("C", StringComparison.OrdinalIgnoreCase) ? Tr($" It looks for Arma 3 Tools on C:, yours are on {t[..2]}.") : "")));
         if (order.Count > 0)
         {
             var names = order.Where(o => o.Length > 0).ToList();
             bool game = names.Count == order.Count && names.All(n => n.Contains(@"a3\", StringComparison.OrdinalIgnoreCase) || !n.Contains('\\'));
-            said.Add(new(BuildLevel.Info, order.Count == 1 ? "A model has its detail levels in the wrong order" : $"{N(order.Count)} models have their detail levels in the wrong order",
-                (names.Count > 0 ? Some(names.Select(n => Path.GetFileNameWithoutExtension(n)).ToList()) + " " : "") + (game ? "They are Bohemia’s own. Nothing to do." : "The game still draws them.")));
+            said.Add(new(BuildLevel.Info, order.Count == 1 ? Tr("A model has its detail levels in the wrong order") : Tr($"{N(order.Count)} models have their detail levels in the wrong order"),
+                (names.Count > 0 ? Some(names.Select(n => Path.GetFileNameWithoutExtension(n)).ToList()) + " " : "") + (game ? Tr("They are Bohemia’s own. Nothing to do.") : Tr("The game still draws them."))));
         }
         if (success) remarks.AddRange(hemtt ? others : []);
-        if (remarks.Count > 0) said.Add(new(BuildLevel.Info, remarks.Count == 1 ? "HEMTT has a remark" : $"HEMTT has {N(remarks.Count)} remarks", string.Join("  ", remarks.Distinct().Take(3))));
+        if (remarks.Count > 0) said.Add(new(BuildLevel.Info, remarks.Count == 1 ? Tr("HEMTT has a remark") : Tr($"HEMTT has {N(remarks.Count)} remarks"), string.Join("  ", remarks.Distinct().Take(3))));
         return said;
     }
 
@@ -78,17 +78,17 @@ public static partial class BuildMessages
         var version = tools.PboProject?.DePboVersion;
         var installer = tools.PboProject?.WorkingInstaller;
         if (tools.PboProject?.DePbo == DePboState.Works)
-            return new(BuildLevel.Bad, "pboProject cannot open the WRP", $"Its library DePbo {version} opens world files, but gave up on this one." + (tools.Hemtt is null ? "" : " HEMTT may take it."),
+            return new(BuildLevel.Bad, Tr("pboProject cannot open the WRP"), Tr($"Its library DePbo {version} opens world files, but gave up on this one.") + (tools.Hemtt is null ? "" : Tr(" HEMTT may take it.")),
                 tools.Hemtt is null ? BuildAction.None : BuildAction.PackWithHemtt);
-        return new(BuildLevel.Bad, "pboProject cannot open the WRP",
-            (known ? $"The installed DePbo {version} opens no WRP at all; your terrain is fine. Install DePbo 10.13" : $"Its library DePbo {version} gave up on the world file. Version 10.21 is known for that; install 10.13")
-                + (tools.Hemtt is null ? "." : ", or pack with HEMTT instead."),
+        return new(BuildLevel.Bad, Tr("pboProject cannot open the WRP"),
+            (known ? Tr($"The installed DePbo {version} opens no WRP at all; your terrain is fine. Install DePbo 10.13") : Tr($"Its library DePbo {version} gave up on the world file. Version 10.21 is known for that; install 10.13"))
+                + (tools.Hemtt is null ? "." : Tr(", or pack with HEMTT instead.")),
             tools.Hemtt is not null ? BuildAction.PackWithHemtt : installer is not null ? BuildAction.ShowInstaller : BuildAction.None, installer);
     }
 
     private static bool Has(string text, string part) => text.Contains(part, StringComparison.OrdinalIgnoreCase);
     private static string N(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
-    private static string Some(IReadOnlyCollection<string> all) => string.Join(", ", all.Take(5)) + (all.Count > 5 ? $" and {N(all.Count - 5)} more." : ".");
+    private static string Some(IReadOnlyCollection<string> all) => string.Join(", ", all.Take(5)) + (all.Count > 5 ? Tr($" and {N(all.Count - 5)} more.") : ".");
 
     private static string? FileIn(string line) => FileText().Match(line) is { Success: true } m ? m.Value.Trim() : null;
 

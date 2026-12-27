@@ -119,8 +119,8 @@ public sealed partial class TerrainViewport
         dragKind = DragKind.None;
         if (Session is not { } s) return;
         if (cancel) s.CancelOutline();
-        else if (cornerAdded) s.EndOutline("Add corner");
-        else if (cornerMoved) s.EndOutline("Move corner");
+        else if (cornerAdded) s.EndOutline(Tr("Add corner"));
+        else if (cornerMoved) s.EndOutline(Tr("Move corner"));
     }
 
     /// <summary>A click beside corners and edges: the zone there is worked on, or none.</summary>

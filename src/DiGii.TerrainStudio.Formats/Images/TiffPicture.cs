@@ -20,7 +20,7 @@ public static class TiffPicture
     private static void Write(string path, int width, int height, int channels, int bits, double west, double north, double metres, Action<int, byte[]> fillRow)
     {
         GeoTiffTags.Register();
-        using var tif = Tiff.Open(path, "w") ?? throw new IOException("The file cannot be written.");
+        using var tif = Tiff.Open(path, "w") ?? throw new IOException(Tr("The file cannot be written."));
         tif.SetField(TiffTag.IMAGEWIDTH, width);
         tif.SetField(TiffTag.IMAGELENGTH, height);
         tif.SetField(TiffTag.BITSPERSAMPLE, bits);
@@ -38,7 +38,7 @@ public static class TiffPicture
         for (int y = 0; y < height; y++)
         {
             fillRow(y, row);
-            if (!tif.WriteScanline(row, y)) throw new IOException("The file cannot be written.");
+            if (!tif.WriteScanline(row, y)) throw new IOException(Tr("The file cannot be written."));
         }
     }
 }

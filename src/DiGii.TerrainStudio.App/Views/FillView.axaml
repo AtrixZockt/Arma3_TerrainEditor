@@ -14,111 +14,111 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Padding="8" IsVisible="{Binding IsHeight}">
       <UniformGrid Rows="1" ColumnSpacing="1">
-        <Button x:Name="ToHeight" Classes="seg" Classes.on="{Binding IsLevel}" CornerRadius="3,0,0,3" Content="To a height" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Level}" ToolTip.Tip="All of it at one height" />
-        <Button x:Name="ToRaise" Classes="seg" Classes.on="{Binding IsRaise}" Content="Raise or lower" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Raise}" ToolTip.Tip="Keeps its shape" />
-        <Button x:Name="ToEven" Classes="seg" Classes.on="{Binding IsEven}" CornerRadius="0,3,3,0" Content="Even out" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Even}" ToolTip.Tip="Stretches the ground from edge to edge" />
+        <Button x:Name="ToHeight" Classes="seg" Classes.on="{Binding IsLevel}" CornerRadius="3,0,0,3" Content="{Tr 'To a height'}" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Level}" ToolTip.Tip="{Tr 'All of it at one height'}" />
+        <Button x:Name="ToRaise" Classes="seg" Classes.on="{Binding IsRaise}" Content="{Tr 'Raise or lower'}" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Raise}" ToolTip.Tip="{Tr 'Keeps its shape'}" />
+        <Button x:Name="ToEven" Classes="seg" Classes.on="{Binding IsEven}" CornerRadius="0,3,3,0" Content="{Tr 'Even out'}" Command="{Binding SetWayCommand}" CommandParameter="{x:Static a:AreaWay.Even}" ToolTip.Tip="{Tr 'Stretches the ground from edge to edge'}" />
       </UniformGrid>
     </Border>
     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8">
       <DockPanel>
         <Button x:Name="TurnButton" DockPanel.Dock="Right" Height="24" MinWidth="72" HorizontalContentAlignment="Center" Margin="4,0,0,0" Content="{Binding TurnText}" Command="{Binding TurnCommand}" IsEnabled="{Binding CanTurn}" ToolTip.Tip="{Binding TurnTip}" />
-        <Button x:Name="NextButton" Classes="fill primary" Height="24" Content="Next area" Command="{Binding NextCommand}" IsEnabled="{Binding CanGoOn}" ToolTip.Tip="Draw another one" />
+        <Button x:Name="NextButton" Classes="fill primary" Height="24" Content="{Tr 'Next area'}" Command="{Binding NextCommand}" IsEnabled="{Binding CanGoOn}" ToolTip.Tip="{Tr 'Draw another one'}" />
       </DockPanel>
     </Border>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <WrapPanel x:Name="Sections" Orientation="Horizontal">
-        <c:Section Title="Fill an area">
+        <c:Section Title="{Tr 'Fill an area'}">
           <StackPanel>
-            <c:PropertyRow Label="Height" IsVisible="{Binding ShowsLevel}" IsChanged="{Binding HasOwnHeight}" ResetCommand="{Binding ResetCommand}" ResetParameter="height">
+            <c:PropertyRow Label="{Tr 'Height'}" IsVisible="{Binding ShowsLevel}" IsChanged="{Binding HasOwnHeight}" ResetCommand="{Binding ResetCommand}" ResetParameter="height">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                 <c:NumberField x:Name="HeightField" Text="{Binding Height, Mode=TwoWay}" Unit="m" />
-                <ToggleButton x:Name="PickButton" Grid.Column="1" Classes="fill" Content="Pick from the ground" IsChecked="{Binding Picking, Mode=TwoWay}" ToolTip.Tip="Then click a place in the scene. Or hold Ctrl and click at any time." />
+                <ToggleButton x:Name="PickButton" Grid.Column="1" Classes="fill" Content="{Tr 'Pick from the ground'}" IsChecked="{Binding Picking, Mode=TwoWay}" ToolTip.Tip="{Tr 'Then click a place in the scene. Or hold Ctrl and click at any time.'}" />
               </Grid>
             </c:PropertyRow>
             <c:PropertyRow Label="" IsVisible="{Binding ShowsLevel}"><TextBlock Classes="muted" Text="{Binding HeightNote}" VerticalAlignment="Center" IsVisible="{Binding !HasOwnHeight}" /></c:PropertyRow>
-            <c:PropertyRow Label="By" IsVisible="{Binding ShowsRaise}" IsChanged="{Binding ByChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="by">
+            <c:PropertyRow Label="{Tr 'By'}" IsVisible="{Binding ShowsRaise}" IsChanged="{Binding ByChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="by">
               <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                 <c:NumberField x:Name="ByField" Text="{Binding By, Mode=TwoWay}" Unit="m" />
-                <TextBlock Grid.Column="1" Classes="muted" Text="with a minus: down" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Tr 'with a minus: down'}" VerticalAlignment="Center" />
               </Grid>
             </c:PropertyRow>
-            <c:PropertyRow Label="" IsVisible="{Binding ShowsEven}"><TextBlock Classes="muted" Text="takes bumps and hollows out, the edge stays" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label="Slope around" IsVisible="{Binding HasBorder}" IsChanged="{Binding BorderChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="border">
-              <c:NumberField x:Name="BorderField" Text="{Binding Border, Mode=TwoWay}" Slider="{Binding BorderSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="How far outside the outline the ground passes into what is around" />
+            <c:PropertyRow Label="" IsVisible="{Binding ShowsEven}"><TextBlock Classes="muted" Text="{Tr 'takes bumps and hollows out, the edge stays'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Slope around'}" IsVisible="{Binding HasBorder}" IsChanged="{Binding BorderChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="border">
+              <c:NumberField x:Name="BorderField" Text="{Binding Border, Mode=TwoWay}" Slider="{Binding BorderSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How far outside the outline the ground passes into what is around'}" />
             </c:PropertyRow>
 
-            <c:PropertyRow Label="Surface" IsVisible="{Binding IsSurface}">
-              <ComboBox x:Name="SurfaceBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What it is filled with. Ctrl and a click pick it from the ground." />
+            <c:PropertyRow Label="{Tr 'Surface'}" IsVisible="{Binding IsSurface}">
+              <ComboBox x:Name="SurfaceBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'What it is filled with. Ctrl and a click pick it from the ground.'}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Uneven edge" IsVisible="{Binding IsSurface}" IsChanged="{Binding IsUneven}" ResetCommand="{Binding ResetCommand}" ResetParameter="uneven">
+            <c:PropertyRow Label="{Tr 'Uneven edge'}" IsVisible="{Binding IsSurface}" IsChanged="{Binding IsUneven}" ResetCommand="{Binding ResetCommand}" ResetParameter="uneven">
               <DockPanel>
                 <CheckBox x:Name="UnevenCheck" IsChecked="{Binding IsUneven, Mode=TwoWay}" />
                 <Panel>
-                  <c:NumberField Text="{Binding Uneven, Mode=TwoWay}" Unit="m" IsVisible="{Binding IsUneven}" ToolTip.Tip="How far the edge may leave the outline, to both sides" />
-                  <TextBlock Classes="muted" Text="exactly along the outline" IsVisible="{Binding !IsUneven}" VerticalAlignment="Center" />
+                  <c:NumberField Text="{Binding Uneven, Mode=TwoWay}" Unit="m" IsVisible="{Binding IsUneven}" ToolTip.Tip="{Tr 'How far the edge may leave the outline, to both sides'}" />
+                  <TextBlock Classes="muted" Text="{Tr 'exactly along the outline'}" IsVisible="{Binding !IsUneven}" VerticalAlignment="Center" />
                 </Panel>
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Cover" IsVisible="{Binding IsSurface}" IsChanged="{Binding CoverChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="cover">
-              <c:NumberField x:Name="CoverField" Text="{Binding Cover, Mode=TwoWay}" Slider="{Binding CoverSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the ground is covered; the rest stays between the patches" />
+            <c:PropertyRow Label="{Tr 'Cover'}" IsVisible="{Binding IsSurface}" IsChanged="{Binding CoverChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="cover">
+              <c:NumberField x:Name="CoverField" Text="{Binding Cover, Mode=TwoWay}" Slider="{Binding CoverSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the ground is covered; the rest stays between the patches'}" />
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="This area">
+        <c:Section Title="{Tr 'This area'}">
           <StackPanel>
-            <c:PropertyRow Label="Name" IsVisible="{Binding HasArea}"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" /></c:PropertyRow>
-            <c:PropertyRow Label="Size"><TextBlock x:Name="SizeText" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" /></c:PropertyRow>
-            <c:PropertyRow Label="Dug off" IsVisible="{Binding IsHeight}"><TextBlock x:Name="DugText" Classes="muted" Text="{Binding DugText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label="Banked up" IsVisible="{Binding IsHeight}"><TextBlock x:Name="BankedText" Classes="muted" Text="{Binding BankedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label="Was" IsVisible="{Binding IsSurface}"><TextBlock x:Name="WasText" Classes="muted" Text="{Binding WasText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WasText}" /></c:PropertyRow>
-            <c:PropertyRow Label="Outline">
+            <c:PropertyRow Label="{Tr 'Name'}" IsVisible="{Binding HasArea}"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Size'}"><TextBlock x:Name="SizeText" Classes="muted" Text="{Binding SizeText}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Dug off'}" IsVisible="{Binding IsHeight}"><TextBlock x:Name="DugText" Classes="muted" Text="{Binding DugText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Banked up'}" IsVisible="{Binding IsHeight}"><TextBlock x:Name="BankedText" Classes="muted" Text="{Binding BankedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Was'}" IsVisible="{Binding IsSurface}"><TextBlock x:Name="WasText" Classes="muted" Text="{Binding WasText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WasText}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Outline'}">
               <UniformGrid Columns="2" ColumnSpacing="4">
-                <Button x:Name="TakeZone" Classes="fill" Content="Take a zone's…" IsEnabled="{Binding HasZones}" ToolTip.Tip="The outline of a zone, for this area or a new one" ToolTip.ShowOnDisabled="True" />
-                <Button x:Name="TakeShapes" Classes="fill" Content="From a shapefile…" Command="{Binding FromShapesCommand}" ToolTip.Tip="One area in the file: its outline for this area. Several: a new area each." />
+                <Button x:Name="TakeZone" Classes="fill" Content="{Tr 'Take a zone\'s…'}" IsEnabled="{Binding HasZones}" ToolTip.Tip="{Tr 'The outline of a zone, for this area or a new one'}" ToolTip.ShowOnDisabled="True" />
+                <Button x:Name="TakeShapes" Classes="fill" Content="{Tr 'From a shapefile…'}" Command="{Binding FromShapesCommand}" ToolTip.Tip="{Tr 'One area in the file: its outline for this area. Several: a new area each.'}" />
               </UniformGrid>
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="Leave as it is" IsVisible="{Binding IsHeight}">
+        <c:Section Title="{Tr 'Leave as it is'}" IsVisible="{Binding IsHeight}">
           <StackPanel>
-            <c:PropertyRow Label="Under buildings" IsChanged="{Binding BuildingsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="buildings">
+            <c:PropertyRow Label="{Tr 'Under buildings'}" IsChanged="{Binding BuildingsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="buildings">
               <DockPanel>
                 <CheckBox x:Name="BuildingsCheck" IsChecked="{Binding KeepBuildings, Mode=TwoWay}" />
-                <c:NumberField Text="{Binding BuildingMargin, Mode=TwoWay}" Unit="m around" IsEnabled="{Binding KeepBuildings}" />
+                <c:NumberField Text="{Binding BuildingMargin, Mode=TwoWay}" Unit="{Tr 'm around'}" IsEnabled="{Binding KeepBuildings}" />
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Under roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}">
+            <c:PropertyRow Label="{Tr 'Under roads'}" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}">
               <DockPanel>
                 <CheckBox IsChecked="{Binding KeepRoads, Mode=TwoWay}" />
-                <c:NumberField Text="{Binding RoadMargin, Mode=TwoWay}" Unit="m around" IsEnabled="{Binding KeepRoads}" />
+                <c:NumberField Text="{Binding RoadMargin, Mode=TwoWay}" Unit="{Tr 'm around'}" IsEnabled="{Binding KeepRoads}" />
               </DockPanel>
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="Objects on it" IsVisible="{Binding IsHeight}">
-          <c:PropertyRow Label="Move along" IsChanged="{Binding FollowChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="follow">
+        <c:Section Title="{Tr 'Objects on it'}" IsVisible="{Binding IsHeight}">
+          <c:PropertyRow Label="{Tr 'Move along'}" IsChanged="{Binding FollowChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="follow">
             <DockPanel>
               <CheckBox IsChecked="{Binding ObjectsFollow, Mode=TwoWay}" />
-              <TextBlock Classes="muted" Text="up and down with the ground" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" Text="{Tr 'up and down with the ground'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </c:PropertyRow>
         </c:Section>
 
-        <c:Section x:Name="OnlyWhere" Title="Only where" IsExpanded="False" IsVisible="{Binding IsSurface}">
+        <c:Section x:Name="OnlyWhere" Title="{Tr 'Only where'}" IsExpanded="False" IsVisible="{Binding IsSurface}">
           <StackPanel>
-            <c:PropertyRow Label="Slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+            <c:PropertyRow Label="{Tr 'Slope'}" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
               <DockPanel>
                 <CheckBox IsChecked="{Binding BySlope, Mode=TwoWay}" />
                 <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding BySlope}">
-                  <c:NumberField Text="{Binding SlopeFrom, Mode=TwoWay}" Unit="° to" />
+                  <c:NumberField Text="{Binding SlopeFrom, Mode=TwoWay}" Unit="{Tr '° to'}" />
                   <c:NumberField Text="{Binding SlopeTo, Mode=TwoWay}" Unit="°" />
                 </UniformGrid>
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Over surfaces" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="over">
+            <c:PropertyRow Label="{Tr 'Over surfaces'}" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="over">
               <DockPanel>
                 <CheckBox IsChecked="{Binding BySurface, Mode=TwoWay}" />
                 <Button Classes="fill" HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding OverText}">
@@ -141,34 +141,34 @@
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="When a tile is full" IsVisible="{Binding IsSurface}">
+        <c:Section Title="{Tr 'When a tile is full'}" IsVisible="{Binding IsSurface}">
           <StackPanel>
             <c:PropertyRow Label="{Binding TileLabel}" IsVisible="{Binding HasArea}"><TextBlock x:Name="TileText" Classes="muted" Classes.full="{Binding TileIsFull}" Text="{Binding TileText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label="Make room" IsChanged="{Binding MakeRoomChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="make" ToolTip.Tip="The game draws at most 6 surfaces in a tile">
+            <c:PropertyRow Label="{Tr 'Make room'}" IsChanged="{Binding MakeRoomChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="make" ToolTip.Tip="{Tr 'The game draws at most 6 surfaces in a tile'}">
               <DockPanel>
                 <CheckBox x:Name="RoomCheck" IsChecked="{Binding MakeRoom, Mode=TwoWay}" />
                 <TextBlock x:Name="RoomText" Classes="muted" Text="{Binding MakeRoomText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding MakeRoomText}" />
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Up to" IsVisible="{Binding MakeRoom}">
-              <c:NumberField Text="{Binding Room, Mode=TwoWay}" Unit="m²" ToolTip.Tip="A surface that covers more of the tile than this stays, and the area is not filled there" />
+            <c:PropertyRow Label="{Tr 'Up to'}" IsVisible="{Binding MakeRoom}">
+              <c:NumberField Text="{Binding Room, Mode=TwoWay}" Unit="m²" ToolTip.Tip="{Tr 'A surface that covers more of the tile than this stays, and the area is not filled there'}" />
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="Satellite picture" IsVisible="{Binding IsSurface}">
-          <c:PropertyRow Label="Colour it too" ToolTip.Tip="Painted ground takes on the colour its surface has elsewhere in the satellite picture. The files stay as they are.">
+        <c:Section Title="{Tr 'Satellite picture'}" IsVisible="{Binding IsSurface}">
+          <c:PropertyRow Label="{Tr 'Colour it too'}" ToolTip.Tip="{Tr 'Painted ground takes on the colour its surface has elsewhere in the satellite picture. The files stay as they are.'}">
             <DockPanel>
               <CheckBox IsChecked="{Binding ColourSatellite, Mode=TwoWay}" />
-              <TextBlock Classes="muted" Text="as elsewhere on the terrain" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" Text="{Tr 'as elsewhere on the terrain'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </c:PropertyRow>
         </c:Section>
 
-        <c:Section Title="Under the cursor" IsVisible="{Binding IsHeight}">
+        <c:Section Title="{Tr 'Under the cursor'}" IsVisible="{Binding IsHeight}">
           <StackPanel>
-            <c:PropertyRow Label="Height"><TextBlock Classes="muted" Text="{Binding CursorHeight}" VerticalAlignment="Center" /></c:PropertyRow>
-            <c:PropertyRow Label="Slope"><TextBlock Classes="muted" Text="{Binding CursorSlope}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Height'}"><TextBlock Classes="muted" Text="{Binding CursorHeight}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Slope'}"><TextBlock Classes="muted" Text="{Binding CursorSlope}" VerticalAlignment="Center" /></c:PropertyRow>
           </StackPanel>
         </c:Section>
       </WrapPanel>

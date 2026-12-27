@@ -52,7 +52,7 @@ public static class GameConfig
             return root;
         }
 
-        private readonly InvalidDataException Wrong(string what) => new($"{what} in line {s.AsSpan(0, Math.Min(p, s.Length)).Count('\n') + 1}");
+        private readonly InvalidDataException Wrong(string what) => new(Tr($"{what} in line {s.AsSpan(0, Math.Min(p, s.Length)).Count('\n') + 1}"));
 
         private void Skip()
         {
@@ -73,7 +73,7 @@ public static class GameConfig
         {
             int from = p;
             while (p < s.Length && (char.IsLetterOrDigit(s[p]) || s[p] == '_')) p++;
-            return p > from ? s[from..p] : throw Wrong(p < s.Length ? $"unexpected '{s[p]}'" : "the file ends");
+            return p > from ? s[from..p] : throw Wrong(p < s.Length ? Tr($"unexpected '{s[p]}'") : Tr("the file ends"));
         }
 
         private bool Is(char c)
@@ -86,11 +86,11 @@ public static class GameConfig
 
         private void Body(GameClass into, int depth)
         {
-            if (depth > 200) throw Wrong("nested too deep");
+            if (depth > 200) throw Wrong(Tr("nested too deep"));
             while (true)
             {
                 Skip();
-                if (p >= s.Length) { if (depth > 0) throw Wrong("the file ends"); return; }
+                if (p >= s.Length) { if (depth > 0) throw Wrong(Tr("the file ends")); return; }
                 if (s[p] == '}') return;
                 var word = Word();
                 if (word is "class" or "delete")
@@ -102,30 +102,30 @@ public static class GameConfig
                     if (word == "delete" || !Is('{')) continue; // only named here
                     var c = new GameClass(name, parent);
                     Body(c, depth + 1);
-                    if (!Is('}')) throw Wrong("missing '}'");
+                    if (!Is('}')) throw Wrong(Tr("missing '}'"));
                     into.Classes.Add(c);
                 }
                 else if (Is('['))
                 {
-                    if (!Is(']')) throw Wrong("missing ']'");
+                    if (!Is(']')) throw Wrong(Tr("missing ']'"));
                     Is('+');
-                    if (!Is('=') || !Is('{')) throw Wrong("missing '{'");
+                    if (!Is('=') || !Is('{')) throw Wrong(Tr("missing '{'"));
                     var items = new List<string>();
                     Items(items, 0);
                     into.Set(word, items.ToArray());
                 }
                 else if (Is('=')) into.Set(word, Value(";\n\r}"));
-                else throw Wrong($"'{word}' is followed by nothing known");
+                else throw Wrong(Tr($"'{word}' is followed by nothing known"));
             }
         }
 
         private void Items(List<string> into, int depth)
         {
-            if (depth > 50) throw Wrong("nested too deep");
+            if (depth > 50) throw Wrong(Tr("nested too deep"));
             while (true)
             {
                 Skip();
-                if (p >= s.Length) throw Wrong("the file ends");
+                if (p >= s.Length) throw Wrong(Tr("the file ends"));
                 if (s[p] == '}') { p++; return; }
                 if (s[p] == ',') { p++; continue; }
                 if (s[p] == '{') { p++; Items(into, depth + 1); continue; }
@@ -150,7 +150,7 @@ public static class GameConfig
                 while (true)
                 {
                     int e = s.IndexOf('"', p);
-                    if (e < 0) throw Wrong("a text without end");
+                    if (e < 0) throw Wrong(Tr("a text without end"));
                     if (e + 1 < s.Length && s[e + 1] == '"') { (b ??= new()).Append(s, from, e + 1 - from); from = p = e + 2; continue; }
                     p = e + 1;
                     int next = p;
@@ -176,7 +176,7 @@ public sealed class BinaryConfig
 
     public BinaryConfig(byte[] data)
     {
-        if (!GameConfig.IsBinary(data)) throw new InvalidDataException("not a binarized config");
+        if (!GameConfig.IsBinary(data)) throw new InvalidDataException(Tr("not a binarized config"));
         d = data;
     }
 
@@ -227,11 +227,11 @@ public sealed class BinaryConfig
         _ => throw new InvalidDataException($"a value of unknown type {type}"),
     };
 
-    private int Byte() => p < d.Length ? d[p++] : throw new InvalidDataException("the file ends");
+    private int Byte() => p < d.Length ? d[p++] : throw new InvalidDataException(Tr("the file ends"));
 
     private int Int()
     {
-        if (p + 4 > d.Length) throw new InvalidDataException("the file ends");
+        if (p + 4 > d.Length) throw new InvalidDataException(Tr("the file ends"));
         p += 4;
         return BinaryPrimitives.ReadInt32LittleEndian(d.AsSpan(p - 4));
     }
@@ -253,7 +253,7 @@ public sealed class BinaryConfig
     private string Text()
     {
         int e = System.Array.IndexOf(d, (byte)0, p);
-        if (e < 0) throw new InvalidDataException("the file ends");
+        if (e < 0) throw new InvalidDataException(Tr("the file ends"));
         var s = Encoding.UTF8.GetString(d, p, e - p);
         p = e + 1;
         return s;

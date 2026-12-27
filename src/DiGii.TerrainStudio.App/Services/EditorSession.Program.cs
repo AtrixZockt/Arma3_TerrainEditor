@@ -21,9 +21,9 @@ public sealed partial class EditorSession
         }
     }
 
-    public string TerrainLevelTip => $"Objects keep their height above the terrain; a prefab follows the slope. {Keys.Text(StudioKey.VerticalMode)} switches, or hold Ctrl while placing.";
-    public string SeaLevelTip => $"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Keys.Text(StudioKey.VerticalMode)} switches, or hold Ctrl while placing.";
-    public string SurfacesTip => $"Objects stand on floors, roofs and piers, not only on the ground. {Keys.Text(StudioKey.SurfaceSnapping)} switches, or hold Shift to do without.";
+    public string TerrainLevelTip => Tr($"Objects keep their height above the terrain; a prefab follows the slope. {Keys.Text(StudioKey.VerticalMode)} switches, or hold Ctrl while placing.");
+    public string SeaLevelTip => Tr($"Objects keep their height above the sea; a prefab stands exactly as it was built, whatever the slope. {Keys.Text(StudioKey.VerticalMode)} switches, or hold Ctrl while placing.");
+    public string SurfacesTip => Tr($"Objects stand on floors, roofs and piers, not only on the ground. {Keys.Text(StudioKey.SurfaceSnapping)} switches, or hold Shift to do without.");
 
     /// <summary>The graphics settings changed.</summary>
     public event Action? GraphicsChanged;

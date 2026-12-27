@@ -26,7 +26,7 @@
     <DockPanel Grid.Column="1">
       <Border DockPanel.Dock="Top" Classes="strip">
         <DockPanel>
-          <Button DockPanel.Dock="Left" x:Name="KeepButton" Content="Keep this colour" Command="{Binding KeepCommand}" IsEnabled="{Binding HasTerrain}" ToolTip.Tip="Puts the colour in use under My colours, for every terrain" />
+          <Button DockPanel.Dock="Left" x:Name="KeepButton" Content="{Tr 'Keep this colour'}" Command="{Binding KeepCommand}" IsEnabled="{Binding HasTerrain}" ToolTip.Tip="{Tr 'Puts the colour in use under My colours, for every terrain'}" />
           <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
         </DockPanel>
       </Border>
@@ -40,7 +40,7 @@
               <StackPanel Width="76" ToolTip.Tip="{Binding Tip}" Background="Transparent">
                 <StackPanel.ContextMenu>
                   <ContextMenu IsEnabled="{Binding IsOwn}">
-                    <MenuItem Header="Remove from my colours" Command="{Binding $parent[ListBox].((vm:ColoursViewModel)DataContext).DropCommand}" CommandParameter="{Binding}" />
+                    <MenuItem Header="{Tr 'Remove from my colours'}" Command="{Binding $parent[ListBox].((vm:ColoursViewModel)DataContext).DropCommand}" CommandParameter="{Binding}" />
                   </ContextMenu>
                 </StackPanel.ContextMenu>
                 <Border Width="66" Height="44" HorizontalAlignment="Center" CornerRadius="2" Background="{Binding Patch}" />

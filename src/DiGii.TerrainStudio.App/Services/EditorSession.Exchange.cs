@@ -39,14 +39,14 @@ public sealed partial class EditorSession
         {
             var r = await Task.Run(() => WrpExporter.Write(path, world, world.Objects, backups, Settings.BackupsKept));
             foreach (var w in r.Warnings) Warn("WRP: " + w);
-            Info($"Exported {path}: {r.Objects:N0} objects, {r.Bytes / 1048576.0:0.0} MB in {r.Time.TotalSeconds:0.0} s");
+            Info(Tr($"Exported {path}: {r.Objects:N0} objects, {r.Bytes / 1048576.0:0.0} MB in {r.Time.TotalSeconds:0.0} s"));
             Written.Note(path);
-            if (r.Backup is not null) Info("The WRP that was there before is kept as " + r.Backup);
+            if (r.Backup is not null) Info(Tr("The WRP that was there before is kept as ") + r.Backup);
             return true;
         }
         catch (Exception e)
         {
-            Error($"Could not export {Path.GetFileName(path)}: {e.Message}");
+            Error(Tr($"Could not export {Path.GetFileName(path)}: {e.Message}"));
             return false;
         }
     }
@@ -66,12 +66,12 @@ public sealed partial class EditorSession
                 TbObjectFile.Write(path, lines);
                 return lines.Count;
             });
-            Info($"Exported {count:N0} objects to {path} (heights {(heights == TbHeights.AboveGround ? "above ground" : "above sea level")})");
+            Info(Tr($"Exported {count:N0} objects to {path} (heights {(heights == TbHeights.AboveGround ? Tr("above ground") : Tr("above sea level"))})"));
             return true;
         }
         catch (Exception e)
         {
-            Error($"Could not export {Path.GetFileName(path)}: {e.Message}");
+            Error(Tr($"Could not export {Path.GetFileName(path)}: {e.Message}"));
             return false;
         }
     }
@@ -103,19 +103,19 @@ public sealed partial class EditorSession
             if (missing.Count > 0)
             {
                 int skipped = lines.Count - added.Count;
-                Warn($"{skipped:N0} objects skipped: no template or model in use is named {string.Join(", ", missing.Take(12))}{(missing.Count > 12 ? $" and {missing.Count - 12} more" : "")}.");
+                Warn(Tr($"{skipped:N0} objects skipped: no template or model in use is named {string.Join(", ", missing.Take(12))}{(missing.Count > 12 ? Tr($" and {missing.Count - 12} more") : "")}."));
             }
-            if (added.Count == 0) { Warn($"{Path.GetFileName(path)}: nothing to import."); return false; }
-            if (outside > 0) Warn($"{outside:N0} imported objects stand outside the terrain.");
+            if (added.Count == 0) { Warn(Tr($"{Path.GetFileName(path)}: nothing to import.")); return false; }
+            if (outside > 0) Warn(Tr($"{outside:N0} imported objects stand outside the terrain."));
 
             string name = UniqueLayerName(Path.GetFileNameWithoutExtension(path));
-            History.Do(new CompositeEdit($"Import {added.Count:N0} objects", new AddLayer(new ObjectLayer(name)), new AddObjects("", added.ToArray())));
-            Info($"Imported {added.Count:N0} objects from {Path.GetFileName(path)} into the new layer {name}");
+            History.Do(new CompositeEdit(Tr($"Import {added.Count:N0} objects"), new AddLayer(new ObjectLayer(name)), new AddObjects("", added.ToArray())));
+            Info(Tr($"Imported {added.Count:N0} objects from {Path.GetFileName(path)} into the new layer {name}"));
             return true;
         }
         catch (Exception e)
         {
-            Error($"Could not import {Path.GetFileName(path)}: {e.Message}");
+            Error(Tr($"Could not import {Path.GetFileName(path)}: {e.Message}"));
             return false;
         }
     }
@@ -196,13 +196,13 @@ public sealed partial class EditorSession
             int layer = LayerForNewObjects();
             if (DraggedPrefab is { } prefab)
             {
-                name = $"Place {prefab.Name}";
+                name = Tr($"Place {prefab.Name}");
                 objects = prefab.Items.Select(i => new WorldObject(world.NewObjectId(), ModelFor(i.Model), Matrix4x4.Identity, layer)).ToArray();
             }
             else if (DraggedAsset is { } asset)
             {
                 int model = ModelFor(asset.Path);
-                name = "Place " + (asset.Template?.Name ?? world.Models[model].Name);
+                name = Tr("Place ") + (asset.Template?.Name ?? world.Models[model].Name);
                 objects = [new WorldObject(world.NewObjectId(), model, asset.Template is { } template ? Turned(template) : Matrix4x4.Identity, layer)];
             }
             else return false;
@@ -266,9 +266,9 @@ public sealed partial class EditorSession
         var placed = Enumerable.Range(edit.First, edit.Count).ToArray();
         History.Record(edit, new ObjectChange(placed, Structure: true));
         var world = t.World;
-        Info($"{edit.Name}{(DraggedPrefab is not null ? $" ({Count(edit.Count)})" : "")} in layer {world.Layers[world.Objects[edit.First].Layer].Name}");
+        Info(Tr($"{edit.Name}{(DraggedPrefab is not null ? $" ({Count(edit.Count)})" : "")} in layer {world.Layers[world.Objects[edit.First].Layer].Name}"));
         var missing = placed.Select(k => world.Models[world.Objects[k].ModelIndex]).Where(m => m.Problem is not null).Distinct().ToList();
-        if (missing.Count > 0) Warn($"{(missing.Count == 1 ? $"The model {missing[0].Name} was" : $"{missing.Count} models were")} not found on the project drive: {string.Join(", ", missing.Take(5).Select(m => m.Path))}{(missing.Count > 5 ? ", …" : "")}");
+        if (missing.Count > 0) Warn(Tr($"{(missing.Count == 1 ? Tr($"The model {missing[0].Name} was") : Tr($"{missing.Count} models were"))} not found on the project drive: {string.Join(", ", missing.Take(5).Select(m => m.Path))}{(missing.Count > 5 ? ", …" : "")}"));
     }
 
     /// <summary>Dragged out of the scene again, or cancelled.</summary>

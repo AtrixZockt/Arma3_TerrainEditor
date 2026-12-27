@@ -48,7 +48,7 @@ public sealed class ChangeZones(string name, IReadOnlyList<Zone> before, IReadOn
     }
 
     public static ChangeZones Remove(TerrainWorld world, Zone zone) =>
-        new($"Delete zone {zone.Name}", world.Zones.ToArray(), world.Zones.Where(z => z.Id != zone.Id).ToArray());
+        new(Tr($"Delete zone {zone.Name}"), world.Zones.ToArray(), world.Zones.Where(z => z.Id != zone.Id).ToArray());
 
     public string Name => name;
 

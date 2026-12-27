@@ -64,7 +64,7 @@ public sealed partial class EditorSession
     private void RaiseMeasure()
     {
         measured = null;
-        MeasureText = measurePoints.Count switch { 0 => "", 1 => "1 point", _ => Measured is { } m ? "Measured " + (m.IsClosed ? SquareMetres(m.Area) : Metres(m.Shown, whole: true)) : "" };
+        MeasureText = measurePoints.Count switch { 0 => "", 1 => Tr("1 point"), _ => Measured is { } m ? Tr("Measured ") + (m.IsClosed ? SquareMetres(m.Area) : Metres(m.Shown, whole: true)) : "" };
         MeasureChanged?.Invoke();
     }
 
@@ -207,7 +207,7 @@ public sealed partial class EditorSession
     {
         if (Measured is not { Points.Length: > 1 } m || Dialogs is null) return;
         await Dialogs.CopyTextAsync(MeasureReport(m));
-        MeasureText = "Copied the numbers";
+        MeasureText = Tr("Copied the numbers");
     }
 
     /// <summary>What the panel says of a measurement, by its rows.</summary>
@@ -216,31 +216,31 @@ public sealed partial class EditorSession
         static string One(float v) => v.ToString("#,0.0", Inv);
         if (m.IsClosed) return
         [
-            ("Size", $"{SquareMetres(m.Area)}, {AreaText(m.Area)}"),
-            ("Around it", One(m.Length) + " m"),
-            ("Corners", $"{One(m.Heights.Min())} to {One(m.Heights.Max())} m"),
+            (Tr("Size"), $"{SquareMetres(m.Area)}, {AreaText(m.Area)}"),
+            (Tr("Around it"), One(m.Length) + " m"),
+            (Tr("Corners"), Tr($"{One(m.Heights.Min())} to {One(m.Heights.Max())} m")),
         ];
         if (m.Points.Length < 2) return [];
         return
         [
-            ("Length", One(m.Length) + " m"),
-            (m.OnGround ? "On the ground" : "Point to point", One(m.Slanted) + " m"),
-            ("Straight line", $"{One(m.Straight)} m, towards {(MathF.Round(m.Heading) % 360).ToString("0", Inv)}°"),
-            ("From, to", $"{One(m.Heights[0])} m to {One(m.Heights[^1])} m"),
-            ("Difference", (m.Rise >= 0.05f ? "+" : "") + One(MathF.Abs(m.Rise) < 0.05f ? 0 : m.Rise) + " m"),
-            ("Up, down", $"{One(m.Up)} m up, {One(m.Down)} m down"),
-            ("Slope", string.Create(Inv, $"{(m.Length > 0 ? MathF.Abs(m.Rise) / m.Length * 100 : 0):0.0} % on average, {m.Steepest.ToString(m.Steepest < 10 ? "0.0" : "0", Inv)} % at most")),
+            (Tr("Length"), One(m.Length) + " m"),
+            (m.OnGround ? Tr("On the ground") : Tr("Point to point"), One(m.Slanted) + " m"),
+            (Tr("Straight line"), Tr($"{One(m.Straight)} m, towards {(MathF.Round(m.Heading) % 360).ToString("0", Inv)}°")),
+            (Tr("From, to"), Tr($"{One(m.Heights[0])} m to {One(m.Heights[^1])} m")),
+            (Tr("Difference"), (m.Rise >= 0.05f ? "+" : "") + One(MathF.Abs(m.Rise) < 0.05f ? 0 : m.Rise) + " m"),
+            (Tr("Up, down"), Tr($"{One(m.Up)} m up, {One(m.Down)} m down")),
+            (Tr("Slope"), Tr($"{(m.Length > 0 ? MathF.Abs(m.Rise) / m.Length * 100 : 0):0.0} % on average, {m.Steepest.ToString(m.Steepest < 10 ? "0.0" : "0", Inv)} % at most")),
         ];
     }
 
     /// <summary>"6745.0, 5782.0, after 160 m, 8.6 m high"</summary>
-    public static string MeasurePointText(Measurement m, int i) => string.Create(Inv, $"{m.Points[i].X:0.0}, {m.Points[i].Y:0.0}, {(i > 0 && !m.IsClosed ? $"after {Metres(m.After[i])}, " : "")}{m.Heights[i]:0.0} m high");
+    public static string MeasurePointText(Measurement m, int i) => Tr($"{m.Points[i].X:0.0}, {m.Points[i].Y:0.0}, {(i > 0 && !m.IsClosed ? Tr($"after {Metres(m.After[i])}, ") : "")}{m.Heights[i]:0.0} m high");
 
     internal static string MeasureReport(Measurement m)
     {
         var text = new StringBuilder();
         foreach (var (name, value) in MeasureRows(m)) text.AppendLine($"{name}: {value}");
-        for (int i = 0; i < m.Points.Length; i++) text.AppendLine($"Point {i + 1}: {MeasurePointText(m, i)}");
+        for (int i = 0; i < m.Points.Length; i++) text.AppendLine(Tr($"Point {i + 1}: {MeasurePointText(m, i)}"));
         return text.ToString();
     }
 

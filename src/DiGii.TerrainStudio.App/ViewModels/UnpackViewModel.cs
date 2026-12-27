@@ -25,7 +25,7 @@ public sealed partial class UnpackRow(UnpackMod mod) : ObservableObject
     public string Name => Mod.Mod.Name;
     public string NeededText { get; } = UnpackViewModel.Size(mod.NeededBytes);
     public string WholeText { get; } = UnpackViewModel.Size(mod.AllBytes);
-    public string Tip { get; } = $"{mod.NeededFiles.ToString("N0", CultureInfo.InvariantCulture)} files are needed: the models with their textures and materials.\nThe whole mod: {mod.All.Sum(a => a.Files).ToString("N0", CultureInfo.InvariantCulture)} files that are not on the project drive yet, in {mod.All.Count} addons.\n{mod.Mod.Folder}";
+    public string Tip { get; } = Tr($"{mod.NeededFiles.ToString("N0", CultureInfo.InvariantCulture)} files are needed: the models with their textures and materials.\nThe whole mod: {mod.All.Sum(a => a.Files).ToString("N0", CultureInfo.InvariantCulture)} files that are not on the project drive yet, in {mod.All.Count} addons.\n{mod.Mod.Folder}");
     [ObservableProperty] private bool isTicked = true;
 }
 
@@ -88,20 +88,20 @@ public sealed partial class UnpackViewModel : ObservableObject, IDisposable
     private long Bytes => Chosen.Sum(r => Whole ? r.Mod.AllBytes : r.Mod.NeededBytes);
     private bool Fits => Bytes + (200L << 20) < free;
 
-    public string SumText => IsLooking ? "Looking up which files are needed…"
+    public string SumText => IsLooking ? Tr("Looking up which files are needed…")
         : Problem.Length > 0 ? ""
-        : Result is { } r ? $"{r.Files.ToString("N0", CultureInfo.InvariantCulture)} files added, {Size(r.Bytes)}"
-        : IsBusy ? $"{Size(done)} of {Size(Bytes)}  {at}"
-        : $"{Size(Bytes)} to add, {(free == long.MaxValue ? "" : Size(free) + " free on ")}{Drive}";
+        : Result is { } r ? Tr($"{r.Files.ToString("N0", CultureInfo.InvariantCulture)} files added, {Size(r.Bytes)}")
+        : IsBusy ? Tr($"{Size(done)} of {Size(Bytes)}  {at}")
+        : Tr($"{Size(Bytes)} to add, {(free == long.MaxValue ? "" : Size(free) + Tr(" free on "))}{Drive}");
     public bool IsTooMuch => CanChoose && !Fits;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProblem))] private string problem = "";
     public bool HasProblem => Problem.Length > 0;
 
-    public string AddText => Result is not null ? then is null ? "Close" : char.ToUpperInvariant(then[0]) + then[1..] : then is null ? "Add" : "Add and " + then;
-    public string SkipText => then is null ? "" : char.ToUpperInvariant(then[0]) + then[1..] + " without";
+    public string AddText => Result is not null ? then is null ? Tr("Close") : char.ToUpperInvariant(then[0]) + then[1..] : then is null ? Tr("Add") : Tr("Add and ") + then;
+    public string SkipText => then is null ? "" : char.ToUpperInvariant(then[0]) + then[1..] + Tr(" without");
     public bool CanSkip => then is not null && !IsBusy && Result is null;
-    public string CancelText => IsBusy ? "Stop" : "Cancel";
+    public string CancelText => IsBusy ? Tr("Stop") : Tr("Cancel");
 
     // ---- Doing it ----
 
@@ -145,7 +145,7 @@ public sealed partial class UnpackViewModel : ObservableObject, IDisposable
         finally { IsBusy = false; }
         if (Result.Problems.Count > 0)
         {
-            Problem = string.Join("\n", Result.Problems.Take(6)) + (Result.Problems.Count > 6 ? $"\nand {Result.Problems.Count - 6} more, listed in the console" : "");
+            Problem = string.Join("\n", Result.Problems.Take(6)) + (Result.Problems.Count > 6 ? Tr($"\nand {Result.Problems.Count - 6} more, listed in the console") : "");
             Tell();
             OnPropertyChanged(nameof(CanChoose));
             return;

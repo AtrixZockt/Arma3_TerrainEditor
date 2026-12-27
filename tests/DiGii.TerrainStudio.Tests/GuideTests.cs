@@ -59,10 +59,12 @@ public class GuideTests
         Assert.Equal([new GuideText(@"P:\a3", Code: true)], table.Rows[1][1]);
     }
 
-    [Fact]
-    public Task Every_page_is_whole() => HeadlessUi.Run(() =>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("de")]
+    public Task Every_page_is_whole(string language) => HeadlessUi.Run(() =>
     {
-        var guide = Guide.Load();
+        var guide = Guide.Load(language);
         Assert.True(guide.Pages.Count > 20);
         var pictures = new HashSet<string>();
         foreach (var page in guide.Pages)
@@ -82,8 +84,35 @@ public class GuideTests
         }
         var folder = AssetLoader.GetAssets(new Uri("avares://DiGiiTerrainStudio/Assets/guide/pictures/"), null).Select(u => Path.GetFileName(u.LocalPath)).ToHashSet();
         Assert.Equal(folder.Order(), pictures.Order()); // none left over
-        var files = AssetLoader.GetAssets(new Uri("avares://DiGiiTerrainStudio/Assets/guide/en/"), null).Select(u => Path.GetFileNameWithoutExtension(u.LocalPath)).Where(f => f != "SUMMARY");
+        var files = AssetLoader.GetAssets(new Uri($"avares://DiGiiTerrainStudio/Assets/guide/{language}/"), null).Select(u => Path.GetFileNameWithoutExtension(u.LocalPath)).Where(f => f != "SUMMARY");
         Assert.Equal(files.Order(), guide.Pages.Select(p => p.Name).Order());
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task The_pages_are_the_same_in_every_language() => HeadlessUi.Run(() =>
+    {
+        // What a page is made of: its blocks, where its links and pictures lead, its keys in American English.
+        static string Key(string key) => key.Replace("Strg", "Ctrl") switch { "Entf" => "Del", "Pos1" => "Home", "Rücktaste" => "Backspace", var k => k };
+        static IEnumerable<string> Bones(GuidePage page) => All(page.Blocks).Select(b => b switch
+        {
+            GuidePicture p => p.File,
+            GuideTable t => "table " + t.Rows.Count,
+            GuideList l => "list " + l.Items.Count,
+            _ => b.GetType().Name,
+        });
+        static IEnumerable<string> Marks(GuidePage page) => All(page.Blocks).SelectMany(Words).Select(w => w switch { GuideLink l => l.Target, GuideKey k => Key(k.Name), _ => "" }).Where(w => w.Length > 0).Order(StringComparer.Ordinal);
+        var english = Guide.Load("en");
+        foreach (var (code, _) in Texts.All)
+        {
+            var other = Guide.Load(code);
+            Assert.Equal(english.Pages.Select(p => p.Name), other.Pages.Select(p => p.Name));
+            foreach (var (a, b) in english.Pages.Zip(other.Pages))
+            {
+                Assert.Equal([a.Name, .. Bones(a)], [b.Name, .. Bones(b)]);
+                Assert.Equal([a.Name, .. Marks(a)], [b.Name, .. Marks(b)]);
+            }
+        }
         return Task.CompletedTask;
     });
 

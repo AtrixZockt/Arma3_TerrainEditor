@@ -40,13 +40,13 @@ public sealed partial class BuildStep(BuildStepKind kind, string name) : Observa
 /// <summary>One build: its steps, what came of it and what the packer said. Kept beside the settings, the last ten of every terrain.</summary>
 public sealed partial class BuildRun : ObservableObject
 {
-    private static readonly string[] Names = ["Check the terrain", "Ground tiles", "World file", "Files for the game", "Pack", "Start Arma 3"];
+    private static readonly string[] Names = [Tr("Check the terrain"), Tr("Ground tiles"), Tr("World file"), Tr("Files for the game"), Tr("Pack"), Tr("Start Arma 3")];
 
     public BuildRun(BuildWish wish, DateTime started)
     {
         Wish = wish;
         Started = started;
-        Steps = Names.Select((n, i) => new BuildStep((BuildStepKind)i, i == (int)BuildStepKind.Play && wish == BuildWish.Pack ? n + " (not asked for)" : n)).ToArray();
+        Steps = Names.Select((n, i) => new BuildStep((BuildStepKind)i, i == (int)BuildStepKind.Play && wish == BuildWish.Pack ? n + Tr(" (not asked for)") : n)).ToArray();
         foreach (var s in Steps)
             if (wish == BuildWish.Pack ? s.Kind == BuildStepKind.Play : wish == BuildWish.OnlyPlay && s.Kind != BuildStepKind.Play) s.State = BuildStepState.Skipped;
     }
@@ -69,10 +69,10 @@ public sealed partial class BuildRun : ObservableObject
     public bool IsBad => !IsRunning && !Success;
 
     /// <summary>"Now", "Today, 16:20", "Yesterday, 18:37", "20 December, 21:05".</summary>
-    public string When => IsRunning ? "Now" : (DateTime.Now.Date - Started.Date).Days switch { 0 => "Today", 1 => "Yesterday", _ => Day(Started) } + Started.ToString(", HH:mm", CultureInfo.InvariantCulture);
-    public string TimeText => IsRunning ? "" : !Success ? "failed" : Duration(Steps.Sum(s => s.Kind == BuildStepKind.Play ? 0 : s.Seconds));
+    public string When => IsRunning ? Tr("Now") : (DateTime.Now.Date - Started.Date).Days switch { 0 => Tr("Today"), 1 => Tr("Yesterday"), _ => Day(Started) } + Started.ToString(", HH:mm", CultureInfo.InvariantCulture);
+    public string TimeText => IsRunning ? "" : !Success ? Tr("failed") : Duration(Steps.Sum(s => s.Kind == BuildStepKind.Play ? 0 : s.Seconds));
 
-    public static string Day(DateTime d) => d.ToString(d.Year == DateTime.Now.Year ? "d MMMM" : "d MMMM yyyy", CultureInfo.InvariantCulture);
+    public static string Day(DateTime d) => d.ToString(d.Year == DateTime.Now.Year ? Tr("d MMMM") : Tr("d MMMM yyyy"), Texts.Culture);
     public static string Duration(double seconds) => seconds < 60 ? $"{(int)Math.Round(seconds)} s" : $"{(int)Math.Round(seconds) / 60}:{(int)Math.Round(seconds) % 60:00}";
 
     // ---- What the packer said ----
@@ -89,7 +89,7 @@ public sealed partial class BuildRun : ObservableObject
             if (lines is not null) return lines;
             lines = new();
             try { if (stored is not null && System.IO.File.Exists(stored)) lines.AddRange(System.IO.File.ReadLines(stored)); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { lines.Add("The log could not be read: " + e.Message); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { lines.Add(Tr("The log could not be read: ") + e.Message); }
             return lines;
         }
     }

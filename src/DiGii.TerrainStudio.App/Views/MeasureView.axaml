@@ -15,19 +15,19 @@
   <DockPanel IsEnabled="{Binding HasTerrain}">
     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8" IsVisible="{Binding HasNumbers}">
       <DockPanel>
-        <Button x:Name="CopyNumbers" DockPanel.Dock="Right" Height="24" Margin="4,0,0,0" Content="Copy" Command="{Binding CopyCommand}" ToolTip.Tip="All numbers as text" />
+        <Button x:Name="CopyNumbers" DockPanel.Dock="Right" Height="24" Margin="4,0,0,0" Content="{Tr 'Copy'}" Command="{Binding CopyCommand}" ToolTip.Tip="{Tr 'All numbers as text'}" />
         <Panel>
           <UniformGrid Rows="1" ColumnSpacing="4" IsVisible="{Binding IsWay}">
-            <Button x:Name="MakeRoad" Classes="fill" Height="24" Content="Make a road" Command="{Binding MakeRoadCommand}" ToolTip.Tip="A road through these points, of the type used last" />
-            <Button x:Name="MakeLine" Classes="fill" Height="24" Content="Make a line" Command="{Binding MakeLineCommand}" ToolTip.Tip="A wall, fence or power line along these points, of the recipe used last" />
+            <Button x:Name="MakeRoad" Classes="fill" Height="24" Content="{Tr 'Make a road'}" Command="{Binding MakeRoadCommand}" ToolTip.Tip="{Tr 'A road through these points, of the type used last'}" />
+            <Button x:Name="MakeLine" Classes="fill" Height="24" Content="{Tr 'Make a line'}" Command="{Binding MakeLineCommand}" ToolTip.Tip="{Tr 'A wall, fence or power line along these points, of the recipe used last'}" />
           </UniformGrid>
           <UniformGrid Rows="1" ColumnSpacing="4" IsVisible="{Binding IsArea}">
-            <Button x:Name="MakeZone" Classes="fill" Height="24" Content="Make a zone" Command="{Binding MakeZoneCommand}" ToolTip.Tip="A zone with this outline, of the recipe used last" />
-            <Button x:Name="FillIt" Classes="fill" Height="24" Content="Fill it…" ToolTip.Tip="Fill this area with a height or with a surface">
+            <Button x:Name="MakeZone" Classes="fill" Height="24" Content="{Tr 'Make a zone'}" Command="{Binding MakeZoneCommand}" ToolTip.Tip="{Tr 'A zone with this outline, of the recipe used last'}" />
+            <Button x:Name="FillIt" Classes="fill" Height="24" Content="{Tr 'Fill it…'}" ToolTip.Tip="{Tr 'Fill this area with a height or with a surface'}">
               <Button.Flyout>
                 <MenuFlyout Placement="TopEdgeAlignedLeft">
-                  <MenuItem Header="With a height" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Height}" />
-                  <MenuItem Header="With a surface" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Surface}" />
+                  <MenuItem Header="{Tr 'With a height'}" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Height}" />
+                  <MenuItem Header="{Tr 'With a surface'}" Command="{Binding FillItCommand}" CommandParameter="{x:Static a:AreaKind.Surface}" />
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
@@ -41,11 +41,11 @@
         <c:Section Title="{Binding MainTitle}" IsVisible="{Binding HasNumbers}">
           <StackPanel>
             <ItemsControl x:Name="Main" ItemsSource="{Binding Main}" />
-            <c:PropertyRow Label="" IsVisible="{Binding Crosses}"><TextBlock Classes="muted" Text="Its sides cross: the size is not right" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding Crosses}"><TextBlock Classes="muted" Text="{Tr 'Its sides cross: the size is not right'}" VerticalAlignment="Center" /></c:PropertyRow>
           </StackPanel>
         </c:Section>
-        <c:Section Title="Height" IsVisible="{Binding HasNumbers}"><ItemsControl ItemsSource="{Binding Heights}" /></c:Section>
-        <c:Section Title="Points" Note="{Binding PointCount}" IsVisible="{Binding HasNumbers}"><ItemsControl x:Name="Points" ItemsSource="{Binding Points}" /></c:Section>
+        <c:Section Title="{Tr 'Height'}" IsVisible="{Binding HasNumbers}"><ItemsControl ItemsSource="{Binding Heights}" /></c:Section>
+        <c:Section Title="{Tr 'Points'}" Note="{Binding PointCount}" IsVisible="{Binding HasNumbers}"><ItemsControl x:Name="Points" ItemsSource="{Binding Points}" /></c:Section>
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

@@ -14,8 +14,11 @@ internal static class Program
         // Arma's files use '.' as decimal separator whatever the Windows region is.
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        Texts.Use(Texts.For(AppSettings.Load().Language, WindowsLanguage)); // before anything makes a text
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    internal static string WindowsLanguage { get; } = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()

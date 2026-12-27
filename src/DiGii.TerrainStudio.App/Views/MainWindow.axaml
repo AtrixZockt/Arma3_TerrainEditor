@@ -41,191 +41,191 @@
         <Path DockPanel.Dock="Left" Data="M2 19L8 10l4 5 3-4 7 8zM17 3.600a2.400 2.400 0 1 1-.01 0z" Fill="{DynamicResource StudioLogoBrush}" Width="17" Height="14"
               Stretch="Uniform" Margin="8,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False" />
         <Menu DockPanel.Dock="Left" WindowDecorationProperties.ElementRole="User">
-          <MenuItem Header="_File">
-            <MenuItem Header="_New terrain…" InputGesture="{Binding Session.Keys.Gestures[New]}" Command="{Binding NewTerrainCommand}" />
-            <MenuItem Header="_Open…" InputGesture="{Binding Session.Keys.Gestures[Open]}" Command="{Binding OpenCommand}" ToolTip.Tip="A Terrain Studio project (.dtsproj), a WRP or a Terrain Builder project (.tv4p)" />
-            <MenuItem Header="Import from Terrain _Builder…" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="A .tv4p; it is only read, never changed" />
-            <MenuItem Header="_Terrains" Command="{Binding ShowTerrainsCommand}" IsVisible="{Binding ShowEditor}" ToolTip.Tip="The list of terrains you opened before; this one stays open" />
+          <MenuItem Header="{Tr '_File'}">
+            <MenuItem Header="{Tr '_New terrain…'}" InputGesture="{Binding Session.Keys.Gestures[New]}" Command="{Binding NewTerrainCommand}" />
+            <MenuItem Header="{Tr '_Open…'}" InputGesture="{Binding Session.Keys.Gestures[Open]}" Command="{Binding OpenCommand}" ToolTip.Tip="{Tr 'A Terrain Studio project (.dtsproj), a WRP or a Terrain Builder project (.tv4p)'}" />
+            <MenuItem Header="{Tr 'Import from Terrain _Builder…'}" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="{Tr 'A .tv4p; it is only read, never changed'}" />
+            <MenuItem Header="{Tr '_Terrains'}" Command="{Binding ShowTerrainsCommand}" IsVisible="{Binding ShowEditor}" ToolTip.Tip="{Tr 'The list of terrains you opened before; this one stays open'}" />
             <Separator />
-            <MenuItem Header="_Save" InputGesture="{Binding Session.Keys.Gestures[Save]}" Command="{Binding SaveCommand}" />
-            <MenuItem Header="Save _as…" InputGesture="{Binding Session.Keys.Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
+            <MenuItem Header="{Tr '_Save'}" InputGesture="{Binding Session.Keys.Gestures[Save]}" Command="{Binding SaveCommand}" />
+            <MenuItem Header="{Tr 'Save _as…'}" InputGesture="{Binding Session.Keys.Gestures[SaveAs]}" Command="{Binding SaveAsCommand}" />
             <Separator />
-            <MenuItem Header="_Import" IsVisible="{Binding ShowEditor}">
-              <MenuItem Header="Shapefiles…" Command="{Binding ShapesCommand}" ToolTip.Tip="Areas, lines and points from QGIS or Terrain Builder" />
-              <MenuItem Header="Heights…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
-              <MenuItem Header="Satellite picture…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
-              <MenuItem Header="Surface mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
-              <MenuItem Header="Objects from a text file">
-                <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
-                <MenuItem Header="Heights above sea level…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            <MenuItem Header="{Tr '_Import'}" IsVisible="{Binding ShowEditor}">
+              <MenuItem Header="{Tr 'Shapefiles…'}" Command="{Binding ShapesCommand}" ToolTip.Tip="{Tr 'Areas, lines and points from QGIS or Terrain Builder'}" />
+              <MenuItem Header="{Tr 'Heights…'}" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="{Tr 'Other heights below the layers, whose changes stay'}" />
+              <MenuItem Header="{Tr 'Satellite picture…'}" Command="{Binding SatelliteCommand}" ToolTip.Tip="{Tr 'Import one from a file, or make one from the ground'}" />
+              <MenuItem Header="{Tr 'Surface mask…'}" Command="{Binding ImportMaskCommand}" ToolTip.Tip="{Tr 'Another surface mask below what was painted, which stays'}" />
+              <MenuItem Header="{Tr 'Objects from a text file'}">
+                <MenuItem Header="{Tr 'Heights above ground…'}" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+                <MenuItem Header="{Tr 'Heights above sea level…'}" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
               </MenuItem>
-              <MenuItem Header="Compositions…" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
+              <MenuItem Header="{Tr 'Compositions…'}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="{Tr 'Compositions of your Arma 3 profiles and the Workshop become prefabs'}" />
             </MenuItem>
-            <MenuItem Header="_Export" IsVisible="{Binding ShowEditor}">
-              <MenuItem Header="_WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="The world file pboProject packs. A file already there is backed up first." />
-              <MenuItem Header="Shapefiles…" Command="{Binding ExportShapesCommand}" ToolTip.Tip="Zones, lines, roads, names, the selection and the frame, for QGIS or Terrain Builder" />
-              <MenuItem Header="Picture of the terrain…" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names" />
-              <MenuItem Header="Heights" ToolTip.Tip="The ground as it is now, with every layer that is shown">
-                <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
+            <MenuItem Header="{Tr '_Export'}" IsVisible="{Binding ShowEditor}">
+              <MenuItem Header="_WRP…" Command="{Binding ExportWrpCommand}" ToolTip.Tip="{Tr 'The world file pboProject packs. A file already there is backed up first.'}" />
+              <MenuItem Header="{Tr 'Shapefiles…'}" Command="{Binding ExportShapesCommand}" ToolTip.Tip="{Tr 'Zones, lines, roads, names, the selection and the frame, for QGIS or Terrain Builder'}" />
+              <MenuItem Header="{Tr 'Picture of the terrain…'}" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="{Tr 'Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names'}" />
+              <MenuItem Header="{Tr 'Heights'}" ToolTip.Tip="{Tr 'The ground as it is now, with every layer that is shown'}">
+                <MenuItem Header="{Tr 'ASC, as Terrain Builder reads it…'}" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
                 <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
-                <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
+                <MenuItem Header="{Tr '16-bit PNG…'}" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
                 <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
               </MenuItem>
-              <MenuItem Header="Satellite picture…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece" />
-              <MenuItem Header="Surface mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
-              <MenuItem Header="Objects as a text file">
-                <MenuItem Header="Heights above ground…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
-                <MenuItem Header="Heights above sea level…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+              <MenuItem Header="{Tr 'Satellite picture…'}" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="{Tr 'As it is now, in one piece'}" />
+              <MenuItem Header="{Tr 'Surface mask…'}" Command="{Binding ExportMaskCommand}" ToolTip.Tip="{Tr 'The surfaces as they are now, as a picture Terrain Builder imports'}" />
+              <MenuItem Header="{Tr 'Objects as a text file'}">
+                <MenuItem Header="{Tr 'Heights above ground…'}" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+                <MenuItem Header="{Tr 'Heights above sea level…'}" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
               </MenuItem>
             </MenuItem>
             <Separator />
-            <MenuItem Header="_Pack" InputGesture="{Binding Session.Keys.Gestures[Pack]}" Command="{Binding PackCommand}" ToolTip.Tip="Writes what is out of date and packs the terrain into its mod" />
-            <MenuItem Header="P_lay in Arma" InputGesture="{Binding Session.Keys.Gestures[Play]}" Command="{Binding PlayCommand}" ToolTip.Tip="Packs the terrain and starts Arma 3 where the camera is" />
-            <MenuItem Header="Only start Arma" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
+            <MenuItem Header="{Tr '_Pack'}" InputGesture="{Binding Session.Keys.Gestures[Pack]}" Command="{Binding PackCommand}" ToolTip.Tip="{Tr 'Writes what is out of date and packs the terrain into its mod'}" />
+            <MenuItem Header="{Tr 'P_lay in Arma'}" InputGesture="{Binding Session.Keys.Gestures[Play]}" Command="{Binding PlayCommand}" ToolTip.Tip="{Tr 'Packs the terrain and starts Arma 3 where the camera is'}" />
+            <MenuItem Header="{Tr 'Only start Arma'}" Command="{Binding OnlyStartCommand}" ToolTip.Tip="{Tr 'Starts Arma 3 with the last packed file'}" />
             <Separator />
-            <MenuItem Header="Settin_gs…" Command="{Binding SettingsCommand}" ToolTip.Tip="Folders, graphics, camera and keys" />
+            <MenuItem Header="{Tr 'Settin_gs…'}" Command="{Binding SettingsCommand}" ToolTip.Tip="{Tr 'Folders, graphics, camera and keys'}" />
             <Separator />
-            <MenuItem Header="_Close terrain" Command="{Binding CloseTerrainCommand}" />
-            <MenuItem Header="E_xit" Click="OnExit" />
+            <MenuItem Header="{Tr '_Close terrain'}" Command="{Binding CloseTerrainCommand}" />
+            <MenuItem Header="{Tr 'E_xit'}" Click="OnExit" />
           </MenuItem>
-          <MenuItem x:Name="EditMenu" Header="_Edit" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnEditMenu">
+          <MenuItem x:Name="EditMenu" Header="{Tr '_Edit'}" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnEditMenu">
             <!-- Texts of their own: a name in them may hold an underscore. -->
             <MenuItem InputGesture="{Binding Session.Keys.Gestures[Undo]}" Command="{Binding UndoCommand}"><MenuItem.Header><TextBlock Text="{Binding Session.UndoText}" /></MenuItem.Header></MenuItem>
             <MenuItem InputGesture="{Binding Session.Keys.Gestures[Redo]}" Command="{Binding RedoCommand}"><MenuItem.Header><TextBlock Text="{Binding Session.RedoText}" /></MenuItem.Header></MenuItem>
             <Separator />
-            <MenuItem Header="Cu_t" InputGesture="{Binding Session.Keys.Gestures[Cut]}" Command="{Binding CutCommand}" />
-            <MenuItem Header="_Copy" InputGesture="{Binding Session.Keys.Gestures[Copy]}" Command="{Binding CopyCommand}" />
-            <MenuItem Header="_Paste at the cursor" InputGesture="{Binding Session.Keys.Gestures[Paste]}" Command="{Binding PasteCommand}" />
-            <MenuItem Header="_Duplicate" InputGesture="{Binding Session.Keys.Gestures[Duplicate]}" Command="{Binding DuplicateCommand}" ToolTip.Tip="A copy in the same place, selected; or hold Alt while you drag a handle" />
-            <MenuItem Header="De_lete" InputGesture="Delete" Command="{Binding DeleteCommand}" />
+            <MenuItem Header="{Tr 'Cu_t'}" InputGesture="{Binding Session.Keys.Gestures[Cut]}" Command="{Binding CutCommand}" />
+            <MenuItem Header="{Tr '_Copy'}" InputGesture="{Binding Session.Keys.Gestures[Copy]}" Command="{Binding CopyCommand}" />
+            <MenuItem Header="{Tr '_Paste at the cursor'}" InputGesture="{Binding Session.Keys.Gestures[Paste]}" Command="{Binding PasteCommand}" />
+            <MenuItem Header="{Tr '_Duplicate'}" InputGesture="{Binding Session.Keys.Gestures[Duplicate]}" Command="{Binding DuplicateCommand}" ToolTip.Tip="{Tr 'A copy in the same place, selected; or hold Alt while you drag a handle'}" />
+            <MenuItem Header="{Tr 'De_lete'}" InputGesture="Delete" Command="{Binding DeleteCommand}" />
             <Separator />
-            <MenuItem Header="Select _all" InputGesture="{Binding Session.Keys.Gestures[SelectAll]}" Command="{Binding SelectAllCommand}" ToolTip.Tip="Every object but those of hidden and locked layers" />
-            <MenuItem Header="_Invert the selection" InputGesture="{Binding Session.Keys.Gestures[Invert]}" Command="{Binding InvertSelectionCommand}" />
-            <MenuItem Header="Deselect" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
-            <MenuItem Header="_Find objects…" InputGesture="{Binding Session.Keys.Gestures[Find]}" Command="{Binding FindCommand}" ToolTip.Tip="By name, kind, layer and where they stand" />
+            <MenuItem Header="{Tr 'Select _all'}" InputGesture="{Binding Session.Keys.Gestures[SelectAll]}" Command="{Binding SelectAllCommand}" ToolTip.Tip="{Tr 'Every object but those of hidden and locked layers'}" />
+            <MenuItem Header="{Tr '_Invert the selection'}" InputGesture="{Binding Session.Keys.Gestures[Invert]}" Command="{Binding InvertSelectionCommand}" />
+            <MenuItem Header="{Tr 'Deselect'}" InputGesture="Escape" Command="{Binding SelectNoneCommand}" />
+            <MenuItem Header="{Tr '_Find objects…'}" InputGesture="{Binding Session.Keys.Gestures[Find]}" Command="{Binding FindCommand}" ToolTip.Tip="{Tr 'By name, kind, layer and where they stand'}" />
             <Separator />
             <MenuItem Header="{Binding TerrainLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}" />
             <MenuItem Header="{Binding SeaLevelText}" ToggleType="Radio" GroupName="VerticalMode" IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SeaLevelTip}" />
             <MenuItem Header="{Binding SurfacesText}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SurfacesTip}" />
-            <MenuItem Header="Join ends of walls and fences" ToggleType="CheckBox" IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Join ends of walls and fences'}" ToggleType="CheckBox" IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" />
             <Separator />
-            <MenuItem x:Name="SaveSelectionItem" Header="Save selection…" Command="{Binding SaveSelectionCommand}" IsEnabled="{Binding Session.HasSelection}" ToolTip.Tip="Keeps what is selected under a name, in this terrain's project" />
+            <MenuItem x:Name="SaveSelectionItem" Header="{Tr 'Save selection…'}" Command="{Binding SaveSelectionCommand}" IsEnabled="{Binding Session.HasSelection}" ToolTip.Tip="{Tr 'Keeps what is selected under a name, in this terrain\'s project'}" />
           </MenuItem>
-          <MenuItem x:Name="ViewMenu" Header="_View" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnViewMenu">
-            <MenuItem Header="Satellite picture" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
-            <MenuItem Header="Objects" ToggleType="CheckBox" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" />
-            <MenuItem Header="Objects as models (off: boxes)" ToggleType="CheckBox" IsChecked="{Binding Session.ShowModels, Mode=TwoWay}" />
-            <MenuItem Header="Water" ToggleType="CheckBox" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" />
-            <MenuItem Header="Grid" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
+          <MenuItem x:Name="ViewMenu" Header="{Tr '_View'}" IsVisible="{Binding ShowEditor}" SubmenuOpened="OnViewMenu">
+            <MenuItem Header="{Tr 'Satellite picture'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Objects'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Objects as models (off: boxes)'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowModels, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Water'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Grid'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
             <Separator />
             <MenuItem Header="{Binding SwitchViewText}" InputGesture="{Binding Session.Keys.Gestures[SwitchView]}" Command="{Binding SwitchViewCommand}" />
-            <MenuItem Header="Go to the selection" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
-            <MenuItem Header="Whole terrain" InputGesture="{Binding Session.Keys.Gestures[Whole]}" Command="{Binding ViewWholeTerrainCommand}" />
+            <MenuItem Header="{Tr 'Go to the selection'}" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
+            <MenuItem Header="{Tr 'Whole terrain'}" InputGesture="{Binding Session.Keys.Gestures[Whole]}" Command="{Binding ViewWholeTerrainCommand}" />
             <Separator />
-            <MenuItem x:Name="SaveViewItem" Header="Save this view…" Command="{Binding SaveViewCommand}" ToolTip.Tip="Keeps where the camera of the scene stands under a name, in this terrain's project" />
+            <MenuItem x:Name="SaveViewItem" Header="{Tr 'Save this view…'}" Command="{Binding SaveViewCommand}" ToolTip.Tip="{Tr 'Keeps where the camera of the scene stands under a name, in this terrain\'s project'}" />
           </MenuItem>
-          <MenuItem Header="_Terrain" IsVisible="{Binding ShowEditor}">
+          <MenuItem Header="{Tr '_Terrain'}" IsVisible="{Binding ShowEditor}">
             <MenuItem Header="{Binding SwitchModeText}" InputGesture="{Binding Session.Keys.Gestures[Terrain]}" Command="{Binding SwitchModeCommand}" />
             <MenuItem Header="{Binding SwitchGroundText}" InputGesture="{Binding Session.Keys.Gestures[Ground]}" Command="{Binding SwitchGroundCommand}" />
             <MenuItem Header="{Binding SwitchRoadsText}" InputGesture="{Binding Session.Keys.Gestures[Roads]}" Command="{Binding SwitchRoadsCommand}" />
             <Separator />
-            <MenuItem Header="Heights">
-              <MenuItem Header="Raise and lower" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
-              <MenuItem Header="Smooth" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
-              <MenuItem Header="Flatten" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Flatten}" />
-              <MenuItem Header="Ramp" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Ramp}" />
-              <MenuItem Header="Roughen" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Roughen}" />
-              <MenuItem Header="Erode" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Erode}" />
-              <MenuItem Header="Terraces" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Terrace}" />
-              <MenuItem Header="Restore" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Restore}" ToolTip.Tip="Takes back what the height layer did" />
-              <MenuItem Header="Fill an area" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Area}" ToolTip.Tip="Draw an outline and bring all of it to a height" />
+            <MenuItem Header="{Tr 'Heights'}">
+              <MenuItem Header="{Tr 'Raise and lower'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Raise}" />
+              <MenuItem Header="{Tr 'Smooth'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Smooth}" />
+              <MenuItem Header="{Tr 'Flatten'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Flatten}" />
+              <MenuItem Header="{Tr 'Ramp'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Ramp}" />
+              <MenuItem Header="{Tr 'Roughen'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Roughen}" />
+              <MenuItem Header="{Tr 'Erode'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Erode}" />
+              <MenuItem Header="{Tr 'Terraces'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Terrace}" />
+              <MenuItem Header="{Tr 'Restore'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Restore}" ToolTip.Tip="{Tr 'Takes back what the height layer did'}" />
+              <MenuItem Header="{Tr 'Fill an area'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Area}" ToolTip.Tip="{Tr 'Draw an outline and bring all of it to a height'}" />
               <Separator />
-              <MenuItem Header="New height layer…" Command="{Binding NewHeightLayerCommand}" />
+              <MenuItem Header="{Tr 'New height layer…'}" Command="{Binding NewHeightLayerCommand}" />
               <Separator />
-              <MenuItem Header="Generate…" Command="{Binding GenerateHeightsCommand}" ToolTip.Tip="Another terrain from a few settings, below the layers, whose changes stay" />
-              <MenuItem Header="Import…" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="Other heights below the layers, whose changes stay" />
-              <MenuItem Header="Export" ToolTip.Tip="The ground as it is now, with every layer that is shown">
-                <MenuItem Header="ASC, as Terrain Builder reads it…" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
+              <MenuItem Header="{Tr 'Generate…'}" Command="{Binding GenerateHeightsCommand}" ToolTip.Tip="{Tr 'Another terrain from a few settings, below the layers, whose changes stay'}" />
+              <MenuItem Header="{Tr 'Import…'}" Command="{Binding ImportHeightsCommand}" ToolTip.Tip="{Tr 'Other heights below the layers, whose changes stay'}" />
+              <MenuItem Header="{Tr 'Export'}" ToolTip.Tip="{Tr 'The ground as it is now, with every layer that is shown'}">
+                <MenuItem Header="{Tr 'ASC, as Terrain Builder reads it…'}" Command="{Binding ExportHeightsCommand}" CommandParameter="asc" />
                 <MenuItem Header="GeoTIFF…" Command="{Binding ExportHeightsCommand}" CommandParameter="tif" />
-                <MenuItem Header="16-bit PNG…" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
+                <MenuItem Header="{Tr '16-bit PNG…'}" Command="{Binding ExportHeightsCommand}" CommandParameter="png" />
                 <MenuItem Header="XYZ…" Command="{Binding ExportHeightsCommand}" CommandParameter="xyz" />
               </MenuItem>
             </MenuItem>
-            <MenuItem Header="Surfaces">
-              <MenuItem Header="Add a surface…" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="Another kind of ground to paint with" />
+            <MenuItem Header="{Tr 'Surfaces'}">
+              <MenuItem Header="{Tr 'Add a surface…'}" Command="{Binding AddSurfaceCommand}" ToolTip.Tip="{Tr 'Another kind of ground to paint with'}" />
               <Separator />
-              <MenuItem Header="Import mask…" Command="{Binding ImportMaskCommand}" ToolTip.Tip="Another surface mask below what was painted, which stays" />
-              <MenuItem Header="Export mask…" Command="{Binding ExportMaskCommand}" ToolTip.Tip="The surfaces as they are now, as a picture Terrain Builder imports" />
+              <MenuItem Header="{Tr 'Import mask…'}" Command="{Binding ImportMaskCommand}" ToolTip.Tip="{Tr 'Another surface mask below what was painted, which stays'}" />
+              <MenuItem Header="{Tr 'Export mask…'}" Command="{Binding ExportMaskCommand}" ToolTip.Tip="{Tr 'The surfaces as they are now, as a picture Terrain Builder imports'}" />
               <Separator />
-              <MenuItem Header="Generate layers…" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself." />
+              <MenuItem Header="{Tr 'Generate layers…'}" Command="{Binding GenerateLayersCommand}" ToolTip.Tip="{Tr 'All satellite tiles, mask tiles and materials of the ground, into a folder. Export WRP writes the changed ones by itself.'}" />
             </MenuItem>
-            <MenuItem Header="Satellite picture">
-              <MenuItem Header="Import or make…" Command="{Binding SatelliteCommand}" ToolTip.Tip="Import one from a file, or make one from the ground" />
-              <MenuItem Header="Export…" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="As it is now, in one piece, to work on in another program and import again" />
+            <MenuItem Header="{Tr 'Satellite picture'}">
+              <MenuItem Header="{Tr 'Import or make…'}" Command="{Binding SatelliteCommand}" ToolTip.Tip="{Tr 'Import one from a file, or make one from the ground'}" />
+              <MenuItem Header="{Tr 'Export…'}" Command="{Binding ExportSatelliteCommand}" ToolTip.Tip="{Tr 'As it is now, in one piece, to work on in another program and import again'}" />
             </MenuItem>
-            <MenuItem Header="Roads">
-              <MenuItem Header="Draw a road" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
-              <MenuItem Header="Find a gentle way" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="Looks for a road between two places that is not too steep" />
+            <MenuItem Header="{Tr 'Roads'}">
+              <MenuItem Header="{Tr 'Draw a road'}" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Draw}" />
+              <MenuItem Header="{Tr 'Find a gentle way'}" Command="{Binding RoadToolCommand}" CommandParameter="{x:Static svc:RoadTool.Way}" ToolTip.Tip="{Tr 'Looks for a road between two places that is not too steep'}" />
             </MenuItem>
             <Separator />
-            <MenuItem Header="Shapefiles…" Command="{Binding ShapesCommand}" ToolTip.Tip="Zones, heights, ground, walls, roads, objects and names from QGIS or Terrain Builder, and back" />
-            <MenuItem Header="Picture of the terrain…" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names" />
-            <MenuItem Header="Crop or enlarge…" Command="{Binding CropCommand}" ToolTip.Tip="Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is." />
-            <MenuItem Header="Terrain settings…" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="Name, light, pictures: config.cpp and the other files the game needs" />
+            <MenuItem Header="{Tr 'Shapefiles…'}" Command="{Binding ShapesCommand}" ToolTip.Tip="{Tr 'Zones, heights, ground, walls, roads, objects and names from QGIS or Terrain Builder, and back'}" />
+            <MenuItem Header="{Tr 'Picture of the terrain…'}" Command="{Binding TerrainPictureCommand}" ToolTip.Tip="{Tr 'Heights in colour or grey, light and shade, steepness or the satellite picture, with contour lines, roads and names'}" />
+            <MenuItem Header="{Tr 'Crop or enlarge…'}" Command="{Binding CropCommand}" ToolTip.Tip="{Tr 'Makes a smaller or larger terrain out of this one, or one with finer heights. This one stays as it is.'}" />
+            <MenuItem Header="{Tr 'Terrain settings…'}" Command="{Binding TerrainSettingsCommand}" ToolTip.Tip="{Tr 'Name, light, pictures: config.cpp and the other files the game needs'}" />
           </MenuItem>
-          <MenuItem Header="_Objects" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="Put on the ground" Command="{Binding ToGroundCommand}" ToolTip.Tip="Down to the ground, or with surface snapping to the floor, roof or pier beneath" />
-            <MenuItem Header="Stand upright" Command="{Binding UprightCommand}" />
-            <MenuItem Header="Tilt with the slope" Command="{Binding TiltCommand}" />
+          <MenuItem Header="{Tr '_Objects'}" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="{Tr 'Put on the ground'}" Command="{Binding ToGroundCommand}" ToolTip.Tip="{Tr 'Down to the ground, or with surface snapping to the floor, roof or pier beneath'}" />
+            <MenuItem Header="{Tr 'Stand upright'}" Command="{Binding UprightCommand}" />
+            <MenuItem Header="{Tr 'Tilt with the slope'}" Command="{Binding TiltCommand}" />
             <Separator />
-            <MenuItem Header="Replace…" InputGesture="{Binding Session.Keys.Gestures[Replace]}" Command="{Binding ReplaceCommand}" ToolTip.Tip="Another model in the place of the selected objects" />
-            <MenuItem Header="Save as prefab…" Command="{Binding SavePrefabCommand}" ToolTip.Tip="Keeps the selected objects as a group you can place again, on any terrain" />
-            <MenuItem Header="Import compositions…" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
+            <MenuItem Header="{Tr 'Replace…'}" InputGesture="{Binding Session.Keys.Gestures[Replace]}" Command="{Binding ReplaceCommand}" ToolTip.Tip="{Tr 'Another model in the place of the selected objects'}" />
+            <MenuItem Header="{Tr 'Save as prefab…'}" Command="{Binding SavePrefabCommand}" ToolTip.Tip="{Tr 'Keeps the selected objects as a group you can place again, on any terrain'}" />
+            <MenuItem Header="{Tr 'Import compositions…'}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="{Tr 'Compositions of your Arma 3 profiles and the Workshop become prefabs'}" />
             <Separator />
-            <MenuItem Header="Mods and DLCs used…" Command="{Binding ShowUsedContentCommand}" ToolTip.Tip="What players need besides the terrain, and what config.cpp has to require" />
-            <MenuItem Header="Check the terrain" InputGesture="{Binding Session.Keys.Gestures[Check]}" Command="{Binding CheckCommand}" ToolTip.Tip="Missing models, doubles, things in buildings, on roads, in the air and under the ground" />
+            <MenuItem Header="{Tr 'Mods and DLCs used…'}" Command="{Binding ShowUsedContentCommand}" ToolTip.Tip="{Tr 'What players need besides the terrain, and what config.cpp has to require'}" />
+            <MenuItem Header="{Tr 'Check the terrain'}" InputGesture="{Binding Session.Keys.Gestures[Check]}" Command="{Binding CheckCommand}" ToolTip.Tip="{Tr 'Missing models, doubles, things in buildings, on roads, in the air and under the ground'}" />
             <Separator />
-            <MenuItem Header="Import from a text file">
-              <MenuItem Header="Heights above ground…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
-              <MenuItem Header="Heights above sea level…" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            <MenuItem Header="{Tr 'Import from a text file'}">
+              <MenuItem Header="{Tr 'Heights above ground…'}" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="{Tr 'Heights above sea level…'}" Command="{Binding ImportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
             </MenuItem>
             <Separator />
-            <MenuItem Header="Export the selection as text">
-              <MenuItem Header="Heights above ground…" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
-              <MenuItem Header="Heights above sea level…" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            <MenuItem Header="{Tr 'Export the selection as text'}">
+              <MenuItem Header="{Tr 'Heights above ground…'}" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="{Tr 'Heights above sea level…'}" Command="{Binding ExportSelectedCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
             </MenuItem>
-            <MenuItem Header="Export all objects as text">
-              <MenuItem Header="Heights above ground…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
-              <MenuItem Header="Heights above sea level…" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
+            <MenuItem Header="{Tr 'Export all objects as text'}">
+              <MenuItem Header="{Tr 'Heights above ground…'}" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveGround}" />
+              <MenuItem Header="{Tr 'Heights above sea level…'}" Command="{Binding ExportObjectsCommand}" CommandParameter="{x:Static tb:TbHeights.AboveSea}" />
             </MenuItem>
           </MenuItem>
-          <MenuItem Header="_Window" IsVisible="{Binding ShowEditor}">
-            <MenuItem Header="Hierarchy" Command="{Binding ShowPanelCommand}" CommandParameter="Hierarchy" />
-            <MenuItem Header="Inspector" Command="{Binding ShowPanelCommand}" CommandParameter="Inspector" />
-            <MenuItem Header="Brush" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
+          <MenuItem Header="{Tr '_Window'}" IsVisible="{Binding ShowEditor}">
+            <MenuItem Header="{Tr 'Hierarchy'}" Command="{Binding ShowPanelCommand}" CommandParameter="Hierarchy" />
+            <MenuItem Header="{Tr 'Inspector'}" Command="{Binding ShowPanelCommand}" CommandParameter="Inspector" />
+            <MenuItem Header="{Tr 'Brush'}" Command="{Binding ShowPanelCommand}" CommandParameter="Brush" />
             <MenuItem Header="Zone" Command="{Binding ShowPanelCommand}" CommandParameter="Zone" />
-            <MenuItem Header="Line" Command="{Binding ShowPanelCommand}" CommandParameter="Line" />
-            <MenuItem Header="Place" Command="{Binding ShowPanelCommand}" CommandParameter="Place" />
-            <MenuItem Header="Terrain" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
-            <MenuItem Header="Ground" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
+            <MenuItem Header="{Tr 'Line'}" Command="{Binding ShowPanelCommand}" CommandParameter="Line" />
+            <MenuItem Header="{Tr 'Place'}" Command="{Binding ShowPanelCommand}" CommandParameter="Place" />
+            <MenuItem Header="{Tr 'Terrain||mode'}" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
+            <MenuItem Header="{Tr 'Ground'}" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
-            <MenuItem Header="Surfaces" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
-            <MenuItem Header="Colours" Command="{Binding ShowPanelCommand}" CommandParameter="Colours" />
-            <MenuItem Header="Line recipes" Command="{Binding ShowPanelCommand}" CommandParameter="LineRecipes" />
-            <MenuItem Header="Checks" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
+            <MenuItem Header="{Tr 'Surfaces'}" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
+            <MenuItem Header="{Tr 'Colours'}" Command="{Binding ShowPanelCommand}" CommandParameter="Colours" />
+            <MenuItem Header="{Tr 'Line recipes'}" Command="{Binding ShowPanelCommand}" CommandParameter="LineRecipes" />
+            <MenuItem Header="{Tr 'Checks'}" Command="{Binding ShowPanelCommand}" CommandParameter="Checks" />
             <MenuItem Header="Build" Command="{Binding ShowPanelCommand}" CommandParameter="Build" />
-            <MenuItem Header="Console" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
+            <MenuItem Header="{Tr 'Console'}" Command="{Binding ShowPanelCommand}" CommandParameter="Console" />
             <Separator />
-            <MenuItem Header="Save layout as…" Command="{Binding SaveLayoutAsCommand}" ToolTip.Tip="Keeps where the panels are under a name; the button at the top right switches" />
-            <MenuItem Header="Reset the layout" Command="{Binding ResetLayoutCommand}" />
+            <MenuItem Header="{Tr 'Save layout as…'}" Command="{Binding SaveLayoutAsCommand}" ToolTip.Tip="{Tr 'Keeps where the panels are under a name; the button at the top right switches'}" />
+            <MenuItem Header="{Tr 'Reset the layout'}" Command="{Binding ResetLayoutCommand}" />
           </MenuItem>
-          <MenuItem Header="_Help">
-            <MenuItem Header="Manual" Command="{Binding GuideCommand}" InputGesture="F1" />
-            <MenuItem Header="Keys and mouse…" Click="OnKeys" InputGesture="Shift+F1" />
-            <MenuItem Header="Open the log file" Click="OnOpenLog" />
+          <MenuItem Header="{Tr '_Help'}">
+            <MenuItem Header="{Tr 'Manual'}" Command="{Binding GuideCommand}" InputGesture="F1" />
+            <MenuItem Header="{Tr 'Keys and mouse…'}" Click="OnKeys" InputGesture="Shift+F1" />
+            <MenuItem Header="{Tr 'Open the log file'}" Click="OnOpenLog" />
             <Separator />
-            <MenuItem Header="Look for a new version…" Command="{Binding SettingsCommand}" CommandParameter="Updates" />
-            <MenuItem Header="About…" Command="{Binding AboutCommand}" />
+            <MenuItem Header="{Tr 'Look for a new version…'}" Command="{Binding SettingsCommand}" CommandParameter="Updates" />
+            <MenuItem Header="{Tr 'About…'}" Command="{Binding AboutCommand}" />
           </MenuItem>
         </Menu>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -238,11 +238,11 @@
                     <TextBlock Classes="strong" Text="{Binding Title}" FontSize="14" LineHeight="20" />
                     <TextBlock Classes="muted" Text="{Binding SubTitle}" TextWrapping="Wrap" />
                   </StackPanel>
-                  <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="What is new" Margin="16,0" VerticalAlignment="Center" /></Border>
+                  <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="{Tr 'What is new'}" Margin="16,0" VerticalAlignment="Center" /></Border>
                   <v:NewsList Margin="16,8,16,10" />
                   <Border BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,10">
                     <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
-                      <Button MinHeight="24" Content="Later" Command="{Binding LaterCommand}" />
+                      <Button MinHeight="24" Content="{Tr 'Later'}" Command="{Binding LaterCommand}" />
                       <Button x:Name="GoButton" MinHeight="24" Classes="primary" Content="{Binding GoText}" Command="{Binding GoCommand}" />
                     </StackPanel>
                   </Border>
@@ -262,40 +262,40 @@
             IsVisible="{Binding ShowEditor}">
       <Panel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
-          <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[New], StringFormat='New terrain ({0})'}"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
-          <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Open], StringFormat='Open ({0})'}"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
-          <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Save], StringFormat='Save ({0})'}"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
+          <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[New], StringFormat={Tr 'New terrain ({0})'}}"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
+          <Button Classes="icon" Command="{Binding OpenCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Open], StringFormat={Tr 'Open ({0})'}}"><c:Glyph Data="{x:Static c:Icons.OpenFolder}" /></Button>
+          <Button Classes="icon" Command="{Binding SaveCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Save], StringFormat={Tr 'Save ({0})'}}"><c:Glyph Data="{x:Static c:Icons.Save}" /></Button>
           <Border Classes="vsep" Margin="6,0" />
           <!-- What the left mouse button works on. -->
-          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding Session.IsObjects}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat='Objects ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.House}" /><TextBlock Text="Objects" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="ObjectsMode" Classes="mode" Classes.on="{Binding Session.IsObjects}" Command="{Binding ObjectsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat={Tr 'Objects ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.House}" /><TextBlock Text="{Tr 'Objects'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="TerrainMode" Classes="mode" Classes.on="{Binding Session.IsSculpt}" Command="{Binding TerrainModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat='Terrain ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Terrain" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="TerrainMode" Classes="mode" Classes.on="{Binding Session.IsSculpt}" Command="{Binding TerrainModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Terrain], StringFormat={Tr 'Terrain ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="{Tr 'Terrain||mode'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Ground], StringFormat='Ground ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Ground" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="GroundMode" Classes="mode" Classes.on="{Binding Session.IsGround}" Command="{Binding GroundModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Ground], StringFormat={Tr 'Ground ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="{Tr 'Ground'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="RoadsMode" Classes="mode" Classes.on="{Binding Session.IsRoads}" Command="{Binding RoadsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Roads], StringFormat='Roads ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Road}" /><TextBlock Text="Roads" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="RoadsMode" Classes="mode" Classes.on="{Binding Session.IsRoads}" Command="{Binding RoadsModeCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Roads], StringFormat={Tr 'Roads ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Road}" /><TextBlock Text="{Tr 'Roads'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Classes="joined" HorizontalAlignment="Center" VerticalAlignment="Center">
-          <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Check], StringFormat='Look for missing models, doubles, things in buildings, on roads, in the air and under the ground ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Tick}" /><TextBlock Text="Check" VerticalAlignment="Center" /></StackPanel>
+          <Button Height="26" CornerRadius="3,0,0,3" Background="#444444" Command="{Binding CheckCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Check], StringFormat={Tr 'Look for missing models, doubles, things in buildings, on roads, in the air and under the ground ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Tick}" /><TextBlock Text="{Tr 'Check'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="PackButton" Height="26" CornerRadius="0" Background="#444444" Command="{Binding PackCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Pack], StringFormat='Write what is out of date and pack the terrain into its mod ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="Pack" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="PackButton" Height="26" CornerRadius="0" Background="#444444" Command="{Binding PackCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Pack], StringFormat={Tr 'Write what is out of date and pack the terrain into its mod ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Box}" /><TextBlock Text="{Tr 'Pack'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
-          <Button x:Name="PlayButton" Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat='Pack the terrain and start Arma 3 where the camera is ({0})'}">
-            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Play}" Fill="#7CC27F" Foreground="#7CC27F" /><TextBlock Text="Play in Arma" VerticalAlignment="Center" /></StackPanel>
+          <Button x:Name="PlayButton" Height="26" CornerRadius="0,3,3,0" Background="#444444" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat={Tr 'Pack the terrain and start Arma 3 where the camera is ({0})'}}">
+            <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Play}" Fill="#7CC27F" Foreground="#7CC27F" /><TextBlock Text="{Tr 'Play in Arma'}" VerticalAlignment="Center" /></StackPanel>
           </Button>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right">
           <Button Classes="icon" Command="{Binding UndoCommand}" ToolTip.Tip="{Binding Session.UndoTip}"><c:Glyph Data="{x:Static c:Icons.Undo}" /></Button>
           <Button Classes="icon" Command="{Binding RedoCommand}" ToolTip.Tip="{Binding Session.RedoTip}"><c:Glyph Data="{x:Static c:Icons.Redo}" /></Button>
           <Border Classes="vsep" Margin="4,0" />
-          <Button x:Name="LayoutButton" Height="26" MaxWidth="200" Click="OnLayouts" ToolTip.Tip="Layout: where the panels are. Save your own, and switch between them.">
+          <Button x:Name="LayoutButton" Height="26" MaxWidth="200" Click="OnLayouts" ToolTip.Tip="{Tr 'Layout: where the panels are. Save your own, and switch between them.'}">
             <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Data="{x:Static c:Icons.Windows}" /><TextBlock Text="{Binding LayoutText}" MaxWidth="130" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" /><c:Glyph Size="11" Data="{x:Static c:Icons.Down}" /></StackPanel>
           </Button>
         </StackPanel>
@@ -317,9 +317,9 @@
                    TextTrimming="CharacterEllipsis" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="24,0,0,0" ToolTip.Tip="{Binding Session.StatusText}" />
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
           <Border Classes="vsep" Margin="14,0,0,0" />
-          <TextBlock IsVisible="{Binding Session.CursorGrid, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="Grid " FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" /><Run Text="{Binding Session.CursorGrid}" /></TextBlock>
-          <TextBlock Text="{Binding Session.CursorText}" ToolTip.Tip="Metres east and north, as Terrain Builder and the game count them" />
-          <TextBlock Text="{Binding Session.CursorHeight}" ToolTip.Tip="Height above the sea" />
+          <TextBlock IsVisible="{Binding Session.CursorGrid, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{Tr 'Grid '}" FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" /><Run Text="{Binding Session.CursorGrid}" /></TextBlock>
+          <TextBlock Text="{Binding Session.CursorText}" ToolTip.Tip="{Tr 'Metres east and north, as Terrain Builder and the game count them'}" />
+          <TextBlock Text="{Binding Session.CursorHeight}" ToolTip.Tip="{Tr 'Height above the sea'}" />
           <Button x:Name="FrameTime" Classes="status" Command="{Binding SettingsCommand}" CommandParameter="Graphics" ToolTip.Tip="{Binding Session.StatsTip}" MinWidth="40" HorizontalContentAlignment="Right"><TextBlock Text="{Binding Session.StatsText}" /></Button>
         </StackPanel>
       </Grid>

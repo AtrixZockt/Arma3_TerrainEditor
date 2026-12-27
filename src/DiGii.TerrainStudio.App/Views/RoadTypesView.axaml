@@ -7,8 +7,8 @@
     <Border DockPanel.Dock="Top" Classes="strip">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4">
-          <Button x:Name="AddType" Content="Add type…" Command="{Binding AddCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding AddTip}" ToolTip.ShowOnDisabled="True" />
-          <Button x:Name="EditType" Content="Edit…" Command="{Binding EditCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding EditTip}" ToolTip.ShowOnDisabled="True" />
+          <Button x:Name="AddType" Content="{Tr 'Add type…'}" Command="{Binding AddCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding AddTip}" ToolTip.ShowOnDisabled="True" />
+          <Button x:Name="EditType" Content="{Tr 'Edit…'}" Command="{Binding EditCommand}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Binding EditTip}" ToolTip.ShowOnDisabled="True" />
         </StackPanel>
         <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />
       </DockPanel>

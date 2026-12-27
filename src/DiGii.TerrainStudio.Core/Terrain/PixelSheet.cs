@@ -180,7 +180,7 @@ public sealed class PixelSheet
         {
             var data = new byte[length];
             for (int n = 0; n < length;)
-                n += RandomAccess.Read(file, data.AsSpan(n), at + n) is > 0 and var k ? k : throw new EndOfStreamException("The temporary file of a picture ends early.");
+                n += RandomAccess.Read(file, data.AsSpan(n), at + n) is > 0 and var k ? k : throw new EndOfStreamException(Tr("The temporary file of a picture ends early."));
             return data;
         }
     }

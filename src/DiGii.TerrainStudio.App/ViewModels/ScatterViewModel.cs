@@ -25,7 +25,7 @@ public sealed partial class MixItemViewModel : ObservableObject
 
     public BrushItem Item { get; }
     public string Name => Item.Name;
-    public string Tip => IsMissing ? $"{Item.Path}\nNot found on the project drive, so it is left out." : Item.Path;
+    public string Tip => IsMissing ? Tr($"{Item.Path}\nNot found on the project drive, so it is left out.") : Item.Path;
     public bool IsMissing { get; }
 
     /// <summary>The colour the model has in the brush's preview.</summary>
@@ -95,7 +95,7 @@ public sealed partial class ScatterViewModel : ObservableObject
 
     public ObservableCollection<MixItemViewModel> Items { get; } = new();
     public bool HasNoItems => Items.Count == 0;
-    public string MixNote => Items.Count switch { 0 => "empty", 1 => "1 model", _ => $"{Items.Count} models" };
+    public string MixNote => Items.Count switch { 0 => Tr("empty"), 1 => Tr("1 model"), _ => Tr($"{Items.Count} models") };
 
     private float Total => Items.Where(i => !i.IsMissing).Sum(i => i.Item.Share);
 
@@ -178,7 +178,7 @@ public sealed partial class ScatterViewModel : ObservableObject
     public string Density { get => Text(Settings.Density); set => Number(value, (b, v) => b.Density = v); }
 
     /// <summary>What the density means on the ground.</summary>
-    public string DensityHint => ObjectBrush.CellFor(Settings.Density) is var cell && cell < 9.95 ? $"one every {cell:0.0} m" : $"one every {cell:0} m";
+    public string DensityHint => ObjectBrush.CellFor(Settings.Density) is var cell && cell < 9.95 ? Tr($"one every {cell:0.0} m") : Tr($"one every {cell:0} m");
 
     public bool RandomTurn { get => Settings.RandomTurn; set => Set(b => b.RandomTurn = value, value != Settings.RandomTurn); }
     public string ScaleMin { get => Settings.ScaleMin.ToString("0.00#", Inv); set => Number(value, (b, v) => b.ScaleMin = v); }
@@ -206,8 +206,8 @@ public sealed partial class ScatterViewModel : ObservableObject
 
     public ObservableCollection<SurfaceChoice> Surfaces { get; } = [];
     public bool CanChooseSurfaces => Settings.BySurface && Surfaces.Count > 0;
-    public string SurfacesText => Surfaces.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + n.ToLowerInvariant()))
-        : Settings.Surfaces.Count == 0 ? "All" : Surfaces.Count > 0 ? "None of this terrain" : string.Join(", ", Settings.Surfaces);
+    public string SurfacesText => Surfaces.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + Texts.Lower(n)))
+        : Settings.Surfaces.Count == 0 ? Tr("All") : Surfaces.Count > 0 ? Tr("None of this terrain") : string.Join(", ", Settings.Surfaces);
 
     private bool choosing;
 
@@ -236,8 +236,8 @@ public sealed partial class ScatterViewModel : ObservableObject
 
     public bool HasRoads => session.Terrain?.World.Roads is { Roads.Count: > 0 };
     public string RoadsTip => session.Terrain?.World.Roads is { } r
-        ? $"Metres from the road's edge. {r.Roads.Count:N0} roads from {r.SourcePath}"
-        : "This terrain has no roads.shp, so its roads are not known.";
+        ? Tr($"Metres from the road's edge. {r.Roads.Count:N0} roads from {r.SourcePath}")
+        : Tr("This terrain has no roads.shp, so its roads are not known.");
 
     /// <summary>The rules in one line, for where they are folded away: "Slope 0–35°, roads 3 m, 2 more".</summary>
     public string WhereText
@@ -245,13 +245,13 @@ public sealed partial class ScatterViewModel : ObservableObject
         get
         {
             var rules = new List<string>();
-            if (Settings.SlopeMin > 0 || Settings.SlopeMax < 90) rules.Add($"Slope {Text(Settings.SlopeMin)}–{Text(Settings.SlopeMax)}°");
-            if (Settings.AsksForSurface) rules.Add(SurfacesText.ToLowerInvariant());
-            if (Settings.AvoidRoads) rules.Add($"roads {Text(Settings.RoadClearance)} m");
-            if (Settings.AvoidObjects) rules.Add($"objects {Text(Settings.ObjectClearance)} m");
-            if (Settings.AvoidWater) rules.Add($"sea {Text(Settings.WaterClearance)} m");
-            if (rules.Count == 0) return "Everywhere";
-            string text = string.Join(", ", rules.Take(2)) + (rules.Count > 2 ? $", {rules.Count - 2} more" : "");
+            if (Settings.SlopeMin > 0 || Settings.SlopeMax < 90) rules.Add(Tr($"Slope {Text(Settings.SlopeMin)}–{Text(Settings.SlopeMax)}°"));
+            if (Settings.AsksForSurface) rules.Add(Texts.Lower(SurfacesText));
+            if (Settings.AvoidRoads) rules.Add(Tr($"roads {Text(Settings.RoadClearance)} m"));
+            if (Settings.AvoidObjects) rules.Add(Tr($"objects {Text(Settings.ObjectClearance)} m"));
+            if (Settings.AvoidWater) rules.Add(Tr($"sea {Text(Settings.WaterClearance)} m"));
+            if (rules.Count == 0) return Tr("Everywhere");
+            string text = string.Join(", ", rules.Take(2)) + (rules.Count > 2 ? Tr($", {rules.Count - 2} more") : "");
             return char.ToUpperInvariant(text[0]) + text[1..];
         }
     }

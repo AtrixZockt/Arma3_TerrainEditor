@@ -4,7 +4,7 @@
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
         x:Class="DiGii.TerrainStudio.App.Views.GuideWindow"
         x:DataType="vm:GuideViewModel"
-        Title="Manual" Width="1100" Height="740" MinWidth="620" MinHeight="360" ShowInTaskbar="False"
+        Title="{Tr 'Manual'}" Width="1100" Height="740" MinWidth="620" MinHeight="360" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="ListBox#ContentsList ListBoxItem" x:DataType="vm:GuideEntry"><Setter Property="MinHeight" Value="22" /><Setter Property="Padding" Value="22,0,8,0" /><Setter Property="IsEnabled" Value="{Binding IsPage}" /></Style>
@@ -15,14 +15,14 @@
   <Grid ColumnDefinitions="240,*">
     <Border BorderBrush="#232323" BorderThickness="0,0,1,0" Background="{DynamicResource StudioBarBrush}">
       <DockPanel>
-        <TextBox x:Name="FindBox" DockPanel.Dock="Top" Classes="search" Margin="8" PlaceholderText="Search the manual" Text="{Binding Find, Mode=TwoWay}" />
+        <TextBox x:Name="FindBox" DockPanel.Dock="Top" Classes="search" Margin="8" PlaceholderText="{Tr 'Search the manual'}" Text="{Binding Find, Mode=TwoWay}" />
         <Panel>
           <ListBox x:Name="ContentsList" ItemsSource="{Binding Contents}" SelectedItem="{Binding Selected, Mode=TwoWay}" Background="Transparent" BorderThickness="0" Margin="0,0,0,8">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:GuideEntry"><TextBlock Text="{Binding Title}" Classes.muted="{Binding IsGroup}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <TextBlock Classes="muted" Text="Nothing found" IsVisible="{Binding FindsNothing}" Margin="14,4" VerticalAlignment="Top" />
+          <TextBlock Classes="muted" Text="{Tr 'Nothing found'}" IsVisible="{Binding FindsNothing}" Margin="14,4" VerticalAlignment="Top" />
         </Panel>
       </DockPanel>
     </Border>

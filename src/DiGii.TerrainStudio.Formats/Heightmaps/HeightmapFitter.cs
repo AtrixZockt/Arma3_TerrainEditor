@@ -44,7 +44,7 @@ public static class HeightmapFitter
             float fill = raster.Min;
             for (int k = 0; k < src.Length; k++)
                 if (float.IsNaN(src[k])) src[k] = fill;
-            notes.Add($"{raster.MissingSamples:N0} samples without data were set to the lowest height ({fill:0.##} m).");
+            notes.Add(Tr($"{raster.MissingSamples:N0} samples without data were set to the lowest height ({fill:0.##} m)."));
         }
 
         float scale = 1, offset = 0;
@@ -52,7 +52,7 @@ public static class HeightmapFitter
         {
             scale = options.Highest - options.Lowest;
             offset = options.Lowest;
-            notes.Add($"Black is {options.Lowest:0.##} m, white {options.Highest:0.##} m.");
+            notes.Add(Tr($"Black is {options.Lowest:0.##} m, white {options.Highest:0.##} m."));
         }
 
         var placement = options.Placement;
@@ -67,12 +67,12 @@ public static class HeightmapFitter
             if (placement == HeightPlacement.Automatic)
                 placement = covered > 0.5 ? HeightPlacement.ByCoordinates : HeightPlacement.Stretch;
             if (placement == HeightPlacement.ByCoordinates && covered < 0.999)
-                notes.Add($"The file covers {covered * 100:0.#} % of the terrain; outside it the edge heights continue.");
+                notes.Add(Tr($"The file covers {covered * 100:0.#} % of the terrain; outside it the edge heights continue."));
         }
         else if (placement != HeightPlacement.Stretch)
         {
             if (placement == HeightPlacement.ByCoordinates)
-                notes.Add("The file has no coordinates; it is stretched over the terrain.");
+                notes.Add(Tr("The file has no coordinates; it is stretched over the terrain."));
             placement = HeightPlacement.Stretch;
         }
 
@@ -101,11 +101,11 @@ public static class HeightmapFitter
         });
 
         if (byCoordinates && (w != n || h != n || Math.Abs(fileCell - frame.CellSize) > 1e-6))
-            notes.Add($"Resampled from {w} × {h} at {fileCell:0.###} m to {n} × {n} at {frame.CellSize:0.###} m.");
+            notes.Add(Tr($"Resampled from {w} × {h} at {fileCell:0.###} m to {n} × {n} at {frame.CellSize:0.###} m."));
         else if (!byCoordinates)
         {
-            notes.Add(w == n && h == n ? "Taken sample for sample." : $"Stretched from {w} × {h} to {n} × {n} samples.");
-            if (w != h) notes.Add("The file is not square: it is distorted to fit the square terrain.");
+            notes.Add(w == n && h == n ? Tr("Taken sample for sample.") : Tr($"Stretched from {w} × {h} to {n} × {n} samples."));
+            if (w != h) notes.Add(Tr("The file is not square: it is distorted to fit the square terrain."));
         }
         return (new HeightField(n, n, cell, heights), notes);
     }

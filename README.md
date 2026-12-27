@@ -38,7 +38,7 @@ dotnet test --solution DiGii.TerrainStudio.slnx -c Release
 
 ## Manual
 
-The [manual](docs/guide/en/SUMMARY.md) explains every tool with pictures. In the program it opens with F1, at the page of the tool in use.
+The [manual](docs/guide/en/SUMMARY.md) explains every tool with pictures. In the program it opens with F1, at the page of the tool in use. The program and the manual are in English and [German](docs/guide/de/SUMMARY.md).
 
 - **Start:** [what you need](docs/guide/en/what-you-need.md), [your first terrain](docs/guide/en/first-terrain.md), [from Terrain Builder](docs/guide/en/from-terrain-builder.md)
 - **Ground:** [shaping](docs/guide/en/shaping-the-ground.md), [surfaces](docs/guide/en/surfaces.md), [satellite picture](docs/guide/en/satellite-picture.md)

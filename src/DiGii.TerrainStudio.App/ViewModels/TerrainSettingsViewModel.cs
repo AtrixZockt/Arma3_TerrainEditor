@@ -21,10 +21,10 @@ public sealed class GameFileRow(GameFile file, bool isYours)
     /// <summary>With a config.cpp of the owner's only a missing prefix is written, and only when it is packed.</summary>
     public string StateText => File.State switch
     {
-        GameFileState.ToWrite => isYours ? "missing, written with the next build" : "is written",
-        GameFileState.Current => "up to date",
-        GameFileState.Yours => "yours, stays as it is",
-        _ => "not needed",
+        GameFileState.ToWrite => isYours ? Tr("missing, written with the next build") : Tr("is written"),
+        GameFileState.Current => Tr("up to date"),
+        GameFileState.Yours => Tr("yours, stays as it is"),
+        _ => Tr("not needed"),
     };
 }
 
@@ -106,7 +106,7 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
 
     // ---- The world around it ----
 
-    public static IReadOnlyList<string> Bases { get; } = BaseMap.All.Select(b => "As on " + b.Name).ToList();
+    public static IReadOnlyList<string> Bases { get; } = BaseMap.All.Select(b => Tr("As on ") + b.Name).ToList();
     public int BaseIndex
     {
         get => BaseMap.All.ToList().IndexOf(BaseMap.Of(settings.Base));
@@ -130,25 +130,25 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
     private static string Degrees(double v) => v.ToString("0.0###", CultureInfo.InvariantCulture);
     private static double? Read(string text, double most) => double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && Math.Abs(v) <= most ? v : null;
 
-    private static readonly string[] DateForms = ["d/M/yyyy", "d.M.yyyy", "yyyy-M-d", "d MMMM yyyy", "d MMM yyyy"];
+    private static readonly string[] DateForms = ["d/M/yyyy", "d.M.yyyy", "yyyy-M-d", Tr("d MMMM yyyy"), Tr("d MMM yyyy")];
     public string StartDate
     {
-        get => DateOnly.TryParseExact(settings.StartDate, "d/M/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture) : settings.StartDate;
-        set => Change(DateOnly.TryParseExact(value.Trim(), DateForms, CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? settings with { StartDate = d.ToString("d/M/yyyy", CultureInfo.InvariantCulture) } : settings);
+        get => DateOnly.TryParseExact(settings.StartDate, "d/M/yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.ToString(Tr("d MMMM yyyy"), Texts.Culture) : settings.StartDate;
+        set => Change(DateOnly.TryParseExact(value.Trim(), DateForms, Texts.Culture, DateTimeStyles.None, out var d) ? settings with { StartDate = d.ToString("d/M/yyyy", CultureInfo.InvariantCulture) } : settings);
     }
     public string StartTime { get => settings.StartTime; set => Change(BuildSettings.Read(value) is { } t ? settings with { StartTime = t.ToString("HH:mm", CultureInfo.InvariantCulture) } : settings); }
 
-    public static IReadOnlyList<string> Outsides { get; } = ["Sea", "Land"];
+    public static IReadOnlyList<string> Outsides { get; } = [Tr("Sea"), Tr("Land")];
     public int OutsideIndex { get => (int)settings.Outside; set { if (value >= 0) Change(settings with { Outside = (OutsideMap)value }); } }
 
     // ---- Pictures and texts ----
 
-    public static IReadOnlyList<string> Pictures { get; } = ["From the satellite picture", "From the heights"];
+    public static IReadOnlyList<string> Pictures { get; } = [Tr("From the satellite picture"), Tr("From the heights")];
     public bool HasSatellite => terrain.Satellite is not null;
     public int PictureIndex { get => HasSatellite ? (int)settings.Picture : 1; set { if (value >= 0 && HasSatellite) Change(settings with { Picture = (MapPicture)value }); } }
 
     private bool HasMenuFile { get; }
-    public string MenuText => menu is not null ? "The view of the 3D camera" : HasMenuFile ? "The one taken before" : "none";
+    public string MenuText => menu is not null ? Tr("The view of the 3D camera") : HasMenuFile ? Tr("The one taken before") : Tr("none");
     public bool CanShoot => session.Shared.Scene is not null;
 
     private byte[]? Shoot() => session.Shared.Shoot(GamePictures.MenuWidth, GamePictures.MenuHeight);
@@ -171,20 +171,20 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
     public string OwnAuthor => own?.Author ?? "–";
     public string OwnName => own?.Class ?? world.Name;
     public string OwnFolder => world.AddonPath ?? "–";
-    public string OwnBase => own?.Base is { } b ? "As on " + (BaseMap.All.FirstOrDefault(m => m.Class.Equals(b, StringComparison.OrdinalIgnoreCase))?.Name ?? b) : "–";
+    public string OwnBase => own?.Base is { } b ? Tr("As on ") + (BaseMap.All.FirstOrDefault(m => m.Class.Equals(b, StringComparison.OrdinalIgnoreCase))?.Name ?? b) : "–";
     public string OwnPosition => own is { Latitude: { } n, Longitude: { } e } ? OwnConfig.Position(n, e) : "–";
     public string OwnStart => own is { StartDate: { } d } ? d + (own.StartTime is { } t ? ", " + t : "") : FromBase;
-    public string OwnOutside => own?.LandOutside switch { true => "Land", false => "Sea", _ => FromBase };
+    public string OwnOutside => own?.LandOutside switch { true => Tr("Land"), false => Tr("Sea"), _ => FromBase };
     /// <summary>What a config.cpp does not say comes from the map it is built upon.</summary>
-    private string FromBase => own?.Base is null ? "–" : char.ToLowerInvariant(OwnBase[0]) + OwnBase[1..];
+    private string FromBase => own?.Base is null ? "–" : Texts.LowerFirst(OwnBase);
     public string OwnMap => Inside(own?.MapPicture);
     public string OwnMenu => Inside(own?.MenuPicture);
-    public string OwnTexts => own is null ? "–" : own.LoadingTexts == 1 ? "1 text" : $"{own.LoadingTexts} texts";
+    public string OwnTexts => own is null ? "–" : own.LoadingTexts == 1 ? Tr("1 text") : Tr($"{own.LoadingTexts} texts");
 
     /// <summary>A path without the terrain's own folder in front.</summary>
     private string Inside(string? path)
     {
-        if (path is null) return "none";
+        if (path is null) return Tr("none");
         path = path.TrimStart('\\');
         return world.AddonPath is { } a && path.StartsWith(a + "\\", StringComparison.OrdinalIgnoreCase) ? path[(a.Length + 1)..] : path;
     }
@@ -200,15 +200,15 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
     private string chosen = GameFiles.Config;
 
     /// <summary>Why nothing can be written.</summary>
-    public string Problem => IsYours ? "" : !CanWrite ? "There is no project drive, so the files cannot be written yet."
-        : world.AddonPath is not { } a || a.Split('\\').Length < 2 || a.IndexOfAny([':', '"', '*', '?', '<', '>', '|']) >= 0 || a.Contains("..") ? "The folder has to be one on the project drive, like z\\yourtag\\addons\\" + (world.Name.Length > 0 ? world.Name : "name") + "."
-        : !GameFiles.IsClassName(world.Name) ? "The short name may have letters, digits and _ only, and starts with a letter." : "";
+    public string Problem => IsYours ? "" : !CanWrite ? Tr("There is no project drive, so the files cannot be written yet.")
+        : world.AddonPath is not { } a || a.Split('\\').Length < 2 || a.IndexOfAny([':', '"', '*', '?', '<', '>', '|']) >= 0 || a.Contains("..") ? Tr("The folder has to be one on the project drive, like z\\yourtag\\addons\\") + (world.Name.Length > 0 ? world.Name : Tr("name")) + "."
+        : !GameFiles.IsClassName(world.Name) ? Tr("The short name may have letters, digits and _ only, and starts with a letter.") : "";
     public bool HasProblem => Problem.Length > 0;
-    public string Note => IsYours ? own is null ? "This config.cpp could not be read here. It is never changed." : "You wrote these files yourself: they are read, never changed."
-        : HasProblem ? Problem : "Once you change one of these files yourself, it is only read from then on.";
+    public string Note => IsYours ? own is null ? Tr("This config.cpp could not be read here. It is never changed.") : Tr("You wrote these files yourself: they are read, never changed.")
+        : HasProblem ? Problem : Tr("Once you change one of these files yourself, it is only read from then on.");
 
     public bool HasCancel => IsOurs;
-    public string OkText => IsYours ? "Close" : plan?.ToWrite.Any() == true ? "Write files" : "OK";
+    public string OkText => IsYours ? Tr("Close") : plan?.ToWrite.Any() == true ? Tr("Write files") : "OK";
 
     private void Change(GameSettings to)
     {
@@ -230,7 +230,7 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
             Plan();
         }
         catch (OperationCanceledException) { }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { session.Warn("The mods the terrain uses could not be looked up for config.cpp: " + e.Message); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { session.Warn(Tr("The mods the terrain uses could not be looked up for config.cpp: ") + e.Message); }
     }
 
     /// <summary>What would be written now. The files there are compared, no picture is made.</summary>
@@ -241,7 +241,7 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
         plan = null;
         if (CanWrite && world.AddonPath is not null && !(IsOurs && HasProblem))
             try { plan = session.PlanGameFiles(terrain, settings, addons, menu, world); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Warn("The files of the terrain could not be compared: " + e.Message); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Warn(Tr("The files of the terrain could not be compared: ") + e.Message); }
         var name = chosen;
         Files.Clear();
         foreach (var f in plan?.Files ?? []) Files.Add(new GameFileRow(f, IsYours));
@@ -296,11 +296,11 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
             try
             {
                 var made = await Task.Run(p.Write);
-                session.Info($"Written into {p.Folder}: {string.Join(", ", made)}");
+                session.Info(Tr($"Written into {p.Folder}: {string.Join(", ", made)}"));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                session.Error("The files for the game could not be written: " + e.Message);
+                session.Error(Tr("The files for the game could not be written: ") + e.Message);
                 Plan();
                 return;
             }

@@ -155,7 +155,7 @@ public static class ShapeFile
     private static byte[] Load(string path)
     {
         var d = File.ReadAllBytes(path);
-        return d.Length >= 100 && BinaryPrimitives.ReadInt32BigEndian(d) == 9994 ? d : throw new FormatException($"{Path.GetFileName(path)} is not a shapefile.");
+        return d.Length >= 100 && BinaryPrimitives.ReadInt32BigEndian(d) == 9994 ? d : throw new FormatException(Tr($"{Path.GetFileName(path)} is not a shapefile."));
     }
 
     private static List<ShapePart> Read(string path, ShapeKind wanted) => Read(Load(path), wanted);

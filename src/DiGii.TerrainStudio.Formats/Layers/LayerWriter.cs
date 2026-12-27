@@ -137,7 +137,7 @@ public static partial class LayerWriter
     public static LayerPlan Plan(TerrainWorld world, SurfaceMask mask, ProjectDrive drive, string folder, LayerOptions options, IProgress<string>? progress = null, CancellationToken cancel = default)
     {
         folder = Path.GetFullPath(folder);
-        var gamePath = world.AddonPath is { } addon ? LayersPath(addon) : throw new InvalidOperationException("The terrain has no addon path, which its materials have to name.");
+        var gamePath = world.AddonPath is { } addon ? LayersPath(addon) : throw new InvalidOperationException(Tr("The terrain has no addon path, which its materials have to name."));
         var ownFolder = world.LayersFolder is { } l ? Path.GetFullPath(l) : null;
         bool own = ownFolder is not null && string.Equals(ownFolder.TrimEnd('\\'), folder.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase), all = !own || options.Everything;
 
@@ -145,12 +145,12 @@ public static partial class LayerWriter
         int n = layout.Count, size = layout.TileSizePx, half = layout.OverlapPx / 2, land = world.Surfaces?.CellsX ?? world.Mapframe.LandRange;
         double cellMetres = (double)world.SizeMeters / land, cellPx = cellMetres / mask.Resolution, cells = layout.StepPx / cellPx;
         if (Math.Abs(cellPx - Math.Round(cellPx)) > 1e-3 || Math.Abs(cells - Math.Round(cells)) > 1e-3)
-            throw new InvalidOperationException(string.Create(Inv, $"A ground cell of {cellMetres:0.###} m is {cellPx:0.###} pixels of the mask and a tile {cells:0.###} cells; both have to be whole numbers."));
+            throw new InvalidOperationException(Tr($"A ground cell of {cellMetres:0.###} m is {cellPx:0.###} pixels of the mask and a tile {cells:0.###} cells; both have to be whole numbers."));
         int cell = (int)Math.Round(cellPx), perTile = (int)Math.Round(cells);
 
         var sheet = world.NewSatellite?.Sheet;
         if (sheet is not null && sheet.Width != mask.Size)
-            throw new InvalidOperationException($"The new satellite picture has {sheet.Width} pixels a side, the terrain's tiles {mask.Size}. Make it again.");
+            throw new InvalidOperationException(Tr($"The new satellite picture has {sheet.Width} pixels a side, the terrain's tiles {mask.Size}. Make it again."));
 
         // What the tiles show that are there.
         var there = ownFolder is null ? [] : Existing(ownFolder);
@@ -160,7 +160,7 @@ public static partial class LayerWriter
         Parallel.For(0, n * n, parallel, t =>
         {
             if (there.TryGetValue((t % n, t / n), out var old)) has[t] = ReadMask(Path.Combine(ownFolder!, $"M_{t % n:000}_{t / n:000}_lca"), size, old.Slots);
-            if (Interlocked.Increment(ref done) % 40 == 0) progress?.Report($"Comparing tile {done} of {n * n}");
+            if (Interlocked.Increment(ref done) % 40 == 0) progress?.Report(Tr($"Comparing tile {done} of {n * n}"));
         });
         int OnDisk(int x, int y)
         {
@@ -254,7 +254,7 @@ public static partial class LayerWriter
                 var full = gamePath + "\\" + name;
                 if (!index.TryGetValue(full, out ushort at))
                 {
-                    if (names.Count > ushort.MaxValue) throw new InvalidOperationException($"The ground needs more than {ushort.MaxValue:N0} materials.");
+                    if (names.Count > ushort.MaxValue) throw new InvalidOperationException(Tr($"The ground needs more than {ushort.MaxValue:N0} materials."));
                     index[full] = at = (ushort)names.Count;
                     names.Add(full);
                 }
@@ -289,7 +289,7 @@ public static partial class LayerWriter
                     if (!tile.Names.Contains(file) && slots.Where((s, k) => s >= 0 && (k >= tile.Slots.Length || tile.Slots[k] != s)).Any()) gone.Add(file);
         }
         var notes = swapped.Order().Take(10).ToList();
-        if (swapped.Count > 10) notes.Add($"... and {swapped.Count - 10} more tiles.");
+        if (swapped.Count > 10) notes.Add(Tr($"... and {swapped.Count - 10} more tiles."));
         return new LayerPlan
         {
             Folder = folder, GamePath = gamePath, Own = own, Tiles = tiles, Looks = looks, Drive = drive, Materials = write, Gone = gone, Notes = notes, World = world, Mask = mask, Options = options,
@@ -308,7 +308,7 @@ public static partial class LayerWriter
         int size = mask.Tiles.TileSizePx, plain = 0, done = 0;
         var notes = plan.Notes.ToList();
         for (int s = 0; s < looks.Count; s++)
-            if (looks[s].Picture is null && plan.Tiles.Any(t => t.Slots.Contains(s))) notes.Add($"The surface {mask.Surfaces[s].Name} has no picture: the ground will have no texture there.");
+            if (looks[s].Picture is null && plan.Tiles.Any(t => t.Slots.Contains(s))) notes.Add(Tr($"The surface {mask.Surfaces[s].Name} has no picture: the ground will have no texture there."));
         Directory.CreateDirectory(folder);
         var ready = new ConcurrentBag<string>(); // names, still with .saving behind them
         var prints = new ConcurrentDictionary<string, string>();
@@ -334,7 +334,7 @@ public static partial class LayerWriter
                     Save($"S_{tile.Id}_lco.paa", f => File.WriteAllBytes(f, PaaWriter.Encode(rgba, size, alpha: false)));
                     prints[$"S_{tile.Id}_lco.png"] = Print(Path.Combine(folder, $"S_{tile.Id}_lco.png.saving"))!;
                 }
-                if (Interlocked.Increment(ref done) % 10 == 0) progress?.Report($"Writing tile {done} of {pictures.Count}");
+                if (Interlocked.Increment(ref done) % 10 == 0) progress?.Report(Tr($"Writing tile {done} of {pictures.Count}"));
             });
             Parallel.ForEach(plan.Materials, parallel, m => Save(m.File, f => File.WriteAllText(f, Material(mask, m.Tile, m.File, plan.GamePath, Extension(world, m.Tile), looks))));
 
@@ -343,7 +343,7 @@ public static partial class LayerWriter
             string? backup = null;
             if (replaced.Count > 0 && options.BackupFolder is { } to)
             {
-                progress?.Report($"Keeping a copy of {replaced.Count} files");
+                progress?.Report(Tr($"Keeping a copy of {replaced.Count} files"));
                 var place = Path.Combine(to, $"{world.Name}_layers_{DateTime.Now:yyyyMMdd_HHmmss}");
                 backup = place;
                 for (int k = 2; Directory.Exists(backup); k++) backup = $"{place}_{k}";
@@ -355,7 +355,7 @@ public static partial class LayerWriter
             }
             Swap(folder, [.. ready], plan.Gone);
 
-            if (plain > 0) notes.Add($"{plain} tile{(plain == 1 ? " has" : "s have")} no satellite picture yet: made in the colours of the surfaces.");
+            if (plain > 0) notes.Add(Tr($"{plain} tile{(plain == 1 ? " has" : "s have")} no satellite picture yet: made in the colours of the surfaces."));
             return new LayerReport(plan.MaskTiles, plan.SatelliteTiles, plan.Materials.Count, plan.Gone.Count, notes, backup, clock.Elapsed) { SatelliteFiles = prints };
         }
         finally
@@ -471,7 +471,7 @@ public static partial class LayerWriter
         }
         if (!File.Exists(file + ".paa")) return null;
         var paa = PaaImage.Load(file + ".paa");
-        if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException("not DXT1 or DXT5");
+        if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException(Tr("not DXT1 or DXT5"));
         return (paa.Width, paa.Height, BlockColours.Decode(paa.Mips[0], paa.Width, paa.Height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3));
     }
 
@@ -536,7 +536,7 @@ public static partial class LayerWriter
         for (int y = a; y < b; y++) for (int x = a; x < b; x++) inner[want[x + y * l.TileSizePx]]++;
         var leave = Enumerable.Range(0, 256).Where(s => counts[s] > 0).OrderBy(s => inner[s] > 0).ThenBy(s => inner[s]).ThenBy(s => counts[s]).ThenBy(s => s).Take(over).ToHashSet();
         foreach (int s in leave.Where(s => inner[s] > 0))
-            swapped.Add(string.Create(Inv, $"Tile {tile.C}, {tile.R} holds more than {SurfaceMask.MostPerTile} surfaces: {inner[s] * mask.Resolution * mask.Resolution:0} m² of {mask.Surfaces[s].Name} became what lies beside."));
+            swapped.Add(Tr($"Tile {tile.C}, {tile.R} holds more than {SurfaceMask.MostPerTile} surfaces: {inner[s] * mask.Resolution * mask.Resolution:0} m² of {mask.Surfaces[s].Name} became what lies beside."));
         // The neighbours grow over them, pixel by pixel.
         while (true)
         {

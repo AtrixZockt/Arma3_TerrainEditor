@@ -10,53 +10,53 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="8">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-        <Button x:Name="PlayButton" Classes="primary fill" MinHeight="24" Content="Play in Arma" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat='Packs the terrain and starts Arma 3 where the camera is ({0})'}" />
-        <Button Grid.Column="1" MinHeight="24" Content="Pack" Command="{Binding PackCommand}" ToolTip.Tip="F8" />
-        <Button Grid.Column="2" MinHeight="24" Content="Only start" Command="{Binding OnlyStartCommand}" ToolTip.Tip="Starts Arma 3 with the last packed file" />
+        <Button x:Name="PlayButton" Classes="primary fill" MinHeight="24" Content="{Tr 'Play in Arma'}" Command="{Binding PlayCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[Play], StringFormat={Tr 'Packs the terrain and starts Arma 3 where the camera is ({0})'}}" />
+        <Button Grid.Column="1" MinHeight="24" Content="{Tr 'Pack'}" Command="{Binding PackCommand}" ToolTip.Tip="F8" />
+        <Button Grid.Column="2" MinHeight="24" Content="{Tr 'Only start'}" Command="{Binding OnlyStartCommand}" ToolTip.Tip="{Tr 'Starts Arma 3 with the last packed file'}" />
       </Grid>
     </Border>
     <Border x:Name="FirstNote" DockPanel.Dock="Top" IsVisible="{Binding IsFirstBuild}" Background="{DynamicResource StudioToolBrush}" Padding="10,7">
-      <TextBlock Foreground="White" TextWrapping="Wrap" Text="First build of this terrain. Check these settings, then click Play in Arma or Pack below." />
+      <TextBlock Foreground="White" TextWrapping="Wrap" Text="{Tr 'First build of this terrain. Check these settings, then click Play in Arma or Pack below.'}" />
     </Border>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <WrapPanel x:Name="Sections" IsEnabled="{Binding IsIdle}">
-        <c:Section Title="Pack">
+        <c:Section Title="{Tr 'Pack'}">
           <StackPanel>
-            <c:PropertyRow Label="With"><ComboBox x:Name="PackerBox" ItemsSource="{Binding PackerNames}" SelectedIndex="{Binding Packer, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'With'}"><ComboBox x:Name="PackerBox" ItemsSource="{Binding PackerNames}" SelectedIndex="{Binding Packer, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
             <c:PropertyRow Label=""><TextBlock Classes="muted" Classes.warn="{Binding PackerIsBad}" Text="{Binding PackerNote}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label="Into the mod">
+            <c:PropertyRow Label="{Tr 'Into the mod'}">
               <DockPanel>
-                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding ChooseModCommand}" ToolTip.Tip="Another mod, or a folder for a new one"><c:Glyph Size="14" Data="{x:Static c:Icons.Folder}" /></Button>
+                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding ChooseModCommand}" ToolTip.Tip="{Tr 'Another mod, or a folder for a new one'}"><c:Glyph Size="14" Data="{x:Static c:Icons.Folder}" /></Button>
                 <c:NumberField Text="{Binding ModText, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding ModPath}" />
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Sign">
+            <c:PropertyRow Label="{Tr 'Sign'}">
               <DockPanel>
                 <CheckBox IsChecked="{Binding Sign, Mode=TwoWay}" />
-                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding ChooseKeyCommand}" IsVisible="{Binding HasKey}" ToolTip.Tip="Another key"><c:Glyph Size="14" Data="{x:Static c:Icons.Folder}" /></Button>
+                <Button DockPanel.Dock="Right" Classes="icon" Command="{Binding ChooseKeyCommand}" IsVisible="{Binding HasKey}" ToolTip.Tip="{Tr 'Another key'}"><c:Glyph Size="14" Data="{x:Static c:Icons.Folder}" /></Button>
                 <TextBlock Classes="muted" Text="{Binding SignText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </DockPanel>
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
-        <c:Section Title="Before that">
+        <c:Section Title="{Tr 'Before that'}">
           <StackPanel>
-            <c:PropertyRow Label="Check"><DockPanel><CheckBox IsChecked="{Binding Check, Mode=TwoWay}" /><TextBlock Classes="muted" Text="the whole terrain" VerticalAlignment="Center" /></DockPanel></c:PropertyRow>
-            <c:PropertyRow Label="Stop at errors" IsEnabled="{Binding Check}"><DockPanel><CheckBox IsChecked="{Binding StopAtErrors, Mode=TwoWay}" /><TextBlock Classes="muted" Text="missing models and the like" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel></c:PropertyRow>
-            <c:PropertyRow Label="Ground tiles"><DockPanel><CheckBox IsChecked="{Binding WriteTiles, Mode=TwoWay}" /><TextBlock Classes="muted" Text="write what was painted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Check'}"><DockPanel><CheckBox IsChecked="{Binding Check, Mode=TwoWay}" /><TextBlock Classes="muted" Text="{Tr 'the whole terrain'}" VerticalAlignment="Center" /></DockPanel></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Stop at errors'}" IsEnabled="{Binding Check}"><DockPanel><CheckBox IsChecked="{Binding StopAtErrors, Mode=TwoWay}" /><TextBlock Classes="muted" Text="{Tr 'missing models and the like'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Ground tiles'}"><DockPanel><CheckBox IsChecked="{Binding WriteTiles, Mode=TwoWay}" /><TextBlock Classes="muted" Text="{Tr 'write what was painted'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel></c:PropertyRow>
           </StackPanel>
         </c:Section>
-        <c:Section Title="In Arma 3">
+        <c:Section Title="{Tr 'In Arma 3'}">
           <StackPanel>
-            <c:PropertyRow Label="Start"><ComboBox ItemsSource="{x:Static vm:BuildSetupViewModel.Starts}" SelectedIndex="{Binding Start, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-            <c:PropertyRow Label="Time">
+            <c:PropertyRow Label="{Tr 'Start'}"><ComboBox ItemsSource="{x:Static vm:BuildSetupViewModel.Starts}" SelectedIndex="{Binding Start, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Time'}">
               <UniformGrid Columns="2" ColumnSpacing="4">
                 <c:NumberField x:Name="TimeField" Text="{Binding Time, Mode=TwoWay}" />
-                <ComboBox ItemsSource="{x:Static vm:BuildSetupViewModel.Weathers}" SelectedIndex="{Binding Weather, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="The weather, on foot" />
+                <ComboBox ItemsSource="{x:Static vm:BuildSetupViewModel.Weathers}" SelectedIndex="{Binding Weather, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'The weather, on foot'}" />
               </UniformGrid>
             </c:PropertyRow>
-            <c:PropertyRow Label="In a window"><CheckBox IsChecked="{Binding Windowed, Mode=TwoWay}" /></c:PropertyRow>
-            <c:PropertyRow Label="With mods">
+            <c:PropertyRow Label="{Tr 'In a window'}"><CheckBox IsChecked="{Binding Windowed, Mode=TwoWay}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'With mods'}">
               <Button x:Name="ModsButton" Classes="fill" HorizontalContentAlignment="Stretch" ToolTip.Tip="{Binding ModsText}">
                 <DockPanel>
                   <c:Glyph DockPanel.Dock="Right" Size="10" Data="{x:Static c:Icons.Down}" />
@@ -66,7 +66,7 @@
                   <Flyout Placement="BottomEdgeAlignedRight">
                     <DockPanel Width="280" MaxHeight="380">
                       <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                        <Button DockPanel.Dock="Left" Content="Those the terrain uses" Command="{Binding UseTerrainModsCommand}" />
+                        <Button DockPanel.Dock="Left" Content="{Tr 'Those the terrain uses'}" Command="{Binding UseTerrainModsCommand}" />
                         <TextBlock Classes="muted" Text="{Binding ModsNote}" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ModsNote}" />
                       </DockPanel>
                       <ScrollViewer>
@@ -86,13 +86,13 @@
                 </Button.Flyout>
               </Button>
             </c:PropertyRow>
-            <c:PropertyRow Label=""><TextBlock Classes="muted" Text="the terrain itself always comes along" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label=""><TextBlock Classes="muted" Text="{Tr 'the terrain itself always comes along'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
           </StackPanel>
         </c:Section>
-        <c:Section Title="Files for the game">
+        <c:Section Title="{Tr 'Files for the game'}">
           <StackPanel>
             <c:PropertyRow Label="config.cpp"><TextBlock Classes="muted" Classes.warn="{Binding ConfigIsMissing}" Text="{Binding ConfigText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-            <c:PropertyRow Label=""><Button x:Name="SettingsButton" Classes="fill" Content="Terrain settings…" Command="{Binding SettingsCommand}" /></c:PropertyRow>
+            <c:PropertyRow Label=""><Button x:Name="SettingsButton" Classes="fill" Content="{Tr 'Terrain settings…'}" Command="{Binding SettingsCommand}" /></c:PropertyRow>
           </StackPanel>
         </c:Section>
       </WrapPanel>

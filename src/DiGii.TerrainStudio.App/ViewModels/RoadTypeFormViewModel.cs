@@ -44,10 +44,10 @@ public sealed partial class RoadTypeFormViewModel : ObservableObject
         foreach (var c in Choices.ToList()) c.Picture = await Task.Run(() => SurfacePictures.ReadRoad(drive, c.Of.Texture!));
     }
 
-    public string Title => edited is null ? "Add road type" : "Edit road type";
-    public string OkText => edited is null ? "Add" : "Apply";
+    public string Title => edited is null ? Tr("Add road type") : Tr("Edit road type");
+    public string OkText => edited is null ? Tr("Add") : Tr("Apply");
     public ObservableCollection<RoadPicture> Choices { get; } = [];
-    public IReadOnlyList<string> MapChoices { get; } = ["Main road", "Road", "Track", "Trail"];
+    public IReadOnlyList<string> MapChoices { get; } = [Tr("Main road"), Tr("Road"), Tr("Track"), Tr("Trail")];
 
     [ObservableProperty] private RoadPicture? choice;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Problem))] private string name;
@@ -72,12 +72,12 @@ public sealed partial class RoadTypeFormViewModel : ObservableObject
     {
         get
         {
-            if (Name.Trim().Length == 0) return "It needs a name";
-            if (others.Any(t => Same(t.Name, Name.Trim()))) return "There is a road type with this name";
-            if (Value(Width) is not (>= 0.5f and <= 40)) return "The width is 0.5 to 40 m";
-            if (Texture.Trim().Length == 0) return "It needs a picture";
-            if (Material.Trim().Length == 0) return "It needs a material";
-            return Value(Offset) is not (>= 0 and <= 20) ? "The AI keeps 0 to 20 m from the edge" : null;
+            if (Name.Trim().Length == 0) return Tr("It needs a name");
+            if (others.Any(t => Same(t.Name, Name.Trim()))) return Tr("There is a road type with this name");
+            if (Value(Width) is not (>= 0.5f and <= 40)) return Tr("The width is 0.5 to 40 m");
+            if (Texture.Trim().Length == 0) return Tr("It needs a picture");
+            if (Material.Trim().Length == 0) return Tr("It needs a material");
+            return Value(Offset) is not (>= 0 and <= 20) ? Tr("The AI keeps 0 to 20 m from the edge") : null;
         }
     }
 

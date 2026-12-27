@@ -252,11 +252,11 @@ public static class TerrainCrop
     public static TerrainWorld Make(TerrainWorld world, SurfaceMask? mask, CropSettings s, List<string> notes, IProgress<string>? progress = null)
     {
         var box = new Box(s.West, s.South, s.Size);
-        progress?.Report("Taking over the heights");
+        progress?.Report(Tr("Taking over the heights"));
         var layers = world.HeightLayers.Where(l => s.Roads || !l.OfRoads).ToList();
         var made = Heights(world, layers, s);
         made.Mapframe = s.Frame;
-        (made.AddonPath, made.SourceFormat, made.HeightSource, made.Game, made.PictureColours, made.Folders) = (s.AddonPath, "part of " + world.Name, world.Name, world.Game is { } g ? g with { Title = null } : null, world.PictureColours, world.Folders);
+        (made.AddonPath, made.SourceFormat, made.HeightSource, made.Game, made.PictureColours, made.Folders) = (s.AddonPath, Tr("part of ") + world.Name, world.Name, world.Game is { } g ? g with { Title = null } : null, world.PictureColours, world.Folders);
         made.Layers.Clear();
         made.Layers.AddRange(world.Layers.Select(l => l.Copy()));
         made.Libraries.AddRange(world.Libraries);
@@ -267,12 +267,12 @@ public static class TerrainCrop
         var whole = s.Roads ? Roads(world, made, box) : [];
         if (s.Objects)
         {
-            progress?.Report("Taking over the objects");
+            progress?.Report(Tr("Taking over the objects"));
             Objects(world, made, box, whole, notes);
         }
         if (mask is not null)
         {
-            progress?.Report("Taking over the surfaces of the ground");
+            progress?.Report(Tr("Taking over the surfaces of the ground"));
             made.Mask = Mask(world, mask, made, s);
         }
         return made;
@@ -464,9 +464,9 @@ public static class TerrainCrop
             made.Lines.Add(l with { Points = [.. l.Points.Select(box.Moved)], Into = l.Into, Cleared = [], Follow = l.Follow is { } f && wholeRoads.Contains(f.Road) ? f : null });
             kept.Add(l.Id);
         }
-        if (cutLines > 0) notes.Add($"{(cutLines == 1 ? "A line crosses" : $"{cutLines} lines cross")} the edge: what is inside stays as single objects.");
+        if (cutLines > 0) notes.Add(Tr($"{(cutLines == 1 ? Tr("A line crosses") : Tr($"{cutLines} lines cross"))} the edge: what is inside stays as single objects."));
         int filled = world.FilledAreas.Count(a => a.IsFilled && a.Points.Any(p => box.Has(p.X, p.Y)));
-        if (filled > 0) notes.Add($"{(filled == 1 ? "The filled area is" : $"The {filled} filled areas are")} ordinary ground in the part: as filled, but no longer to be changed as an area.");
+        if (filled > 0) notes.Add(Tr($"{(filled == 1 ? Tr("The filled area is") : Tr($"The {filled} filled areas are"))} ordinary ground in the part: as filled, but no longer to be changed as an area."));
 
         var models = new Dictionary<int, int>();
         var (ground, below) = (made.Heights, world.Heights);

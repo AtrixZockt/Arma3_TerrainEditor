@@ -135,7 +135,7 @@ public sealed partial class EditorSession
     private async Task<bool> ReadMaskAsync(LoadedTerrain t)
     {
         IsGroundBusy = true;
-        if (IsGround) GroundText = "Reading the surfaces of the ground…";
+        if (IsGround) GroundText = Tr("Reading the surfaces of the ground…");
         try
         {
             var log = new List<string>();
@@ -145,15 +145,15 @@ public sealed partial class EditorSession
             readQuietly = false;
             if (quiet && opened is null) { readingMask = null; return false; } // it tells who asks for it
             foreach (var line in log)
-                if (line.StartsWith(' ') || opened is null) Warn("Surfaces: " + line.Trim());
+                if (line.StartsWith(' ') || opened is null) Warn(Tr("Surfaces: ") + line.Trim());
                 else Info(line);
-            if (opened is null) { GroundText = "The ground's tiles were not found"; return false; }
+            if (opened is null) { GroundText = Tr("The ground's tiles were not found"); return false; }
             t.World.Mask = opened.Mask;
             t.World.SavedMask = null; // it is in the mask now
             (SurfaceTextures, SatelliteColours, measuredColours) = (opened.Textures, opened.Colours, opened.Colours);
             (shownMask, shownSurfaces) = (opened.Mask, [.. opened.Mask.Surfaces]);
-            foreach (var p in opened.Textures?.Problems ?? []) Warn("Surface " + p);
-            if (opened.Mask.Size > Rendering.TerrainScene.MaxMask) Warn($"The mask has {opened.Mask.Size} pixels per side, more than a graphics card draws ({Rendering.TerrainScene.MaxMask}): the surfaces cannot be shown.");
+            foreach (var p in opened.Textures?.Problems ?? []) Warn(Tr("Surface ") + p);
+            if (opened.Mask.Size > Rendering.TerrainScene.MaxMask) Warn(Tr($"The mask has {opened.Mask.Size} pixels per side, more than a graphics card draws ({Rendering.TerrainScene.MaxMask}): the surfaces cannot be shown."));
             GroundText = "";
             SurfacesLoaded?.Invoke();
             SurfacesChanged?.Invoke();
@@ -165,8 +165,8 @@ public sealed partial class EditorSession
         {
             if (Terrain != t) return false;
             if (readQuietly) { readQuietly = false; readingMask = null; return false; }
-            Error("Could not read the surfaces of the ground: " + e.Message);
-            GroundText = "The surfaces could not be read";
+            Error(Tr("Could not read the surfaces of the ground: ") + e.Message);
+            GroundText = Tr("The surfaces could not be read");
             readingMask = null; // the next try may go better
             maskFailed = true;
             return false;
@@ -211,7 +211,7 @@ public sealed partial class EditorSession
             if (!now.Surfaces.SequenceEqual(asked.Surfaces)) { await ReadTexturesAsync(); return; }
             SurfaceTextures = read;
             SatelliteColours = SurfaceMaskFiles.Colours(measuredColours, now, read);
-            foreach (var p in read?.Problems ?? []) Warn("Surface " + p);
+            foreach (var p in read?.Problems ?? []) Warn(Tr("Surface ") + p);
             SurfacesLoaded?.Invoke();
             ViewChanged?.Invoke();
         }
@@ -229,7 +229,7 @@ public sealed partial class EditorSession
         if (IsPicture) return BeginPicture(t, mask, ground, restore);
         FinishPending();
         paintTool = restore && Paint.Tool is (SurfaceTool.Paint or SurfaceTool.Roads) ? SurfaceTool.Restore : Paint.Tool;
-        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = $"This terrain has no roads yet: draw one first ({Keys.Text(StudioKey.Roads)})"; return false; }
+        if (paintTool == SurfaceTool.Roads && t.World.Roads is null) { GroundText = Tr($"This terrain has no roads yet: draw one first ({Keys.Text(StudioKey.Roads)})"); return false; }
         paint = new SurfaceStroke(t.World, mask, Paint.Brush(paintTool, mask, ActiveSurface));
         GroundText = "";
         Painted(paint.Begin(new(ground.X, ground.Z)));
@@ -269,8 +269,8 @@ public sealed partial class EditorSession
             History.Record(edit, new ObjectChange([], Surface: PixelArea.Empty));
             GroundText = $"{SurfaceToolName(tool)}: {PatchText(edit.Pixels * mask.Resolution * mask.Resolution)}{Aside(s, mask)}";
         }
-        else GroundText = s.TooLarge ? string.Create(CultureInfo.InvariantCulture, $"The patch is larger than {Paint.FillAtMost:0.##} ha; see Largest patch")
-            : s.Full.Count > 0 ? NoRoom(s, mask) : tool == SurfaceTool.Fill ? "Nothing to fill here" : "";
+        else GroundText = s.TooLarge ? Tr($"The patch is larger than {Paint.FillAtMost:0.##} ha; see Largest patch")
+            : s.Full.Count > 0 ? NoRoom(s, mask) : tool == SurfaceTool.Fill ? Tr("Nothing to fill here") : "";
     }
 
     /// <summary>Nothing was painted because the tiles are full: says so, and what would have to give way.</summary>
@@ -278,10 +278,10 @@ public sealed partial class EditorSession
     {
         // The rarest surface of each tile; the largest of them decides.
         var (pixels, surface) = s.Full.Select(t => mask.CountsOf(t.Column, t.Row).ToArray().Select((n, k) => (Pixels: n, Surface: k)).Where(p => p.Pixels > 0).Min()).Max();
-        var where = s.Full.Count == 1 ? $"tile {s.Full.First().Column}, {s.Full.First().Row} is full" : $"{s.Full.Count} tiles are full";
+        var where = s.Full.Count == 1 ? Tr($"tile {s.Full.First().Column}, {s.Full.First().Row} is full") : Tr($"{s.Full.Count} tiles are full");
         float area = pixels * mask.Resolution * mask.Resolution;
-        return $"Not painted: {where}. The rarest surface there, {Nice(mask.Surfaces[surface].Name, mask).ToLowerInvariant()}, covers {PatchText(area)}"
-            + (!Paint.MakeRoom ? "; Make room is off" : area > Paint.Room ? "; Make room allows " + PatchText(Paint.Room) : "");
+        return Tr($"Not painted: {where}. The rarest surface there, {Texts.Lower(Nice(mask.Surfaces[surface].Name, mask))}, covers {PatchText(area)}")
+            + (!Paint.MakeRoom ? Tr("; Make room is off") : area > Paint.Room ? Tr("; Make room allows ") + PatchText(Paint.Room) : "");
     }
 
     /// <summary>What gave way in full tiles, and where there was no room.</summary>
@@ -291,10 +291,10 @@ public sealed partial class EditorSession
         if (s.Gone.Count > 0)
         {
             var most = s.Gone.GroupBy(g => g.Surface).Select(g => (Surface: g.Key, Pixels: g.Sum(x => x.Pixels))).OrderByDescending(g => g.Pixels).First();
-            text = $", {PatchText(s.Gone.Sum(g => (float)g.Pixels) * mask.Resolution * mask.Resolution)} gave way ({Nice(mask.Surfaces[most.Surface].Name, mask)})";
+            text = Tr($", {PatchText(s.Gone.Sum(g => (float)g.Pixels) * mask.Resolution * mask.Resolution)} gave way ({Nice(mask.Surfaces[most.Surface].Name, mask)})");
         }
-        if (s.Full.Count == 1) text += $", tile {s.Full.First().Column}, {s.Full.First().Row} has no room for a seventh surface";
-        else if (s.Full.Count > 1) text += $", {s.Full.Count} tiles have no room for a seventh surface";
+        if (s.Full.Count == 1) text += Tr($", tile {s.Full.First().Column}, {s.Full.First().Row} has no room for a seventh surface");
+        else if (s.Full.Count > 1) text += Tr($", {s.Full.Count} tiles have no room for a seventh surface");
         return text;
     }
 
@@ -315,7 +315,7 @@ public sealed partial class EditorSession
         if (Mask is not { } mask) return;
         var (x, y) = mask.PixelAt(ground.X, ground.Z);
         SetActiveSurface(mask[x, y]);
-        GroundText = "Paints " + Nice(mask.Surfaces[ActiveSurface].Name, mask).ToLowerInvariant();
+        GroundText = Tr("Paints ") + Texts.Lower(Nice(mask.Surfaces[ActiveSurface].Name, mask));
     }
 
     // ---- The whole terrain at once ----
@@ -328,7 +328,7 @@ public sealed partial class EditorSession
         var brush = Paint.Brush(SurfaceTool.Everywhere, mask, ActiveSurface);
         int version = paintVersion;
         IsGroundBusy = true;
-        GroundText = "Painting the whole terrain…";
+        GroundText = Tr("Painting the whole terrain…");
         try
         {
             var stroke = await Task.Run(() =>
@@ -338,15 +338,15 @@ public sealed partial class EditorSession
                 return (Stroke: s, Edit: s.Finish());
             });
             if (Terrain != t) return false;
-            if (version != paintVersion || Mask != mask) { GroundText = "The ground was changed meanwhile; press Enter again"; return false; }
-            if (stroke.Edit is not { } edit) { GroundText = "Nothing to paint: nowhere do the conditions hold"; return false; }
+            if (version != paintVersion || Mask != mask) { GroundText = Tr("The ground was changed meanwhile; press Enter again"); return false; }
+            if (stroke.Edit is not { } edit) { GroundText = Tr("Nothing to paint: nowhere do the conditions hold"); return false; }
             History.Do(edit);
-            GroundText = $"Whole terrain: {PatchText(edit.Pixels * mask.Resolution * mask.Resolution)}{Aside(stroke.Stroke, mask)}";
+            GroundText = Tr($"Whole terrain: {PatchText(edit.Pixels * mask.Resolution * mask.Resolution)}{Aside(stroke.Stroke, mask)}");
             return true;
         }
         catch (Exception e)
         {
-            Error("Could not paint the terrain: " + e.Message);
+            Error(Tr("Could not paint the terrain: ") + e.Message);
             GroundText = "";
             return false;
         }
@@ -365,8 +365,8 @@ public sealed partial class EditorSession
         Painted(area);
         History.Record(edit, new ObjectChange([], Surface: PixelArea.Empty));
         int after = Enumerable.Range(0, count).Count(k => mask.SurfacesIn(k % mask.Tiles.Count, k / mask.Tiles.Count) > SurfaceMask.MostPerTile);
-        GroundText = tile is { } one ? $"Tile {one.Column}, {one.Row} has {mask.SurfacesIn(one.Column, one.Row)} surfaces now"
-            : $"Fitted {before - after} tile{(before - after == 1 ? "" : "s")} to 6 surfaces, {PatchText(edit.Pixels * mask.Resolution * mask.Resolution)} changed";
+        GroundText = tile is { } one ? Tr($"Tile {one.Column}, {one.Row} has {mask.SurfacesIn(one.Column, one.Row)} surfaces now")
+            : Tr($"Fitted {before - after} tile{(before - after == 1 ? "" : "s")} to 6 surfaces, {PatchText(edit.Pixels * mask.Resolution * mask.Resolution)} changed");
         Info(GroundText + ".");
     }
 
@@ -375,7 +375,7 @@ public sealed partial class EditorSession
     public async Task AskImportMaskAsync()
     {
         if (Terrain is null || Dialogs is null) return;
-        var path = await Dialogs.OpenFileAsync("Import mask", "Surface mask (PNG, TIFF)", ["*.png", "*.tif", "*.tiff"]);
+        var path = await Dialogs.OpenFileAsync(Tr("Import mask"), Tr("Surface mask (PNG, TIFF)"), ["*.png", "*.tif", "*.tiff"]);
         if (path is not null) await ImportMaskAsync(path);
     }
 
@@ -396,19 +396,19 @@ public sealed partial class EditorSession
                 return (work.Over(picture.Pixels, name), picture.Notes);
             });
             if (Terrain != t) return false;
-            if (version != paintVersion || Mask != mask) { Warn($"The ground was changed while {name} was read. Import it again."); return false; }
+            if (version != paintVersion || Mask != mask) { Warn(Tr($"The ground was changed while {name} was read. Import it again.")); return false; }
             if (t.World.FilledAreas.Any(a => a.Paint is not null))
-                History.Do(new CompositeEdit("Import mask", new ReplaceMask(mask, made), new ChangeAreas("", t.World.FilledAreas.ToArray(), AreaWork.OnMask(t.World.FilledAreas, mask, made))));
+                History.Do(new CompositeEdit(Tr("Import mask"), new ReplaceMask(mask, made), new ChangeAreas("", t.World.FilledAreas.ToArray(), AreaWork.OnMask(t.World.FilledAreas, mask, made))));
             else History.Do(new ReplaceMask(mask, made));
-            foreach (var n in notes) Warn("Mask: " + n);
+            foreach (var n in notes) Warn(Tr("Mask: ") + n);
             int over = Enumerable.Range(0, made.Tiles.Count * made.Tiles.Count).Count(k => made.SurfacesIn(k % made.Tiles.Count, k / made.Tiles.Count) > SurfaceMask.MostPerTile);
-            Info($"Imported the mask {name}{(made.Painted() > 0 ? "; what was painted stays on top" : "")}.");
-            if (over > 0) Warn($"{over} tiles of it hold more than {SurfaceMask.MostPerTile} surfaces. The Surfaces panel lists and fixes them.");
+            Info(Tr($"Imported the mask {name}{(made.Painted() > 0 ? Tr("; what was painted stays on top") : "")}."));
+            if (over > 0) Warn(Tr($"{over} tiles of it hold more than {SurfaceMask.MostPerTile} surfaces. The Surfaces panel lists and fixes them."));
             return true;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException or OverflowException or OutOfMemoryException)
         {
-            Error($"Could not import the mask {name}: {e.Message}");
+            Error(Tr($"Could not import the mask {name}: {e.Message}"));
             return false;
         }
         finally { if (Terrain == t) IsGroundBusy = false; }
@@ -418,7 +418,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || Dialogs is null) return;
         var folder = Path.GetDirectoryName(ProjectPath ?? DefaultProjectFile(t.World.Name))!;
-        var path = await Dialogs.SaveFileAsync("Export mask", Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_mask.png"), "PNG picture", "*.png");
+        var path = await Dialogs.SaveFileAsync(Tr("Export mask"), Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_mask.png"), Tr("PNG picture"), "*.png");
         if (path is not null) await ExportMaskAsync(path);
     }
 
@@ -431,15 +431,15 @@ public sealed partial class EditorSession
         try
         {
             var others = await Task.Run(() => SurfaceMaskFiles.Export(path, copy, t.World.AddonPath, t.Drive));
-            Info($"Exported the mask to {path}: {copy.Size} x {copy.Size} pixels, {copy.Surfaces.Count} surfaces.");
-            if (others.Count > 0) Info($"Beside it: {string.Join(", ", others)}. The terrain's own layers.cfg does not know the new surfaces; take this one over for it{(others.Count > 1 ? @" and put the materials into data\gdt" : "")}.");
+            Info(Tr($"Exported the mask to {path}: {copy.Size} x {copy.Size} pixels, {copy.Surfaces.Count} surfaces."));
+            if (others.Count > 0) Info(Tr($"Beside it: {string.Join(", ", others)}. The terrain's own layers.cfg does not know the new surfaces; take this one over for it{(others.Count > 1 ? Tr(@" and put the materials into data\gdt") : "")}."));
             int over = Enumerable.Range(0, copy.Tiles.Count * copy.Tiles.Count).Count(k => copy.SurfacesIn(k % copy.Tiles.Count, k / copy.Tiles.Count) > SurfaceMask.MostPerTile);
-            if (over > 0) Warn($"{over} tiles of the mask hold more than {SurfaceMask.MostPerTile} surfaces: Terrain Builder swaps some of them without saying so. The Surfaces panel fixes them.");
+            if (over > 0) Warn(Tr($"{over} tiles of the mask hold more than {SurfaceMask.MostPerTile} surfaces: Terrain Builder swaps some of them without saying so. The Surfaces panel fixes them."));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            Error($"Could not export the mask: {e.Message}");
+            Error(Tr($"Could not export the mask: {e.Message}"));
             return false;
         }
     }
@@ -458,7 +458,7 @@ public sealed partial class EditorSession
     {
         if (Mask is not { } mask || History is null || mask.Surfaces.Count >= SurfaceMask.MostSurfaces) return false;
         FinishPending();
-        History.Do(new ChangeSurfaceList("Add surface " + surface.Name, [.. mask.Surfaces], [.. mask.Surfaces, surface with { Own = true }]));
+        History.Do(new ChangeSurfaceList(Tr("Add surface ") + surface.Name, [.. mask.Surfaces], [.. mask.Surfaces, surface with { Own = true }]));
         SetActiveSurface(mask.Surfaces.Count - 1);
         return true;
     }
@@ -469,15 +469,15 @@ public sealed partial class EditorSession
         FinishPending();
         var after = mask.Surfaces.ToArray();
         after[index] = surface with { Own = true };
-        History.Do(new ChangeSurfaceList("Change surface " + surface.Name, [.. mask.Surfaces], after));
+        History.Do(new ChangeSurfaceList(Tr("Change surface ") + surface.Name, [.. mask.Surfaces], after));
     }
 
     // ---- Words ----
 
     public static string SurfaceToolName(SurfaceTool tool) => tool switch
     {
-        SurfaceTool.Paint => "Paint", SurfaceTool.Blend => "Blend borders", SurfaceTool.Fill => "Fill a patch", SurfaceTool.Roads => "Along roads",
-        SurfaceTool.Everywhere => "Whole terrain by rules", SurfaceTool.Area => "Fill an area", _ => "Restore",
+        SurfaceTool.Paint => Tr("Paint"), SurfaceTool.Blend => Tr("Blend borders"), SurfaceTool.Fill => Tr("Fill a patch"), SurfaceTool.Roads => Tr("Along roads"),
+        SurfaceTool.Everywhere => Tr("Whole terrain by rules"), SurfaceTool.Area => Tr("Fill an area"), _ => Tr("Restore"),
     };
 
     /// <summary>942 m² or 1.4 ha.</summary>

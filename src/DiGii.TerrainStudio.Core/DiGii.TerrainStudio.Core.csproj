@@ -8,6 +8,12 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Editing/piece-lengths.tsv" LogicalName="piece-lengths.tsv" />
+    <EmbeddedResource Include="Language/*.json" LogicalName="language.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="DiGii.TerrainStudio.Texts" Static="true" />
+    <InternalsVisibleTo Include="DiGii.TerrainStudio.Tests" />
   </ItemGroup>
 
 </Project>

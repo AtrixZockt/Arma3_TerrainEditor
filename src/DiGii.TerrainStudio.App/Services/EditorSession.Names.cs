@@ -36,7 +36,7 @@ public enum NamesWritten { Nothing, Written, Left, Cancelled, Failed }
 /// </summary>
 public sealed partial class EditorSession
 {
-    public const string NewPlaceName = "New name";
+    public static string NewPlaceName { get; } = Tr("New name");
 
     private PlaceName? place;
     private string? placeStep; // changes not in the terrain yet, and what their undo step is called
@@ -68,7 +68,7 @@ public sealed partial class EditorSession
 
     /// <summary>The kind the next name gets; of a summit that is picked, the one it gets with its name.</summary>
     public string NextPlaceKind { get; private set; } = "NameLocal";
-    private string summitKind = "Hill";
+    private string summitKind = Tr("Hill");
 
     /// <summary>What the kind buttons show.</summary>
     public string PlaceKindInUse => place?.Type ?? (SelectedSummit is not null ? summitKind : NextPlaceKind);
@@ -123,7 +123,7 @@ public sealed partial class EditorSession
         get
         {
             int n = PlaceList.Count, free = NameSummits ? FreeSummits.Count : 0;
-            return $"{n.ToString("N0", Inv)} {(n == 1 ? "name" : "names")}" + (free > 0 ? $", {free} {(free == 1 ? "summit" : "summits")} without one" : "");
+            return $"{n.ToString("N0", Inv)} {(n == 1 ? Tr("name") : Tr("names"))}" + (free > 0 ? Tr($", {free} {(free == 1 ? Tr("summit") : Tr("summits"))} without one") : "");
         }
     }
 
@@ -190,7 +190,7 @@ public sealed partial class EditorSession
         NameMode = NameMode.Edit;
         place = null;
         SelectedSummit = summit;
-        summitKind = "Hill";
+        summitKind = Tr("Hill");
         RaisePlaces();
     }
 
@@ -265,7 +265,7 @@ public sealed partial class EditorSession
         p = p with { Name = p.Name.Trim().Length > 0 ? p.Name.Trim() : before?.Name ?? NewPlaceName };
         place = p;
         if (before == p) { RaiseHistoryState(); RaisePlaces(); return; }
-        History.Do(ChangePlaces.Set($"{step} {p.Name}", t.World, p));
+        History.Do(ChangePlaces.Set(Tr($"{step} {p.Name}||place"), t.World, p));
     }
 
     /// <summary>A new name at a place on the map; it is picked, and its field waits for it to be typed.</summary>
@@ -274,7 +274,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null) return;
         CommitPlace();
         var added = NewPlace(t.World, NewPlaceName, NextPlaceKind, new(MathF.Round(at.X), MathF.Round(at.Y)));
-        History.Do(ChangePlaces.Set("Add name", t.World, added));
+        History.Do(ChangePlaces.Set(Tr("Add name"), t.World, added));
         NameMode = NameMode.Edit;
         SelectPlace(added.Id);
         PlaceNameWanted?.Invoke();
@@ -294,7 +294,7 @@ public sealed partial class EditorSession
     /// <summary>Names the place picked, or the summit, which becomes a place with its first letter.</summary>
     public void NamePlace(string name)
     {
-        if (place is not null) { ChangePlace(p => p with { Name = name }, placeStep == NameSummit ? NameSummit : "Rename"); return; } // the letters after a summit's first belong to the same step
+        if (place is not null) { ChangePlace(p => p with { Name = name }, placeStep == NameSummit ? NameSummit : Tr("Rename")); return; } // the letters after a summit's first belong to the same step
         if (SelectedSummit is not { } s || name.Trim().Length == 0 || Terrain is not { } t || History is null) return;
         CommitPlace();
         place = NewPlace(t.World, name, summitKind, new(s.X, s.Z));
@@ -302,7 +302,7 @@ public sealed partial class EditorSession
         PlaceTouched(NameSummit);
     }
 
-    private const string NameSummit = "Name summit";
+    private static readonly string NameSummit = Tr("Name summit");
 
     /// <summary>Another kind for the name picked, or for the next one. An area that has the usual size of its kind gets that of the new one.</summary>
     public void SetPlaceKind(string type)
@@ -319,7 +319,7 @@ public sealed partial class EditorSession
             var changed = p with { Type = type };
             return PlaceKind.Of(p.Type) is { } was && PlaceKind.Of(type) is { } now && p.RadiusA == was.RadiusA && p.RadiusB == was.RadiusB
                 ? changed with { RadiusA = now.RadiusA, RadiusB = now.RadiusB } : changed;
-        }, "Change kind of");
+        }, Tr("Change kind of"));
         CommitPlace();
     }
 
@@ -327,7 +327,7 @@ public sealed partial class EditorSession
     {
         CommitPlace();
         if (Terrain is not { } t || History is null || t.World.Places.FirstOrDefault(p => p.Id == id) is not { } gone) return;
-        History.Do(ChangePlaces.Remove($"Delete name {gone.Name}", t.World, id));
+        History.Do(ChangePlaces.Remove(Tr($"Delete name {gone.Name}"), t.World, id));
     }
 
     // ---- Dragging ----
@@ -338,7 +338,7 @@ public sealed partial class EditorSession
         placeDragged = place;
     }
 
-    public void MovePlace(Vector2 to) => ChangePlace(p => p with { X = MathF.Round(to.X), Z = MathF.Round(to.Y) }, "Move");
+    public void MovePlace(Vector2 to) => ChangePlace(p => p with { X = MathF.Round(to.X), Z = MathF.Round(to.Y) }, Tr("Move"));
 
     public void EndPlaceDrag(bool cancel)
     {
@@ -450,10 +450,10 @@ public sealed partial class EditorSession
             t.World.FilePlaces = theirs;
             if (PlaceMerge.Differences(t.World.Places, made) != (0, 0, 0))
             {
-                History.Do(new ChangePlaces("Take over names from the config", t.World.Places, made));
-                Info("Took over place names that were changed in the terrain's config.");
+                History.Do(new ChangePlaces(Tr("Take over names from the config"), t.World.Places, made));
+                Info(Tr("Took over place names that were changed in the terrain's config."));
             }
-            if (both.Count > 0) Warn($"Place names changed here and in the terrain's config too, kept as they are here: {string.Join(", ", both)}");
+            if (both.Count > 0) Warn(Tr($"Place names changed here and in the terrain's config too, kept as they are here: {string.Join(", ", both)}"));
         }
         else if (theirs is not null) t.World.FilePlaces = theirs;
         RaisePlaces();
@@ -475,26 +475,26 @@ public sealed partial class EditorSession
         try
         {
             if (problem is not null) throw new FormatException(problem);
-            if (!File.Exists(config)) throw new FormatException("config.cpp is not there; another program may be packing it.");
+            if (!File.Exists(config)) throw new FormatException(Tr("config.cpp is not there; another program may be packing it."));
             var plan = await Task.Run(() => PlaceNames.Plan(config, places, t.Drive));
             if (plan.Files.Count == 0) { world.FilePlaces = places; RaisePlaces(); return NamesWritten.Nothing; }
-            var files = string.Join(" and ", plan.Files.Select(f => Path.GetFileName(f.Path)));
-            var what = string.Join(", ", new[] { (plan.Added, "new"), (plan.Changed, "changed"), (plan.Removed, "removed") }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
-            var text = $"{files} was written by you, not by this editor.\n\nWrite the names into it ({what})? Everything else in it stays as it is, and the file is copied first.";
-            bool? answer = Dialogs is not { } d ? null : packing ? await d.ChooseAsync("Place names", text, "Write them", "Pack without them") : await d.ConfirmAsync("Place names", text, "Write them") ? true : null;
+            var files = string.Join(Tr(" and "), plan.Files.Select(f => Path.GetFileName(f.Path)));
+            var what = string.Join(", ", new[] { (plan.Added, Tr("new")), (plan.Changed, Tr("changed")), (plan.Removed, Tr("removed")) }.Where(x => x.Item1 > 0).Select(x => $"{x.Item1} {x.Item2}"));
+            var text = Tr($"{files} was written by you, not by this editor.\n\nWrite the names into it ({what})? Everything else in it stays as it is, and the file is copied first.");
+            bool? answer = Dialogs is not { } d ? null : packing ? await d.ChooseAsync(Tr("Place names"), text, Tr("Write them"), Tr("Pack without them")) : await d.ConfirmAsync(Tr("Place names"), text, Tr("Write them")) ? true : null;
             if (answer is null) return NamesWritten.Cancelled;
             if (answer == false) return NamesWritten.Left;
             var kept = await Task.Run(() => plan.Write(BackupFolder, world.Name, Settings.BackupsKept));
             world.FilePlaces = places;
-            Info($"Wrote the place names into {files} ({what}). The file before is kept in {kept}");
-            say?.Invoke($"Wrote the place names into {files} ({what})");
+            Info(Tr($"Wrote the place names into {files} ({what}). The file before is kept in {kept}"));
+            say?.Invoke(Tr($"Wrote the place names into {files} ({what})"));
             if (Terrain == t) RaisePlaces();
             return NamesWritten.Written;
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
             namesProblem = e.Message;
-            Warn($"The place names were not written: {e.Message} “Copy as text” gives them to paste.");
+            Warn(Tr($"The place names were not written: {e.Message} “Copy as text” gives them to paste."));
             return NamesWritten.Failed;
         }
     }
@@ -506,6 +506,6 @@ public sealed partial class EditorSession
         CommitPlace();
         if (Dialogs is null || PlaceList.Count == 0) return;
         await Dialogs.CopyTextAsync(PlaceNames.Text(PlaceList));
-        Info(PlaceList.Count == 1 ? "Copied 1 name as text." : $"Copied {PlaceList.Count} names as text.");
+        Info(PlaceList.Count == 1 ? Tr("Copied 1 name as text.") : Tr($"Copied {PlaceList.Count} names as text."));
     }
 }

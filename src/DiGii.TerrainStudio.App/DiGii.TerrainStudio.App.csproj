@@ -39,4 +39,8 @@
     <ProjectReference Include="..\DiGii.TerrainStudio.Rendering\DiGii.TerrainStudio.Rendering.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="DiGii.TerrainStudio.Texts" Static="true" />
+  </ItemGroup>
+
 </Project>

@@ -16,7 +16,7 @@ public sealed partial class MeasureViewModel : Tool
     {
         this.session = session;
         Id = "Measure";
-        Title = "Measure";
+        Title = Tr("Measure");
         session.MeasureChanged += Refresh;
         session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorSession.Terrain)) Refresh(); };
     }
@@ -28,9 +28,9 @@ public sealed partial class MeasureViewModel : Tool
     public bool IsArea => session.Measured?.IsClosed == true;
 
     /// <summary>What is still needed.</summary>
-    public string NeedText => session.MeasurePoints.Count == 0 ? "Click in the scene or on the map" : session.MeasuresArea ? "An area takes three points at least" : "Click the next point";
+    public string NeedText => session.MeasurePoints.Count == 0 ? Tr("Click in the scene or on the map") : session.MeasuresArea ? Tr("An area takes three points at least") : Tr("Click the next point");
 
-    public string MainTitle => IsArea ? "Area" : "Way";
+    public string MainTitle => IsArea ? Tr("Area") : Tr("Way");
     public IReadOnlyList<MeasureRow> Main { get; private set; } = [];
     public IReadOnlyList<MeasureRow> Heights { get; private set; } = [];
     public IReadOnlyList<MeasureRow> Points { get; private set; } = [];

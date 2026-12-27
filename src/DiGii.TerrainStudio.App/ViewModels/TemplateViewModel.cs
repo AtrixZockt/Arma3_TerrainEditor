@@ -28,8 +28,8 @@ public sealed partial class TemplateViewModel(EditorSession session) : Observabl
     public bool HasAny => templates.Count > 0;
     public bool IsOne => templates.Count == 1;
     public ObjectTemplate? One => IsOne ? templates[0] : null;
-    public string Heading => One?.Name ?? $"{templates.Count:N0} templates";
-    public string LibraryText => library is null ? "" : (IsOne ? "Template in " : "Templates in ") + library.Name;
+    public string Heading => One?.Name ?? Tr($"{templates.Count:N0} templates");
+    public string LibraryText => library is null ? "" : (IsOne ? Tr("Template in ") : Tr("Templates in ")) + library.Name;
     public string SizeText { get; private set; } = "";
 
     /// <summary>The model's file name, with the folder in the tip.</summary>
@@ -102,21 +102,21 @@ public sealed partial class TemplateViewModel(EditorSession session) : Observabl
     private void Set(string what, string? text, float min, float max, Func<ObjectTemplate, float, ObjectTemplate> set, [System.Runtime.CompilerServices.CallerMemberName] string property = "")
     {
         if (library is not null && InspectorViewModel.TryParse(text, out double v))
-            session.ChangeTemplates(library, templates, $"{what} of {(One is { } t ? t.Name : $"{templates.Count} templates")}", x => set(x, Math.Clamp((float)v, min, max)));
+            session.ChangeTemplates(library, templates, Tr($"{what} of {(One is { } t ? t.Name : Tr($"{templates.Count} templates"))}"), x => set(x, Math.Clamp((float)v, min, max)));
         OnPropertyChanged(property);
     }
 
-    public string Scale { get => Shared(t => t.Scale); set => Set("Scale", value, 0.05f, 20, (t, v) => t with { Scale = v }); }
+    public string Scale { get => Shared(t => t.Scale); set => Set(Tr("Scale||value"), value, 0.05f, 20, (t, v) => t with { Scale = v }); }
 
     // The ends of a range push each other along, so the first is never above the second.
-    public string SizeFrom { get => Shared(t => t.ScaleRandMin); set => Set("Random size", value, -10, 10, (t, v) => t with { ScaleRandMin = v, ScaleRandMax = Math.Max(v, t.ScaleRandMax) }); }
-    public string SizeTo { get => Shared(t => t.ScaleRandMax); set => Set("Random size", value, -10, 10, (t, v) => t with { ScaleRandMax = v, ScaleRandMin = Math.Min(v, t.ScaleRandMin) }); }
-    public string TurnFrom { get => Shared(t => t.YawRandMin); set => Set("Random turn", value, -360, 360, (t, v) => t with { YawRandMin = v, YawRandMax = Math.Max(v, t.YawRandMax) }); }
-    public string TurnTo { get => Shared(t => t.YawRandMax); set => Set("Random turn", value, -360, 360, (t, v) => t with { YawRandMax = v, YawRandMin = Math.Min(v, t.YawRandMin) }); }
-    public string PitchFrom { get => Shared(t => t.PitchRandMin); set => Set("Random pitch", value, -89, 89, (t, v) => t with { PitchRandMin = v, PitchRandMax = Math.Max(v, t.PitchRandMax) }); }
-    public string PitchTo { get => Shared(t => t.PitchRandMax); set => Set("Random pitch", value, -89, 89, (t, v) => t with { PitchRandMax = v, PitchRandMin = Math.Min(v, t.PitchRandMin) }); }
-    public string RollFrom { get => Shared(t => t.RollRandMin); set => Set("Random roll", value, -89, 89, (t, v) => t with { RollRandMin = v, RollRandMax = Math.Max(v, t.RollRandMax) }); }
-    public string RollTo { get => Shared(t => t.RollRandMax); set => Set("Random roll", value, -89, 89, (t, v) => t with { RollRandMax = v, RollRandMin = Math.Min(v, t.RollRandMin) }); }
+    public string SizeFrom { get => Shared(t => t.ScaleRandMin); set => Set(Tr("Random size"), value, -10, 10, (t, v) => t with { ScaleRandMin = v, ScaleRandMax = Math.Max(v, t.ScaleRandMax) }); }
+    public string SizeTo { get => Shared(t => t.ScaleRandMax); set => Set(Tr("Random size"), value, -10, 10, (t, v) => t with { ScaleRandMax = v, ScaleRandMin = Math.Min(v, t.ScaleRandMin) }); }
+    public string TurnFrom { get => Shared(t => t.YawRandMin); set => Set(Tr("Random turn"), value, -360, 360, (t, v) => t with { YawRandMin = v, YawRandMax = Math.Max(v, t.YawRandMax) }); }
+    public string TurnTo { get => Shared(t => t.YawRandMax); set => Set(Tr("Random turn"), value, -360, 360, (t, v) => t with { YawRandMax = v, YawRandMin = Math.Min(v, t.YawRandMin) }); }
+    public string PitchFrom { get => Shared(t => t.PitchRandMin); set => Set(Tr("Random pitch"), value, -89, 89, (t, v) => t with { PitchRandMin = v, PitchRandMax = Math.Max(v, t.PitchRandMax) }); }
+    public string PitchTo { get => Shared(t => t.PitchRandMax); set => Set(Tr("Random pitch"), value, -89, 89, (t, v) => t with { PitchRandMax = v, PitchRandMin = Math.Min(v, t.PitchRandMin) }); }
+    public string RollFrom { get => Shared(t => t.RollRandMin); set => Set(Tr("Random roll"), value, -89, 89, (t, v) => t with { RollRandMin = v, RollRandMax = Math.Max(v, t.RollRandMax) }); }
+    public string RollTo { get => Shared(t => t.RollRandMax); set => Set(Tr("Random roll"), value, -89, 89, (t, v) => t with { RollRandMax = v, RollRandMin = Math.Min(v, t.RollRandMin) }); }
 
     /// <summary>Laid on the slope; null when only some of them are.</summary>
     public bool? FollowsSlope
@@ -125,7 +125,7 @@ public sealed partial class TemplateViewModel(EditorSession session) : Observabl
         set
         {
             if (library is null || value is not { } on) return;
-            session.ChangeTemplates(library, templates, $"Follow slope of {(One is { } t ? t.Name : $"{templates.Count} templates")}", x => x.FollowsSlope == on ? x : x with { Placement = on ? ObjectTemplate.OnSlope : "" });
+            session.ChangeTemplates(library, templates, Tr($"Follow slope of {(One is { } t ? t.Name : Tr($"{templates.Count} templates"))}"), x => x.FollowsSlope == on ? x : x with { Placement = on ? ObjectTemplate.OnSlope : "" });
         }
     }
 
@@ -138,8 +138,8 @@ public sealed partial class TemplateViewModel(EditorSession session) : Observabl
     private static string Hex(int? c) => c is { } v ? $"#{v & 0xFFFFFF:X6}" : "";
     private static IBrush? Swatch(int? c) => c is { } v ? new SolidColorBrush(Color.FromUInt32((uint)v | 0xFF000000)) : null;
 
-    public string Fill { get => Hex(SharedColour(t => t.Fill)); set => SetColour("Fill colour", value, t => t.Fill, (t, c) => t with { Fill = c }); }
-    public string Outline { get => Hex(SharedColour(t => t.Outline)); set => SetColour("Outline colour", value, t => t.Outline, (t, c) => t with { Outline = c }); }
+    public string Fill { get => Hex(SharedColour(t => t.Fill)); set => SetColour(Tr("Fill colour"), value, t => t.Fill, (t, c) => t with { Fill = c }); }
+    public string Outline { get => Hex(SharedColour(t => t.Outline)); set => SetColour(Tr("Outline colour"), value, t => t.Outline, (t, c) => t with { Outline = c }); }
     public IBrush? FillBrush => Swatch(SharedColour(t => t.Fill));
     public IBrush? OutlineBrush => Swatch(SharedColour(t => t.Outline));
 
@@ -147,7 +147,7 @@ public sealed partial class TemplateViewModel(EditorSession session) : Observabl
     {
         var digits = (hex ?? "").Trim().TrimStart('#');
         if (library is not null && digits.Length == 6 && int.TryParse(digits, NumberStyles.HexNumber, Inv, out int rgb))
-            session.ChangeTemplates(library, templates, $"{what} of {(One is { } t ? t.Name : $"{templates.Count} templates")}",
+            session.ChangeTemplates(library, templates, Tr($"{what} of {(One is { } t ? t.Name : Tr($"{templates.Count} templates"))}"),
                 x => set(x, unchecked((int)(((uint)of(x) & 0xFF000000) | (uint)rgb))));
         OnPropertyChanged(property);
     }

@@ -18,7 +18,7 @@ public sealed record Road
     public string Name { get; init; } = "";
 
     /// <summary>What to call it on the screen: many roads of a shapefile have no name.</summary>
-    public string Title => Name.Length > 0 ? Name : "Road " + Id;
+    public string Title => Name.Length > 0 ? Name : Tr("Road ") + Id;
 
     /// <summary>The number of its kind in roadslib.cfg.</summary>
     public int Type { get; init; } = 3;

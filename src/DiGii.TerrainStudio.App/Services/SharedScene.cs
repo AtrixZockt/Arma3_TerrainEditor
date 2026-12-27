@@ -162,7 +162,7 @@ public sealed class SharedScene
         catch { gpu.Dispose(); throw; }
         Gpu = gpu;
         session.GpuText = $"{gpu.AdapterName}, Direct3D {FeatureText(gpu.FeatureLevel)}";
-        session.Info("Graphics: " + session.GpuText);
+        session.Info(Tr("Graphics: ") + session.GpuText);
         if (session.Terrain is not null) _ = UploadAsync();
     }
 
@@ -229,19 +229,19 @@ public sealed class SharedScene
             Replace(scene);
             GiveSurfaces();
             if (assets is null)
-                session.Warn("No project drive: objects are drawn as boxes. Open the terrain from the project drive (P:) to see the real models.");
+                session.Warn(Tr("No project drive: objects are drawn as boxes. Open the terrain from the project drive (P:) to see the real models."));
             UpdateHighlight();
             var start = StartView.Apply(SceneCamera, loaded.World);
             session.SceneReady(sw.Elapsed);
             if (start is { } p)
-                session.Info($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)");
+                session.Info(Tr($"Camera starts at the most built-up place: X {p.X:0} Y {p.Z:0} (Home shows the whole terrain)"));
             SceneCameraMoved?.Invoke();
             Changed?.Invoke();
             OnGraphicsChanged(); // they may have been changed meanwhile
         }
         catch (Exception ex)
         {
-            session.Error("Could not upload the terrain to the graphics card: " + ex.Message);
+            session.Error(Tr("Could not upload the terrain to the graphics card: ") + ex.Message);
             session.IsLoading = false;
         }
     }
@@ -260,7 +260,7 @@ public sealed class SharedScene
             GiveSurfaces();
             UpdateHighlight();
         }
-        catch (Exception ex) { session.Error("The graphics settings could not be applied: " + ex.Message); }
+        catch (Exception ex) { session.Error(Tr("The graphics settings could not be applied: ") + ex.Message); }
         Changed?.Invoke();
     }
 
@@ -292,7 +292,7 @@ public sealed class SharedScene
             scene.SetMiddle(grain.Size, grain.Mips);
             Changed?.Invoke();
         }
-        catch (Exception ex) { session.Warn("The ground cannot be shown as in the game: " + ex.Message); }
+        catch (Exception ex) { session.Warn(Tr("The ground cannot be shown as in the game: ") + ex.Message); }
     }
 
     private void Replace(TerrainScene? next)
@@ -334,7 +334,7 @@ public sealed class SharedScene
     {
         if (Scene is null || session.Terrain is not { } t) return;
         try { Scene.SetSatellite(t.Satellite); }
-        catch (Exception ex) { session.Error("Could not upload the satellite picture to the graphics card: " + ex.Message); }
+        catch (Exception ex) { session.Error(Tr("Could not upload the satellite picture to the graphics card: ") + ex.Message); }
         Changed?.Invoke();
     }
 
@@ -343,7 +343,7 @@ public sealed class SharedScene
     {
         if (Scene is null || session.Mask is not { } mask) return;
         try { Scene.SetSurfaces(mask, session.SurfaceTextures, session.SatelliteColours); }
-        catch (Exception ex) { session.Error("Could not upload the surfaces to the graphics card: " + ex.Message); }
+        catch (Exception ex) { session.Error(Tr("Could not upload the surfaces to the graphics card: ") + ex.Message); }
         Changed?.Invoke();
     }
 
@@ -371,14 +371,14 @@ public sealed class SharedScene
         bool first = reportedModels < 0;
         reportedModels = done;
         if (first)
-            session.Info($"Models in view loaded: {cache.Loaded} models, {cache.GpuBytes / 1048576.0:0} MB on the graphics card. Others load as they come into view.");
+            session.Info(Tr($"Models in view loaded: {cache.Loaded} models, {cache.GpuBytes / 1048576.0:0} MB on the graphics card. Others load as they come into view."));
         string[] problems;
         lock (cache.Problems)
         {
             problems = cache.Problems.ToArray();
             cache.Problems.Clear();
         }
-        foreach (var p in problems.Take(20)) session.Warn("Model " + p);
-        if (problems.Length > 20) session.Warn($"... and {problems.Length - 20} more models or textures that could not be read.");
+        foreach (var p in problems.Take(20)) session.Warn(Tr("Model ") + p);
+        if (problems.Length > 20) session.Warn(Tr($"... and {problems.Length - 20} more models or textures that could not be read."));
     }
 }

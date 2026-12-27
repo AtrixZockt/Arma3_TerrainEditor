@@ -43,7 +43,7 @@ public sealed partial class GroundViewModel : Tool
         Picture = new PictureViewModel(session);
         Fill = new FillViewModel(session, Areas.AreaKind.Surface);
         Id = "Ground";
-        Title = "Ground";
+        Title = Tr("Ground");
         PaletteItem.Follow(session, Tools);
         session.PaintChanged += Refresh;
         session.SurfacesChanged += Refresh;
@@ -151,7 +151,7 @@ public sealed partial class GroundViewModel : Tool
     private SurfaceWhere FirstWhere => IsRules ? First.Rules : First.Where;
 
     public ObservableCollection<SurfaceChoice> Over { get; } = [];
-    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + n.ToLowerInvariant())) : "All";
+    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + Texts.Lower(n))) : Tr("All");
 
     private void SetOver(string id, bool on)
     {
@@ -164,7 +164,7 @@ public sealed partial class GroundViewModel : Tool
     // ---- Full tiles, satellite picture, imported mask ----
 
     public bool MakeRoom { get => S.MakeRoom; set => Set(() => S.MakeRoom = value); }
-    public string MakeRoomText => S.MakeRoom ? "the rarest surface gives way" : "the brush stops there";
+    public string MakeRoomText => S.MakeRoom ? Tr("the rarest surface gives way") : Tr("the brush stops there");
     public bool MakeRoomChanged => S.MakeRoom != First.MakeRoom;
     public string Room { get => Text(S.Room); set => Number(value, v => S.Room = v); }
     public double RoomSlider { get => S.Room / 10; set => Slide(value, RoomSlider, v => S.Room = MathF.Round((float)v) * 10); }
@@ -173,7 +173,7 @@ public sealed partial class GroundViewModel : Tool
     public bool ColourSatellite { get => S.ColourSatellite; set => Set(() => S.ColourSatellite = value); }
     public bool ColourChanged => S.ColourSatellite != First.ColourSatellite;
 
-    public string SourceText => session.Mask is not { } m ? session.IsGroundBusy ? "being read…" : "" : m.Source ?? "made here";
+    public string SourceText => session.Mask is not { } m ? session.IsGroundBusy ? Tr("being read…") : "" : m.Source ?? Tr("made here");
     public bool CanExchange => HasMask && !session.IsGroundBusy;
     [RelayCommand]
     private Task Import() => session.AskImportMaskAsync();
@@ -203,7 +203,7 @@ public sealed partial class GroundViewModel : Tool
     // ---- Under the cursor ----
 
     public string CursorSurface { get; private set; } = "";
-    public string CursorTile { get; private set; } = "Tile";
+    public string CursorTile { get; private set; } = Tr("Tile");
     public string CursorCount { get; private set; } = "";
     public bool CursorOver { get; private set; }
     public bool CursorFull { get; private set; }
@@ -218,19 +218,19 @@ public sealed partial class GroundViewModel : Tool
 
     private void RefreshCursor()
     {
-        (CursorSurface, CursorTile, CursorCount, CursorOver, CursorFull) = ("", "Tile", "", false, false);
+        (CursorSurface, CursorTile, CursorCount, CursorOver, CursorFull) = ("", Tr("Tile"), "", false, false);
         var shares = new List<SurfaceShare>();
         if (session is { IsGround: true, Mask: { } mask, CursorGround: { } g })
         {
             var (x, y) = mask.PixelAt(g.X, g.Z);
             byte now = mask[x, y], was = mask.Imported(x, y);
-            string Of(byte s) => s < mask.Surfaces.Count ? EditorSession.Nice(mask.Surfaces[s].Name, mask) : "not known";
-            CursorSurface = Of(now) + (now == was ? ", as imported" : ", was " + Of(was).ToLowerInvariant());
+            string Of(byte s) => s < mask.Surfaces.Count ? EditorSession.Nice(mask.Surfaces[s].Name, mask) : Tr("not known");
+            CursorSurface = Of(now) + (now == was ? Tr(", as imported") : Tr(", was ") + Texts.Lower(Of(was)));
             var (c, r) = mask.TileOf(x, y);
             int n = mask.SurfacesIn(c, r);
-            CursorTile = $"Tile {c}, {r}";
+            CursorTile = Tr($"Tile {c}, {r}");
             (CursorOver, CursorFull) = (n > SurfaceMask.MostPerTile, n == SurfaceMask.MostPerTile);
-            CursorCount = $"{n} surface{(n == 1 ? "" : "s")}{(CursorOver ? $", {n - SurfaceMask.MostPerTile} too many" : CursorFull ? ", full" : "")}";
+            CursorCount = Tr($"{n} surface{(n == 1 ? "" : "s")}{(CursorOver ? Tr($", {n - SurfaceMask.MostPerTile} too many") : CursorFull ? Tr(", full") : "")}");
             var counts = mask.CountsOf(c, r).ToArray();
             shares.AddRange(counts.Select((pixels, s) => (pixels, s)).Where(p => p.pixels > 0).OrderByDescending(p => p.pixels)
                 .Select(p => new SurfaceShare(Of((byte)p.s), EditorSession.PatchText(p.pixels * mask.Resolution * mask.Resolution))));

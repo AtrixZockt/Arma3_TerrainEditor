@@ -149,8 +149,8 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
     partial void OnReadingTextChanged(string? value) => RaiseFile();
 
     private static string PixelText(double x, double y) => Math.Abs(x - y) <= 0.02 * Math.Max(x, y)
-        ? string.Create(Inv, $", {x:0.##} m a pixel")
-        : string.Create(Inv, $", stretched: {x:0.##} × {y:0.##} m a pixel");
+        ? Tr($", {x:0.##} m a pixel")
+        : Tr($", stretched: {x:0.##} × {y:0.##} m a pixel");
 
     private void RaiseFile()
     {
@@ -161,7 +161,7 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task Browse()
     {
-        if (session.Dialogs is { } d && await d.OpenFileAsync("Satellite picture", "Pictures (PNG, TIFF, JPG, BMP)", PictureFile.Patterns) is { } file && !closed) Open(file);
+        if (session.Dialogs is { } d && await d.OpenFileAsync(Tr("Satellite picture"), Tr("Pictures (PNG, TIFF, JPG, BMP)"), PictureFile.Patterns) is { } file && !closed) Open(file);
     }
 
     internal void Open(string file)
@@ -174,7 +174,7 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
 
     private async Task ReadAsync(string file, CancellationToken cancel)
     {
-        (picture, readError, ReadingText) = (null, null, "Reading the picture");
+        (picture, readError, ReadingText) = (null, null, Tr("Reading the picture"));
         RaiseFile();
         Changed();
         try
@@ -202,7 +202,7 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
 
     // ---- Where it lies ----
 
-    private static readonly PlacingChoice[] Choices = [new(PicturePlacing.Whole, "Over the whole terrain"), new(PicturePlacing.Coordinates, "Where its coordinates say"), new(PicturePlacing.ByHand, "By hand")];
+    private static readonly PlacingChoice[] Choices = [new(PicturePlacing.Whole, Tr("Over the whole terrain")), new(PicturePlacing.Coordinates, Tr("Where its coordinates say")), new(PicturePlacing.ByHand, Tr("By hand"))];
     private PicturePlacing placing;
 
     public IReadOnlyList<PlacingChoice> Placings { get; private set; } = [Choices[0], Choices[2]];
@@ -250,7 +250,7 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
 
     // ---- Its colours ----
 
-    public IReadOnlyList<string> Likes { get; } = ["As in the picture", .. ColourModel.All.Select(m => m.Name)];
+    public IReadOnlyList<string> Likes { get; } = [Tr("As in the picture"), .. ColourModel.All.Select(m => m.Name)];
     private int like;
     public int LikeIndex { get => like; set { if (value >= 0 && value != like) { like = value; Changed(); } } }
 
@@ -266,14 +266,14 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
     private static int Percent(double slider) => (int)Math.Round(slider * 1.2 - 60);
 
     private float landNow;
-    public string LandText => landNow <= 0 ? "" : string.Create(Inv, $"{landNow:0}") + (landNow > 92 ? ", too bright for Arma" : landNow < 50 ? ", very dark" : "");
+    public string LandText => landNow <= 0 ? "" : string.Create(Inv, $"{landNow:0}") + (landNow > 92 ? Tr(", too bright for Arma") : landNow < 50 ? Tr(", very dark") : "");
     public bool IsLandOff => landNow is > 92 or (> 0 and < 50);
     public bool HasLand => landNow > 0;
 
     // ---- From the ground ----
 
     public ObservableCollection<GroundColourRow> Surfaces { get; } = [];
-    public string SurfacesText => Surfaces.Count(s => s.IsChanged) is > 0 and var n ? $"of the surfaces, {n} changed" : "of the surfaces";
+    public string SurfacesText => Surfaces.Count(s => s.IsChanged) is > 0 and var n ? Tr($"of the surfaces, {n} changed") : Tr("of the surfaces");
     public bool SurfacesChanged => Surfaces.Any(s => s.IsChanged);
 
     public string VariationText { get => Text(ground.Variation); set => Number(value, 0, 100, v => ground.Variation = v); }
@@ -387,7 +387,7 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            session.Error("The preview of the satellite picture could not be drawn: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            session.Error(Tr("The preview of the satellite picture could not be drawn: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
         }
     }
 
@@ -402,8 +402,8 @@ public sealed partial class SatelliteViewModel : ObservableObject, IDisposable
 
     private bool IsBeside => IsFromFile && picture is not null && !Used.Meets(size);
     public bool HasProblem => IsBeside;
-    public string Note => IsBeside ? "The picture lies beside the terrain."
-        : string.Create(Inv, $"{mask.Tiles.Count * mask.Tiles.Count:N0} tiles, written when you pack or export. Ctrl+Z takes it back.");
+    public string Note => IsBeside ? Tr("The picture lies beside the terrain.")
+        : Tr($"{mask.Tiles.Count * mask.Tiles.Count:N0} tiles, written when you pack or export. Ctrl+Z takes it back.");
 
     private bool CanUse => Source is not null && !IsBeside;
 

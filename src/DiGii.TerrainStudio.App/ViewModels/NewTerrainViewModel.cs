@@ -42,13 +42,13 @@ public sealed partial class SizePreset(string label, double meters, string hint,
     /// <summary>The common sizes, for a form of its own.</summary>
     public static IReadOnlyList<SizePreset> All() =>
     [
-        new("5.12", 5120, "1024 × 5 m, texture layer 40 m"),
-        new("8.192", 8192, "As Stratis and VR: 2048 × 4 m, texture layer 32 m", 2048, 256),
-        new("10.24", 10240, "2048 × 5 m, texture layer 40 m (as Meravos)"),
-        new("12.8", 12800, "As Livonia: 2048 × 6.25 m, texture layer 50 m (Malden: 1024 × 12.5 m, 25 m)", 2048, 256),
-        new("15.36", 15360, "As Tanoa: 4096 × 3.75 m, texture layer 30 m", 4096, 512),
-        new("20.48", 20480, "4096 × 5 m, texture layer 40 m"),
-        new("30.72", 30720, "As Altis: 4096 × 7.5 m, texture layer 30 m", 4096, 1024),
+        new("5.12", 5120, Tr("1024 × 5 m, texture layer 40 m")),
+        new("8.192", 8192, Tr("As Stratis and VR: 2048 × 4 m, texture layer 32 m"), 2048, 256),
+        new("10.24", 10240, Tr("2048 × 5 m, texture layer 40 m (as Meravos)")),
+        new("12.8", 12800, Tr("As Livonia: 2048 × 6.25 m, texture layer 50 m (Malden: 1024 × 12.5 m, 25 m)"), 2048, 256),
+        new("15.36", 15360, Tr("As Tanoa: 4096 × 3.75 m, texture layer 30 m"), 4096, 512),
+        new("20.48", 20480, Tr("4096 × 5 m, texture layer 40 m")),
+        new("30.72", 30720, Tr("As Altis: 4096 × 7.5 m, texture layer 30 m"), 4096, 1024),
     ];
 }
 
@@ -125,7 +125,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     public bool IsFile { get => Source == HeightSourceKind.File; set { if (value) Source = HeightSourceKind.File; } }
     public bool IsWrp { get => Source == HeightSourceKind.Wrp; set { if (value) Source = HeightSourceKind.Wrp; } }
 
-    public static IReadOnlyList<string> Sources { get; } = ["Flat ground", "Heightmap file", "Another WRP", "Generated terrain"];
+    public static IReadOnlyList<string> Sources { get; } = [Tr("Flat ground"), Tr("Heightmap file"), Tr("Another WRP"), Tr("Generated terrain")];
     public int SourceIndex { get => (int)Source; set
         {
             if (value < 0) return;
@@ -150,7 +150,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     public string FlatInput { get => Text(FlatHeight); set => Number(value, v => FlatHeight = v); }
     public string LowestInput { get => Text(Lowest); set => Number(value, v => Lowest = v); }
     public string HighestInput { get => Text(Highest); set => Number(value, v => Highest = v); }
-    public string PositionNote => $"{Text(Easting)} east, {Text(Northing)} north";
+    public string PositionNote => Tr($"{Text(Easting)} east, {Text(Northing)} north");
 
     private static string Text(double v) => v.ToString("0.######", CultureInfo.InvariantCulture);
 
@@ -172,7 +172,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     private GeneratorResult? generated;
     private (GeneratorSettings, double, GeneratedTerrain)? generatedPreview;
     private CancellationTokenSource? generating;
-    public string GeneratedText => generated?.Text ?? "none yet";
+    public string GeneratedText => generated?.Text ?? Tr("none yet");
 
     /// <summary>What is said beside the buttons while the terrain is made.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsMaking), nameof(IsFine), nameof(ShowProblems))] private string? making;
@@ -337,7 +337,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         var m = Mapframe.Suggest(meters) with { Easting = Easting, Northing = Northing };
         ApplyFrame(m);
         SizeNote = Math.Abs(m.SizeMeters - meters) < 0.01 ? ""
-            : $"{meters:#,0.##} m is not a grid × cell size; the nearest is {m.SizeMeters:#,0.###} m ({m.GridSize} × {m.CellSize:0.###} m).";
+            : Tr($"{meters:#,0.##} m is not a grid × cell size; the nearest is {m.SizeMeters:#,0.###} m ({m.GridSize} × {m.CellSize:0.###} m).");
         Recompute();
     }
 
@@ -404,7 +404,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         if (dialogs is null) return;
         var wrp = Source == HeightSourceKind.Wrp;
         var path = wrp
-            ? await dialogs.OpenFileAsync("Heights from a WRP", "Arma world (*.wrp)", ["*.wrp"])
+            ? await dialogs.OpenFileAsync(Tr("Heights from a WRP"), Tr("Arma world (*.wrp)"), ["*.wrp"])
             : await dialogs.OpenFileAsync("Heightmap", "Heightmaps", HeightmapReader.Extensions.Where(e => e != "*.wrp").ToArray());
         if (path is not null) await LoadHeightFileAsync(path);
     }
@@ -413,7 +413,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     private async Task BrowseProjectFile()
     {
         if (dialogs is null) return;
-        var path = await dialogs.SaveFileAsync("Save the new terrain as", ProjectFile, "Terrain Studio project", "*" + Formats.Project.ProjectFile.Extension);
+        var path = await dialogs.SaveFileAsync(Tr("Save the new terrain as"), ProjectFile, Tr("Terrain Studio project"), "*" + Formats.Project.ProjectFile.Extension);
         if (path is not null) ProjectFile = path;
     }
 
@@ -424,7 +424,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         int version = ++readVersion;
         HeightFile = path;
         raster = null;
-        HeightFileInfo = "Reading " + Path.GetFileName(path) + " …";
+        HeightFileInfo = Tr("Reading ") + Path.GetFileName(path) + " …";
         IsReading = true;
         try
         {
@@ -435,7 +435,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
             if (read.SuggestMapframe() is { } m)
             {
                 ApplyFrame(m);
-                info += "\nSize, grid and position are taken from the file.";
+                info += Tr("\nSize, grid and position are taken from the file.");
             }
             else if (!read.HasUnits)
             {
@@ -449,7 +449,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
         catch (Exception e)
         {
             if (version != readVersion) return;
-            HeightFileInfo = "Could not read the file: " + e.Message;
+            HeightFileInfo = Tr("Could not read the file: ") + e.Message;
         }
         finally
         {
@@ -463,43 +463,43 @@ public sealed partial class NewTerrainViewModel : ObservableObject
     {
         var frame = Frame;
         var t = frame.Tiles;
-        ImageText = t.IsValid ? $"Satellite {frame.ImageSizePx:N0} px, overlap {t.OverlapPx} px" : $"Satellite {frame.ImageSizePx:N0} px";
-        TilesText = t.IsValid ? $"{t.Count} × {t.Count} tiles, one marked" : "No valid tile layout";
+        ImageText = t.IsValid ? Tr($"Satellite {frame.ImageSizePx:N0} px, overlap {t.OverlapPx} px") : Tr($"Satellite {frame.ImageSizePx:N0} px");
+        TilesText = t.IsValid ? Tr($"{t.Count} × {t.Count} tiles, one marked") : Tr("No valid tile layout");
         MapMeters = frame.SizeMeters;
         TileMeters = t.IsValid ? t.TileSizePx * frame.SatelliteResolution : 0;
         TileStepMeters = t.IsValid ? t.StepPx * frame.SatelliteResolution : 0;
         RaiseInputs();
         UpdatePreview();
         var drive = session.Settings.EffectiveProjectDrive();
-        FolderText = drive is null ? AddonPath + "  (no project drive found)" : Path.Combine(drive, AddonPath ?? "");
+        FolderText = drive is null ? AddonPath + Tr("  (no project drive found)") : Path.Combine(drive, AddonPath ?? "");
         foreach (var p in Presets)
             p.IsActive = Math.Abs(p.Meters - frame.SizeMeters) < 0.01;
 
         var problems = frame.Check().Select(p => new FormProblem(p.IsError, p.Message)).ToList();
         if (string.IsNullOrWhiteSpace(Name) || !NamePattern.IsMatch(Name.Trim()))
-            problems.Insert(0, new FormProblem(true, "The name must start with a letter and hold only letters, digits and _ (it becomes the world's class name)."));
+            problems.Insert(0, new FormProblem(true, Tr("The name must start with a letter and hold only letters, digits and _ (it becomes the world's class name).")));
         if (string.IsNullOrWhiteSpace(AddonPath) || Path.IsPathRooted(AddonPath) || AddonPath.Contains("..") || AddonPath.StartsWith('\\'))
-            problems.Add(new FormProblem(true, @"The terrain folder must be relative to the project drive, e.g. z\yourtag\addons\yourmap."));
+            problems.Add(new FormProblem(true, Tr(@"The terrain folder must be relative to the project drive, e.g. z\yourtag\addons\yourmap.")));
         if (string.IsNullOrWhiteSpace(ProjectFile) || !ProjectFile.EndsWith(Formats.Project.ProjectFile.Extension, StringComparison.OrdinalIgnoreCase))
-            problems.Add(new FormProblem(true, "The project file must end in .dtsproj."));
+            problems.Add(new FormProblem(true, Tr("The project file must end in .dtsproj.")));
         else
         {
             if (drive is not null && !string.IsNullOrWhiteSpace(AddonPath) &&
                 Path.GetFullPath(ProjectFile).StartsWith(Path.GetFullPath(Path.Combine(drive, AddonPath)) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                problems.Add(new FormProblem(false, "The project file lies inside the terrain folder, so the packer would put it into the PBO."));
+                problems.Add(new FormProblem(false, Tr("The project file lies inside the terrain folder, so the packer would put it into the PBO.")));
             if (File.Exists(ProjectFile))
-                problems.Add(new FormProblem(false, "A project with this name exists there and will be replaced."));
+                problems.Add(new FormProblem(false, Tr("A project with this name exists there and will be replaced.")));
         }
         if (drive is null)
-            problems.Add(new FormProblem(false, "No project drive found (P:\\ or one opened before). Models and satellite need it later."));
-        if (IsGenerated && generated is null) problems.Add(new FormProblem(true, "Generate a terrain to take the heights from."));
+            problems.Add(new FormProblem(false, Tr("No project drive found (P:\\ or one opened before). Models and satellite need it later.")));
+        if (IsGenerated && generated is null) problems.Add(new FormProblem(true, Tr("Generate a terrain to take the heights from.")));
         if (HasFileSource)
         {
-            if (IsReading) problems.Add(new FormProblem(true, "The heightmap is still being read."));
-            else if (raster is null) problems.Add(new FormProblem(true, Source == HeightSourceKind.Wrp ? "Choose a WRP to take the heights from." : "Choose a heightmap file."));
+            if (IsReading) problems.Add(new FormProblem(true, Tr("The heightmap is still being read.")));
+            else if (raster is null) problems.Add(new FormProblem(true, Source == HeightSourceKind.Wrp ? Tr("Choose a WRP to take the heights from.") : Tr("Choose a heightmap file.")));
             else if (raster.SuggestMapframe() is { } own && Math.Abs(own.SizeMeters - frame.SizeMeters) > 0.5)
-                problems.Add(new FormProblem(false, $"The heights are stretched from {own.SizeMeters:#,0.##} m to {frame.SizeMeters:#,0.##} m."));
-            else if (NeedsRange && Highest <= Lowest) problems.Add(new FormProblem(true, "The highest height must be above the lowest."));
+                problems.Add(new FormProblem(false, Tr($"The heights are stretched from {own.SizeMeters:#,0.##} m to {frame.SizeMeters:#,0.##} m.")));
+            else if (NeedsRange && Highest <= Lowest) problems.Add(new FormProblem(true, Tr("The highest height must be above the lowest.")));
         }
 
         Problems.Clear();
@@ -521,7 +521,7 @@ public sealed partial class NewTerrainViewModel : ObservableObject
             HasFileSource ? raster : null, (float)FlatHeight,
             new HeightFitOptions { Lowest = (float)Lowest, Highest = (float)Highest })
         {
-            HeightSource = Source switch { HeightSourceKind.Flat => "flat ground", HeightSourceKind.Generated => EditorSession.SourceOf(generated!), _ => Path.GetFileName(HeightFile) },
+            HeightSource = Source switch { HeightSourceKind.Flat => Tr("flat ground"), HeightSourceKind.Generated => EditorSession.SourceOf(generated!), _ => Path.GetFileName(HeightFile) },
             Generated = IsGenerated ? generated : null,
         };
         void Tell(object? sender, PropertyChangedEventArgs e) { if (e.PropertyName == nameof(EditorSession.LoadingText)) Making = session.LoadingText; }

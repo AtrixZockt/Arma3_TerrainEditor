@@ -4,7 +4,7 @@
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
         x:Class="DiGii.TerrainStudio.App.Views.SatelliteWindow"
         x:DataType="vm:SatelliteViewModel"
-        Title="Satellite picture" Width="1040" Height="736" MinWidth="820" MinHeight="480" ShowInTaskbar="False"
+        Title="{Tr 'Satellite picture'}" Width="1040" Height="736" MinWidth="820" MinHeight="480" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="112" /></Style>
@@ -14,8 +14,8 @@
     <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button MinHeight="24" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-          <Button x:Name="UseButton" MinHeight="24" Classes="primary" Content="Use picture" Command="{Binding UseCommand}" IsDefault="True" />
+          <Button MinHeight="24" Content="{Tr 'Cancel'}" Command="{Binding CancelCommand}" IsCancel="True" />
+          <Button x:Name="UseButton" MinHeight="24" Classes="primary" Content="{Tr 'Use picture'}" Command="{Binding UseCommand}" IsDefault="True" />
         </StackPanel>
         <TextBlock Classes="muted" Classes.warn="{Binding HasProblem}" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
       </DockPanel>
@@ -24,40 +24,40 @@
       <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
         <DockPanel>
           <UniformGrid DockPanel.Dock="Top" Columns="2" ColumnSpacing="1" Margin="12,9">
-            <Button x:Name="FromFileButton" Classes="seg" Classes.on="{Binding IsFromFile}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="From a file" Command="{Binding TakeCommand}" CommandParameter="file" ToolTip.Tip="An aerial photo or a picture from another program" />
-            <Button x:Name="FromGroundButton" Classes="seg" Classes.on="{Binding FromGround}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="From the ground" Command="{Binding TakeCommand}" CommandParameter="ground" ToolTip.Tip="Made from the painted surfaces, the slopes, the roads and the depth of the sea" />
+            <Button x:Name="FromFileButton" Classes="seg" Classes.on="{Binding IsFromFile}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'From a file'}" Command="{Binding TakeCommand}" CommandParameter="file" ToolTip.Tip="{Tr 'An aerial photo or a picture from another program'}" />
+            <Button x:Name="FromGroundButton" Classes="seg" Classes.on="{Binding FromGround}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'From the ground'}" Command="{Binding TakeCommand}" CommandParameter="ground" ToolTip.Tip="{Tr 'Made from the painted surfaces, the slopes, the roads and the depth of the sea'}" />
           </UniformGrid>
           <ScrollViewer>
             <Panel>
               <StackPanel IsVisible="{Binding IsFromFile}">
-              <c:Section Title="Picture">
+              <c:Section Title="{Tr 'Picture'}">
                 <StackPanel>
-                  <c:PropertyRow Label="File"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><c:NumberField Text="{Binding FileName, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding FilePath}" /><Button x:Name="BrowseButton" Grid.Column="1" Content="…" Command="{Binding BrowseCommand}" ToolTip.Tip="PNG, TIFF or GeoTIFF, JPG, BMP" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'File'}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><c:NumberField Text="{Binding FileName, Mode=OneWay}" IsReadOnly="True" ToolTip.Tip="{Binding FilePath}" /><Button x:Name="BrowseButton" Grid.Column="1" Content="…" Command="{Binding BrowseCommand}" ToolTip.Tip="{Tr 'PNG, TIFF or GeoTIFF, JPG, BMP'}" /></Grid></c:PropertyRow>
                   <c:PropertyRow Label="" IsVisible="{Binding HasFileText}"><TextBlock Classes.warn="{Binding IsFileWrong}" Text="{Binding FileText}" ToolTip.Tip="{Binding FileTip}" /></c:PropertyRow>
-                  <c:PropertyRow Label="Lies"><ComboBox x:Name="PlacingBox" ItemsSource="{Binding Placings}" SelectedItem="{Binding Placing, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                  <c:PropertyRow Label="South-west" IsVisible="{Binding IsPlaced}"><UniformGrid Columns="2" ColumnSpacing="4" ToolTip.Tip="Its corner, in metres from the corner of the terrain"><c:NumberField Text="{Binding WestText, Mode=TwoWay}" Prefix="X" PrefixBrush="#E8776F" IsReadOnly="{Binding IsFixed}" /><c:NumberField Text="{Binding SouthText, Mode=TwoWay}" Prefix="Y" PrefixBrush="#97CC64" IsReadOnly="{Binding IsFixed}" /></UniformGrid></c:PropertyRow>
-                  <c:PropertyRow Label="Size" IsVisible="{Binding IsPlaced}"><UniformGrid Columns="2" ColumnSpacing="4"><c:NumberField x:Name="WidthField" Text="{Binding WidthText, Mode=TwoWay}" Unit="m" IsReadOnly="{Binding IsFixed}" /><c:NumberField Text="{Binding HeightText, Mode=TwoWay}" Unit="m" IsReadOnly="{Binding IsFixed}" /></UniformGrid></c:PropertyRow>
-                  <c:PropertyRow Label="Soft edge" IsVisible="{Binding IsPart}" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge"><c:NumberField Text="{Binding EdgeText, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Over how many metres it blends into the picture around it" /></c:PropertyRow>
-                  <c:PropertyRow Label="" IsVisible="{Binding IsPart}"><TextBlock Text="What it does not cover stays as it is" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Lies'}"><ComboBox x:Name="PlacingBox" ItemsSource="{Binding Placings}" SelectedItem="{Binding Placing, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'South-west'}" IsVisible="{Binding IsPlaced}"><UniformGrid Columns="2" ColumnSpacing="4" ToolTip.Tip="{Tr 'Its corner, in metres from the corner of the terrain'}"><c:NumberField Text="{Binding WestText, Mode=TwoWay}" Prefix="X" PrefixBrush="#E8776F" IsReadOnly="{Binding IsFixed}" /><c:NumberField Text="{Binding SouthText, Mode=TwoWay}" Prefix="Y" PrefixBrush="#97CC64" IsReadOnly="{Binding IsFixed}" /></UniformGrid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Size'}" IsVisible="{Binding IsPlaced}"><UniformGrid Columns="2" ColumnSpacing="4"><c:NumberField x:Name="WidthField" Text="{Binding WidthText, Mode=TwoWay}" Unit="m" IsReadOnly="{Binding IsFixed}" /><c:NumberField Text="{Binding HeightText, Mode=TwoWay}" Unit="m" IsReadOnly="{Binding IsFixed}" /></UniformGrid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Soft edge'}" IsVisible="{Binding IsPart}" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge"><c:NumberField Text="{Binding EdgeText, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Over how many metres it blends into the picture around it'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="" IsVisible="{Binding IsPart}"><TextBlock Text="{Tr 'What it does not cover stays as it is'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
-              <c:Section Title="Colours">
+              <c:Section Title="{Tr 'Colours'}">
                 <StackPanel>
-                  <c:PropertyRow Label="Like"><ComboBox x:Name="LikeBox" ItemsSource="{Binding Likes}" SelectedIndex="{Binding LikeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Gives the land the colours that map of the game has on average. The sea only gets darker." /></c:PropertyRow>
-                  <c:PropertyRow Label="Brightness" IsChanged="{Binding BrightnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="brightness"><c:NumberField x:Name="BrightnessField" Text="{Binding BrightnessText, Mode=TwoWay}" Slider="{Binding BrightnessSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-                  <c:PropertyRow Label="Contrast" IsChanged="{Binding ContrastChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="contrast"><c:NumberField Text="{Binding ContrastText, Mode=TwoWay}" Slider="{Binding ContrastSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-                  <c:PropertyRow Label="Saturation" IsChanged="{Binding SaturationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="saturation"><c:NumberField Text="{Binding SaturationText, Mode=TwoWay}" Slider="{Binding SaturationSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-                  <c:PropertyRow Label="Land now" IsVisible="{Binding HasLand}"><TextBlock Classes.warn="{Binding IsLandOff}" Text="{Binding LandText}" ToolTip.Tip="How bright the land is on average, from 0 to 255" /></c:PropertyRow>
-                  <c:PropertyRow Label="Arma’s maps" IsVisible="{Binding HasLand}"><TextBlock Text="60 to 79" ToolTip.Tip="Measured on Tanoa, Livonia and Malden" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Like'}"><ComboBox x:Name="LikeBox" ItemsSource="{Binding Likes}" SelectedIndex="{Binding LikeIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'Gives the land the colours that map of the game has on average. The sea only gets darker.'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Brightness'}" IsChanged="{Binding BrightnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="brightness"><c:NumberField x:Name="BrightnessField" Text="{Binding BrightnessText, Mode=TwoWay}" Slider="{Binding BrightnessSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Contrast'}" IsChanged="{Binding ContrastChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="contrast"><c:NumberField Text="{Binding ContrastText, Mode=TwoWay}" Slider="{Binding ContrastSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Saturation'}" IsChanged="{Binding SaturationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="saturation"><c:NumberField Text="{Binding SaturationText, Mode=TwoWay}" Slider="{Binding SaturationSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Land now'}" IsVisible="{Binding HasLand}"><TextBlock Classes.warn="{Binding IsLandOff}" Text="{Binding LandText}" ToolTip.Tip="{Tr 'How bright the land is on average, from 0 to 255'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Arma’s maps'}" IsVisible="{Binding HasLand}"><TextBlock Text="{Tr '60 to 79'}" ToolTip.Tip="{Tr 'Measured on Tanoa, Livonia and Malden'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
               </StackPanel>
               <StackPanel IsVisible="{Binding FromGround}">
-              <c:Section Title="Land">
+              <c:Section Title="{Tr 'Land'}">
                 <StackPanel>
-                  <c:PropertyRow Label="Colours" IsChanged="{Binding SurfacesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surfaces">
+                  <c:PropertyRow Label="{Tr 'Colours'}" IsChanged="{Binding SurfacesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surfaces">
                     <DockPanel>
-                      <Button x:Name="SurfacesButton" DockPanel.Dock="Right" Content="Change…">
+                      <Button x:Name="SurfacesButton" DockPanel.Dock="Right" Content="{Tr 'Change…'}">
                         <Button.Flyout>
                           <Flyout Placement="BottomEdgeAlignedRight">
                             <ScrollViewer MaxHeight="420">
@@ -65,7 +65,7 @@
                                 <ItemsControl.ItemTemplate>
                                   <DataTemplate x:DataType="vm:GroundColourRow">
                                     <c:PropertyRow Label="{Binding Name}" LabelWidth="140" IsChanged="{Binding IsChanged}" ResetCommand="{Binding ResetCommand}">
-                                      <Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton Colour="{Binding Pick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding Text, Mode=TwoWay}" ToolTip.Tip="As #RRGGBB" /></Grid>
+                                      <Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton Colour="{Binding Pick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding Text, Mode=TwoWay}" ToolTip.Tip="{Tr 'As #RRGGBB'}" /></Grid>
                                     </c:PropertyRow>
                                   </DataTemplate>
                                 </ItemsControl.ItemTemplate>
@@ -77,16 +77,16 @@
                       <TextBlock Text="{Binding SurfacesText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                     </DockPanel>
                   </c:PropertyRow>
-                  <c:PropertyRow Label="Variation" IsChanged="{Binding VariationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="variation"><c:NumberField x:Name="VariationField" Text="{Binding VariationText, Mode=TwoWay}" Slider="{Binding VariationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Lighter and darker spots, as real ground has" /></c:PropertyRow>
-                  <c:PropertyRow Label="Light on slopes" IsChanged="{Binding LightChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="light"><c:NumberField Text="{Binding LightText, Mode=TwoWay}" Slider="{Binding LightSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Slopes towards the north-west are lighter, others darker" /></c:PropertyRow>
-                  <c:PropertyRow Label="Roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads"><CheckBox x:Name="RoadsBox" Content="drawn into the picture" IsChecked="{Binding Roads, Mode=TwoWay}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Variation'}" IsChanged="{Binding VariationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="variation"><c:NumberField x:Name="VariationField" Text="{Binding VariationText, Mode=TwoWay}" Slider="{Binding VariationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Lighter and darker spots, as real ground has'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Light on slopes'}" IsChanged="{Binding LightChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="light"><c:NumberField Text="{Binding LightText, Mode=TwoWay}" Slider="{Binding LightSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Slopes towards the north-west are lighter, others darker'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Roads'}" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads"><CheckBox x:Name="RoadsBox" Content="{Tr 'drawn into the picture'}" IsChecked="{Binding Roads, Mode=TwoWay}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
-              <c:Section Title="Sea">
+              <c:Section Title="{Tr 'Sea'}">
                 <StackPanel>
-                  <c:PropertyRow Label="Shallow" IsChanged="{Binding ShallowChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="shallow"><Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton x:Name="ShallowButton" Colour="{Binding ShallowPick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding ShallowText, Mode=TwoWay}" ToolTip.Tip="As #RRGGBB" /></Grid></c:PropertyRow>
-                  <c:PropertyRow Label="Deep" IsChanged="{Binding DeepChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="deep"><Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton Colour="{Binding DeepPick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding DeepText, Mode=TwoWay}" ToolTip.Tip="As #RRGGBB" /></Grid></c:PropertyRow>
-                  <c:PropertyRow Label="Deep from" IsChanged="{Binding DeepFromChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="deepfrom"><c:NumberField Text="{Binding DeepFromText, Mode=TwoWay}" Slider="{Binding DeepFromSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="The depth from which the sea has its deep colour" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Shallow'}" IsChanged="{Binding ShallowChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="shallow"><Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton x:Name="ShallowButton" Colour="{Binding ShallowPick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding ShallowText, Mode=TwoWay}" ToolTip.Tip="{Tr 'As #RRGGBB'}" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Deep'}" IsChanged="{Binding DeepChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="deep"><Grid ColumnDefinitions="28,*" ColumnSpacing="4"><c:ColourButton Colour="{Binding DeepPick, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding DeepText, Mode=TwoWay}" ToolTip.Tip="{Tr 'As #RRGGBB'}" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Deep from'}" IsChanged="{Binding DeepFromChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="deepfrom"><c:NumberField Text="{Binding DeepFromText, Mode=TwoWay}" Slider="{Binding DeepFromSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'The depth from which the sea has its deep colour'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
               </StackPanel>

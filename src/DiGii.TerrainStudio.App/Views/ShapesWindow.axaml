@@ -4,7 +4,7 @@
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
         x:Class="DiGii.TerrainStudio.App.Views.ShapesWindow"
         x:DataType="vm:ShapesViewModel"
-        Title="Shapefiles" Width="1040" Height="736" MinWidth="820" MinHeight="600" ShowInTaskbar="False"
+        Title="{Tr 'Shapefiles'}" Width="1040" Height="736" MinWidth="820" MinHeight="600" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="112" /></Style>
@@ -22,7 +22,7 @@
     <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button MinHeight="24" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
+          <Button MinHeight="24" Content="{Tr 'Cancel'}" Command="{Binding CancelCommand}" IsCancel="True" />
           <Button x:Name="GoButton" MinHeight="24" Classes="primary" Content="{Binding GoText}" Command="{Binding GoCommand}" />
         </StackPanel>
         <TextBlock x:Name="SummaryText" Classes="muted" Text="{Binding Summary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
@@ -33,16 +33,16 @@
         <DockPanel>
           <Border DockPanel.Dock="Top" Padding="8" BorderBrush="#232323" BorderThickness="0,0,0,1">
             <DockPanel>
-              <Button x:Name="AddButton" DockPanel.Dock="Right" Margin="8,0,0,0" Content="Add files…" Command="{Binding AddFilesCommand}" IsVisible="{Binding IsImport}" />
+              <Button x:Name="AddButton" DockPanel.Dock="Right" Margin="8,0,0,0" Content="{Tr 'Add files…'}" Command="{Binding AddFilesCommand}" IsVisible="{Binding IsImport}" />
               <UniformGrid Rows="1" ColumnSpacing="1">
-                <Button x:Name="ImportPage" Classes="seg" Classes.on="{Binding IsImport}" Content="Import" Command="{Binding TurnCommand}" CommandParameter="import" />
-                <Button x:Name="ExportPage" Classes="seg" Classes.on="{Binding IsExport}" Content="Export" Command="{Binding TurnCommand}" CommandParameter="export" />
+                <Button x:Name="ImportPage" Classes="seg" Classes.on="{Binding IsImport}" Content="{Tr 'Import'}" Command="{Binding TurnCommand}" CommandParameter="import" />
+                <Button x:Name="ExportPage" Classes="seg" Classes.on="{Binding IsExport}" Content="{Tr 'Export'}" Command="{Binding TurnCommand}" CommandParameter="export" />
               </UniformGrid>
             </DockPanel>
           </Border>
           <ScrollViewer>
             <StackPanel>
-              <TextBlock Classes="muted" Text="Points, lines and areas drawn in QGIS, Terrain Builder or another program. Add the .shp files; what each becomes is set here." TextWrapping="Wrap" Margin="12,12" IsVisible="{Binding IsEmpty}" />
+              <TextBlock Classes="muted" Text="{Tr 'Points, lines and areas drawn in QGIS, Terrain Builder or another program. Add the .shp files; what each becomes is set here.'}" TextWrapping="Wrap" Margin="12,12" IsVisible="{Binding IsEmpty}" />
               <TextBlock Classes="warn" Text="{Binding Unread}" IsVisible="{Binding Unread, Converter={x:Static ObjectConverters.IsNotNull}}" TextWrapping="Wrap" Margin="12,8" />
               <ItemsControl x:Name="FileList" ItemsSource="{Binding Files}" IsVisible="{Binding IsImport}">
                 <ItemsControl.ItemTemplate>
@@ -65,31 +65,31 @@
                       </DockPanel>
                     </Border>
                       <StackPanel IsVisible="{Binding IsOn}" Margin="0,4,0,7">
-                        <c:PropertyRow Label="Becomes">
+                        <c:PropertyRow Label="{Tr 'Becomes'}">
                           <ItemsControl ItemsSource="{Binding Uses}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:ShapeUseItem"><Button Classes="seg" Classes.on="{Binding IsOn}" Content="{Binding Title}" Command="{Binding TakeCommand}" /></DataTemplate></ItemsControl.ItemTemplate>
                           </ItemsControl>
                         </c:PropertyRow>
-                        <c:PropertyRow Label="Recipe" IsVisible="{Binding IsZones}"><ComboBox ItemsSource="{Binding RecipeList.Options}" SelectedIndex="{Binding RecipeList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Fill them" IsVisible="{Binding HasFill}"><CheckBox Content="{Binding FillText}" IsChecked="{Binding FillThem, Mode=TwoWay}" /></c:PropertyRow>
-                        <c:PropertyRow Label="Fill" IsVisible="{Binding IsHeights}"><ComboBox ItemsSource="{x:Static vm:ShapeFileItem.Ways}" SelectedIndex="{Binding WayIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Height" IsVisible="{Binding HasHeight}"><ComboBox ItemsSource="{Binding HeightList.Options}" SelectedIndex="{Binding HeightList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Recipe'}" IsVisible="{Binding IsZones}"><ComboBox ItemsSource="{Binding RecipeList.Options}" SelectedIndex="{Binding RecipeList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Fill them'}" IsVisible="{Binding HasFill}"><CheckBox Content="{Binding FillText}" IsChecked="{Binding FillThem, Mode=TwoWay}" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Fill'}" IsVisible="{Binding IsHeights}"><ComboBox ItemsSource="{x:Static vm:ShapeFileItem.Ways}" SelectedIndex="{Binding WayIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Height'}" IsVisible="{Binding HasHeight}"><ComboBox ItemsSource="{Binding HeightList.Options}" SelectedIndex="{Binding HeightList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
                         <c:PropertyRow Label="" IsVisible="{Binding HasOwnHeight}"><c:NumberField Text="{Binding OwnHeight, Mode=TwoWay}" Unit="m" /></c:PropertyRow>
-                        <c:PropertyRow Label="Surface" IsVisible="{Binding IsGround}"><ComboBox ItemsSource="{Binding SurfaceList.Options}" SelectedIndex="{Binding SurfaceList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Uneven edge" IsVisible="{Binding IsGround}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"><CheckBox IsChecked="{Binding Uneven, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding UnevenBy, Mode=TwoWay}" Unit="m" IsEnabled="{Binding Uneven}" /></Grid></c:PropertyRow>
-                        <c:PropertyRow Label="Recipe" IsVisible="{Binding BecomesLines}"><ComboBox ItemsSource="{Binding LineList.Options}" SelectedIndex="{Binding LineList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Whole pieces" IsVisible="{Binding BecomesLines}"><CheckBox Content="corners are moved to fit" IsChecked="{Binding WholePieces, Mode=TwoWay}" /></c:PropertyRow>
-                        <c:PropertyRow Label="Type" IsVisible="{Binding IsRoads}"><ComboBox ItemsSource="{Binding RoadList.Options}" SelectedIndex="{Binding RoadList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Join roads" IsVisible="{Binding IsRoads}"><CheckBox Content="ends within 10 m" IsChecked="{Binding JoinRoads, Mode=TwoWay}" ToolTip.Tip="Ends that lie near another road are moved onto it" /></c:PropertyRow>
-                        <c:PropertyRow Label="Replace" IsVisible="{Binding HasReplace}"><CheckBox Content="{Binding ReplaceText}" IsChecked="{Binding ReplaceRoads, Mode=TwoWay}" /></c:PropertyRow>
-                        <c:PropertyRow Label="Model" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding ModelList.Options}" SelectedIndex="{Binding ModelList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" PlaceholderText="Choose a model" MaxDropDownHeight="420" IsTextSearchEnabled="True" /></c:PropertyRow>
-                        <c:PropertyRow Label="Turned" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding TurnedList.Options}" SelectedIndex="{Binding TurnedList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="Size" IsVisible="{Binding HasSizeList}"><ComboBox ItemsSource="{Binding SizeList.Options}" SelectedIndex="{Binding SizeList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                        <c:PropertyRow Label="{Binding SizeLabel}" IsVisible="{Binding HasSizes}"><Grid ColumnDefinitions="*,*" ColumnSpacing="4"><c:NumberField Text="{Binding SizeFrom, Mode=TwoWay}" Unit="to" /><c:NumberField Grid.Column="1" Text="{Binding SizeTo, Mode=TwoWay}" /></Grid></c:PropertyRow>
-                        <c:PropertyRow Label="Into layer" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding IntoList.Options}" SelectedIndex="{Binding IntoList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" /></c:PropertyRow>
-                        <c:PropertyRow Label="Name" IsVisible="{Binding HasName}"><ComboBox ItemsSource="{Binding NameList.Options}" SelectedIndex="{Binding NameList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" PlaceholderText="Choose a column" /></c:PropertyRow>
-                        <c:PropertyRow Label="Kind" IsVisible="{Binding IsPlaces}"><ComboBox ItemsSource="{Binding KindList.Options}" SelectedIndex="{Binding KindList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Surface'}" IsVisible="{Binding IsGround}"><ComboBox ItemsSource="{Binding SurfaceList.Options}" SelectedIndex="{Binding SurfaceList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Uneven edge'}" IsVisible="{Binding IsGround}"><Grid ColumnDefinitions="Auto,*" ColumnSpacing="6"><CheckBox IsChecked="{Binding Uneven, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding UnevenBy, Mode=TwoWay}" Unit="m" IsEnabled="{Binding Uneven}" /></Grid></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Recipe'}" IsVisible="{Binding BecomesLines}"><ComboBox ItemsSource="{Binding LineList.Options}" SelectedIndex="{Binding LineList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Whole pieces'}" IsVisible="{Binding BecomesLines}"><CheckBox Content="{Tr 'corners are moved to fit'}" IsChecked="{Binding WholePieces, Mode=TwoWay}" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Type'}" IsVisible="{Binding IsRoads}"><ComboBox ItemsSource="{Binding RoadList.Options}" SelectedIndex="{Binding RoadList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Join roads'}" IsVisible="{Binding IsRoads}"><CheckBox Content="{Tr 'ends within 10 m'}" IsChecked="{Binding JoinRoads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Ends that lie near another road are moved onto it'}" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Replace'}" IsVisible="{Binding HasReplace}"><CheckBox Content="{Binding ReplaceText}" IsChecked="{Binding ReplaceRoads, Mode=TwoWay}" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Model'}" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding ModelList.Options}" SelectedIndex="{Binding ModelList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" PlaceholderText="{Tr 'Choose a model'}" MaxDropDownHeight="420" IsTextSearchEnabled="True" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Turned'}" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding TurnedList.Options}" SelectedIndex="{Binding TurnedList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Size'}" IsVisible="{Binding HasSizeList}"><ComboBox ItemsSource="{Binding SizeList.Options}" SelectedIndex="{Binding SizeList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Binding SizeLabel}" IsVisible="{Binding HasSizes}"><Grid ColumnDefinitions="*,*" ColumnSpacing="4"><c:NumberField Text="{Binding SizeFrom, Mode=TwoWay}" Unit="{Tr 'to'}" /><c:NumberField Grid.Column="1" Text="{Binding SizeTo, Mode=TwoWay}" /></Grid></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Into layer'}" IsVisible="{Binding IsObjects}"><ComboBox ItemsSource="{Binding IntoList.Options}" SelectedIndex="{Binding IntoList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" MaxDropDownHeight="420" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Name'}" IsVisible="{Binding HasName}"><ComboBox ItemsSource="{Binding NameList.Options}" SelectedIndex="{Binding NameList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" PlaceholderText="{Tr 'Choose a column'}" /></c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Kind'}" IsVisible="{Binding IsPlaces}"><ComboBox ItemsSource="{Binding KindList.Options}" SelectedIndex="{Binding KindList.Index, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
                         <TextBlock Classes="warn" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" TextWrapping="Wrap" Margin="12,3,8,3" />
                       </StackPanel>
                     </StackPanel>
@@ -118,17 +118,17 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <c:Section Title="Where they lie" IsVisible="{Binding HasPlace}">
+              <c:Section Title="{Tr 'Where they lie'}" IsVisible="{Binding HasPlace}">
                 <StackPanel>
-                  <c:PropertyRow Label="Counted from"><ComboBox x:Name="OriginBox" ItemsSource="{Binding Origins}" SelectedIndex="{Binding OriginIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Terrain Builder adds 200,000 to the easting. Files drawn without that count from the corner." /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Counted from'}"><ComboBox x:Name="OriginBox" ItemsSource="{Binding Origins}" SelectedIndex="{Binding OriginIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'Terrain Builder adds 200,000 to the easting. Files drawn without that count from the corner.'}" /></c:PropertyRow>
                   <c:PropertyRow Label="" IsVisible="{Binding OriginNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock x:Name="OriginText" Classes="muted" Classes.warn="{Binding OriginIsWrong}" Text="{Binding OriginNote}" VerticalAlignment="Center" /></c:PropertyRow>
-                  <c:PropertyRow Label="Move by"><Grid ColumnDefinitions="*,*" ColumnSpacing="4"><c:NumberField Text="{Binding MoveEast, Mode=TwoWay}" Unit="m east" /><c:NumberField Grid.Column="1" Text="{Binding MoveNorth, Mode=TwoWay}" Unit="m north" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Move by'}"><Grid ColumnDefinitions="*,*" ColumnSpacing="4"><c:NumberField Text="{Binding MoveEast, Mode=TwoWay}" Unit="{Tr 'm east'}" /><c:NumberField Grid.Column="1" Text="{Binding MoveNorth, Mode=TwoWay}" Unit="{Tr 'm north'}" /></Grid></c:PropertyRow>
                 </StackPanel>
               </c:Section>
-              <c:Section Title="Written as" IsVisible="{Binding IsExport}">
+              <c:Section Title="{Tr 'Written as'}" IsVisible="{Binding IsExport}">
                 <StackPanel>
-                  <c:PropertyRow Label="Counted from"><ComboBox ItemsSource="{Binding Origins}" SelectedIndex="{Binding OriginIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="Terrain Builder adds 200,000 to the easting. Files drawn without that count from the corner." /></c:PropertyRow>
-                  <c:PropertyRow Label="Folder"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><TextBox x:Name="FolderBox" Text="{Binding Folder, Mode=TwoWay}" /><Button Grid.Column="1" Content="…" Command="{Binding BrowseFolderCommand}" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Counted from'}"><ComboBox ItemsSource="{Binding Origins}" SelectedIndex="{Binding OriginIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'Terrain Builder adds 200,000 to the easting. Files drawn without that count from the corner.'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Folder'}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><TextBox x:Name="FolderBox" Text="{Binding Folder, Mode=TwoWay}" /><Button Grid.Column="1" Content="…" Command="{Binding BrowseFolderCommand}" /></Grid></c:PropertyRow>
                 </StackPanel>
               </c:Section>
             </StackPanel>
@@ -140,8 +140,8 @@
         <DockPanel DockPanel.Dock="Top" Height="30" Margin="6,0,8,0">
           <TextBlock DockPanel.Dock="Right" x:Name="MessageText" Classes="muted" Classes.warn="{Binding MessageWarns}" Text="{Binding Message}" VerticalAlignment="Center" />
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Classes="tab" Classes.on="{Binding ShowsSatellite}" IsVisible="{Binding HasSatellite}" Content="Satellite" Command="{Binding ShowCommand}" CommandParameter="satellite" />
-            <Button Classes="tab" Classes.on="{Binding ShowsHeight}" Content="Height" Command="{Binding ShowCommand}" CommandParameter="height" />
+            <Button Classes="tab" Classes.on="{Binding ShowsSatellite}" IsVisible="{Binding HasSatellite}" Content="{Tr 'Satellite'}" Command="{Binding ShowCommand}" CommandParameter="satellite" />
+            <Button Classes="tab" Classes.on="{Binding ShowsHeight}" Content="{Tr 'Height'}" Command="{Binding ShowCommand}" CommandParameter="height" />
           </StackPanel>
         </DockPanel>
         <Border DockPanel.Dock="Bottom" Height="176" BorderBrush="#1F1F1F" BorderThickness="0,1,0,0">

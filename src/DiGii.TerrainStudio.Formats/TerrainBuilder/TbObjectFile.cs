@@ -29,7 +29,7 @@ public static class TbObjectFile
             if (line.Length == 0) continue;
             var parts = line.Split(';');
             if (parts.Length < 8)
-                throw new FormatException($"Line {n}: expected 8 fields separated by ';', found {parts.Length}.");
+                throw new FormatException(Tr($"Line {n}: expected 8 fields separated by ';', found {parts.Length}."));
             result.Add(new TbObjectLine(
                 parts[0].Trim().Trim('"'),
                 D(parts[1], n), D(parts[2], n), D(parts[3], n), D(parts[4], n), D(parts[5], n), D(parts[6], n), D(parts[7], n)));
@@ -54,6 +54,6 @@ public static class TbObjectFile
     private static double D(string s, int line)
     {
         if (double.TryParse(s.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var d)) return d;
-        throw new FormatException($"Line {line}: '{s}' is not a number.");
+        throw new FormatException(Tr($"Line {line}: '{s}' is not a number."));
     }
 }

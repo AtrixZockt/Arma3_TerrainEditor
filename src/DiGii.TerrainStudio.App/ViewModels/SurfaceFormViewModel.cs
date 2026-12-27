@@ -46,8 +46,8 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         foreach (var c in Choices.ToList()) c.Picture = await Task.Run(() => SurfacePictures.Read(drive, c.Surface.Texture!));
     }
 
-    public string Title => edited is null ? "Add surface" : "Edit surface";
-    public string OkText => edited is null ? "Add" : "Apply";
+    public string Title => edited is null ? Tr("Add surface") : Tr("Edit surface");
+    public string OkText => edited is null ? Tr("Add") : Tr("Apply");
 
     /// <summary>The project knows a surface by its name, so that of one already in use stays.</summary>
     public bool CanName => edited is null;
@@ -104,12 +104,12 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
     {
         get
         {
-            if (Name.Trim().Length == 0) return HasChoices ? "Choose a surface" : "It needs a name";
-            if (CanName && !System.Text.RegularExpressions.Regex.IsMatch(Name.Trim(), "^[A-Za-z_][A-Za-z0-9_]*$")) return "Letters, digits and _ only: the name is a class in layers.cfg";
-            if (others.Any(s => Same(s.Name, Name.Trim()))) return "There is a surface with this name";
-            if (Rgb is not { } c) return "The colour needs three numbers from 0 to 255";
-            if (others.FirstOrDefault(s => (s.Red, s.Green, s.Blue) == c) is { } same) return $"{same.Name} has this colour in the mask";
-            return Texture.Trim().Length == 0 ? "It needs a picture" : null;
+            if (Name.Trim().Length == 0) return HasChoices ? Tr("Choose a surface") : Tr("It needs a name");
+            if (CanName && !System.Text.RegularExpressions.Regex.IsMatch(Name.Trim(), "^[A-Za-z_][A-Za-z0-9_]*$")) return Tr("Letters, digits and _ only: the name is a class in layers.cfg");
+            if (others.Any(s => Same(s.Name, Name.Trim()))) return Tr("There is a surface with this name");
+            if (Rgb is not { } c) return Tr("The colour needs three numbers from 0 to 255");
+            if (others.FirstOrDefault(s => (s.Red, s.Green, s.Blue) == c) is { } same) return Tr($"{same.Name} has this colour in the mask");
+            return Texture.Trim().Length == 0 ? Tr("It needs a picture") : null;
         }
     }
     public bool HasProblem => Problem is not null;

@@ -150,8 +150,8 @@ public sealed partial class TerrainViewport
         if (Session is not { } s) return;
         if (s.RoadTool == RoadTool.Way) { if (roadPointMoved) s.FindWay(); }
         else if (cancel) s.CancelRoadLine();
-        else if (roadPointAdded) s.EndRoadLine("Add road point");
-        else if (roadPointMoved) s.EndRoadLine("Move road point");
+        else if (roadPointAdded) s.EndRoadLine(Tr("Add road point"));
+        else if (roadPointMoved) s.EndRoadLine(Tr("Move road point"));
     }
 
     /// <summary>A click beside the points and the line: the road there is worked on, or none.</summary>

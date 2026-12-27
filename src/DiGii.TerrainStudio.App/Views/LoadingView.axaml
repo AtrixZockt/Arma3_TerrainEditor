@@ -10,7 +10,7 @@
   <Border Padding="16,12,16,14" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}"
           BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
     <StackPanel Spacing="8" Width="320">
-      <TextBlock Classes="strong" Text="Opening terrain" />
+      <TextBlock Classes="strong" Text="{Tr 'Opening terrain'}" />
       <ProgressBar IsIndeterminate="True" Height="3" MinHeight="3" Foreground="{DynamicResource StudioLineBrush}" Background="{DynamicResource StudioFieldBrush}" />
       <TextBlock Text="{Binding Session.LoadingText}" Classes="muted" TextTrimming="CharacterEllipsis" />
     </StackPanel>

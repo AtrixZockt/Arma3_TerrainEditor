@@ -27,17 +27,17 @@ public sealed class RecentItem
         var old = entry.Detail.Split(" · ");
         SizeText = entry.SizeMeters > 0 ? (entry.SizeMeters / 1000).ToString("0.###", Inv) + " km" : old.Length > 1 ? old[0] : "";
         ObjectsText = entry.SizeMeters > 0 ? entry.Objects.ToString("N0", Inv) : old.Length > 1 ? old[1].Replace(" objects", "") : "";
-        var facts = new List<FactRow> { new("Size", SizeText.Length > 0 ? SizeText + " square" : "") };
+        var facts = new List<FactRow> { new(Tr("Size"), SizeText.Length > 0 ? SizeText + Tr(" square") : "") };
         if (entry.SizeMeters > 0)
         {
-            facts.Add(new("Heights", string.Create(Inv, $"{entry.HeightGrid} × {entry.HeightGrid} at {entry.HeightCell:0.###} m")));
-            facts.Add(new("Lowest, highest", string.Create(Inv, $"{entry.Lowest:0.0} to {entry.Highest:0.0} m").Replace('-', '−')));
-            if (entry.Tiles > 0) facts.Add(new("Satellite tiles", $"{entry.Tiles} × {entry.Tiles}"));
+            facts.Add(new(Tr("Heights"), Tr($"{entry.HeightGrid} × {entry.HeightGrid} at {entry.HeightCell:0.###} m")));
+            facts.Add(new(Tr("Lowest, highest"), Tr($"{entry.Lowest:0.0} to {entry.Highest:0.0} m").Replace('-', '−')));
+            if (entry.Tiles > 0) facts.Add(new(Tr("Satellite tiles"), $"{entry.Tiles} × {entry.Tiles}"));
         }
-        facts.Add(new("Objects", ObjectsText));
-        if (entry.Layers > 0 && !IsWrp) facts.Add(new("Object layers", entry.Layers.ToString(Inv)));
-        if (entry.Libraries > 0) facts.Add(new("Template libraries", entry.Libraries.ToString(Inv)));
-        facts.Add(new("File", entry.Path));
+        facts.Add(new(Tr("Objects"), ObjectsText));
+        if (entry.Layers > 0 && !IsWrp) facts.Add(new(Tr("Object layers"), entry.Layers.ToString(Inv)));
+        if (entry.Libraries > 0) facts.Add(new(Tr("Template libraries"), entry.Libraries.ToString(Inv)));
+        facts.Add(new(Tr("File"), entry.Path));
         Facts = facts.Where(f => f.Value.Length > 0).ToArray();
     }
 
@@ -53,15 +53,15 @@ public sealed class RecentItem
     public string ObjectsText { get; }
     public string Kind => System.IO.Path.GetExtension(Entry.Path).ToLowerInvariant() switch
     {
-        ".dtsproj" => "Terrain Studio project",
-        ".tv4p" => "Terrain Builder project",
+        ".dtsproj" => Tr("Terrain Studio project"),
+        ".tv4p" => Tr("Terrain Builder project"),
         _ => "WRP",
     };
     public string OpenedText => (DateTime.Today - Entry.Opened.Date).Days switch
     {
-        0 => "Today, " + Entry.Opened.ToString("HH:mm", Inv),
-        1 => "Yesterday, " + Entry.Opened.ToString("HH:mm", Inv),
-        _ => Entry.Opened.ToString(Entry.Opened.Year == DateTime.Today.Year ? "d MMM" : "d MMM yyyy", Inv),
+        0 => Tr("Today, ") + Entry.Opened.ToString("HH:mm", Inv),
+        1 => Tr("Yesterday, ") + Entry.Opened.ToString("HH:mm", Inv),
+        _ => Entry.Opened.ToString(Entry.Opened.Year == DateTime.Today.Year ? Tr("d MMM") : Tr("d MMM yyyy"), Texts.Culture),
     };
     public IReadOnlyList<FactRow> Facts { get; }
 }
@@ -100,7 +100,7 @@ public sealed partial class StartViewModel : ObservableObject
     public string Version { get; } = "Terrain Studio " + UpdatesViewModel.Version;
 
     public string DriveText => session.Settings.EffectiveProjectDrive() is { } d
-        ? (d.Length > 3 ? d.TrimEnd('\\', '/') : d) : "not found";
+        ? (d.Length > 3 ? d.TrimEnd('\\', '/') : d) : Tr("not found");
     public bool DriveFound => session.Settings.EffectiveProjectDrive() is not null;
 
     public void RefreshRecent()

@@ -31,21 +31,21 @@ public sealed partial class EditorSession
         if (IsGroundAsItsTiles(t)) return true;
         if (OwnLayersFolder is not { } folder || t.Drive is null || t.World.AddonPath is null)
         {
-            Warn("The layers of the ground were not generated: the terrain needs the project drive and an addon path for that.");
+            Warn(Tr("The layers of the ground were not generated: the terrain needs the project drive and an addon path for that."));
             return true;
         }
-        if (await PlanLayersAsync(folder, everything: false) is not { } plan) return await d.ChooseAsync("Export WRP", "The ground could not be compared with the terrain's tiles; the console says why. Export the WRP without them?", "Export the WRP", "Don't export") == true;
+        if (await PlanLayersAsync(folder, everything: false) is not { } plan) return await d.ChooseAsync(Tr("Export WRP"), Tr("The ground could not be compared with the terrain's tiles; the console says why. Export the WRP without them?"), Tr("Export the WRP"), Tr("Don't export")) == true;
         if (plan.Nothing)
         {
             // The tiles are up to date, though the WRP may still name others.
             t.World.Surfaces = plan.Grid;
             return true;
         }
-        var text = (t.World.Surfaces is null || plan.MakesSatellite ? "The ground of this terrain has no tiles yet, and without them it has no texture in the game." : plan.NewPicture is not null ? "The terrain has a new satellite picture, which its tiles do not hold yet." : "The ground was changed since its tiles were generated.")
-            + $"\n\nWrite {Files(plan)} into {folder}?"
-            + (plan.MakesSatellite ? "\n\nThe terrain has no satellite picture yet. One is made from the colours of the surfaces." : "")
-            + (Directory.Exists(folder) && !plan.MakesSatellite ? "\n\nFiles that are replaced are copied first." : "");
-        return await d.ChooseAsync("Export WRP", text, "Write tiles and WRP", "Only the WRP") switch
+        var text = (t.World.Surfaces is null || plan.MakesSatellite ? Tr("The ground of this terrain has no tiles yet, and without them it has no texture in the game.") : plan.NewPicture is not null ? Tr("The terrain has a new satellite picture, which its tiles do not hold yet.") : Tr("The ground was changed since its tiles were generated."))
+            + Tr($"\n\nWrite {Files(plan)} into {folder}?")
+            + (plan.MakesSatellite ? Tr("\n\nThe terrain has no satellite picture yet. One is made from the colours of the surfaces.") : "")
+            + (Directory.Exists(folder) && !plan.MakesSatellite ? Tr("\n\nFiles that are replaced are copied first.") : "");
+        return await d.ChooseAsync(Tr("Export WRP"), text, Tr("Write tiles and WRP"), Tr("Only the WRP")) switch
         {
             true => await WriteLayersAsync(t, plan),
             false => OnlyWrp(),
@@ -54,21 +54,21 @@ public sealed partial class EditorSession
 
         bool OnlyWrp()
         {
-            Warn("The ground in the game will be as its tiles still show it: they were not written.");
+            Warn(Tr("The ground in the game will be as its tiles still show it: they were not written."));
             return true;
         }
     }
 
     private bool IsOwnFolder(string folder) => OwnLayersFolder is { } own && string.Equals(Path.GetFullPath(own).TrimEnd('\\'), Path.GetFullPath(folder).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
 
-    private static string Files(LayerPlan p) => string.Create(CultureInfo.InvariantCulture, $"{p.Changed:N0} tile{(p.Changed == 1 ? "" : "s")} and {p.MaterialFiles:N0} material{(p.MaterialFiles == 1 ? "" : "s")}");
+    private static string Files(LayerPlan p) => Tr($"{p.Changed:N0} tile{(p.Changed == 1 ? "" : "s")} and {p.MaterialFiles:N0} material{(p.MaterialFiles == 1 ? "" : "s")}");
 
     /// <summary>Generates all layers into a folder: another one to look at or to copy, or the terrain's own.</summary>
     public async Task AskGenerateLayersAsync()
     {
         if (Terrain is not { } t || Dialogs is not { } d) return;
-        if (await d.OpenFolderAsync("Generate layers into") is not { } folder) return;
-        if (IsOwnFolder(folder) && !await d.ConfirmAsync("Generate layers", $"This is the terrain's own folder. Write all its tiles anew? The files there are copied first.\n\nExport the WRP afterwards: the two belong together.", "Write all tiles")) return;
+        if (await d.OpenFolderAsync(Tr("Generate layers into")) is not { } folder) return;
+        if (IsOwnFolder(folder) && !await d.ConfirmAsync(Tr("Generate layers"), Tr($"This is the terrain's own folder. Write all its tiles anew? The files there are copied first.\n\nExport the WRP afterwards: the two belong together."), Tr("Write all tiles"))) return;
         if (await PlanLayersAsync(folder, everything: true) is { } plan && Terrain == t) await WriteLayersAsync(t, plan);
     }
 
@@ -80,7 +80,7 @@ public sealed partial class EditorSession
         var (copy, world) = (mask.Copy(), t.World.Snapshot());
         var options = new LayerOptions { ColourSatellite = Paint.ColourSatellite, Colours = SatelliteColours, BackupFolder = BackupFolder, KeepBackups = Settings.BackupsKept, Everything = everything };
         IsLoading = true;
-        LoadingText = "Comparing the ground with its tiles";
+        LoadingText = Tr("Comparing the ground with its tiles");
         try
         {
             var progress = new Progress<string>(m => LoadingText = m);
@@ -88,7 +88,7 @@ public sealed partial class EditorSession
         }
         catch (Exception e)
         {
-            Error("Could not compare the ground with its tiles: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            Error(Tr("Could not compare the ground with its tiles: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
             return null;
         }
         finally { IsLoading = false; }
@@ -97,7 +97,7 @@ public sealed partial class EditorSession
     internal async Task<bool> WriteLayersAsync(LoadedTerrain t, LayerPlan plan)
     {
         IsLoading = true;
-        LoadingText = "Writing tiles";
+        LoadingText = Tr("Writing tiles");
         try
         {
             var progress = new Progress<string>(m => LoadingText = m);
@@ -115,9 +115,9 @@ public sealed partial class EditorSession
                 var set = SatelliteTileScanner.Scan(plan.Folder);
                 return (r, set is null ? null : SatelliteTextureLoader.Load(set, t.Drive!).Textures, set);
             });
-            foreach (var n in report.Notes) Warn("Layers: " + n);
-            Info(string.Create(CultureInfo.InvariantCulture, $"Generated {report.MaskTiles:N0} mask tiles, {report.SatelliteTiles:N0} satellite tiles and {report.Materials:N0} materials in {plan.Folder} ({report.Time.TotalSeconds:0.0} s)"));
-            if (report.Backup is not null) Info("The tiles that were there before are kept in " + report.Backup);
+            foreach (var n in report.Notes) Warn(Tr("Layers: ") + n);
+            Info(Tr($"Generated {report.MaskTiles:N0} mask tiles, {report.SatelliteTiles:N0} satellite tiles and {report.Materials:N0} materials in {plan.Folder} ({report.Time.TotalSeconds:0.0} s)"));
+            if (report.Backup is not null) Info(Tr("The tiles that were there before are kept in ") + report.Backup);
             if (Terrain != t || !own) return Terrain == t;
 
             // From here on these are the tiles of the open terrain.
@@ -141,7 +141,7 @@ public sealed partial class EditorSession
         }
         catch (Exception e)
         {
-            Error("Could not generate the layers: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            Error(Tr("Could not generate the layers: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
             return false;
         }
         finally { IsLoading = false; }

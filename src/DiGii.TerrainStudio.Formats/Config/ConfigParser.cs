@@ -241,7 +241,7 @@ public static class ConfigParser
             if (tok != token) throw Error($"expected '{token}' but found '{tok ?? "end of file"}'");
         }
 
-        public FormatException Error(string message) => new($"Config line {line}: {message}");
+        public FormatException Error(string message) => new(Tr($"Config line {line}: {message}"));
 
         private string? Read(out bool isString)
         {

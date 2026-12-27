@@ -138,41 +138,41 @@ public sealed record Mapframe
         void Warn(string m) => list.Add(new MapframeProblem(false, m));
 
         if (!GridSizes.Contains(GridSize))
-            Error($"The height grid must be one of {string.Join(", ", GridSizes)} samples per side.");
+            Error(Tr($"The height grid must be one of {string.Join(", ", GridSizes)} samples per side."));
         if (CellSize <= 0 || double.IsNaN(CellSize))
-            Error("The height cell must be larger than 0 m.");
+            Error(Tr("The height cell must be larger than 0 m."));
         else if (CellSize < 1)
-            Warn($"A {CellSize:0.###} m height cell is very fine: the terrain is only {SizeMeters / 1000:0.##} km across.");
+            Warn(Tr($"A {CellSize:0.###} m height cell is very fine: the terrain is only {SizeMeters / 1000:0.##} km across."));
         else if (CellSize > 25)
-            Warn($"A {CellSize:0.###} m height cell is coarse: slopes and roads will look stepped.");
+            Warn(Tr($"A {CellSize:0.###} m height cell is coarse: slopes and roads will look stepped."));
 
         if (LandRange < 16 || (LandRange & (LandRange - 1)) != 0)
-            Error("The texture layer must have a power of two of cells per side (128, 256, 512, ...).");
+            Error(Tr("The texture layer must have a power of two of cells per side (128, 256, 512, ...)."));
         else if (LandRange > GridSize)
-            Error("A texture layer cell cannot be smaller than a height cell.");
+            Error(Tr("A texture layer cell cannot be smaller than a height cell."));
         else if (TextureLayerSize < 20 || TextureLayerSize > 80)
-            Warn($"Texture layer cells of {TextureLayerSize:0.##} m are unusual; Arma's own terrains use 30 to 50 m.");
+            Warn(Tr($"Texture layer cells of {TextureLayerSize:0.##} m are unusual; Arma's own terrains use 30 to 50 m."));
 
         if (SatelliteResolution <= 0 || double.IsNaN(SatelliteResolution))
         {
-            Error("The satellite resolution must be larger than 0 m per pixel.");
+            Error(Tr("The satellite resolution must be larger than 0 m per pixel."));
             return list;
         }
         if (ImageSizePx > 40_960)
-            Warn($"The satellite image would be {ImageSizePx:N0} px per side; that needs a lot of memory and disk.");
+            Warn(Tr($"The satellite image would be {ImageSizePx:N0} px per side; that needs a lot of memory and disk."));
 
         if (!TileSizes.Contains(TileSize))
-            Error($"The tile size must be one of {string.Join(", ", TileSizes)} px.");
+            Error(Tr($"The tile size must be one of {string.Join(", ", TileSizes)} px."));
         if (DesiredOverlap < 0 || DesiredOverlap >= TileSize / 4)
-            Error($"The overlap must be between 0 and {TileSize / 4 - 1} px.");
+            Error(Tr($"The overlap must be between 0 and {TileSize / 4 - 1} px."));
 
         double cellPx = TextureLayerSize / SatelliteResolution;
         if (Math.Abs(cellPx - Math.Round(cellPx)) > 1e-6)
-            Error($"A texture layer cell is {cellPx:0.###} px at {SatelliteResolution:0.###} m per pixel; it must be a whole number of pixels.");
+            Error(Tr($"A texture layer cell is {cellPx:0.###} px at {SatelliteResolution:0.###} m per pixel; it must be a whole number of pixels."));
 
         var tiles = Tiles;
         if (!tiles.IsValid)
-            Error($"A {TileSize} px tile covers fewer than 4 texture layer cells of {TextureLayerSize:0.##} m; choose a larger tile or a finer satellite resolution.");
+            Error(Tr($"A {TileSize} px tile covers fewer than 4 texture layer cells of {TextureLayerSize:0.##} m; choose a larger tile or a finer satellite resolution."));
         return list;
     }
 }

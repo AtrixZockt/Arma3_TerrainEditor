@@ -20,10 +20,10 @@ public static class HeightmapWriter
         ".xyz" or ".txt" => WriteXyz(path, heights, frame),
         ".png" => WritePng(path, heights),
         ".tif" or ".tiff" => WriteTiff(path, heights, frame),
-        var ext => throw new NotSupportedException($"Heights cannot be written as {ext}. Use ASC, XYZ, PNG or GeoTIFF."),
+        var ext => throw new NotSupportedException(Tr($"Heights cannot be written as {ext}. Use ASC, XYZ, PNG or GeoTIFF.")),
     };
 
-    private static string Size(HeightField h) => $"{h.SamplesX:N0} × {h.SamplesZ:N0}, {h.CellSize.ToString("0.###", CultureInfo.InvariantCulture)} m cells";
+    private static string Size(HeightField h) => Tr($"{h.SamplesX:N0} × {h.SamplesZ:N0}, {h.CellSize.ToString("0.###", CultureInfo.InvariantCulture)} m cells");
 
     /// <summary>The first row is the northern edge; xllcorner is where the first sample lies, as Terrain Builder has it.</summary>
     private static string WriteAsc(string path, HeightField h, Mapframe frame)
@@ -63,13 +63,13 @@ public static class HeightmapWriter
             for (int i = 0; i < h.SamplesX; i++)
                 grey[i + (h.SamplesZ - 1 - j) * h.SamplesX] = (ushort)MathF.Round((h[i, j] - low) / span * ushort.MaxValue);
         PngWriter.WriteGray16(path, grey, h.SamplesX, h.SamplesZ);
-        return string.Create(CultureInfo.InvariantCulture, $"{Size(h)}. Black is {low:0.###} m, white {high:0.###} m: whoever reads the picture has to be told");
+        return Tr($"{Size(h)}. Black is {low:0.###} m, white {high:0.###} m: whoever reads the picture has to be told");
     }
 
     private static string WriteTiff(string path, HeightField h, Mapframe frame)
     {
         GeoTiffTags.Register();
-        using var tif = Tiff.Open(path, "w") ?? throw new IOException("The file cannot be written.");
+        using var tif = Tiff.Open(path, "w") ?? throw new IOException(Tr("The file cannot be written."));
         tif.SetField(TiffTag.IMAGEWIDTH, h.SamplesX);
         tif.SetField(TiffTag.IMAGELENGTH, h.SamplesZ);
         tif.SetField(TiffTag.BITSPERSAMPLE, 32);
@@ -87,7 +87,7 @@ public static class HeightmapWriter
         for (int j = h.SamplesZ - 1, y = 0; j >= 0; j--, y++)
         {
             System.Runtime.InteropServices.MemoryMarshal.AsBytes(h.Heights.Slice(j * h.SamplesX, h.SamplesX)).CopyTo(row);
-            if (!tif.WriteScanline(row, y)) throw new IOException("The file cannot be written.");
+            if (!tif.WriteScanline(row, y)) throw new IOException(Tr("The file cannot be written."));
         }
         return Size(h);
     }

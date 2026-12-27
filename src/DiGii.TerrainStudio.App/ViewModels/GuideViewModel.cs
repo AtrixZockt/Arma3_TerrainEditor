@@ -20,7 +20,7 @@ public sealed partial class GuideViewModel : ObservableObject
     public GuideViewModel(EditorSession session, IFileDialogs? dialogs, Guide? guide = null)
     {
         this.dialogs = dialogs;
-        this.guide = guide ?? Guide.Load();
+        this.guide = guide ?? Guide.Load(Texts.Language);
         Session = session;
         page = this.guide.Pages[0];
         Contents = List();

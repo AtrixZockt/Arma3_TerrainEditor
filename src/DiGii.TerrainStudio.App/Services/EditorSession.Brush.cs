@@ -91,7 +91,7 @@ public sealed partial class EditorSession
         var item = template is not null ? BrushItem.From(template) : new BrushItem { Name = name, Path = ModelLibrary.Normalize(path) };
         if (Has(mix, item.Path, item.Name))
         {
-            Info($"{item.Name} is in the mix already.");
+            Info(Tr($"{item.Name} is in the mix already."));
             return false;
         }
         item.Share = mix.Items.Count > 0 ? mix.Items.Average(i => i.Share) : 50;
@@ -108,17 +108,17 @@ public sealed partial class EditorSession
     /// </summary>
     internal int AddSelectionTo(BrushSettings mix)
     {
-        if (Terrain is not { } t || selection.Count == 0) { Warn("Select some objects in the scene first: their models then join the mix."); return 0; }
+        if (Terrain is not { } t || selection.Count == 0) { Warn(Tr("Select some objects in the scene first: their models then join the mix.")); return 0; }
         var groups = selection.GroupBy(k => t.World.Objects[k].ModelIndex).OrderByDescending(g => g.Count()).ToList();
         var fresh = groups.Where(g => !Has(mix, t.World.Models[g.Key].Path, null)).ToList();
-        if (fresh.Count == 0) { Info("The models of the selected objects are in the mix already."); return 0; }
+        if (fresh.Count == 0) { Info(Tr("The models of the selected objects are in the mix already.")); return 0; }
         float average = mix.Items.Count > 0 ? mix.Items.Average(i => i.Share) : 0, count = fresh.Sum(g => g.Count());
         foreach (var g in fresh)
         {
             var m = t.World.Models[g.Key];
             mix.Items.Add(new BrushItem { Name = m.Name, Path = m.Path, Share = average > 0 ? average : MathF.Max(0.5f, 100 * g.Count() / count) });
         }
-        Info(fresh.Count == 1 ? $"Added {t.World.Models[fresh[0].Key].Name} to the mix." : $"Added {fresh.Count} models to the mix.");
+        Info(fresh.Count == 1 ? Tr($"Added {t.World.Models[fresh[0].Key].Name} to the mix.") : Tr($"Added {fresh.Count} models to the mix."));
         return fresh.Count;
     }
 
@@ -199,19 +199,19 @@ public sealed partial class EditorSession
     /// <summary>Why the brush cannot work now, or null.</summary>
     public string? BrushProblem(BrushMode mode = BrushMode.Paint)
     {
-        if (Terrain is not { } t) return "No terrain open";
+        if (Terrain is not { } t) return Tr("No terrain open");
         var layer = t.World.Layers[ActiveLayer];
         if (mode != BrushMode.EraseMix)
         {
-            if (layer.Locked) return $"Layer {layer.Name} is locked";
-            if (!layer.Visible) return $"Layer {layer.Name} is hidden";
+            if (layer.Locked) return Tr($"Layer {layer.Name} is locked");
+            if (!layer.Visible) return Tr($"Layer {layer.Name} is hidden");
         }
         if (mode == BrushMode.EraseLayer) return null;
-        if (mode == BrushMode.Paint && !SurfacesKnown(Brush)) return "Reading the surfaces of the ground…";
-        if (mode == BrushMode.Paint && Brush.AsksForSurface && Mask is null) return "The surfaces of the ground could not be read";
+        if (mode == BrushMode.Paint && !SurfacesKnown(Brush)) return Tr("Reading the surfaces of the ground…");
+        if (mode == BrushMode.Paint && Brush.AsksForSurface && Mask is null) return Tr("The surfaces of the ground could not be read");
         if (mode == BrushMode.Paint && Brush.SurfaceProblem(t.World) is { } surfaces) return surfaces;
-        if (Brush.Items.Count == 0) return "The brush is empty: drag models from Assets into it";
-        if (!Brush.Items.Any(i => i.Share > 0 && BrushModel(i) is not null)) return "None of the brush's models can be placed";
+        if (Brush.Items.Count == 0) return Tr("The brush is empty: drag models from Assets into it");
+        if (!Brush.Items.Any(i => i.Share > 0 && BrushModel(i) is not null)) return Tr("None of the brush's models can be placed");
         return null;
     }
 
@@ -231,12 +231,12 @@ public sealed partial class EditorSession
         if (Terrain is not { } t) { BrushText = ""; return []; }
         if (BrushProblem(mode) is { } problem) { BrushText = problem; return []; }
         string layer = t.World.Layers[ActiveLayer].Name;
-        if (mode == BrushMode.EraseMix) { BrushText = "Erases the brush's models from all open layers"; return []; }
-        if (mode == BrushMode.EraseLayer) { BrushText = $"Erases everything in {layer}"; return []; }
-        if (ground is not { } g) { BrushText = $"Paints into {layer}"; return []; }
+        if (mode == BrushMode.EraseMix) { BrushText = Tr("Erases the brush's models from all open layers"); return []; }
+        if (mode == BrushMode.EraseLayer) { BrushText = Tr($"Erases everything in {layer}"); return []; }
+        if (ground is not { } g) { BrushText = Tr($"Paints into {layer}"); return []; }
         var at = new Vector2(g.X, g.Z);
         var placed = BrushOn(t.World).Fill(Brush, BrushModels(), at, at, brushSeed);
-        BrushText = $"{placed.Count:N0} object{(placed.Count == 1 ? "" : "s")} under the brush, into {layer}";
+        BrushText = Tr($"{placed.Count:N0} object{(placed.Count == 1 ? "" : "s")} under the brush, into {layer}");
         return placed;
     }
 
@@ -284,7 +284,7 @@ public sealed partial class EditorSession
         s.Last = to;
         if (changed.Count > 0) ObjectsChanged?.Invoke(new ObjectChange(changed, Structure: true));
         int n = s.Mode == BrushMode.Paint ? world.Objects.Count - s.First : s.Erased.Count;
-        BrushText = $"{(s.Mode == BrushMode.Paint ? "Painted" : "Erased")} {n:N0} object{(n == 1 ? "" : "s")}, {(s.Mode == BrushMode.EraseMix ? "all open layers" : world.Layers[s.Layer].Name)}";
+        BrushText = Tr($"{(s.Mode == BrushMode.Paint ? Tr("Painted") : Tr("Erased"))} {n:N0} object{(n == 1 ? "" : "s")}, {(s.Mode == BrushMode.EraseMix ? Tr("all open layers") : world.Layers[s.Layer].Name)}");
     }
 
     private Func<WorldObject, bool> EraseFilter(Stroke s)
@@ -306,12 +306,12 @@ public sealed partial class EditorSession
         if (s.Mode == BrushMode.Paint && added > 0)
         {
             brushSeed = brushSeed * 6364136223846793005 + 1442695040888963407; // the next stroke scatters anew
-            History.Record(AddObjects.Added(added == 1 ? "Paint object" : $"Paint {added:N0} objects", t.World, s.First), new ObjectChange(Enumerable.Range(s.First, added).ToArray(), Structure: true));
+            History.Record(AddObjects.Added(added == 1 ? Tr("Paint object") : Tr($"Paint {added:N0} objects"), t.World, s.First), new ObjectChange(Enumerable.Range(s.First, added).ToArray(), Structure: true));
         }
         else if (s.Erased.Count > 0)
         {
             var erased = s.Erased.ToArray();
-            History.Record(new DeleteObjects(erased, "Erase"), new ObjectChange(erased, Structure: true));
+            History.Record(new DeleteObjects(erased, Tr("Erase")), new ObjectChange(erased, Structure: true));
         }
         SaveBrush();
     }
@@ -322,7 +322,7 @@ public sealed partial class EditorSession
         if (stroke is not { } s || Terrain is not { } t) { stroke = null; return; }
         stroke = null;
         IEdit? edit = s.Mode == BrushMode.Paint
-            ? t.World.Objects.Count > s.First ? AddObjects.Added("Paint", t.World, s.First) : null
+            ? t.World.Objects.Count > s.First ? AddObjects.Added(Tr("Paint"), t.World, s.First) : null
             : s.Erased.Count > 0 ? new DeleteObjects(s.Erased.ToArray()) : null;
         if (edit is null) return;
         var change = edit.Revert(t.World);

@@ -24,7 +24,7 @@ public static class ModelBoundsReader
             var info = new FileInfo(file);
             if (!info.Exists)
             {
-                model.Problem = "not found on " + drive.Root;
+                model.Problem = Tr("not found on ") + drive.Root;
                 continue;
             }
             if (cache.TryGetValue(Key(file), out var e) && e.Length == info.Length && e.Ticks == info.LastWriteTimeUtc.Ticks)
@@ -60,7 +60,7 @@ public static class ModelBoundsReader
         var file = drive.Resolve(model.Path);
         if (!File.Exists(file))
         {
-            model.Problem = "not found on " + drive.Root;
+            model.Problem = Tr("not found on ") + drive.Root;
             return;
         }
         try
@@ -76,7 +76,7 @@ public static class ModelBoundsReader
         }
         catch (Exception ex)
         {
-            model.Problem = "unreadable: " + ex.Message;
+            model.Problem = Tr("unreadable: ") + ex.Message;
         }
     }
 

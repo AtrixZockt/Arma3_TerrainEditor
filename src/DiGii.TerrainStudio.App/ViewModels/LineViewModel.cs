@@ -46,7 +46,7 @@ public sealed class LinePartViewModel(LineViewModel owner, string name, string t
             paths.Clear();
             paths.AddRange(now);
             Models.Clear();
-            foreach (var p in now) Models.Add(p is null ? "None" : LineViewModel.NameOf(p));
+            foreach (var p in now) Models.Add(p is null ? Tr("None") : LineViewModel.NameOf(p));
             relisting = false;
         }
         OnPropertyChanged(string.Empty);
@@ -58,7 +58,7 @@ public sealed class LineGapViewModel(LineViewModel owner, EditorSession session,
 {
     private LineGap Gap => session.SelectedLine is { } l && (uint)index < (uint)l.Gaps.Count ? l.Gaps[index] : default;
 
-    public string Label => HasGate ? "Gate" : "Opening";
+    public string Label => HasGate ? Tr("Gate") : Tr("Opening");
     public bool HasGate => owner.Recipe.Gate is not null;
     public bool HasWidth => !HasGate;
     public string At
@@ -71,7 +71,7 @@ public sealed class LineGapViewModel(LineViewModel owner, EditorSession session,
         get => Gap.Width.ToString("0.#", CultureInfo.InvariantCulture);
         set
         {
-            owner.Number(value, v => session.ChangeLine(l => l with { Gaps = [.. l.Gaps.Select((g, i) => i == index ? g with { Width = Math.Clamp(v, 0.5f, 100) } : g)] }, "Change opening"));
+            owner.Number(value, v => session.ChangeLine(l => l with { Gaps = [.. l.Gaps.Select((g, i) => i == index ? g with { Width = Math.Clamp(v, 0.5f, 100) } : g)] }, Tr("Change opening")));
             Raise();
         }
     }
@@ -98,13 +98,13 @@ public sealed partial class LineViewModel : Tool
     {
         this.session = session;
         Id = "Line";
-        Title = "Line";
+        Title = Tr("Line");
         Saved = new SavedListViewModel(session, new Recipes(session));
         Parts =
         [
-            new(this, "Shorter piece", "Closes a side where a whole piece is too long", r => r.Short, (r, p) => r with { Short = p }),
-            new(this, "Post at corners", "Stands at the corners, the ends and beside openings", r => r.Post, (r, p) => r with { Post = p }),
-            new(this, "Gate", "Stands in the openings", r => r.Gate, (r, p) => r with { Gate = p }),
+            new(this, Tr("Shorter piece"), Tr("Closes a side where a whole piece is too long"), r => r.Short, (r, p) => r with { Short = p }),
+            new(this, Tr("Post at corners"), Tr("Stands at the corners, the ends and beside openings"), r => r.Post, (r, p) => r with { Post = p }),
+            new(this, Tr("Gate"), Tr("Stands in the openings"), r => r.Gate, (r, p) => r with { Gate = p }),
         ];
         SyncMix();
         Mix = new ScatterViewModel(session, () => mix, () => savedMix, MixEdited);
@@ -138,7 +138,7 @@ public sealed partial class LineViewModel : Tool
 
     public string Name
     {
-        get => L?.Name ?? "Next line";
+        get => L?.Name ?? Tr("Next line");
         set
         {
             if (refreshing || L is not { } l) return;
@@ -150,7 +150,7 @@ public sealed partial class LineViewModel : Tool
     /// <summary>"413 m, 69 objects".</summary>
     public string Facts => L is not { } l ? "" : EditorSession.RoadLength(l.Length) + (count.All == 0 ? "" : ", " + (IsJoined ? Many(count.All, "object") : EditorSession.CountText(l, count).Split(',')[0]));
 
-    private static string Many(int n, string one) => $"{n.ToString("N0", Inv)} {one}{(n == 1 ? "" : "s")}";
+    private static string Many(int n, string one) => Texts.Some(n, one);
 
     /// <summary>The recipe in use and the saved ones.</summary>
     public SavedListViewModel Saved { get; }
@@ -209,8 +209,8 @@ public sealed partial class LineViewModel : Tool
 
     public bool HasWires { get => !Recipe.Unwired; set => Change(r => r with { Unwired = !value }); }
     public bool WiresChanged => Differs(r => r.Unwired);
-    public string WiresText => !HasWires ? "none" : Wires is { SideWire: not null } w ? new[] { "one wire", "two wires", "three wires" }[Math.Min(2, w.AtPole.Sides.Length)] : "one wire";
-    public string WiresFact => $"{Many(count.Wires, "piece")}, hung as on {(Wires?.Name == "Telephone" ? "Livonia" : "Tanoa")}";
+    public string WiresText => !HasWires ? Tr("none") : Wires is { SideWire: not null } w ? new[] { Tr("one wire"), Tr("two wires"), Tr("three wires") }[Math.Min(2, w.AtPole.Sides.Length)] : Tr("one wire");
+    public string WiresFact => Tr($"{Many(count.Wires, "piece")}, hung as on {(Wires?.Name == "Telephone" ? "Livonia" : "Tanoa")}");
     public bool HasWiresFact => HasWires && count.Wires > 0;
 
     // ---- At a distance ----
@@ -232,7 +232,7 @@ public sealed partial class LineViewModel : Tool
             if (L is not { } l || count.Main == 0) return "";
             string many = EditorSession.CountText(l, count).Split(',')[0];
             int spans = l.IsRing ? count.Main : count.Main - 1;
-            return IsWired && spans > 0 ? string.Create(Inv, $"{many}, {l.Length / spans:0} m apart") : string.Create(Inv, $"{many} on {l.Length:0} m");
+            return IsWired && spans > 0 ? Tr($"{many}, {l.Length / spans:0} m apart") : Tr($"{many} on {l.Length:0} m");
         }
     }
     public bool HasSpacingFact => SpacingFact.Length > 0;
@@ -260,7 +260,7 @@ public sealed partial class LineViewModel : Tool
     // ---- How they stand ----
 
     public bool Slope { get => Recipe.Slope; set => Change(r => r with { Slope = value }); }
-    public string SlopeText => Slope ? "both ends on the ground" : "upright, in steps";
+    public string SlopeText => Slope ? Tr("both ends on the ground") : Tr("upright, in steps");
     public bool SlopeChanged => Differs(r => r.Slope);
 
     public bool HasFront => IsJoined || HasTurned;
@@ -269,11 +269,11 @@ public sealed partial class LineViewModel : Tool
     private void TurnRound() => Change(r => r with { Flip = !r.Flip });
 
     public bool CanBeClosed => !IsWired && L is { Follow: null, Points.Length: > 2 };
-    public bool Closed { get => L?.Closed == true; set { if (!refreshing && value != Closed) session.ChangeLine(l => l with { Closed = value }, value ? "Close line" : "Open line"); } }
+    public bool Closed { get => L?.Closed == true; set { if (!refreshing && value != Closed) session.ChangeLine(l => l with { Closed = value }, value ? Tr("Close line") : Tr("Open line")); } }
 
     /// <summary>Roads stay free of walls; poles, lamps and trees keep off roads and houses.</summary>
     public bool OffRoads { get => Recipe.OffRoads; set => Change(r => r with { OffRoads = value }); }
-    public string OffRoadsText => OffRoads ? "the road stays free" : "goes on across it";
+    public string OffRoadsText => OffRoads ? Tr("the road stays free") : Tr("goes on across it");
     public bool OffRoadsChanged => Differs(r => r.OffRoads);
 
     // ---- Openings ----
@@ -286,7 +286,7 @@ public sealed partial class LineViewModel : Tool
     // ---- The point ----
 
     public bool HasPoint => L is { Follow: null } l && (uint)session.SelectedLinePoint < (uint)l.Points.Length;
-    public string PointTitle => HasPoint ? $"Point {session.SelectedLinePoint + 1} of {L!.Points.Length}" : "Point";
+    public string PointTitle => HasPoint ? Tr($"Point {session.SelectedLinePoint + 1} of {L!.Points.Length}") : Tr("Point");
     public string PointX { get => HasPoint ? L!.Points[session.SelectedLinePoint].X.ToString("0.0", Inv) : ""; set => MovePoint(value, (p, v) => p with { X = v }); }
     public string PointY { get => HasPoint ? L!.Points[session.SelectedLinePoint].Y.ToString("0.0", Inv) : ""; set => MovePoint(value, (p, v) => p with { Y = v }); }
     public bool CanRemovePoint => HasPoint && L!.Points.Length > 2;
@@ -299,7 +299,7 @@ public sealed partial class LineViewModel : Tool
         var was = L!.Points[session.SelectedLinePoint];
         if (!InspectorViewModel.TryParse(text, out double v) || Vector2.Distance(was, to(was, (float)v)) < 0.05f) { OnPropertyChanged(string.Empty); return; }
         session.MoveLinePoint(to(was, (float)v), free: true);
-        session.EndLineOutline("Move point");
+        session.EndLineOutline(Tr("Move point"));
     }
 
     // ---- Beside a road ----
@@ -322,11 +322,11 @@ public sealed partial class LineViewModel : Tool
             else session.FollowRoad(roads[value]);
         }
     }
-    public IReadOnlyList<string> Sides { get; } = ["Left", "Right"];
+    public IReadOnlyList<string> Sides { get; } = [Tr("Left"), Tr("Right")];
     public int SideIndex
     {
         get => L?.Follow is { Side: > 0 } ? 1 : 0;
-        set { if (!refreshing && L?.Follow is { } f && value is 0 or 1 && value != SideIndex) session.ChangeLine(l => l with { Follow = l.Follow! with { Side = value == 1 ? 1 : -1 } }, "Other side of the road"); }
+        set { if (!refreshing && L?.Follow is { } f && value is 0 or 1 && value != SideIndex) session.ChangeLine(l => l with { Follow = l.Follow! with { Side = value == 1 ? 1 : -1 } }, Tr("Other side of the road")); }
     }
     public string FromRoad { get => Text(Recipe.FromRoad); set => Number(value, v => Change(r => r with { FromRoad = v })); }
     public double FromRoadSlider { get => Math.Min(100, Recipe.FromRoad * 5); set => Slide(value, FromRoadSlider, v => Change(r => r with { FromRoad = MathF.Round((float)v / 5 * 2) / 2 })); }
@@ -337,7 +337,7 @@ public sealed partial class LineViewModel : Tool
     // ---- Plants and rocks ----
 
     public bool Clears { get => Recipe.Clear; set => Change(r => r with { Clear = value }); }
-    public string ClearText => !Clears ? "they stay where they are" : L is { Cleared.Count: > 0 } l ? $"{l.Cleared.Count.ToString("N0", Inv)} taken away" : "they come back if the line goes";
+    public string ClearText => !Clears ? Tr("they stay where they are") : L is { Cleared.Count: > 0 } l ? Tr($"{l.Cleared.Count.ToString("N0", Inv)} taken away") : Tr("they come back if the line goes");
     public bool ClearChanged => Differs(r => r.Clear);
     public string ClearBeside { get => Text(Recipe.ClearBeside); set => Number(value, v => Change(r => r with { ClearBeside = v })); }
     public double ClearBesideSlider { get => Math.Min(100, Recipe.ClearBeside * 10); set => Slide(value, ClearBesideSlider, v => Change(r => r with { ClearBeside = MathF.Round((float)v / 10 * 2) / 2 })); }
@@ -355,7 +355,7 @@ public sealed partial class LineViewModel : Tool
         {
             if (refreshing || relisting || L is null || session.Terrain is not { } t || (uint)value >= (uint)layers.Count || value == LayerIndex || layers[value] < 0) return;
             var target = t.World.Layers[layers[value]];
-            session.ChangeLine(l => l with { Into = target.Name, Target = target }, "Move line into " + target.Name);
+            session.ChangeLine(l => l with { Into = target.Name, Target = target }, Tr("Move line into ") + target.Name);
         }
     }
 
@@ -440,10 +440,10 @@ public sealed partial class LineViewModel : Tool
                 foreach (var p in Parts) p.Refresh(LineRecipe.Ready.Concat(session.Settings.LineRecipes), near);
                 var list = t.World.Layers;
                 IEnumerable<int> ids = Enumerable.Range(0, list.Count);
-                var names = list.Select(l => l.Name + (l.Locked ? "  (locked)" : l.Visible ? "" : "  (hidden)"));
-                if (L is { } of && LineWork.TargetOf(t.World, of) is null) (ids, names) = (ids.Prepend(-1), names.Prepend((of.Into ?? of.Name) + "  (new)"));
+                var names = list.Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)")));
+                if (L is { } of && LineWork.TargetOf(t.World, of) is null) (ids, names) = (ids.Prepend(-1), names.Prepend((of.Into ?? of.Name) + Tr("  (new)")));
                 Keep(nameof(LayerIndex), layers, Layers, ids, names);
-                Keep(nameof(RoadIndex), roads, Roads, session.RoadList.Select(r => r.Id).Prepend(0), session.RoadList.Select(r => r.Title).Prepend("No road"));
+                Keep(nameof(RoadIndex), roads, Roads, session.RoadList.Select(r => r.Id).Prepend(0), session.RoadList.Select(r => r.Title).Prepend(Tr("No road")));
             }
             int gaps = IsJoined ? L?.Gaps.Count ?? 0 : 0;
             while (Gaps.Count > gaps) Gaps.RemoveAt(Gaps.Count - 1);
@@ -492,16 +492,16 @@ public sealed partial class LineViewModel : Tool
     private sealed class Recipes(EditorSession session) : ISavedSettings
     {
         private LineRecipe Now => session.LineRecipeInUse;
-        public string Kind => "recipe";
-        public string Example => "Garden wall";
+        public string Kind => Tr("recipe");
+        public string Example => Tr("Garden wall");
         public IEnumerable<string> Names => session.Settings.LineRecipes.Select(r => r.Name);
         public string Current => Now.Name;
         public bool HasChanges => session.SavedLineRecipe is { } saved ? !Now.SameAs(saved) : HasContent;
         public bool HasContent => Now.Kind == LineKind.Wired ? Now.Wires is not null : Now.Pieces.Count > 0;
         public bool CanUndo => session.SelectedLine is not null;
-        public void Load(string name) { if (session.FindLineRecipe(name) is { } saved) session.UseLineRecipe(saved, "Use recipe " + name); }
+        public void Load(string name) { if (session.FindLineRecipe(name) is { } saved) session.UseLineRecipe(saved, Tr("Use recipe ") + name); }
         public void SaveAs(string name) => session.SaveLineRecipeAs(name);
-        public void New() => session.UseLineRecipe(LineRecipesViewModel.Empty(Now.Kind), "New recipe");
+        public void New() => session.UseLineRecipe(LineRecipesViewModel.Empty(Now.Kind), Tr("New recipe"));
         public void Delete(string name) => session.DeleteLineRecipe(name);
     }
 }

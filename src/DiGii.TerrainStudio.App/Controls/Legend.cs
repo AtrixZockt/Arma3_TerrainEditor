@@ -18,7 +18,7 @@ internal static class Legend
     /// <summary>What the colours of the tiles' borders mean, in the Ground mode.</summary>
     public static void DrawTiles(DrawingContext context, Size size)
     {
-        (Color Colour, string Text)[] rows = [(Colors.White, "Room for more"), (Color.Parse("#EDB34A"), "6 surfaces, full"), (Color.Parse("#ED5445"), "Too many for the game")];
+        (Color Colour, string Text)[] rows = [(Colors.White, Tr("Room for more")), (Color.Parse("#EDB34A"), Tr("6 surfaces, full")), (Color.Parse("#ED5445"), Tr("Too many for the game"))];
         var texts = rows.Select(r => new FormattedText(r.Text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Plain, 11, Ink)).ToList();
         double width = 9 + 16 + 7 + texts.Max(t => t.Width) + 9, height = rows.Length * 16 + 12, left = size.Width - 10 - width, top = size.Height - 10 - height;
         context.DrawRectangle(Plate, null, new RoundedRect(new Rect(left, top, width, height), 2));

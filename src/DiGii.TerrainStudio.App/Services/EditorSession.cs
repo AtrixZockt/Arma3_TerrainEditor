@@ -138,13 +138,13 @@ public sealed partial class EditorSession : ObservableObject
     public void ViewWholeTerrain() => WholeTerrainRequested?.Invoke();
 
     public string Title => Terrain is null ? "DiGii Terrain Studio"
-        : $"{Terrain.World.Name}{(IsDirty ? "*" : "")}{(ProjectPath is null ? " (not saved)" : "")} — DiGii Terrain Studio";
+        : $"{Terrain.World.Name}{(IsDirty ? "*" : "")}{(ProjectPath is null ? Tr(" (not saved)") : "")} — DiGii Terrain Studio";
 
     /// <summary>The open terrain's name in the title bar, with a star while something is not saved.</summary>
     public string DocumentName => Terrain is null ? "" : Terrain.World.Name + (IsDirty ? "*" : "");
 
     /// <summary>Beside it: the addon it is packed as, or its file.</summary>
-    public string DocumentPath => Terrain is null ? "" : (Terrain.World.AddonPath ?? ProjectPath ?? "") + (ProjectPath is null ? "  (not saved as a project)" : "");
+    public string DocumentPath => Terrain is null ? "" : (Terrain.World.AddonPath ?? ProjectPath ?? "") + (ProjectPath is null ? Tr("  (not saved as a project)") : "");
 
     partial void OnProjectPathChanged(string? value) => RaiseTitle();
 
@@ -157,7 +157,7 @@ public sealed partial class EditorSession : ObservableObject
 
     public bool HasSelection => SelectedObject >= 0;
 
-    public string SelectedObjectText => Selection.Count > 1 ? $"{Selection.Count:N0} objects selected" : ObjectSummary(SelectedObject);
+    public string SelectedObjectText => Selection.Count > 1 ? Tr($"{Selection.Count:N0} objects selected") : ObjectSummary(SelectedObject);
 
     public bool HasTerrainOrLoading => Terrain is not null || IsLoading;
 
@@ -297,8 +297,8 @@ public sealed partial class EditorSession : ObservableObject
         bool project = path.EndsWith(ProjectFile.Extension, StringComparison.OrdinalIgnoreCase);
         bool terrainBuilder = path.EndsWith(".tv4p", StringComparison.OrdinalIgnoreCase);
         IsLoading = true;
-        LoadingText = "Opening " + Path.GetFileName(path);
-        Info("Opening " + path);
+        LoadingText = Tr("Opening ") + Path.GetFileName(path);
+        Info(Tr("Opening ") + path);
         try
         {
             var progress = new Progress<string>(m => LoadingText = m);
@@ -309,8 +309,8 @@ public sealed partial class EditorSession : ObservableObject
             if (!project) loaded.World.HeightSource ??= Path.GetFileName(path);
             Report(loaded.Log);
             if (terrainBuilder)
-                Info("Imported from Terrain Builder; the project was only read. File › Save keeps it as a Terrain Studio project.");
-            LoadingText = "Uploading to the graphics card";
+                Info(Tr("Imported from Terrain Builder; the project was only read. File › Save keeps it as a Terrain Studio project."));
+            LoadingText = Tr("Uploading to the graphics card");
             ProjectPath = recovered is null ? loaded.ProjectPath : recovered.Project;
             Terrain = loaded;
             if (recovered is null) await RememberAsync(loaded, path);
@@ -318,7 +318,7 @@ public sealed partial class EditorSession : ObservableObject
         }
         catch (Exception e)
         {
-            Error($"Could not open {Path.GetFileName(path)}: {e.Message}");
+            Error(Tr($"Could not open {Path.GetFileName(path)}: {e.Message}"));
             IsLoading = false;
         }
     }
@@ -329,7 +329,7 @@ public sealed partial class EditorSession : ObservableObject
         if (IsLoading) return false;
         if (Terrain is not null && BeforeReplacingTerrain is { } ask && !await ask()) return false;
         IsLoading = true;
-        LoadingText = "Making " + request.Name;
+        LoadingText = Tr("Making ") + request.Name;
         try
         {
             var drive = Settings.EffectiveProjectDrive();
@@ -351,10 +351,10 @@ public sealed partial class EditorSession : ObservableObject
                 return (t with { ProjectPath = Path.GetFullPath(request.ProjectFile) }, fitNotes);
             });
             Report(loaded.Log);
-            foreach (var n in notes) Info("Heights: " + n);
+            foreach (var n in notes) Info(Tr("Heights: ") + n);
             if (request.Generated is { } made) TellAirfield(made.Settings, airfield);
-            Info("Saved as " + loaded.ProjectPath);
-            LoadingText = "Uploading to the graphics card";
+            Info(Tr("Saved as ") + loaded.ProjectPath);
+            LoadingText = Tr("Uploading to the graphics card");
             ProjectPath = loaded.ProjectPath;
             Terrain = loaded;
             await RememberAsync(loaded, loaded.ProjectPath!);
@@ -362,7 +362,7 @@ public sealed partial class EditorSession : ObservableObject
         }
         catch (Exception e)
         {
-            Error($"Could not make the terrain: {e.Message}");
+            Error(Tr($"Could not make the terrain: {e.Message}"));
             IsLoading = false;
             return false;
         }
@@ -394,12 +394,12 @@ public sealed partial class EditorSession : ObservableObject
             {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 await Task.Run(() => ProjectFile.Save(path, world, t.Drive?.Root));
-                Info($"Saved {Path.GetFileName(path)} ({sw.ElapsedMilliseconds} ms)");
+                Info(Tr($"Saved {Path.GetFileName(path)} ({sw.ElapsedMilliseconds} ms)"));
             }
             catch (Exception e)
             {
                 if (dirty) history?.MarkChanged();
-                Error($"Could not save {Path.GetFileName(path)}: {e.Message}");
+                Error(Tr($"Could not save {Path.GetFileName(path)}: {e.Message}"));
                 return false;
             }
             finally
@@ -435,11 +435,14 @@ public sealed partial class EditorSession : ObservableObject
         ProjectPath = null;
     }
 
+    /// <summary>What a line of the log says when something is not there, in every language.</summary>
+    private static readonly string[] Lacks = ["not found", "missing", "nicht gefunden", "fehlt", "fehlen"];
+
     private void Report(IReadOnlyList<string> log)
     {
         foreach (var line in log)
         {
-            if (line.Contains("not found", StringComparison.OrdinalIgnoreCase) || line.Contains("missing", StringComparison.OrdinalIgnoreCase) || line.StartsWith("No "))
+            if (Lacks.Any(w => line.Contains(w, StringComparison.OrdinalIgnoreCase)) || line.StartsWith("No ") || line.StartsWith("Kein"))
                 Warn(line.Trim());
             else
                 Info(line.Trim());
@@ -469,7 +472,7 @@ public sealed partial class EditorSession : ObservableObject
     {
         IsLoading = false;
         LoadingText = "";
-        Info($"Ready ({upload.TotalMilliseconds:0} ms to upload)");
+        Info(Tr($"Ready ({upload.TotalMilliseconds:0} ms to upload)"));
     }
 
     /// <summary>Shows or hides a layer's objects in the scene. Hidden objects cannot be picked; a selected one is let go.</summary>

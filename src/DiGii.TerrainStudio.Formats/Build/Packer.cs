@@ -29,7 +29,7 @@ public static class Packer
     {
         var source = Path.Combine(tools.Drive, job.Addon);
         if (!Directory.Exists(source)) return new PackResult(false, false, -1, PackProblem.NoFolder, source);
-        if (GiveBackConfig(source)) line("config.cpp was still put aside by a build that was broken off. It has its name again.");
+        if (GiveBackConfig(source)) line(Tr("config.cpp was still put aside by a build that was broken off. It has its name again."));
         Directory.CreateDirectory(Path.GetDirectoryName(job.Pbo)!);
         if (IsInUse(job.Pbo)) return new PackResult(false, false, -1, PackProblem.FileInUse, job.Pbo);
 
@@ -72,7 +72,7 @@ public static class Packer
                     if (!good && (!File.Exists(job.Pbo) || File.GetLastWriteTimeUtc(job.Pbo) != before)) File.Copy(kept, job.Pbo, overwrite: true);
                     File.Delete(kept);
                 }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { line($"The last file is kept as {kept}: {e.Message}"); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { line(Tr($"The last file is kept as {kept}: {e.Message}")); }
             }
         }
     }, CancellationToken.None);
@@ -203,7 +203,7 @@ public static class Packer
         var link = Path.Combine(project, "addons", job.Name);
         RemoveLinks(project);
         Programs.RunAsync("cmd.exe", $"/c mklink /J \"{link}\" \"{source}\"", null, null, CancellationToken.None).GetAwaiter().GetResult();
-        if (!Directory.Exists(link)) throw new InvalidOperationException($"Windows did not link {link} to {source}.");
+        if (!Directory.Exists(link)) throw new InvalidOperationException(Tr($"Windows did not link {link} to {source}."));
         return project;
     }
 
@@ -212,7 +212,7 @@ public static class Packer
     {
         foreach (var link in new DirectoryInfo(Path.Combine(project, "addons")).EnumerateDirectories())
         {
-            if (!link.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new InvalidOperationException($"{link.FullName} is in the way.");
+            if (!link.Attributes.HasFlag(FileAttributes.ReparsePoint)) throw new InvalidOperationException(Tr($"{link.FullName} is in the way."));
             Directory.Delete(link.FullName, recursive: false);
         }
     }
@@ -256,13 +256,13 @@ public static class Packer
     /// <summary>Signs the file and puts the public key into the mod. Returns why not, or null.</summary>
     private static async Task<string?> SignAsync(BuildTools tools, PackJob job, string key, Action<string> line, CancellationToken stop)
     {
-        if (tools.Signer is not { } signer) return "DSSignFile of Arma 3 Tools is not installed.";
-        if (!File.Exists(key)) return $"{key} is not there.";
+        if (tools.Signer is not { } signer) return Tr("DSSignFile of Arma 3 Tools is not installed.");
+        if (!File.Exists(key)) return Tr($"{key} is not there.");
         var said = new List<string>();
         int code = await Programs.RunAsync(signer, $"\"{key}\" \"{job.Pbo}\"", Path.GetDirectoryName(signer), l => { lock (said) said.Add(l); line(l); }, stop);
         var signature = job.Pbo + "." + Path.GetFileNameWithoutExtension(key) + ".bisign";
-        if (code != 0 || !File.Exists(signature)) return said.Count > 0 ? string.Join(" ", said) : $"DSSignFile ended with {code}.";
-        line("Signed as " + signature);
+        if (code != 0 || !File.Exists(signature)) return said.Count > 0 ? string.Join(" ", said) : Tr($"DSSignFile ended with {code}.");
+        line(Tr("Signed as ") + signature);
         var open = Path.ChangeExtension(key, ".bikey");
         if (File.Exists(open))
         {

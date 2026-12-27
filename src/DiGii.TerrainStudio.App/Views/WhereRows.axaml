@@ -8,13 +8,13 @@
     <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
   </UserControl.Styles>
   <StackPanel>
-    <c:PropertyRow Label="Slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+    <c:PropertyRow Label="{Tr 'Slope'}" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
       <UniformGrid Columns="2" ColumnSpacing="4">
-        <c:NumberField Text="{Binding SlopeMin, Mode=TwoWay}" Unit="° to" />
+        <c:NumberField Text="{Binding SlopeMin, Mode=TwoWay}" Unit="{Tr '° to'}" />
         <c:NumberField Text="{Binding SlopeMax, Mode=TwoWay}" Unit="°" />
       </UniformGrid>
     </c:PropertyRow>
-    <c:PropertyRow Label="Surfaces" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surface" ToolTip.Tip="Only on ground painted with these surfaces">
+    <c:PropertyRow Label="{Tr 'Surfaces'}" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surface" ToolTip.Tip="{Tr 'Only on ground painted with these surfaces'}">
       <DockPanel>
         <CheckBox x:Name="BySurface" IsChecked="{Binding BySurface, Mode=TwoWay}" />
         <Button x:Name="SurfacesButton" Classes="fill" HorizontalContentAlignment="Stretch" IsEnabled="{Binding CanChooseSurfaces}" ToolTip.Tip="{Binding SurfacesText}">
@@ -34,22 +34,22 @@
         </Button>
       </DockPanel>
     </c:PropertyRow>
-    <c:PropertyRow Label="Roads" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}" ToolTip.Tip="{Binding RoadsTip}" ToolTip.ShowOnDisabled="True">
+    <c:PropertyRow Label="{Tr 'Roads'}" IsChanged="{Binding RoadsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="roads" IsEnabled="{Binding HasRoads}" ToolTip.Tip="{Binding RoadsTip}" ToolTip.ShowOnDisabled="True">
       <DockPanel>
         <CheckBox IsChecked="{Binding AvoidRoads, Mode=TwoWay}" />
-        <c:NumberField Text="{Binding RoadClearance, Mode=TwoWay}" Unit="m away" IsEnabled="{Binding AvoidRoads}" />
+        <c:NumberField Text="{Binding RoadClearance, Mode=TwoWay}" Unit="{Tr 'm away'}" IsEnabled="{Binding AvoidRoads}" />
       </DockPanel>
     </c:PropertyRow>
-    <c:PropertyRow Label="Solid objects" IsChanged="{Binding SolidChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="solid" ToolTip.Tip="Buildings, walls, rocks and the like">
+    <c:PropertyRow Label="{Tr 'Solid objects'}" IsChanged="{Binding SolidChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="solid" ToolTip.Tip="{Tr 'Buildings, walls, rocks and the like'}">
       <DockPanel>
         <CheckBox IsChecked="{Binding AvoidObjects, Mode=TwoWay}" />
-        <c:NumberField Text="{Binding ObjectClearance, Mode=TwoWay}" Unit="m away" IsEnabled="{Binding AvoidObjects}" />
+        <c:NumberField Text="{Binding ObjectClearance, Mode=TwoWay}" Unit="{Tr 'm away'}" IsEnabled="{Binding AvoidObjects}" />
       </DockPanel>
     </c:PropertyRow>
-    <c:PropertyRow Label="Sea" IsChanged="{Binding SeaChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="sea" ToolTip.Tip="Lowest ground above sea level">
+    <c:PropertyRow Label="{Tr 'Sea'}" IsChanged="{Binding SeaChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="sea" ToolTip.Tip="{Tr 'Lowest ground above sea level'}">
       <DockPanel>
         <CheckBox IsChecked="{Binding AvoidWater, Mode=TwoWay}" />
-        <c:NumberField Text="{Binding WaterClearance, Mode=TwoWay}" Unit="m above" IsEnabled="{Binding AvoidWater}" />
+        <c:NumberField Text="{Binding WaterClearance, Mode=TwoWay}" Unit="{Tr 'm above'}" IsEnabled="{Binding AvoidWater}" />
       </DockPanel>
     </c:PropertyRow>
   </StackPanel>

@@ -15,56 +15,56 @@
 
     <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8" IsEnabled="{Binding HasFound}">
       <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-        <Button x:Name="TakeButton" Classes="primary fill" Height="24" Content="{Binding SelectText}" Command="{Binding TakeCommand}" ToolTip.Tip="Select them instead of what is selected now" />
-        <Button x:Name="AddFoundButton" Grid.Column="1" Height="24" Content="Add" Command="{Binding AddCommand}" ToolTip.Tip="Add them to what is selected" />
-        <Button x:Name="OutButton" Grid.Column="2" Height="24" Content="Take out" Command="{Binding TakeOutCommand}" ToolTip.Tip="Take them out of what is selected" />
+        <Button x:Name="TakeButton" Classes="primary fill" Height="24" Content="{Binding SelectText}" Command="{Binding TakeCommand}" ToolTip.Tip="{Tr 'Select them instead of what is selected now'}" />
+        <Button x:Name="AddFoundButton" Grid.Column="1" Height="24" Content="{Tr 'Add'}" Command="{Binding AddCommand}" ToolTip.Tip="{Tr 'Add them to what is selected'}" />
+        <Button x:Name="OutButton" Grid.Column="2" Height="24" Content="{Tr 'Take out'}" Command="{Binding TakeOutCommand}" ToolTip.Tip="{Tr 'Take them out of what is selected'}" />
       </Grid>
     </Border>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
       <StackPanel>
-        <c:Section Title="Which objects">
+        <c:Section Title="{Tr 'Which objects'}">
           <StackPanel>
-            <c:PropertyRow Label="Name" IsChanged="{Binding NameChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="name">
-              <TextBox x:Name="NameField" MinHeight="22" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="any" ToolTip.Tip="Part of the model's name or folder. Several words: all of them. * stands for anything." />
+            <c:PropertyRow Label="{Tr 'Name'}" IsChanged="{Binding NameChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="name">
+              <TextBox x:Name="NameField" MinHeight="22" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Tr 'any'}" ToolTip.Tip="{Tr 'Part of the model\'s name or folder. Several words: all of them. * stands for anything.'}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Kind" IsChanged="{Binding KindChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="kind">
+            <c:PropertyRow Label="{Tr 'Kind'}" IsChanged="{Binding KindChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="kind">
               <ComboBox x:Name="KindList" MinHeight="22" ItemsSource="{x:Static vm:FindViewModel.KindNames}" SelectedIndex="{Binding KindIndex, Mode=TwoWay}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Layer" IsChanged="{Binding LayerChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="layer">
-              <ComboBox x:Name="LayerList" MinHeight="22" ItemsSource="{Binding Layers}" SelectedIndex="{Binding LayerIndex, Mode=TwoWay}" ToolTip.Tip="Hidden layers are left out" />
+            <c:PropertyRow Label="{Tr 'Layer'}" IsChanged="{Binding LayerChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="layer">
+              <ComboBox x:Name="LayerList" MinHeight="22" ItemsSource="{Binding Layers}" SelectedIndex="{Binding LayerIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'Hidden layers are left out'}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Placed by" IsChanged="{Binding ByChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="by">
-              <ComboBox MinHeight="22" ItemsSource="{x:Static vm:FindViewModel.ByNames}" SelectedIndex="{Binding ByIndex, Mode=TwoWay}" ToolTip.Tip="What zones and lines set goes with them when they are filled again" />
+            <c:PropertyRow Label="{Tr 'Placed by'}" IsChanged="{Binding ByChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="by">
+              <ComboBox MinHeight="22" ItemsSource="{x:Static vm:FindViewModel.ByNames}" SelectedIndex="{Binding ByIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'What zones and lines set goes with them when they are filled again'}" />
             </c:PropertyRow>
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="Where they stand">
+        <c:Section Title="{Tr 'Where they stand'}">
           <StackPanel>
-            <c:PropertyRow Label="Area" IsChanged="{Binding AreaChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="area">
-              <ComboBox x:Name="AreaList" MinHeight="22" ItemsSource="{Binding Areas}" SelectedIndex="{Binding AreaIndex, Mode=TwoWay}" ToolTip.Tip="Inside the outline of a zone, whoever placed them" />
+            <c:PropertyRow Label="{Tr 'Area'}" IsChanged="{Binding AreaChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="area">
+              <ComboBox x:Name="AreaList" MinHeight="22" ItemsSource="{Binding Areas}" SelectedIndex="{Binding AreaIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'Inside the outline of a zone, whoever placed them'}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Surface" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surface">
-              <ComboBox x:Name="SurfaceList" MinHeight="22" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="The ground under them" />
+            <c:PropertyRow Label="{Tr 'Surface'}" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="surface">
+              <ComboBox x:Name="SurfaceList" MinHeight="22" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'The ground under them'}" />
             </c:PropertyRow>
-            <c:PropertyRow Label="Near a road" IsChanged="{Binding RoadChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="road" IsEnabled="{Binding HasRoads}">
+            <c:PropertyRow Label="{Tr 'Near a road'}" IsChanged="{Binding RoadChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="road" IsEnabled="{Binding HasRoads}">
               <DockPanel>
                 <CheckBox x:Name="RoadCheck" IsChecked="{Binding ByRoad, Mode=TwoWay}" />
-                <c:NumberField Text="{Binding RoadDistance, Mode=TwoWay}" Slider="{Binding RoadSlider, Mode=TwoWay}" Unit="m" IsVisible="{Binding ByRoad}" ToolTip.Tip="From the edge of the road" />
+                <c:NumberField Text="{Binding RoadDistance, Mode=TwoWay}" Slider="{Binding RoadSlider, Mode=TwoWay}" Unit="m" IsVisible="{Binding ByRoad}" ToolTip.Tip="{Tr 'From the edge of the road'}" />
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Steeper than" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+            <c:PropertyRow Label="{Tr 'Steeper than'}" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
               <DockPanel>
                 <CheckBox x:Name="SlopeCheck" IsChecked="{Binding BySlope, Mode=TwoWay}" />
-                <c:NumberField Text="{Binding Slope, Mode=TwoWay}" Slider="{Binding SlopeSlider, Mode=TwoWay}" Unit="°" IsVisible="{Binding BySlope}" ToolTip.Tip="How steep the ground is under them" />
+                <c:NumberField Text="{Binding Slope, Mode=TwoWay}" Slider="{Binding SlopeSlider, Mode=TwoWay}" Unit="°" IsVisible="{Binding BySlope}" ToolTip.Tip="{Tr 'How steep the ground is under them'}" />
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Ground height" IsChanged="{Binding ByGround}" ResetCommand="{Binding ResetCommand}" ResetParameter="ground">
+            <c:PropertyRow Label="{Tr 'Ground height'}" IsChanged="{Binding ByGround}" ResetCommand="{Binding ResetCommand}" ResetParameter="ground">
               <DockPanel>
                 <CheckBox x:Name="GroundCheck" IsChecked="{Binding ByGround, Mode=TwoWay}" />
-                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding ByGround}" ToolTip.Tip="Metres above the sea. Left empty: no limit.">
-                  <c:NumberField Text="{Binding GroundMin, Mode=TwoWay}" Unit="m to" />
+                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding ByGround}" ToolTip.Tip="{Tr 'Metres above the sea. Left empty: no limit.'}">
+                  <c:NumberField Text="{Binding GroundMin, Mode=TwoWay}" Unit="{Tr 'm to'}" />
                   <c:NumberField Text="{Binding GroundMax, Mode=TwoWay}" Unit="m" />
                 </UniformGrid>
               </DockPanel>
@@ -72,22 +72,22 @@
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="How they stand" Note="{Binding HowNote}" IsExpanded="{Binding HowIsOpen, Mode=TwoWay}">
+        <c:Section Title="{Tr 'How they stand'}" Note="{Binding HowNote}" IsExpanded="{Binding HowIsOpen, Mode=TwoWay}">
           <StackPanel>
-            <c:PropertyRow Label="Size" IsChanged="{Binding BySize}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
+            <c:PropertyRow Label="{Tr 'Size'}" IsChanged="{Binding BySize}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
               <DockPanel>
                 <CheckBox x:Name="SizeCheck" IsChecked="{Binding BySize, Mode=TwoWay}" />
-                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding BySize}" ToolTip.Tip="1 is the model's own size. Left empty: no limit.">
-                  <c:NumberField Text="{Binding ScaleMin, Mode=TwoWay}" Unit="× to" />
+                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding BySize}" ToolTip.Tip="{Tr '1 is the model\'s own size. Left empty: no limit.'}">
+                  <c:NumberField Text="{Binding ScaleMin, Mode=TwoWay}" Unit="{Tr '× to'}" />
                   <c:NumberField Text="{Binding ScaleMax, Mode=TwoWay}" Unit="×" />
                 </UniformGrid>
               </DockPanel>
             </c:PropertyRow>
-            <c:PropertyRow Label="Above ground" IsChanged="{Binding ByAbove}" ResetCommand="{Binding ResetCommand}" ResetParameter="above">
+            <c:PropertyRow Label="{Tr 'Above ground'}" IsChanged="{Binding ByAbove}" ResetCommand="{Binding ResetCommand}" ResetParameter="above">
               <DockPanel>
                 <CheckBox x:Name="AboveCheck" IsChecked="{Binding ByAbove, Mode=TwoWay}" />
-                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding ByAbove}" ToolTip.Tip="Metres over the ground, as the Inspector shows them; below 0 it is sunk in. Left empty: no limit.">
-                  <c:NumberField Text="{Binding AboveMin, Mode=TwoWay}" Unit="m to" />
+                <UniformGrid Columns="2" ColumnSpacing="4" IsVisible="{Binding ByAbove}" ToolTip.Tip="{Tr 'Metres over the ground, as the Inspector shows them; below 0 it is sunk in. Left empty: no limit.'}">
+                  <c:NumberField Text="{Binding AboveMin, Mode=TwoWay}" Unit="{Tr 'm to'}" />
                   <c:NumberField Text="{Binding AboveMax, Mode=TwoWay}" Unit="m" />
                 </UniformGrid>
               </DockPanel>
@@ -95,7 +95,7 @@
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="Found" Note="{Binding CountText}">
+        <c:Section Title="{Tr 'Found'}" Note="{Binding CountText}">
           <StackPanel>
             <TextBlock Classes="muted" Text="{Binding Nothing}" IsVisible="{Binding HasNone}" Margin="20,4" />
             <v:ModelListView x:Name="FoundList" DataContext="{Binding Models}" />

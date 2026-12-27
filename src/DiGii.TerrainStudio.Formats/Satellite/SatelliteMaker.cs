@@ -229,7 +229,7 @@ public static partial class SatelliteMaker
         var roads = source is GroundSource { Roads: true } ? RoadColours(world, drive) : new Dictionary<int, Vector3>();
         var below = new Current(world, mask, drive, colours);
         bool everything = world.Satellite is null && world.NewSatellite?.Sheet is null;
-        InOrder(sheet.Columns * sheet.Rows, cancel, progress, "Making the satellite picture", block =>
+        InOrder(sheet.Columns * sheet.Rows, cancel, progress, Tr("Making the satellite picture"), block =>
         {
             int x0 = block % sheet.Columns * N, y0 = block / sheet.Columns * N;
             var g = new Grid(x0 * (double)mask.Resolution, size - y0 * (double)mask.Resolution, mask.Resolution, N, N);
@@ -280,7 +280,7 @@ public static partial class SatelliteMaker
         var below = new Current(plain, mask, drive, colours);
         const int N = PixelSheet.Block;
         var order = blocks.Order().ToList();
-        InOrder(order.Count, default, progress, "Keeping the satellite picture for undo", k =>
+        InOrder(order.Count, default, progress, Tr("Keeping the satellite picture for undo"), k =>
         {
             var rgba = below.Read(order[k] % sheet.Columns * N, order[k] / sheet.Columns * N, N, N);
             var rgb = new byte[N * N * 3];
@@ -329,12 +329,12 @@ public static partial class SatelliteMaker
     /// </summary>
     public static SatelliteTextures Textures(TerrainWorld world, NewSatellite made, SurfaceMask? mask, ProjectDrive? drive, SatelliteTextures? known, IReadOnlyList<Vector3?> colours, IProgress<string>? progress = null, CancellationToken cancel = default)
     {
-        var (l, sheet) = (made.Tiles, made.Sheet ?? throw new ArgumentException("There is no new picture."));
+        var (l, sheet) = (made.Tiles, made.Sheet ?? throw new ArgumentException(Tr("There is no new picture.")));
         int n = l.Count, size = l.TileSizePx;
         if (known is not null && (known.Width != size || known.Height != size || known.Format != BlockFormat.Bc1 || known.Tiles.Columns != n || known.Tiles.Rows != n)) known = null;
         int levels = known?.MipLevels ?? (int)Math.Log2(size) - 1;
         var data = new byte[][]?[n, n];
-        InOrder(n * n, cancel, progress, "Preparing the satellite picture", t =>
+        InOrder(n * n, cancel, progress, Tr("Preparing the satellite picture"), t =>
         {
             int c = t % n, r = t / n, x0 = c * l.StepPx - l.OverlapPx / 2, y0 = r * l.StepPx - l.OverlapPx / 2;
             if (known is not null && !sheet.Touches(x0, y0, size, size)) { data[c, r] = known.Data[c, r]; return; }
@@ -363,7 +363,7 @@ public static partial class SatelliteMaker
             if (r != at)
             {
                 at = r;
-                progress?.Report($"Writing the satellite picture: {100 * r / l.Count} %");
+                progress?.Report(Tr($"Writing the satellite picture: {100 * r / l.Count} %"));
                 Parallel.For(0, l.Count, c => row[c] = LayerWriter.SatelliteTile(world, world.NewSatellite?.Sheet, mask, drive, l, c, r, colours, colour)!);
             }
             for (int c = 0; c < l.Count; c++)

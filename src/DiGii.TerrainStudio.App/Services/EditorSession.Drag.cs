@@ -45,7 +45,7 @@ public sealed class TransformDrag
     public bool Ended { get; internal set; }
 
     /// <summary>What the drag did last, for the undo name.</summary>
-    internal string Verb { get; set; } = "Move";
+    internal string Verb { get; set; } = Tr("Move");
 
     /// <summary>Where the gizmo stands now.</summary>
     public Vector3 Origin { get; internal set; }
@@ -90,7 +90,7 @@ public sealed partial class EditorSession
         var objects = EditableSelection();
         if (objects.Length == 0)
         {
-            if (selection.Count > 0) Warn("The selected objects are in a locked layer.");
+            if (selection.Count > 0) Warn(Tr("The selected objects are in a locked layer."));
             return null;
         }
         var world = t.World;
@@ -148,7 +148,7 @@ public sealed partial class EditorSession
             if (!vertical && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, on);
             SetLive(drag.Objects[i], m);
         }
-        drag.Verb = "Move";
+        drag.Verb = Tr("Move");
         drag.Origin = DragOrigin(drag);
         PreviewChanged(drag.Objects);
     }
@@ -172,7 +172,7 @@ public sealed partial class EditorSession
             if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, null);
             SetLive(drag.Objects[i], m);
         }
-        drag.Verb = "Rotate";
+        drag.Verb = Tr("Rotate");
         drag.Origin = DragOrigin(drag);
         PreviewChanged(drag.Objects);
     }
@@ -193,7 +193,7 @@ public sealed partial class EditorSession
             if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, false, null);
             SetLive(drag.Objects[i], m);
         }
-        drag.Verb = "Scale";
+        drag.Verb = Tr("Scale");
         drag.Origin = DragOrigin(drag);
         PreviewChanged(drag.Objects);
     }
@@ -213,8 +213,8 @@ public sealed partial class EditorSession
             if (drag.Added is not null) TakeBackCopies(drag);
             return;
         }
-        string what = drag.Objects.Length == 1 ? "object" : $"{drag.Objects.Length:N0} objects";
-        string name = drag.Added is not null ? $"Copy and {drag.Verb.ToLowerInvariant()} {what}" : $"{drag.Verb} {what}";
+        string what = drag.Objects.Length == 1 ? Tr("object") : Tr($"{drag.Objects.Length:N0} objects");
+        string name = drag.Added is not null ? Tr($"Copy and {drag.Verb.ToLowerInvariant()} {what}") : Tr($"{drag.Verb} {what}||what was done to them");
         RecordTransforms(name, drag.Objects, drag.Before, after, drag.Added);
     }
 

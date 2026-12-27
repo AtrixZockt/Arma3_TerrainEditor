@@ -7,27 +7,27 @@
              x:DataType="vm:ZoneViewModel">
   <Panel>
     <StackPanel IsVisible="{Binding HasNoZone}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="0,0,0,60">
-      <TextBlock Classes="muted" Text="No zone selected" HorizontalAlignment="Center" />
-      <Button Content="Draw a zone" Width="140" HorizontalContentAlignment="Center" Command="{Binding DrawCommand}" IsEnabled="{Binding HasTerrain}" />
+      <TextBlock Classes="muted" Text="{Tr 'No zone selected'}" HorizontalAlignment="Center" />
+      <Button Content="{Tr 'Draw a zone'}" Width="140" HorizontalContentAlignment="Center" Command="{Binding DrawCommand}" IsEnabled="{Binding HasTerrain}" />
     </StackPanel>
 
     <DockPanel IsVisible="{Binding HasZone}">
       <DockPanel DockPanel.Dock="Top" Margin="8,8,8,0">
         <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding Facts}" VerticalAlignment="Center" Margin="10,0,0,0" />
-        <c:NumberField x:Name="ZoneName" Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="The zone's name in the Hierarchy" />
+        <c:NumberField x:Name="ZoneName" Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="{Tr 'The zone\'s name in the Hierarchy'}" />
       </DockPanel>
       <Border DockPanel.Dock="Top" Margin="8,6,8,8" IsVisible="{Binding IsFilled}"><v:SavedListView DataContext="{Binding Recipe}" /></Border>
 
       <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8" IsVisible="{Binding IsFilled}">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-          <Button x:Name="FillButton" Classes="primary fill" Height="24" Content="{Binding FillText}" Command="{Binding FillCommand}" ToolTip.Tip="Replaces what this zone placed before (Enter in the scene). What you moved by hand stays." />
-          <Button Grid.Column="1" Height="24" Content="Empty" Command="{Binding EmptyCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="Take out what the zone placed" />
-          <Button Grid.Column="2" Height="24" Content="Release objects" Command="{Binding ReleaseCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="They become ordinary objects that filling again leaves alone" />
+          <Button x:Name="FillButton" Classes="primary fill" Height="24" Content="{Binding FillText}" Command="{Binding FillCommand}" ToolTip.Tip="{Tr 'Replaces what this zone placed before (Enter in the scene). What you moved by hand stays.'}" />
+          <Button Grid.Column="1" Height="24" Content="{Tr 'Empty'}" Command="{Binding EmptyCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="{Tr 'Take out what the zone placed'}" />
+          <Button Grid.Column="2" Height="24" Content="{Tr 'Release objects'}" Command="{Binding ReleaseCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="{Tr 'They become ordinary objects that filling again leaves alone'}" />
         </Grid>
       </Border>
 
       <Panel>
-        <TextBlock Classes="muted" Text="Zones leave this ground empty" IsVisible="{Binding IsClearing}" HorizontalAlignment="Center" Margin="0,24" />
+        <TextBlock Classes="muted" Text="{Tr 'Zones leave this ground empty'}" IsVisible="{Binding IsClearing}" HorizontalAlignment="Center" Margin="0,24" />
         <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding IsFilled}">
           <StackPanel>
             <ItemsControl x:Name="LayerList" ItemsSource="{Binding Layers}">
@@ -37,47 +37,47 @@
                              IsChecked="{Binding Enabled, Mode=TwoWay}" IsExpanded="{Binding IsOpen, Mode=TwoWay}">
                     <c:Section.Menu>
                       <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <MenuItem Header="Rename…" Command="{Binding RenameCommand}" />
-                        <MenuItem Header="Duplicate" Command="{Binding DuplicateCommand}" />
+                        <MenuItem Header="{Tr 'Rename…'}" Command="{Binding RenameCommand}" />
+                        <MenuItem Header="{Tr 'Duplicate'}" Command="{Binding DuplicateCommand}" />
                         <Separator />
-                        <MenuItem Header="Move up" Command="{Binding MoveUpCommand}" ToolTip.Tip="Layers are filled in their order; later ones find room between what stands already" />
-                        <MenuItem Header="Move down" Command="{Binding MoveDownCommand}" />
+                        <MenuItem Header="{Tr 'Move up'}" Command="{Binding MoveUpCommand}" ToolTip.Tip="{Tr 'Layers are filled in their order; later ones find room between what stands already'}" />
+                        <MenuItem Header="{Tr 'Move down'}" Command="{Binding MoveDownCommand}" />
                         <Separator />
-                        <MenuItem Header="Remove" Command="{Binding RemoveCommand}" />
+                        <MenuItem Header="{Tr 'Remove'}" Command="{Binding RemoveCommand}" />
                       </MenuFlyout>
                     </c:Section.Menu>
                     <StackPanel>
                       <v:MixView DataContext="{Binding Scatter}" />
-                      <c:PropertyRow Label="Density" IsChanged="{Binding Scatter.DensityChanged}" ResetCommand="{Binding Scatter.ResetCommand}" ResetParameter="density">
+                      <c:PropertyRow Label="{Tr 'Density'}" IsChanged="{Binding Scatter.DensityChanged}" ResetCommand="{Binding Scatter.ResetCommand}" ResetParameter="density">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                          <c:NumberField Text="{Binding Scatter.Density, Mode=TwoWay}" Slider="{Binding Scatter.DensitySlider, Mode=TwoWay}" Unit="/ ha" ToolTip.Tip="Objects on 100 × 100 m. The pine forests of Altis have 130 trees, 40 bushes and 11 stones." />
+                          <c:NumberField Text="{Binding Scatter.Density, Mode=TwoWay}" Slider="{Binding Scatter.DensitySlider, Mode=TwoWay}" Unit="/ ha" ToolTip.Tip="{Tr 'Objects on 100 × 100 m. The pine forests of Altis have 130 trees, 40 bushes and 11 stones.'}" />
                           <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Scatter.DensityHint}" TextAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
                       </c:PropertyRow>
-                      <c:PropertyRow Label="Density at edge" IsChanged="{Binding EdgeDensityChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge density">
-                        <c:NumberField Text="{Binding EdgeDensity, Mode=TwoWay}" Slider="{Binding EdgeDensitySlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Against the density further in; forests thin out towards their edge" />
+                      <c:PropertyRow Label="{Tr 'Density at edge'}" IsChanged="{Binding EdgeDensityChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge density">
+                        <c:NumberField Text="{Binding EdgeDensity, Mode=TwoWay}" Slider="{Binding EdgeDensitySlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Against the density further in; forests thin out towards their edge'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="Size at edge" IsChanged="{Binding EdgeSizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge size">
-                        <c:NumberField Text="{Binding EdgeSize, Mode=TwoWay}" Slider="{Binding EdgeSizeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Against the size further in; less than 100 lets a forest rise from its edge" />
+                      <c:PropertyRow Label="{Tr 'Size at edge'}" IsChanged="{Binding EdgeSizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge size">
+                        <c:NumberField Text="{Binding EdgeSize, Mode=TwoWay}" Slider="{Binding EdgeSizeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Against the size further in; less than 100 lets a forest rise from its edge'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="Edge width" IsEnabled="{Binding HasEdge}" IsChanged="{Binding EdgeWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge width">
-                        <c:NumberField Text="{Binding EdgeWidth, Mode=TwoWay}" Slider="{Binding EdgeWidthSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="How far in density and size reach their full value" />
+                      <c:PropertyRow Label="{Tr 'Edge width'}" IsEnabled="{Binding HasEdge}" IsChanged="{Binding EdgeWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge width">
+                        <c:NumberField Text="{Binding EdgeWidth, Mode=TwoWay}" Slider="{Binding EdgeWidthSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How far in density and size reach their full value'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="Groups of" IsChanged="{Binding GroupsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="groups" ToolTip.Tip="How many stand together, and within how many metres. 1 to 1: each on its own.">
+                      <c:PropertyRow Label="{Tr 'Groups of'}" IsChanged="{Binding GroupsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="groups" ToolTip.Tip="{Tr 'How many stand together, and within how many metres. 1 to 1: each on its own.'}">
                         <UniformGrid Columns="3" ColumnSpacing="4">
-                          <c:NumberField Text="{Binding GroupMin, Mode=TwoWay}" Unit="to" />
+                          <c:NumberField Text="{Binding GroupMin, Mode=TwoWay}" Unit="{Tr 'to'}" />
                           <c:NumberField Text="{Binding GroupMax, Mode=TwoWay}" />
                           <c:NumberField Prefix="in" Text="{Binding GroupRadius, Mode=TwoWay}" Unit="m" IsEnabled="{Binding HasGroups}" />
                         </UniformGrid>
                       </c:PropertyRow>
-                      <c:PropertyRow Label="One kind each" IsVisible="{Binding HasGroups}" IsChanged="{Binding OneKindChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="one kind" ToolTip.Tip="A group has one model only">
+                      <c:PropertyRow Label="{Tr 'One kind each'}" IsVisible="{Binding HasGroups}" IsChanged="{Binding OneKindChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="one kind" ToolTip.Tip="{Tr 'A group has one model only'}">
                         <CheckBox IsChecked="{Binding GroupOneKind, Mode=TwoWay}" />
                       </c:PropertyRow>
                       <v:ScatterRows DataContext="{Binding Scatter}" />
-                      <c:PropertyRow Label="Into layer" IsChanged="{Binding IntoChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="into">
-                        <ComboBox MinHeight="22" HorizontalAlignment="Stretch" ItemsSource="{Binding IntoLayers}" SelectedIndex="{Binding IntoIndex, Mode=TwoWay}" ToolTip.Tip="The object layer these go into. One that does not exist yet is made when the zone is filled." />
+                      <c:PropertyRow Label="{Tr 'Into layer'}" IsChanged="{Binding IntoChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="into">
+                        <ComboBox MinHeight="22" HorizontalAlignment="Stretch" ItemsSource="{Binding IntoLayers}" SelectedIndex="{Binding IntoIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'The object layer these go into. One that does not exist yet is made when the zone is filled.'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="Only where" IsChanged="{Binding WhereChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="where">
+                      <c:PropertyRow Label="{Tr 'Only where'}" IsChanged="{Binding WhereChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="where">
                         <Button Classes="fill quiet" Command="{Binding ToggleWhereCommand}" HorizontalContentAlignment="Stretch" Padding="0" ToolTip.Tip="{Binding WhereText}" ToolTip.ShowDelay="800">
                           <DockPanel>
                             <c:Glyph DockPanel.Dock="Right" Size="12" Data="{Binding WhereCaret}" Foreground="#9B9B9B" />
@@ -87,14 +87,14 @@
                       </c:PropertyRow>
                       <StackPanel IsVisible="{Binding WhereOpen}">
                         <v:WhereRows DataContext="{Binding Scatter}" />
-                        <c:PropertyRow Label="From the edge" IsChanged="{Binding EdgeRangeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge range" ToolTip.Tip="Only this far from the zone's edge: 0 to 6 m is a hedge around it. Empty: on to the middle.">
+                        <c:PropertyRow Label="{Tr 'From the edge'}" IsChanged="{Binding EdgeRangeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge range" ToolTip.Tip="{Tr 'Only this far from the zone\'s edge: 0 to 6 m is a hedge around it. Empty: on to the middle.'}">
                           <UniformGrid Columns="2" ColumnSpacing="4">
-                            <c:NumberField Text="{Binding EdgeFrom, Mode=TwoWay}" Unit="to" />
+                            <c:NumberField Text="{Binding EdgeFrom, Mode=TwoWay}" Unit="{Tr 'to'}" />
                             <c:NumberField Text="{Binding EdgeTo, Mode=TwoWay}" Unit="m" />
                           </UniformGrid>
                         </c:PropertyRow>
-                        <c:PropertyRow Label="Tree trunks" IsChanged="{Binding FromTreesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="trees" ToolTip.Tip="Keeps undergrowth in the gaps between trees. 0: only as far as the models need.">
-                          <c:NumberField Text="{Binding FromTrees, Mode=TwoWay}" Unit="m away" />
+                        <c:PropertyRow Label="{Tr 'Tree trunks'}" IsChanged="{Binding FromTreesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="trees" ToolTip.Tip="{Tr 'Keeps undergrowth in the gaps between trees. 0: only as far as the models need.'}">
+                          <c:NumberField Text="{Binding FromTrees, Mode=TwoWay}" Unit="{Tr 'm away'}" />
                         </c:PropertyRow>
                       </StackPanel>
                     </StackPanel>
@@ -102,20 +102,20 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <c:Section Title="Outline">
+            <c:Section Title="{Tr 'Outline'}">
               <StackPanel>
-                <c:PropertyRow Label="Uneven edge" IsChanged="{Binding UnevenChanged}" ResetCommand="{Binding ResetUnevenCommand}">
-                  <c:NumberField Text="{Binding Uneven, Mode=TwoWay}" Slider="{Binding UnevenSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="The edge wanders inwards by up to this much, so a straight outline does not show" />
+                <c:PropertyRow Label="{Tr 'Uneven edge'}" IsChanged="{Binding UnevenChanged}" ResetCommand="{Binding ResetUnevenCommand}">
+                  <c:NumberField Text="{Binding Uneven, Mode=TwoWay}" Slider="{Binding UnevenSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'The edge wanders inwards by up to this much, so a straight outline does not show'}" />
                 </c:PropertyRow>
-                <c:PropertyRow Label="Random seed">
+                <c:PropertyRow Label="{Tr 'Random seed'}">
                   <UniformGrid Columns="2" ColumnSpacing="4">
-                    <c:NumberField Text="{Binding Seed, Mode=TwoWay}" ToolTip.Tip="The same number always gives the same forest" />
-                    <Button Classes="fill" Content="Shuffle" Command="{Binding ShuffleCommand}" ToolTip.Tip="The same mix, scattered in another way" />
+                    <c:NumberField Text="{Binding Seed, Mode=TwoWay}" ToolTip.Tip="{Tr 'The same number always gives the same forest'}" />
+                    <Button Classes="fill" Content="{Tr 'Shuffle'}" Command="{Binding ShuffleCommand}" ToolTip.Tip="{Tr 'The same mix, scattered in another way'}" />
                   </UniformGrid>
                 </c:PropertyRow>
               </StackPanel>
             </c:Section>
-            <Button x:Name="AddLayerButton" Content="Add layer" Width="180" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Margin="0,10,0,14" Command="{Binding AddLayerCommand}" />
+            <Button x:Name="AddLayerButton" Content="{Tr 'Add layer'}" Width="180" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Margin="0,10,0,14" Command="{Binding AddLayerCommand}" />
           </StackPanel>
         </ScrollViewer>
       </Panel>

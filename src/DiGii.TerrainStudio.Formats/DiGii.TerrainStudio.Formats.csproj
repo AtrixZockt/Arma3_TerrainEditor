@@ -25,4 +25,8 @@
     <InternalsVisibleTo Include="DiGii.TerrainStudio.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Using Include="DiGii.TerrainStudio.Texts" Static="true" />
+  </ItemGroup>
+
 </Project>

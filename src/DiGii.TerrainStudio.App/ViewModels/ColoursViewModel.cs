@@ -27,14 +27,14 @@ public sealed partial class ColoursViewModel : Tool
     {
         this.session = session;
         Id = "Colours";
-        Title = "Colours";
+        Title = Tr("Colours");
         session.PaintChanged += Refresh;
         session.SurfacesLoaded += Refresh;
         session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsPicture)) Refresh(); };
         Refresh();
     }
 
-    public IReadOnlyList<SurfaceList> Lists { get; } = [new("Of the surfaces", Icons.Tiles), new("Used here", Icons.Drop), new("My colours", Icons.Pen)];
+    public IReadOnlyList<SurfaceList> Lists { get; } = [new(Tr("Of the surfaces"), Icons.Tiles), new(Tr("Used here"), Icons.Drop), new(Tr("My colours"), Icons.Pen)];
     [ObservableProperty] private int listIndex;
     partial void OnListIndexChanged(int value) { if (value >= 0) Refresh(); }
 
@@ -47,8 +47,8 @@ public sealed partial class ColoursViewModel : Tool
         set { if (value is not null && value.Colour != session.Picture.Colour) session.SetPictureColour(value.Colour); }
     }
 
-    public string About => ListIndex switch { 1 => "Painted with on this terrain", 2 => "For every terrain", _ => "As the picture shows them on this terrain" };
-    public string NothingText => Items.Count > 0 ? "" : ListIndex switch { 1 => "Nothing was painted with a colour yet.", 2 => "Keep this colour puts the one in use here.", _ => "" };
+    public string About => ListIndex switch { 1 => Tr("Painted with on this terrain"), 2 => Tr("For every terrain"), _ => Tr("As the picture shows them on this terrain") };
+    public string NothingText => Items.Count > 0 ? "" : ListIndex switch { 1 => Tr("Nothing was painted with a colour yet."), 2 => Tr("Keep this colour puts the one in use here."), _ => "" };
     public bool HasTerrain => session.Terrain is not null;
 
     [RelayCommand] private async Task Keep()

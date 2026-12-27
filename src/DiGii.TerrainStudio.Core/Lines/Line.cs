@@ -100,16 +100,16 @@ public sealed record LineRecipe
     /// <summary>Lines to start with that need only the game's own objects.</summary>
     public static IReadOnlyList<LineRecipe> Ready { get; } =
     [
-        new() { Name = "Stone wall", Pieces = [new(Walls + "stone_8m_f.p3d")], Short = Walls + "stone_4m_f.p3d", Gate = Walls + "stone_gate_f.p3d", Slope = true },
-        new() { Name = "Town wall", Pieces = [new(Walls + "city_8m_f.p3d")], Short = Walls + "city_4m_f.p3d", Post = Walls + "city_pillar_f.p3d", Gate = Walls + "city_gate_f.p3d" },
-        new() { Name = "Wire fence", Pieces = [new(Walls + "net_fence_8m_f.p3d")], Short = Walls + "net_fence_4m_f.p3d", Post = Walls + "net_fence_pole_f.p3d", Gate = Walls + "net_fence_gate_f.p3d", Slope = true },
-        new() { Name = "Military wall", Pieces = [new(Walls + "mil_wallbig_4m_f.p3d")], Post = Walls + "mil_wallbig_corner_f.p3d", Gate = Walls + "mil_wallbig_gate_f.p3d" },
-        new() { Name = "Barrier baskets", Pieces = [new(@"a3\structures_f\mil\fortification\hbarrier_big_f.p3d")], Short = @"a3\structures_f\mil\fortification\hbarrier_5_f.p3d" },
-        new() { Name = "Crash barrier", Pieces = [new(Walls + "crash_barrier_f.p3d")], Slope = true },
-        new() { Name = "Street lamps", Kind = LineKind.Spaced, Pieces = [new(Lamps + "lampstreet_small_f.p3d")], Spacing = 45, FromRoad = 0.8f },
-        new() { Name = "Row of poplars", Kind = LineKind.Spaced, Pieces = [new(Trees + "t_populusn3s_f.p3d")], Spacing = 9, FromRoad = 3, Scatter = 0.7f, RandomTurn = true, ScaleMin = 0.85f, ScaleMax = 1.1f },
-        new() { Name = "Telephone line", Kind = LineKind.Wired, Wires = "Telephone", Spacing = 42 },
-        new() { Name = "Power line", Kind = LineKind.Wired, Wires = "Power", Spacing = 48 },
+        new() { Name = Tr("Stone wall"), Pieces = [new(Walls + "stone_8m_f.p3d")], Short = Walls + "stone_4m_f.p3d", Gate = Walls + "stone_gate_f.p3d", Slope = true },
+        new() { Name = Tr("Town wall"), Pieces = [new(Walls + "city_8m_f.p3d")], Short = Walls + "city_4m_f.p3d", Post = Walls + "city_pillar_f.p3d", Gate = Walls + "city_gate_f.p3d" },
+        new() { Name = Tr("Wire fence"), Pieces = [new(Walls + "net_fence_8m_f.p3d")], Short = Walls + "net_fence_4m_f.p3d", Post = Walls + "net_fence_pole_f.p3d", Gate = Walls + "net_fence_gate_f.p3d", Slope = true },
+        new() { Name = Tr("Military wall"), Pieces = [new(Walls + "mil_wallbig_4m_f.p3d")], Post = Walls + "mil_wallbig_corner_f.p3d", Gate = Walls + "mil_wallbig_gate_f.p3d" },
+        new() { Name = Tr("Barrier baskets"), Pieces = [new(@"a3\structures_f\mil\fortification\hbarrier_big_f.p3d")], Short = @"a3\structures_f\mil\fortification\hbarrier_5_f.p3d" },
+        new() { Name = Tr("Crash barrier"), Pieces = [new(Walls + "crash_barrier_f.p3d")], Slope = true },
+        new() { Name = Tr("Street lamps"), Kind = LineKind.Spaced, Pieces = [new(Lamps + "lampstreet_small_f.p3d")], Spacing = 45, FromRoad = 0.8f },
+        new() { Name = Tr("Row of poplars"), Kind = LineKind.Spaced, Pieces = [new(Trees + "t_populusn3s_f.p3d")], Spacing = 9, FromRoad = 3, Scatter = 0.7f, RandomTurn = true, ScaleMin = 0.85f, ScaleMax = 1.1f },
+        new() { Name = Tr("Telephone line"), Kind = LineKind.Wired, Wires = "Telephone", Spacing = 42 },
+        new() { Name = Tr("Power line"), Kind = LineKind.Wired, Wires = "Power", Spacing = 48 },
     ];
 }
 

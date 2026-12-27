@@ -47,7 +47,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Border DockPanel.Dock="Top" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,5,10,3"><TextBlock Classes="muted" Text="Builds" /></Border>
+          <Border DockPanel.Dock="Top" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,5,10,3"><TextBlock Classes="muted" Text="{Tr 'Builds'}" /></Border>
           <ListBox x:Name="Builds" ItemsSource="{Binding Session.Builds}" SelectedItem="{Binding Run, Mode=TwoWay}">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="s:BuildRun">
@@ -70,14 +70,14 @@
         <Border DockPanel.Dock="Top" Classes="strip">
           <DockPanel>
             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2">
-              <Button x:Name="MessagesButton" Classes="mode" Classes.on="{Binding ShowMessages}" Content="Messages" Command="{Binding MessagesCommand}" />
-              <Button x:Name="LogButton" Classes="mode" Classes.on="{Binding ShowLog}" Content="Full log" Command="{Binding FullLogCommand}" />
+              <Button x:Name="MessagesButton" Classes="mode" Classes.on="{Binding ShowMessages}" Content="{Tr 'Messages'}" Command="{Binding MessagesCommand}" />
+              <Button x:Name="LogButton" Classes="mode" Classes.on="{Binding ShowLog}" Content="{Tr 'Full log'}" Command="{Binding FullLogCommand}" />
               <Border Classes="vsep" Margin="6,0" />
             </StackPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-              <Button x:Name="CancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding CanStop}" ToolTip.Tip="The last packed file stays as it is" />
-              <Button Content="Show the file" Command="{Binding ShowFileCommand}" IsVisible="{Binding HasFile}" ToolTip.Tip="{Binding Run.File}" />
-              <Button Content="Try again" Command="{Binding TryAgainCommand}" IsVisible="{Binding CanTryAgain}" />
+              <Button x:Name="CancelButton" Content="{Tr 'Cancel'}" Command="{Binding CancelCommand}" IsVisible="{Binding CanStop}" ToolTip.Tip="{Tr 'The last packed file stays as it is'}" />
+              <Button Content="{Tr 'Show the file'}" Command="{Binding ShowFileCommand}" IsVisible="{Binding HasFile}" ToolTip.Tip="{Binding Run.File}" />
+              <Button Content="{Tr 'Try again'}" Command="{Binding TryAgainCommand}" IsVisible="{Binding CanTryAgain}" />
             </StackPanel>
             <TextBlock Classes.error="{Binding SayIsBad}" Text="{Binding SayText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
           </DockPanel>
@@ -110,6 +110,6 @@
         </Panel>
       </DockPanel>
     </Grid>
-    <TextBlock Classes="muted" Text="This terrain has not been packed here yet." HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasRun}" />
+    <TextBlock Classes="muted" Text="{Tr 'This terrain has not been packed here yet.'}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasRun}" />
   </Panel>
 </UserControl>

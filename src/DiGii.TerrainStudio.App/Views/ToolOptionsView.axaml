@@ -17,49 +17,49 @@
   </UserControl.Styles>
   <Panel ClipToBounds="True">
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsSelect}">
-      <c:Choice x:Name="TakeBox" IsChecked="{Binding TakesBox, Mode=TwoWay}" ToolTip.Tip="Drag a box around objects. Shift adds them, Ctrl takes them out.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.SelectBox}" /><TextBlock Text="Box" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="TakeBox" IsChecked="{Binding TakesBox, Mode=TwoWay}" ToolTip.Tip="{Tr 'Drag a box around objects. Shift adds them, Ctrl takes them out.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.SelectBox}" /><TextBlock Text="{Tr 'Box'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
-      <c:Choice x:Name="TakeLasso" IsChecked="{Binding TakesLasso, Mode=TwoWay}" ToolTip.Tip="Draw around objects. Shift adds them, Ctrl takes them out.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Lasso}" /><TextBlock Text="Lasso" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="TakeLasso" IsChecked="{Binding TakesLasso, Mode=TwoWay}" ToolTip.Tip="{Tr 'Draw around objects. Shift adds them, Ctrl takes them out.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Lasso}" /><TextBlock Text="{Tr 'Lasso'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
-      <TextBlock Classes="muted word" Text="Take only" VerticalAlignment="Center" Margin="6,0,0,0" />
-      <ComboBox x:Name="TakeOnlyList" Width="110" ItemsSource="{x:Static vm:ToolDocumentViewModel.TakeNames}" SelectedIndex="{Binding TakeOnly, Mode=TwoWay}" ToolTip.Tip="What a click, a box or the lasso selects" />
+      <TextBlock Classes="muted word" Text="{Tr 'Take only'}" VerticalAlignment="Center" Margin="6,0,0,0" />
+      <ComboBox x:Name="TakeOnlyList" Width="110" ItemsSource="{x:Static vm:ToolDocumentViewModel.TakeNames}" SelectedIndex="{Binding TakeOnly, Mode=TwoWay}" ToolTip.Tip="{Tr 'What a click, a box or the lasso selects'}" />
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton x:Name="FindToggle" IsChecked="{Binding Session.IsFinding, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[Find], StringFormat='Look for objects by name, kind and where they stand ({0})'}">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Search}" /><TextBlock Text="Find objects" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="FindToggle" IsChecked="{Binding Session.IsFinding, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[Find], StringFormat={Tr 'Look for objects by name, kind and where they stand ({0})'}}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Search}" /><TextBlock Text="{Tr 'Find objects'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsMoving}">
       <ToggleButton IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Binding Session.TerrainLevelTip}">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="Terrain level" VerticalAlignment="Center" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ground}" /><TextBlock Text="{Tr 'Terrain level'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <ToggleButton IsChecked="{Binding Session.SeaLevel, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SeaLevelTip}">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Water}" /><TextBlock Text="Sea level" VerticalAlignment="Center" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Water}" /><TextBlock Text="{Tr 'Sea level'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <Border Classes="vsep" Margin="4,0" />
       <ToggleButton IsChecked="{Binding Session.SnapToSurfaces, Mode=TwoWay}" ToolTip.Tip="{Binding Session.SurfacesTip}">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Surfaces}" /><TextBlock Classes="word" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Surfaces}" /><TextBlock Classes="word" Text="{Tr 'Surfaces||to snap to'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" ToolTip.Tip="Walls, fences, piers and rails join end to end, as they do on Arma's own maps. Hold Shift to keep them apart.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="Ends" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.SnapEnds, Mode=TwoWay}" ToolTip.Tip="{Tr 'Walls, fences, piers and rails join end to end, as they do on Arma\'s own maps. Hold Shift to keep them apart.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="{Tr 'Ends||of walls'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="Moved objects lean with the slope: for rocks, not for houses">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Classes="word" Text="Slope" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.TiltWithSlope, Mode=TwoWay}" IsEnabled="{Binding Session.StandOnGround}" ToolTip.Tip="{Tr 'Moved objects lean with the slope: for rocks, not for houses'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Classes="word" Text="{Tr 'Slope||to lean with'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <TextBlock Classes="muted word" Text="Move" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="Step while moving. Hold Ctrl to do the opposite. With the grid on it counts for heights only." />
+      <TextBlock Classes="muted word" Text="{Tr 'Move'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="68" ItemsSource="{x:Static s:EditorSession.MoveChoices}" SelectedIndex="{Binding Session.MoveChoice, Mode=TwoWay}" ToolTip.Tip="{Tr 'Step while moving. Hold Ctrl to do the opposite. With the grid on it counts for heights only.'}" />
       <StackPanel Orientation="Horizontal" Spacing="1">
-        <ToggleButton x:Name="GridToggle" IsChecked="{Binding Session.GridOn, Mode=TwoWay}" ToolTip.Tip="Moved and placed objects go to where the lines cross. Hold Ctrl to move without it.">
-          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Grid}" /><TextBlock Classes="word" Text="Grid" VerticalAlignment="Center" /></StackPanel>
+        <ToggleButton x:Name="GridToggle" IsChecked="{Binding Session.GridOn, Mode=TwoWay}" ToolTip.Tip="{Tr 'Moved and placed objects go to where the lines cross. Hold Ctrl to move without it.'}">
+          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Grid}" /><TextBlock Classes="word" Text="{Tr 'Grid'}" VerticalAlignment="Center" /></StackPanel>
         </ToggleButton>
-        <Button x:Name="GridSetup" Classes="icon" Width="18" ToolTip.Tip="How wide the grid is and where it lies">
+        <Button x:Name="GridSetup" Classes="icon" Width="18" ToolTip.Tip="{Tr 'How wide the grid is and where it lies'}">
           <c:Glyph Size="10" Data="{x:Static c:Icons.Down}" />
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedLeft">
               <StackPanel x:Name="GridPanel" DataContext="{Binding Grid}" x:DataType="vm:GridViewModel" Width="290" Spacing="5">
                 <DockPanel>
-                  <TextBlock Classes="muted" Width="86" Text="Every" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" Width="86" Text="{Tr 'Every'}" VerticalAlignment="Center" />
                   <ItemsControl x:Name="GridSteps" ItemsSource="{Binding Steps}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
@@ -70,17 +70,17 @@
                   </ItemsControl>
                 </DockPanel>
                 <DockPanel>
-                  <TextBlock Classes="muted" Width="86" Text="Counted from" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" Width="86" Text="{Tr 'Counted from'}" VerticalAlignment="Center" />
                   <UniformGrid Rows="1" ColumnSpacing="1">
-                    <Button x:Name="GridCorner" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromCorner}" Content="Terrain corner" Command="{Binding CountFromCornerCommand}" ToolTip.Tip="The terrain's south-west corner" />
-                    <Button x:Name="GridObject" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromObject}" Content="This object" IsEnabled="{Binding HasObject}" Command="{Binding CountFromObjectCommand}" ToolTip.Tip="Where the selected object stands now; the grid stays there when it is moved" />
+                    <Button x:Name="GridCorner" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromCorner}" Content="{Tr 'Terrain corner'}" Command="{Binding CountFromCornerCommand}" ToolTip.Tip="{Tr 'The terrain\'s south-west corner'}" />
+                    <Button x:Name="GridObject" Classes="seg" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Classes.on="{Binding FromObject}" Content="{Tr 'This object'}" IsEnabled="{Binding HasObject}" Command="{Binding CountFromObjectCommand}" ToolTip.Tip="{Tr 'Where the selected object stands now; the grid stays there when it is moved'}" />
                   </UniformGrid>
                 </DockPanel>
                 <DockPanel>
-                  <TextBlock Classes="muted" Width="86" Text="Turned by" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" Width="86" Text="{Tr 'Turned by'}" VerticalAlignment="Center" />
                   <UniformGrid Rows="1" ColumnSpacing="4">
-                    <c:NumberField x:Name="GridTurn" Text="{Binding Turned, Mode=TwoWay}" Unit="°" ToolTip.Tip="Clockwise; after 90° the lines are the same again" />
-                    <Button x:Name="GridAsObject" Classes="fill" Content="As this object" IsEnabled="{Binding HasObject}" Command="{Binding TurnAsObjectCommand}" ToolTip.Tip="Lines along the sides of the selected object" />
+                    <c:NumberField x:Name="GridTurn" Text="{Binding Turned, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'Clockwise; after 90° the lines are the same again'}" />
+                    <Button x:Name="GridAsObject" Classes="fill" Content="{Tr 'As this object'}" IsEnabled="{Binding HasObject}" Command="{Binding TurnAsObjectCommand}" ToolTip.Tip="{Tr 'Lines along the sides of the selected object'}" />
                   </UniformGrid>
                 </DockPanel>
               </StackPanel>
@@ -88,167 +88,167 @@
           </Button.Flyout>
         </Button>
       </StackPanel>
-      <TextBlock Classes="muted word" Text="Turn" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="Step while turning. Hold Ctrl to do the opposite." />
+      <TextBlock Classes="muted word" Text="{Tr 'Turn'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="62" ItemsSource="{x:Static s:EditorSession.TurnChoices}" SelectedIndex="{Binding Session.TurnChoice, Mode=TwoWay}" ToolTip.Tip="{Tr 'Step while turning. Hold Ctrl to do the opposite.'}" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsBrush}">
-      <ToggleButton IsChecked="{Binding BrushPaints, Mode=TwoWay}" ToolTip.Tip="Paint the brush's models">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Brush}" /><TextBlock Text="Paint" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding BrushPaints, Mode=TwoWay}" ToolTip.Tip="{Tr 'Paint the brush\'s models'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Brush}" /><TextBlock Text="{Tr 'Paint'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding BrushErases, Mode=TwoWay}" ToolTip.Tip="Take out the brush's models, from every layer that is shown and not locked. Or hold Ctrl while painting.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Text="Erase" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding BrushErases, Mode=TwoWay}" ToolTip.Tip="{Tr 'Take out the brush\'s models, from every layer that is shown and not locked. Or hold Ctrl while painting.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Text="{Tr 'Erase'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <TextBlock Classes="muted" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <c:NumberField Width="120" Text="{Binding Brush.Radius, Mode=TwoWay}" Slider="{Binding Brush.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
-      <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox Width="190" ItemsSource="{Binding Brush.Layers}" SelectedIndex="{Binding Brush.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The layer painted objects go into" />
+      <TextBlock Classes="muted" Text="{Tr 'Radius'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <c:NumberField Width="120" Text="{Binding Brush.Radius, Mode=TwoWay}" Slider="{Binding Brush.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Drag, or click to type. Ctrl and the mouse wheel do the same in the scene.'}" />
+      <TextBlock Classes="muted" Text="{Tr 'Into'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="190" ItemsSource="{Binding Brush.Layers}" SelectedIndex="{Binding Brush.LayerIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'The layer painted objects go into'}" />
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsZone}">
-      <ToggleButton IsChecked="{Binding ZoneEdits, Mode=TwoWay}" ToolTip.Tip="Pick a zone, drag its corners, click an edge to add one">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding ZoneEdits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick a zone, drag its corners, click an edge to add one'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Text="{Tr 'Edit corners'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding ZoneDraws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Zone}" /><TextBlock Text="Draw zone" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding ZoneDraws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click corner after corner; click the first one again or press Enter to close the outline'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Zone}" /><TextBlock Text="{Tr 'Draw zone'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding ZoneClears, Mode=TwoWay}" ToolTip.Tip="Draw an area that zones leave empty">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Clearing}" /><TextBlock Text="Draw clearing" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding ZoneClears, Mode=TwoWay}" ToolTip.Tip="{Tr 'Draw an area that zones leave empty'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Clearing}" /><TextBlock Text="{Tr 'Draw clearing'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton IsChecked="{Binding Session.RefillZones, Mode=TwoWay}" ToolTip.Tip="Fill the zone again after each change of its outline or settings">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="Refill as I edit" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.RefillZones, Mode=TwoWay}" ToolTip.Tip="{Tr 'Fill the zone again after each change of its outline or settings'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Text="{Tr 'Refill as I edit'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Classes="long" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsLine}">
-      <ToggleButton IsChecked="{Binding LineEdits, Mode=TwoWay}" ToolTip.Tip="Pick a line, drag its points and gates, click the line to add a point">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="Edit points" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding LineEdits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick a line, drag its points and gates, click the line to add a point'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="{Tr 'Edit points'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding LineDraws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; Enter or a double click ends the line, a click on the first point closes it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Pen}" /><TextBlock Classes="word" Text="Draw line" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding LineDraws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click corner after corner; Enter or a double click ends the line, a click on the first point closes it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Pen}" /><TextBlock Classes="word" Text="{Tr 'Draw line'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding LineAlong, Mode=TwoWay}" ToolTip.Tip="Drag along a road: the line runs beside it, and goes along when the road is moved">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Along}" /><TextBlock Classes="word" Text="Along a road" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding LineAlong, Mode=TwoWay}" ToolTip.Tip="{Tr 'Drag along a road: the line runs beside it, and goes along when the road is moved'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Along}" /><TextBlock Classes="word" Text="{Tr 'Along a road'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ComboBox x:Name="LineRecipe" Width="150" Margin="4,0,0,0" ItemsSource="{Binding Line.Saved.Names}" SelectedItem="{Binding Line.Saved.SavedName, Mode=TwoWay}" PlaceholderText="{Binding Line.Saved.ShownName}" ToolTip.Tip="Recipe: what the line picked is made of, or the next one drawn" />
+      <ComboBox x:Name="LineRecipe" Width="150" Margin="4,0,0,0" ItemsSource="{Binding Line.Saved.Names}" SelectedItem="{Binding Line.Saved.SavedName, Mode=TwoWay}" PlaceholderText="{Binding Line.Saved.ShownName}" ToolTip.Tip="{Tr 'Recipe: what the line picked is made of, or the next one drawn'}" />
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton IsVisible="{Binding Line.IsJoined}" IsChecked="{Binding Session.WholePieces, Mode=TwoWay}" ToolTip.Tip="Points go where whole pieces fill the sides, so corners close without a piece that sticks out. Hold Shift to do without.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="Whole pieces" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsVisible="{Binding Line.IsJoined}" IsChecked="{Binding Session.WholePieces, Mode=TwoWay}" ToolTip.Tip="{Tr 'Points go where whole pieces fill the sides, so corners close without a piece that sticks out. Hold Shift to do without.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ends}" /><TextBlock Classes="word" Text="{Tr 'Whole pieces'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Session.ResetLines, Mode=TwoWay}" ToolTip.Tip="Set the objects again after each change of the line or its settings">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="word" Text="Set again as I edit" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.ResetLines, Mode=TwoWay}" ToolTip.Tip="{Tr 'Set the objects again after each change of the line or its settings'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="word" Text="{Tr 'Set again as I edit'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Classes="long" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsNames}">
-      <ToggleButton IsChecked="{Binding NamesEdit, Mode=TwoWay}" ToolTip.Tip="Pick a name, drag it to move it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="Pick and move" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding NamesEdit, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick a name, drag it to move it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="{Tr 'Pick and move'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding NamesAdd, Mode=TwoWay}" ToolTip.Tip="Click where the name belongs, then type it. The panel holds its kind.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.PlaceName}" /><TextBlock Classes="word" Text="Add name" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding NamesAdd, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click where the name belongs, then type it. The panel holds its kind.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.PlaceName}" /><TextBlock Classes="word" Text="{Tr 'Add name'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton IsChecked="{Binding Session.NameAreas, Mode=TwoWay}" ToolTip.Tip="The areas of all names; that of the one picked is always shown">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Oval}" /><TextBlock Classes="word" Text="Areas" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.NameAreas, Mode=TwoWay}" ToolTip.Tip="{Tr 'The areas of all names; that of the one picked is always shown'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Oval}" /><TextBlock Classes="word" Text="{Tr 'Areas'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Session.NameSummits, Mode=TwoWay}" ToolTip.Tip="Clear summits that no name stands near. Click one to name it.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Peak}" /><TextBlock Classes="word" Text="Summits without a name" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Session.NameSummits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Clear summits that no name stands near. Click one to name it.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Peak}" /><TextBlock Classes="word" Text="{Tr 'Summits without a name'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsMeasure}">
-      <c:Choice x:Name="MeasureWay" IsChecked="{Binding MeasuresWay, Mode=TwoWay}" ToolTip.Tip="How long a way is, and how it goes up and down">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Way}" /><TextBlock Text="Way" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="MeasureWay" IsChecked="{Binding MeasuresWay, Mode=TwoWay}" ToolTip.Tip="{Tr 'How long a way is, and how it goes up and down'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Way}" /><TextBlock Text="{Tr 'Way'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
-      <c:Choice x:Name="MeasureArea" IsChecked="{Binding MeasuresArea, Mode=TwoWay}" ToolTip.Tip="How large the area between the points is">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Text="Area" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="MeasureArea" IsChecked="{Binding MeasuresArea, Mode=TwoWay}" ToolTip.Tip="{Tr 'How large the area between the points is'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Text="{Tr 'Area'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton x:Name="MeasureGround" IsChecked="{Binding Session.MeasureOnGround, Mode=TwoWay}" ToolTip.Tip="On: along the ground, through houses and trees. Off: points can be set on roofs too, and the line goes straight from point to point.">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="Stay on the ground" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="MeasureGround" IsChecked="{Binding Session.MeasureOnGround, Mode=TwoWay}" ToolTip.Tip="{Tr 'On: along the ground, through houses and trees. Off: points can be set on roofs too, and the line goes straight from point to point.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Hill}" /><TextBlock Text="{Tr 'Stay on the ground'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton x:Name="MeasureLengths" IsChecked="{Binding Session.MeasureLengths, Mode=TwoWay}" ToolTip.Tip="The length beside each side">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ruler}" /><TextBlock Text="Show the lengths" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="MeasureLengths" IsChecked="{Binding Session.MeasureLengths, Mode=TwoWay}" ToolTip.Tip="{Tr 'The length beside each side'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Ruler}" /><TextBlock Text="{Tr 'Show the lengths'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Classes="areas" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.Fill.IsActive}">
-      <ToggleButton x:Name="AreaEdit" IsChecked="{Binding Sculpt.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="Pick an area, drag its corners, click an edge to add one">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="AreaEdit" IsChecked="{Binding Sculpt.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick an area, drag its corners, click an edge to add one'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="{Tr 'Edit corners'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton x:Name="AreaDraw" IsChecked="{Binding Sculpt.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline and fill it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="Draw area" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="AreaDraw" IsChecked="{Binding Sculpt.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click corner after corner; click the first one again or press Enter to close the outline and fill it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="{Tr 'Draw area'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <TextBlock Classes="muted say" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox x:Name="AreaLayer" Width="130" ItemsSource="{Binding Sculpt.Fill.Layers}" SelectedIndex="{Binding Sculpt.Fill.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the area" />
-      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="Fill the area again after each change of its outline or settings">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="Fill again as I edit" VerticalAlignment="Center" /></StackPanel>
+      <TextBlock Classes="muted say" Text="{Tr 'Into'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="AreaLayer" Width="130" ItemsSource="{Binding Sculpt.Fill.Layers}" SelectedIndex="{Binding Sculpt.Fill.LayerIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'The height layer that keeps the area'}" />
+      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="{Tr 'Fill the area again after each change of its outline or settings'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="{Tr 'Fill again as I edit'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.ShowsBrushes}">
-      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="Raise the ground; Ctrl lowers it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="Raise" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="{Tr 'Raise the ground; Ctrl lowers it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="{Tr 'Raise'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Lowers, Mode=TwoWay}" ToolTip.Tip="Lower the ground; Ctrl raises it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Text="Lower" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Lowers, Mode=TwoWay}" ToolTip.Tip="{Tr 'Lower the ground; Ctrl raises it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Text="{Tr 'Lower'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
       <TextBlock Classes="muted" Text="{Binding Sculpt.RadiusLabel}" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <c:NumberField Width="120" Text="{Binding Sculpt.Radius, Mode=TwoWay}" Slider="{Binding Sculpt.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
-      <TextBlock Classes="muted" Text="Into" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="The height layer that keeps the changes" />
+      <c:NumberField Width="120" Text="{Binding Sculpt.Radius, Mode=TwoWay}" Slider="{Binding Sculpt.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Drag, or click to type. Ctrl and the mouse wheel do the same in the scene.'}" />
+      <TextBlock Classes="muted" Text="{Tr 'Into'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox Width="130" ItemsSource="{Binding Sculpt.Layers}" SelectedIndex="{Binding Sculpt.LayerIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'The height layer that keeps the changes'}" />
     </StackPanel>
     <StackPanel Classes.fills="{Binding Ground.Fill.IsActive}" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsGround}">
-      <c:Choice x:Name="SurfacePage" IsChecked="{Binding Ground.IsSurfacePage, Mode=TwoWay}" ToolTip.Tip="Paint which surface lies where">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Drop}" /><TextBlock Classes="name" Text="Surfaces" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="SurfacePage" IsChecked="{Binding Ground.IsSurfacePage, Mode=TwoWay}" ToolTip.Tip="{Tr 'Paint which surface lies where'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Drop}" /><TextBlock Classes="name" Text="{Tr 'Surfaces'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
-      <c:Choice x:Name="PicturePage" IsChecked="{Binding Ground.IsPicturePage, Mode=TwoWay}" ToolTip.Tip="Paint on the satellite picture: how the ground looks from far away">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Photo}" /><TextBlock Classes="name" Text="Satellite picture" VerticalAlignment="Center" /></StackPanel>
+      <c:Choice x:Name="PicturePage" IsChecked="{Binding Ground.IsPicturePage, Mode=TwoWay}" ToolTip.Tip="{Tr 'Paint on the satellite picture: how the ground looks from far away'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Photo}" /><TextBlock Classes="name" Text="{Tr 'Satellite picture'}" VerticalAlignment="Center" /></StackPanel>
       </c:Choice>
       <Border Classes="vsep" Margin="4,0" />
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.IsPicturePage}">
-        <TextBlock Classes="muted word" Text="Radius" VerticalAlignment="Center" />
-        <c:NumberField x:Name="PictureRadius" Width="90" Text="{Binding Ground.Picture.Radius, Mode=TwoWay}" Slider="{Binding Ground.Picture.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Radius: drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
-        <TextBlock Classes="muted word" Text="Strength" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <c:NumberField Width="80" Text="{Binding Ground.Picture.Strength, Mode=TwoWay}" Slider="{Binding Ground.Picture.StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Strength: how much of it one stroke brings" />
-        <ToggleButton x:Name="SetSource" IsVisible="{Binding Ground.Picture.IsCopy}" IsChecked="{Binding Ground.Picture.Picking, Mode=TwoWay}" ToolTip.Tip="The next click sets the spot to copy from; so does Ctrl and a click">
-          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Stamp}" /><TextBlock Classes="word" Text="Set the source" VerticalAlignment="Center" /></StackPanel>
+        <TextBlock Classes="muted word" Text="{Tr 'Radius'}" VerticalAlignment="Center" />
+        <c:NumberField x:Name="PictureRadius" Width="90" Text="{Binding Ground.Picture.Radius, Mode=TwoWay}" Slider="{Binding Ground.Picture.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Radius: drag, or click to type. Ctrl and the mouse wheel do the same in the scene.'}" />
+        <TextBlock Classes="muted word" Text="{Tr 'Strength'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField Width="80" Text="{Binding Ground.Picture.Strength, Mode=TwoWay}" Slider="{Binding Ground.Picture.StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Strength: how much of it one stroke brings'}" />
+        <ToggleButton x:Name="SetSource" IsVisible="{Binding Ground.Picture.IsCopy}" IsChecked="{Binding Ground.Picture.Picking, Mode=TwoWay}" ToolTip.Tip="{Tr 'The next click sets the spot to copy from; so does Ctrl and a click'}">
+          <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Stamp}" /><TextBlock Classes="word" Text="{Tr 'Set the source'}" VerticalAlignment="Center" /></StackPanel>
         </ToggleButton>
       </StackPanel>
       <StackPanel Classes="areas ground" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.Fill.IsActive}">
-      <ToggleButton x:Name="GroundAreaEdit" IsChecked="{Binding Ground.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="Pick an area, drag its corners, click an edge to add one">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="Edit corners" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="GroundAreaEdit" IsChecked="{Binding Ground.Fill.Edits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick an area, drag its corners, click an edge to add one'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="{Tr 'Edit corners'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton x:Name="GroundAreaDraw" IsChecked="{Binding Ground.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="Click corner after corner; click the first one again or press Enter to close the outline and fill it">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="Draw area" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton x:Name="GroundAreaDraw" IsChecked="{Binding Ground.Fill.Draws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click corner after corner; click the first one again or press Enter to close the outline and fill it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Area}" /><TextBlock Classes="say" Text="{Tr 'Draw area'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <TextBlock Classes="muted say" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox x:Name="AreaSurface" Width="130" ItemsSource="{Binding Ground.Fill.Surfaces}" SelectedIndex="{Binding Ground.Fill.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What the area is filled with. Ctrl and a click pick it from the ground." />
-      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="Fill the area again after each change of its outline or settings">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="Fill again as I edit" VerticalAlignment="Center" /></StackPanel>
+      <TextBlock Classes="muted say" Text="{Tr 'Surface'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="AreaSurface" Width="130" ItemsSource="{Binding Ground.Fill.Surfaces}" SelectedIndex="{Binding Ground.Fill.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'What the area is filled with. Ctrl and a click pick it from the ground.'}" />
+      <ToggleButton IsChecked="{Binding Session.RefillAreas, Mode=TwoWay}" ToolTip.Tip="{Tr 'Fill the area again after each change of its outline or settings'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="{Tr 'Fill again as I edit'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.ShowsBrushes}">
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasRadius}">
-        <TextBlock Classes="muted name" Text="Radius" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <c:NumberField Width="120" Text="{Binding Ground.Radius, Mode=TwoWay}" Slider="{Binding Ground.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Drag, or click to type. Ctrl and the mouse wheel do the same in the scene." />
+        <TextBlock Classes="muted name" Text="{Tr 'Radius'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField Width="120" Text="{Binding Ground.Radius, Mode=TwoWay}" Slider="{Binding Ground.RadiusSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Drag, or click to type. Ctrl and the mouse wheel do the same in the scene.'}" />
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Ground.HasSurface}">
-        <TextBlock Classes="muted name" Text="Surface" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <ComboBox Width="130" ItemsSource="{Binding Ground.Surfaces}" SelectedIndex="{Binding Ground.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="What is painted. Ctrl and a click pick it from the ground." />
+        <TextBlock Classes="muted name" Text="{Tr 'Surface'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <ComboBox Width="130" ItemsSource="{Binding Ground.Surfaces}" SelectedIndex="{Binding Ground.SurfaceIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'What is painted. Ctrl and a click pick it from the ground.'}" />
       </StackPanel>
       </StackPanel>
     </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsRoads}">
-      <TextBlock Classes="muted" Text="Type" VerticalAlignment="Center" Margin="4,0,0,0" />
-      <ComboBox x:Name="RoadType" Width="140" ItemsSource="{Binding Road.Types}" SelectedIndex="{Binding Road.TypeIndex, Mode=TwoWay}" ToolTip.Tip="Of the road picked, or of the next one drawn" />
+      <TextBlock Classes="muted" Text="{Tr 'Type'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+      <ComboBox x:Name="RoadType" Width="140" ItemsSource="{Binding Road.Types}" SelectedIndex="{Binding Road.TypeIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'Of the road picked, or of the next one drawn'}" />
       <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Road.IsWay}">
-        <TextBlock Classes="muted" Text="Up to" VerticalAlignment="Center" Margin="4,0,0,0" />
-        <c:NumberField x:Name="WaySteepest" Width="90" Text="{Binding Road.Steepest, Mode=TwoWay}" Slider="{Binding Road.SteepestSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How steep the way may be" />
+        <TextBlock Classes="muted" Text="{Tr 'Up to'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+        <c:NumberField x:Name="WaySteepest" Width="90" Text="{Binding Road.Steepest, Mode=TwoWay}" Slider="{Binding Road.SteepestSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How steep the way may be'}" />
       </StackPanel>
       <Border Classes="vsep" Margin="4,0" />
-      <ToggleButton IsChecked="{Binding Road.Join, Mode=TwoWay}" ToolTip.Tip="Ends snap to the middle of a road near them">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Magnet}" /><TextBlock Classes="word" Text="Join roads" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Road.Join, Mode=TwoWay}" ToolTip.Tip="{Tr 'Ends snap to the middle of a road near them'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Magnet}" /><TextBlock Classes="word" Text="{Tr 'Join roads'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Road.Fit, Mode=TwoWay}" ToolTip.Tip="Level the ground under the road, with soft sides">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Classes="word" Text="Fit ground" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Road.Fit, Mode=TwoWay}" ToolTip.Tip="{Tr 'Level the ground under the road, with soft sides'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Flatten}" /><TextBlock Classes="word" Text="{Tr 'Fit ground'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
-      <ToggleButton IsChecked="{Binding Road.Clear, Mode=TwoWay}" ToolTip.Tip="Take trees, bushes and rocks off the road">
-        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Classes="word" Text="Clear plants" VerticalAlignment="Center" /></StackPanel>
+      <ToggleButton IsChecked="{Binding Road.Clear, Mode=TwoWay}" ToolTip.Tip="{Tr 'Take trees, bushes and rocks off the road'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Erase}" /><TextBlock Classes="word" Text="{Tr 'Clear plants'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
   </Panel>

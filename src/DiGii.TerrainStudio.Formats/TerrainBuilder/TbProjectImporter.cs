@@ -44,13 +44,13 @@ public static class TbProjectImporter
     public static (TerrainWorld World, TbImportReport Report) Import(string tv4pPath, ProjectDrive? drive, IProgress<string>? progress = null, bool useExportedWrp = true)
     {
         var sw = Stopwatch.StartNew();
-        progress?.Report("Reading " + Path.GetFileName(tv4pPath));
+        progress?.Report(Tr("Reading ") + Path.GetFileName(tv4pPath));
         var project = TbProject.Read(tv4pPath);
         var frame = project.Mapframe;
         var log = new List<string>();
         if (frame.GridSize <= 0 || frame.SizeMeters <= 0)
-            throw new InvalidDataException("The project has no mapframe with a size.");
-        log.Add($"{Path.GetFileName(tv4pPath)}: Terrain Builder project v{project.Version}, mapframe {frame.Name} {frame.SizeMeters:0} m, {frame.GridSize} × {frame.GridSize} heights");
+            throw new InvalidDataException(Tr("The project has no mapframe with a size."));
+        log.Add(Tr($"{Path.GetFileName(tv4pPath)}: Terrain Builder project v{project.Version}, mapframe {frame.Name} {frame.SizeMeters:0} m, {frame.GridSize} × {frame.GridSize} heights"));
 
         // The exported WRP: surfaces, a height fallback and exact transforms.
         string? addonFolder = ResolveDrivePath(frame.WrpExportFolder, drive);
@@ -58,24 +58,24 @@ public static class TbProjectImporter
         TerrainWorld? exported = null;
         if (wrpPath is not null)
         {
-            progress?.Report("Reading the exported " + Path.GetFileName(wrpPath));
+            progress?.Report(Tr("Reading the exported ") + Path.GetFileName(wrpPath));
             try
             {
                 exported = WrpImporter.Load(wrpPath);
             }
             catch (Exception e) when (e is IOException or InvalidDataException or FormatException)
             {
-                log.Add($"Exported WRP {wrpPath} could not be read: {e.Message}");
+                log.Add(Tr($"Exported WRP {wrpPath} could not be read: {e.Message}"));
             }
         }
 
-        progress?.Report("Reading heights");
+        progress?.Report(Tr("Reading heights"));
         var (heights, heightSource) = ReadHeights(project, exported, log);
 
         var world = new TerrainWorld(frame.Name.Length > 0 ? frame.Name : project.Name, heights)
         {
             SourcePath = project.Path,
-            SourceFormat = $"Terrain Builder project v{project.Version}",
+            SourceFormat = Tr($"Terrain Builder project v{project.Version}"),
             Mapframe = new Mapframe
             {
                 GridSize = frame.GridSize,
@@ -97,17 +97,17 @@ public static class TbProjectImporter
         if (exported?.Surfaces is { } surfaces && surfaces.CellsX == world.Mapframe.LandRange)
             world.Surfaces = surfaces;
         else
-            log.Add("Surfaces: none (they come from the exported WRP; painting from the mask comes with milestone 3)");
+            log.Add(Tr("Surfaces: none (they come from the exported WRP; painting from the mask comes with milestone 3)"));
 
         // Template libraries, first one wins for a hash, as in Terrain Builder.
-        progress?.Report("Reading template libraries");
+        progress?.Report(Tr("Reading template libraries"));
         var byHash = new Dictionary<int, ObjectTemplate>();
         int templates = 0;
         foreach (var libPath in project.Libraries)
         {
             if (!File.Exists(libPath))
             {
-                log.Add("Template library not found: " + libPath);
+                log.Add(Tr("Template library not found: ") + libPath);
                 continue;
             }
             var lib = LibraryStore.Load(world, libPath);
@@ -121,11 +121,11 @@ public static class TbProjectImporter
         world.Layers.Clear();
         var files = project.LayerFiles;
         if (files.Count == 0)
-            log.Add("No object layers found" + (project.LayersFolder is null ? $" ({project.Name}.Layers is missing)" : ""));
+            log.Add(Tr("No object layers found") + (project.LayersFolder is null ? Tr($" ({project.Name}.Layers is missing)") : ""));
         var layers = new List<(ObjectLayer Layer, List<TbLayerObject> Objects)>();
         foreach (var file in files)
         {
-            progress?.Report("Reading layer " + Path.GetFileNameWithoutExtension(file));
+            progress?.Report(Tr("Reading layer ") + Path.GetFileNameWithoutExtension(file));
             var alb = AlbFile.Read(file);
             var r = alb.Root;
             var layer = new ObjectLayer(r.String("mname") is { Length: > 0 } n ? n : Path.GetFileNameWithoutExtension(file))
@@ -140,7 +140,7 @@ public static class TbProjectImporter
             layers.Add((new ObjectLayer(ObjectLayer.DefaultName), new List<TbLayerObject>()));
         layers = layers.OrderBy(l => l.Layer.Priority).ThenBy(l => l.Layer.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
-        progress?.Report("Placing objects");
+        progress?.Report(Tr("Placing objects"));
         var pairing = exported is not null ? new WrpPairing(exported) : null;
         var unknown = new Dictionary<int, int>();
         var pending = new List<WorldObject>();
@@ -185,21 +185,21 @@ public static class TbProjectImporter
         world.Objects.AddRange(pending);
 
         int unknownCount = unknown.Values.Sum();
-        log.Add($"Layers: {world.Layers.Count}, objects: {world.Objects.Count:N0}" + (project.TotalObjectCount > 0 && project.TotalObjectCount != world.Objects.Count + unknownCount ? $" (the project says {project.TotalObjectCount:N0})" : ""));
-        log.Add($"Template libraries: {world.Libraries.Count} of {project.Libraries.Count}, {templates} templates");
+        log.Add(Tr($"Layers: {world.Layers.Count}, objects: {world.Objects.Count:N0}") + (project.TotalObjectCount > 0 && project.TotalObjectCount != world.Objects.Count + unknownCount ? Tr($" (the project says {project.TotalObjectCount:N0})") : ""));
+        log.Add(Tr($"Template libraries: {world.Libraries.Count} of {project.Libraries.Count}, {templates} templates"));
         if (unknownCount > 0)
-            log.Add($"{unknownCount:N0} objects left out: their template is in no library ({unknown.Count} template hashes, e.g. {unknown.Keys.First()})");
+            log.Add(Tr($"{unknownCount:N0} objects left out: their template is in no library ({unknown.Count} template hashes, e.g. {unknown.Keys.First()})"));
         if (pairing is not null)
         {
-            log.Add($"Exported WRP {Path.GetFileName(wrpPath)}: {fromWrp:N0} of {world.Objects.Count:N0} objects take its exact transform and id; {world.Objects.Count - fromWrp:N0} placed by Terrain Builder's formula");
+            log.Add(Tr($"Exported WRP {Path.GetFileName(wrpPath)}: {fromWrp:N0} of {world.Objects.Count:N0} objects take its exact transform and id; {world.Objects.Count - fromWrp:N0} placed by Terrain Builder's formula"));
             if (pairing.Unused > 0)
-                log.Add($"{pairing.Unused:N0} objects of the exported WRP match no layer object (changed since that export, in Terrain Builder or in the WRP); Terrain Builder's own places are used for them");
+                log.Add(Tr($"{pairing.Unused:N0} objects of the exported WRP match no layer object (changed since that export, in Terrain Builder or in the WRP); Terrain Builder's own places are used for them"));
         }
         else
         {
-            log.Add("No exported WRP found beside the addon: every object placed by Terrain Builder's formula (steeply tilted rocks can differ by a few centimetres)");
+            log.Add(Tr("No exported WRP found beside the addon: every object placed by Terrain Builder's formula (steeply tilted rocks can differ by a few centimetres)"));
         }
-        log.Add($"Imported in {sw.ElapsedMilliseconds} ms");
+        log.Add(Tr($"Imported in {sw.ElapsedMilliseconds} ms"));
 
         var report = new TbImportReport
         {
@@ -239,21 +239,21 @@ public static class TbProjectImporter
                 var (info, values) = V4dRaster.ReadHeights(v4d);
                 if (info.Width == frame.GridSize && info.Height == frame.GridSize)
                 {
-                    log.Add($"Heights: the project's own heightfield ({Path.GetFileName(v4d)}), {values.Min():0.##} to {values.Max():0.##} m");
-                    return (new HeightField(info.Width, info.Height, cell, values), "project heightfield " + Path.GetFileName(v4d));
+                    log.Add(Tr($"Heights: the project's own heightfield ({Path.GetFileName(v4d)}), {values.Min():0.##} to {values.Max():0.##} m"));
+                    return (new HeightField(info.Width, info.Height, cell, values), Tr("project heightfield ") + Path.GetFileName(v4d));
                 }
-                log.Add($"Heights: {Path.GetFileName(v4d)} is {info.Width} × {info.Height}, the mapframe {frame.GridSize}; not used");
+                log.Add(Tr($"Heights: {Path.GetFileName(v4d)} is {info.Width} × {info.Height}, the mapframe {frame.GridSize}; not used"));
             }
             catch (Exception e) when (e is IOException or InvalidDataException)
             {
-                log.Add($"Heights: {Path.GetFileName(v4d)} could not be read ({e.Message})");
+                log.Add(Tr($"Heights: {Path.GetFileName(v4d)} could not be read ({e.Message})"));
             }
         }
 
         if (exported is not null && exported.Heights.SamplesX == frame.GridSize && exported.Heights.SamplesZ == frame.GridSize)
         {
-            log.Add("Heights: from the exported WRP (the project's own heightfield was not found)");
-            return (new HeightField(frame.GridSize, frame.GridSize, cell, exported.Heights.Heights.ToArray()), "exported WRP");
+            log.Add(Tr("Heights: from the exported WRP (the project's own heightfield was not found)"));
+            return (new HeightField(frame.GridSize, frame.GridSize, cell, exported.Heights.Heights.ToArray()), Tr("exported WRP"));
         }
 
         foreach (var c in project.Contents.Where(c => c.Type == 0 && c.FileName.Length > 0))
@@ -264,17 +264,17 @@ public static class TbProjectImporter
                 var raster = HeightmapReader.Read(c.FileName);
                 var mapframe = new Mapframe { GridSize = frame.GridSize, CellSize = cell, Easting = frame.X0, Northing = frame.Z0 };
                 var (hf, _) = HeightmapFitter.Fit(raster, mapframe);
-                log.Add($"Heights: from the imported {Path.GetFileName(c.FileName)} (the project's own heightfield and the exported WRP were not found; edits made in Terrain Builder are missing)");
+                log.Add(Tr($"Heights: from the imported {Path.GetFileName(c.FileName)} (the project's own heightfield and the exported WRP were not found; edits made in Terrain Builder are missing)"));
                 return (hf, Path.GetFileName(c.FileName));
             }
             catch (Exception e) when (e is IOException or InvalidDataException or FormatException)
             {
-                log.Add($"Heights: {c.FileName} could not be read ({e.Message})");
+                log.Add(Tr($"Heights: {c.FileName} could not be read ({e.Message})"));
             }
         }
 
-        log.Add("Heights: none found, the terrain starts flat at 0 m");
-        return (new HeightField(frame.GridSize, frame.GridSize, cell, new float[frame.GridSize * frame.GridSize]), "flat");
+        log.Add(Tr("Heights: none found, the terrain starts flat at 0 m"));
+        return (new HeightField(frame.GridSize, frame.GridSize, cell, new float[frame.GridSize * frame.GridSize]), Tr("flat"));
     }
 
     /// <summary>

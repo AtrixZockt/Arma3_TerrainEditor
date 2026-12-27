@@ -22,7 +22,7 @@
                           ModifiedTemplate="{TemplateBinding ModifiedTemplate}"
                           DockProperties.IsDropArea="True"
                           DockProperties.DockAdornerHost="{Binding #PART_DockPanel}" />
-            <Button Grid.Column="1" Classes="icon small" Width="22" Height="22" Flyout="{DynamicResource ToolChromeControlContextMenu}" ToolTip.Tip="Float or hide this panel">
+            <Button Grid.Column="1" Classes="icon small" Width="22" Height="22" Flyout="{DynamicResource ToolChromeControlContextMenu}" ToolTip.Tip="{Tr 'Float or hide this panel'}">
               <c:Glyph Data="{x:Static c:Icons.MoreVertical}" Stroke="2" />
             </Button>
           </Grid>

@@ -42,7 +42,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null || with.Count == 0) return false;
         var world = t.World;
         var editable = objects.Where(CanEdit).ToArray();
-        if (editable.Length == 0) { Warn("The objects are in a locked layer."); return false; }
+        if (editable.Length == 0) { Warn(Tr("The objects are in a locked layer.")); return false; }
 
         // The new models with their zero points; without those nothing would stand right.
         var fresh = new List<ModelInfo>();
@@ -53,7 +53,7 @@ public sealed partial class EditorSession
             if (m.Center is null && t.Drive is { } drive) ModelBoundsReader.Read(m, drive);
             if (m.Center is null)
             {
-                Error($"Nothing was replaced: {m.Name} {m.Problem ?? "could not be read, there is no project drive"}.");
+                Error(Tr($"Nothing was replaced: {m.Name} {m.Problem ?? Tr("could not be read, there is no project drive")}."));
                 return false;
             }
             fresh.Add(m);
@@ -88,15 +88,15 @@ public sealed partial class EditorSession
             models.Add(world.Models.Adopt(next));
             transforms.Add(m);
         }
-        if (indices.Count == 0) { Info("They have that model already."); return false; }
+        if (indices.Count == 0) { Info(Tr("They have that model already.")); return false; }
 
         var before = editable.Select(k => world.Objects[k].ModelIndex).Distinct().ToList();
         string what = before.Count == 1 ? $"{indices.Count:N0} {world.Models[before[0]].Name}" : Count(indices.Count);
-        string by = with.Count == 1 ? with[0].Template?.Name ?? fresh[0].Name : $"{with.Count} models";
-        History.Do(new ReplaceModels($"Replace {what}", indices.ToArray(), models.ToArray(), transforms.ToArray()));
-        Info($"Replaced {what} with {by}.");
-        if (fromZones > 0) Info($"{fromZones:N0} of them came from a zone or a line and now stand on their own; filling or setting it again leaves them alone. To change what it is made of, change the models in its panel.");
-        if (grounded > 0) Warn($"{grounded:N0} had a missing model, so the height they stood at is unknown: they were put on the ground.");
+        string by = with.Count == 1 ? with[0].Template?.Name ?? fresh[0].Name : Tr($"{with.Count} models");
+        History.Do(new ReplaceModels(Tr($"Replace {what}"), indices.ToArray(), models.ToArray(), transforms.ToArray()));
+        Info(Tr($"Replaced {what} with {by}."));
+        if (fromZones > 0) Info(Tr($"{fromZones:N0} of them came from a zone or a line and now stand on their own; filling or setting it again leaves them alone. To change what it is made of, change the models in its panel."));
+        if (grounded > 0) Warn(Tr($"{grounded:N0} had a missing model, so the height they stood at is unknown: they were put on the ground."));
         return true;
     }
 
@@ -115,7 +115,7 @@ public sealed partial class EditorSession
         if (Terrain is null || Dialogs is not { } d) return;
         var editable = objects.Where(CanEdit).ToArray();
         left += objects.Count - editable.Length;
-        if (editable.Length == 0) { Warn(objects.Count == 0 && left == 0 ? "Select the objects to replace first." : "The objects are in hidden or locked layers."); return; }
+        if (editable.Length == 0) { Warn(objects.Count == 0 && left == 0 ? Tr("Select the objects to replace first.") : Tr("The objects are in hidden or locked layers.")); return; }
         using var form = new ViewModels.ReplaceViewModel(this, editable, left);
         await d.ReplaceAsync(form);
     }

@@ -16,7 +16,7 @@ public sealed partial class MeasureProfileViewModel : Tool
     {
         this.session = session;
         Id = "MeasureProfile";
-        Title = "Height profile";
+        Title = Tr("Height profile");
         session.MeasureChanged += Refresh;
         session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsMeasure)) Refresh(); };
     }
@@ -25,15 +25,15 @@ public sealed partial class MeasureProfileViewModel : Tool
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProfile), nameof(ReadText))] private RoadProfile? profile;
     [ObservableProperty] private IReadOnlyList<ProfileMark> marks = [];
     public bool HasProfile => Profile is not null;
-    public string LineName => session.MeasureOnGround ? "Straight line" : "Point to point";
+    public string LineName => session.MeasureOnGround ? Tr("Straight line") : Tr("Point to point");
 
     /// <summary>The place the mouse is over, or -1. The scene marks it.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ReadText))] private int hover = -1;
     partial void OnHoverChanged(int value) => session.ProfilePlace = Profile is { } p && (uint)value < (uint)p.Points.Length ? p.Points[value] : null;
 
     public string ReadText => Profile is not { } p ? ""
-        : (uint)Hover < (uint)p.At.Length ? string.Create(Inv, $"{p.At[Hover]:#,0} m: ground {p.Height[Hover]:0.0} m, {char.ToLowerInvariant(LineName[0]) + LineName[1..]} {p.Ground[Hover]:0.0} m")
-        : string.Create(Inv, $"{EditorSession.Metres(p.Length, whole: true)}, {p.Height.Min():0} to {p.Height.Max():0} m high");
+        : (uint)Hover < (uint)p.At.Length ? Tr($"{p.At[Hover]:#,0} m: ground {p.Height[Hover]:0.0} m, {Texts.LowerFirst(LineName)} {p.Ground[Hover]:0.0} m")
+        : Tr($"{EditorSession.Metres(p.Length, whole: true)}, {p.Height.Min():0} to {p.Height.Max():0} m high");
 
     private void Refresh()
     {

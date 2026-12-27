@@ -16,7 +16,7 @@ public sealed partial class ObjectBrushViewModel : Tool
     {
         this.session = session;
         Id = "Brush";
-        Title = "Brush";
+        Title = Tr("Brush");
         Saved = new SavedListViewModel(session, new Brushes(session));
         Scatter = new ScatterViewModel(session, () => session.Brush, () => session.SavedBrush, Edited);
         session.BrushChanged += () => { if (!editing) Refresh(); };
@@ -57,7 +57,7 @@ public sealed partial class ObjectBrushViewModel : Tool
         refreshing = true;
         try
         {
-            var names = session.Terrain?.World.Layers.Select(l => l.Name + (l.Locked ? "  (locked)" : l.Visible ? "" : "  (hidden)")).ToList() ?? [];
+            var names = session.Terrain?.World.Layers.Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)"))).ToList() ?? [];
             if (!names.SequenceEqual(Layers))
             {
                 Layers.Clear();
@@ -86,8 +86,8 @@ public sealed partial class ObjectBrushViewModel : Tool
 
     private sealed class Brushes(EditorSession session) : ISavedSettings
     {
-        public string Kind => "brush";
-        public string Example => "Pine forest";
+        public string Kind => Tr("brush");
+        public string Example => Tr("Pine forest");
         public IEnumerable<string> Names => session.Settings.Brushes.Select(b => b.Name);
         public string Current => session.Brush.Name;
         public bool HasChanges => session.BrushHasChanges;

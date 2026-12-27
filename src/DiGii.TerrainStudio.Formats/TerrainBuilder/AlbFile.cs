@@ -135,7 +135,7 @@ public sealed class AlbFile
         }
         catch (EndOfStreamException)
         {
-            throw new InvalidDataException("The Terrain Builder file ends in the middle of an entry.");
+            throw new InvalidDataException(Tr("The Terrain Builder file ends in the middle of an entry."));
         }
         return file;
     }
@@ -143,7 +143,7 @@ public sealed class AlbFile
     private void ReadAll(BinaryReader r)
     {
         if (Encoding.ASCII.GetString(r.ReadBytes(4)) != "ALB1")
-            throw new InvalidDataException("Not a Terrain Builder file (ALB1 signature missing).");
+            throw new InvalidDataException(Tr("Not a Terrain Builder file (ALB1 signature missing)."));
         r.ReadBytes(15);
         int nTags = r.ReadInt32();
         for (int i = 0; i < nTags; i++)

@@ -33,15 +33,15 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
 
     public bool HasNote => State is UpdateState.Found or UpdateState.Loading or UpdateState.Ready;
     [ObservableProperty] private bool isOpen;
-    public string NoteText => State switch { UpdateState.Ready => $"Version {Newer?.Version} is ready", UpdateState.Loading => $"Loading {Newer?.Version}, {Percent}%", _ => $"Version {Newer?.Version} is out" };
-    public string Title => State == UpdateState.Ready ? $"Version {Newer?.Version} is ready" : $"Version {Newer?.Version} is out";
+    public string NoteText => State switch { UpdateState.Ready => Tr($"Version {Newer?.Version} is ready"), UpdateState.Loading => Tr($"Loading {Newer?.Version}, {Percent}%"), _ => Tr($"Version {Newer?.Version} is out") };
+    public string Title => State == UpdateState.Ready ? Tr($"Version {Newer?.Version} is ready") : Tr($"Version {Newer?.Version} is out");
     public string SubTitle => Trouble.Length > 0 ? Trouble : State switch
     {
-        UpdateState.Ready => "It is installed when you close the program.",
-        UpdateState.Loading => $"It is being loaded, {Percent}%.",
-        _ => $"You have {Version}.",
+        UpdateState.Ready => Tr("It is installed when you close the program."),
+        UpdateState.Loading => Tr($"It is being loaded, {Percent}%."),
+        _ => Tr($"You have {Version}."),
     };
-    public string GoText => State == UpdateState.Ready ? "Restart now" : "Install";
+    public string GoText => State == UpdateState.Ready ? Tr("Restart now") : Tr("Install");
 
     [RelayCommand] private void Flip() => IsOpen = !IsOpen;
     [RelayCommand] private void Later() => IsOpen = false;
@@ -51,9 +51,15 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
     private async Task Go()
     {
         if (State != UpdateState.Ready) { await LoadAsync(); return; }
-        if (source!.RunsTwice) { Trouble = "The program is open twice. Close the other window first."; return; }
+        if (source!.RunsTwice) { Trouble = Tr("The program is open twice. Close the other window first."); return; }
         Trouble = "";
         IsOpen = false;
+        Restart();
+    }
+
+    /// <summary>The program ends and starts again, as the newer version if one is ready.</summary>
+    public void Restart()
+    {
         WantsRestart = true;
         RestartWanted?.Invoke();
     }
@@ -65,24 +71,24 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
 
     // ---- The page in the settings ----
 
-    public string StateText => !Can ? "Only the installed program can look for one" : State switch
+    public string StateText => !Can ? Tr("Only the installed program can look for one") : State switch
     {
-        UpdateState.NotLooked => "Not looked yet",
-        UpdateState.Looking => "Looking…",
-        UpdateState.Newest => $"You have it, looked {(looked.Date == DateTime.Today ? "today" : "on " + looked.ToString("d MMMM"))} at {looked:HH:mm}",
+        UpdateState.NotLooked => Tr("Not looked yet"),
+        UpdateState.Looking => Tr("Looking…"),
+        UpdateState.Newest => Tr($"You have it, looked {(looked.Date == DateTime.Today ? Tr("today") : Tr("on ") + looked.ToString(Tr("d MMMM"), Texts.Culture))} at {looked:HH:mm}"),
         UpdateState.Found => $"{Newer?.Version}",
-        UpdateState.Loading => $"{Newer?.Version}, loading, {Percent}%",
-        UpdateState.Ready => $"{Newer?.Version}, installed when you close",
-        _ => "GitHub could not be reached",
+        UpdateState.Loading => Tr($"{Newer?.Version}, loading, {Percent}%"),
+        UpdateState.Ready => Tr($"{Newer?.Version}, installed when you close"),
+        _ => Tr("GitHub could not be reached"),
     };
     public bool IsGood => State is UpdateState.Found or UpdateState.Loading or UpdateState.Ready;
-    public string ActionText => State switch { UpdateState.Ready => "Restart now", UpdateState.Found or UpdateState.Loading => "Install", _ => "Look now" };
+    public string ActionText => State switch { UpdateState.Ready => Tr("Restart now"), UpdateState.Found or UpdateState.Loading => Tr("Install"), _ => Tr("Look now") };
 
     [RelayCommand(CanExecute = nameof(CanLook))]
     private Task Look() => State is UpdateState.Found or UpdateState.Ready ? Go() : LookAsync();
     private bool CanLook() => Can && State is not (UpdateState.Looking or UpdateState.Loading);
 
-    public static IReadOnlyList<string> Wishes { get; } = ["Install it when I close the program", "Only tell me", "Do not look for one"];
+    public static IReadOnlyList<string> Wishes { get; } = [Tr("Install it when I close the program"), Tr("Only tell me"), Tr("Do not look for one")];
     public int WishIndex
     {
         get => (int)S.Updates;
@@ -110,9 +116,9 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
     /// <summary>What is new in the newer version, or in this one: its notes lie beside the program.</summary>
     public IReadOnlyList<string> News => Newer is { } n && IsGood ? Some(n.News) : own ??= Some(Own());
     public bool HasNews => News.Count > 0;
-    public string NewsTitle => IsGood ? $"What is new in {Newer?.Version}" : $"What was new in {Version}";
+    public string NewsTitle => IsGood ? Tr($"What is new in {Newer?.Version}") : Tr($"What was new in {Version}");
     private IReadOnlyList<string>? own;
-    private static IReadOnlyList<string> Some(IReadOnlyList<string> all) => all.Count <= 10 ? all : [.. all.Take(9), $"and {all.Count - 9} more"];
+    private static IReadOnlyList<string> Some(IReadOnlyList<string> all) => all.Count <= 10 ? all : [.. all.Take(9), Tr($"and {all.Count - 9} more")];
     private static IReadOnlyList<string> Own()
     {
         try { return VelopackUpdates.NewsIn(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "whats-new.md"))); }
@@ -138,7 +144,7 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
         }
         catch (Exception e) // no network, GitHub's limit, a proxy: whatever it is, the editor works without
         {
-            session.Info("Newer versions could not be looked for: " + e.Message);
+            session.Info(Tr("Newer versions could not be looked for: ") + e.Message);
             State = UpdateState.Failed;
         }
         if (State == UpdateState.Found && S.Updates == UpdateWish.Install) await LoadAsync();
@@ -153,22 +159,22 @@ public sealed partial class UpdatesViewModel(EditorSession session, IFileDialogs
         try
         {
             await source!.LoadAsync(p => Avalonia.Threading.Dispatcher.UIThread.Post(() => Percent = p));
-            session.Info($"Version {Newer?.Version} is loaded and is installed when the program is closed.");
+            session.Info(Tr($"Version {Newer?.Version} is loaded and is installed when the program is closed."));
             State = UpdateState.Ready;
         }
         catch (Exception e)
         {
-            session.Warn($"Version {Newer?.Version} could not be loaded: " + e.Message);
-            Trouble = "It could not be loaded. Try again later.";
+            session.Warn(Tr($"Version {Newer?.Version} could not be loaded: ") + e.Message);
+            Trouble = Tr("It could not be loaded. Try again later.");
             State = UpdateState.Found;
         }
     }
 
-    /// <summary>The program ends: with a version ready it is exchanged now.</summary>
-    public void Finish()
+    /// <summary>The program ends: with a version ready it is exchanged now, and that starts it again if this was wanted.</summary>
+    public bool Finish()
     {
-        if (State != UpdateState.Ready || source!.RunsTwice) return;
-        try { source.InstallAtExit(WantsRestart); }
-        catch (Exception e) { session.Warn("The new version could not be installed: " + e.Message); }
+        if (State != UpdateState.Ready || source!.RunsTwice) return false;
+        try { source.InstallAtExit(WantsRestart); return true; }
+        catch (Exception e) { session.Warn(Tr("The new version could not be installed: ") + e.Message); return false; }
     }
 }

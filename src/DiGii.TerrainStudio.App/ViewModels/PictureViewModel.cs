@@ -96,7 +96,7 @@ public sealed partial class PictureViewModel : ObservableObject
     public string SourceText => session.CopySourceText;
     public bool Picking { get => session.IsPicking; set { if (!refreshing) session.IsPicking = value; } }
     public bool Along { get => S.Along; set => Set(() => S.Along = value); }
-    public string AlongText => S.Along ? "with the brush" : "starts there each time";
+    public string AlongText => S.Along ? Tr("with the brush") : Tr("starts there each time");
     public bool AlongChanged => S.Along != First.Along;
     public bool Match { get => IsGround ? S.GroundMatch : S.Match; set => Set(() => { if (IsGround) S.GroundMatch = value; else S.Match = value; }); }
     public bool MatchChanged => !Match;
@@ -129,7 +129,7 @@ public sealed partial class PictureViewModel : ObservableObject
     public bool BySurface { get => S.Where.BySurface; set => Set(() => S.Where = S.Where with { BySurface = value }); }
     public bool SurfaceChanged => S.Where.BySurface || S.Where.Over.Count > 0;
     public ObservableCollection<SurfaceChoice> Over { get; } = [];
-    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + n.ToLowerInvariant())) : "All";
+    public string OverText => Over.Where(o => o.IsOn).Select(o => o.Name).ToList() is { Count: > 0 } on ? on[0] + string.Concat(on.Skip(1).Select(n => ", " + Texts.Lower(n))) : Tr("All");
     public bool HasMask => session.Mask is not null;
 
     private void SetOver(string id, bool on)
@@ -142,7 +142,7 @@ public sealed partial class PictureViewModel : ObservableObject
 
     // ---- The picture ----
 
-    public string SizeText => session.Terrain is not { } t ? "" : t.Satellite is null ? "none yet" : session.Mask is { } m ? string.Create(Inv, $"{m.Size:#,0} px, {m.Resolution:0.##} m a pixel") : "";
+    public string SizeText => session.Terrain is not { } t ? "" : t.Satellite is null ? Tr("none yet") : session.Mask is { } m ? Tr($"{m.Size:#,0} px, {m.Resolution:0.##} m a pixel") : "";
     public string TilesText { get; private set; } = "";
 
     [RelayCommand] private Task Import() => session.AskSatelliteAsync();
@@ -156,7 +156,7 @@ public sealed partial class PictureViewModel : ObservableObject
         if (t.World.NewSatellite is { Sheet: { } sheet, Tiles: var l })
             for (int k = 0; k < l.Count * l.Count; k++)
                 if (sheet.Touches(k % l.Count * l.StepPx - l.OverlapPx / 2, k / l.Count * l.StepPx - l.OverlapPx / 2, l.TileSizePx, l.TileSizePx)) n++;
-        return n == 0 ? "none to write" : string.Create(Inv, $"{n:#,0} to write when you pack");
+        return n == 0 ? Tr("none to write") : Tr($"{n:#,0} to write when you pack");
     }
 
     // ---- What the scene shows ----
@@ -212,7 +212,7 @@ public sealed partial class PictureViewModel : ObservableObject
             if (session.Mask is { } mask)
             {
                 var (x, y) = mask.PixelAt(g.X, g.Z);
-                CursorSurface = mask[x, y] is var s && s < mask.Surfaces.Count ? EditorSession.Nice(mask.Surfaces[s].Name, mask) : "not known";
+                CursorSurface = mask[x, y] is var s && s < mask.Surfaces.Count ? EditorSession.Nice(mask.Surfaces[s].Name, mask) : Tr("not known");
             }
             if (IsCopy) OnPropertyChanged(nameof(SourceText));
         }

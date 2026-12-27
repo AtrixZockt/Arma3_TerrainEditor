@@ -15,7 +15,7 @@ public static class WrpImporter
 {
     public static TerrainWorld Load(string path, IProgress<string>? progress = null)
     {
-        progress?.Report("Reading " + Path.GetFileName(path));
+        progress?.Report(Tr("Reading ") + Path.GetFileName(path));
         string format = ReadFormat(path);
 
         AnyWrp any;
@@ -25,7 +25,7 @@ public static class WrpImporter
             any.Read(new BinaryReaderEx(fs));
         }
 
-        progress?.Report("Converting terrain");
+        progress?.Report(Tr("Converting terrain"));
         var wrp = any.GetEditableWrp();
 
         // TerrainRange = height samples per side; LandRange * CellSize = terrain size in metres.
@@ -40,7 +40,7 @@ public static class WrpImporter
             Surfaces = new SurfaceGrid(wrp.LandRangeX, wrp.LandRangeY, wrp.CellSize, wrp.MaterialIndex, wrp.MatNames),
         };
 
-        progress?.Report("Reading objects");
+        progress?.Report(Tr("Reading objects"));
         foreach (var o in wrp.Objects)
         {
             if (string.IsNullOrEmpty(o.Model))
@@ -57,12 +57,12 @@ public static class WrpImporter
         using var fs = File.OpenRead(path);
         Span<byte> head = stackalloc byte[8];
         int n = fs.Read(head);
-        if (n < 4) throw new InvalidDataException("File too short to be a WRP.");
+        if (n < 4) throw new InvalidDataException(Tr("File too short to be a WRP."));
         var sig = Encoding.ASCII.GetString(head[..4]);
         if (sig == "OPRW" && n >= 8)
             return $"OPRW v{BitConverter.ToInt32(head[4..8])}";
         if (sig is not ("8WVR" or "OPRW"))
-            throw new InvalidDataException($"Not a WRP file (signature '{sig}').");
+            throw new InvalidDataException(Tr($"Not a WRP file (signature '{sig}')."));
         return sig;
     }
 }

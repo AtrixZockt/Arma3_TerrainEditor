@@ -19,7 +19,7 @@ public static partial class SatelliteMaker
         IProgress<string>? progress = null, CancellationToken cancel = default)
     {
         const int N = PixelSheet.Block;
-        var to = made.Mask ?? throw new ArgumentException("The new terrain has no mask.", nameof(made));
+        var to = made.Mask ?? throw new ArgumentException(Tr("The new terrain has no mask."), nameof(made));
         var sheet = new PixelSheet(to.Size, to.Size);
         var old = new Blocks(world, mask, drive, colours, colour);
         double was = mask.Resolution, now = to.Resolution, north = mask.Size * was;
@@ -40,7 +40,7 @@ public static partial class SatelliteMaker
             if (deep > 0) sea = sum / deep;
         }
 
-        InOrder(sheet.Columns * sheet.Rows, cancel, progress, "Taking over the satellite picture", block =>
+        InOrder(sheet.Columns * sheet.Rows, cancel, progress, Tr("Taking over the satellite picture"), block =>
         {
             int bx = block % sheet.Columns * N, by = block / sheet.Columns * N;
             double left = (s.West + bx * now) / was, top = (north - (s.South + s.Size) + by * now) / was, step = now / was;

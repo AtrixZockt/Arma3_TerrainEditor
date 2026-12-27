@@ -39,23 +39,23 @@ public sealed class FindingRow(in Finding finding, TerrainWorld world)
     public bool IsError => Finding.Level == CheckLevel.Error;
     public bool IsWarning => Finding.Level == CheckLevel.Warning;
     public bool IsHint => Finding.Level == CheckLevel.Hint;
-    public string Tip => $"{Name}: {char.ToLowerInvariant(Text[0])}{Text[1..]}\n{world.Models[world.Objects[Finding.Object].ModelIndex].Path}\n{Layer}";
+    public string Tip => $"{Name}: {Texts.LowerFirst(Text)}\n{world.Models[world.Objects[Finding.Object].ModelIndex].Path}\n{Layer}";
 
     private static string Describe(in Finding f, TerrainWorld world)
     {
         string m = f.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + " m";
         return f.Kind switch
         {
-            CheckKind.MissingModel => "Model " + (world.Models[world.Objects[f.Object].ModelIndex].Problem ?? "is missing"),
-            CheckKind.OutsideTerrain => "Stands outside the terrain",
-            CheckKind.Duplicate => "A second one stands in the same spot",
-            CheckKind.PlantInBuilding => $"{m} inside {(f.Other >= 0 ? world.Models[world.Objects[f.Other].ModelIndex].Name : "a building")}",
-            CheckKind.PlantOnRoad or CheckKind.BuildingOnRoad => $"{m} onto the road",
-            CheckKind.BuildingGap => $"A gap of {m} under a wall",
-            CheckKind.InTheAir => $"{m} over the ground",
-            CheckKind.UnderWater => $"{m} under the sea",
-            CheckKind.Buried => $"Its top is {m} under the ground",
-            CheckKind.ObjectOnRoad => $"{m} onto the road, maybe on purpose",
+            CheckKind.MissingModel => Tr("Model ") + (world.Models[world.Objects[f.Object].ModelIndex].Problem ?? Tr("is missing")),
+            CheckKind.OutsideTerrain => Tr("Stands outside the terrain"),
+            CheckKind.Duplicate => Tr("A second one stands in the same spot"),
+            CheckKind.PlantInBuilding => Tr($"{m} inside {(f.Other >= 0 ? world.Models[world.Objects[f.Other].ModelIndex].Name : Tr("a building"))}"),
+            CheckKind.PlantOnRoad or CheckKind.BuildingOnRoad => Tr($"{m} onto the road"),
+            CheckKind.BuildingGap => Tr($"A gap of {m} under a wall"),
+            CheckKind.InTheAir => Tr($"{m} over the ground"),
+            CheckKind.UnderWater => Tr($"{m} under the sea"),
+            CheckKind.Buried => Tr($"Its top is {m} under the ground"),
+            CheckKind.ObjectOnRoad => Tr($"{m} onto the road, maybe on purpose"),
             _ => f.Kind.ToString(),
         };
     }
@@ -75,15 +75,15 @@ public sealed partial class ChecksViewModel : Tool
     {
         this.session = session;
         Id = "Checks";
-        Title = "Checks";
+        Title = Tr("Checks");
         Groups =
         [
-            new("All findings", null),
-            new("Missing model", CheckKind.MissingModel), new("Outside the terrain", CheckKind.OutsideTerrain), new("Twice in one spot", CheckKind.Duplicate),
-            new("Plant in a building", CheckKind.PlantInBuilding), new("Plant or rock on a road", CheckKind.PlantOnRoad), new("Building on a road", CheckKind.BuildingOnRoad),
-            new("Gap under a building", CheckKind.BuildingGap), new("In the air", CheckKind.InTheAir), new("Under the sea", CheckKind.UnderWater),
-            new("Under the ground", CheckKind.Buried), new("Something on a road", CheckKind.ObjectOnRoad),
-            new("Ignored", null, ignored: true),
+            new(Tr("All findings"), null),
+            new(Tr("Missing model"), CheckKind.MissingModel), new(Tr("Outside the terrain"), CheckKind.OutsideTerrain), new(Tr("Twice in one spot"), CheckKind.Duplicate),
+            new(Tr("Plant in a building"), CheckKind.PlantInBuilding), new(Tr("Plant or rock on a road"), CheckKind.PlantOnRoad), new(Tr("Building on a road"), CheckKind.BuildingOnRoad),
+            new(Tr("Gap under a building"), CheckKind.BuildingGap), new(Tr("In the air"), CheckKind.InTheAir), new(Tr("Under the sea"), CheckKind.UnderWater),
+            new(Tr("Under the ground"), CheckKind.Buried), new(Tr("Something on a road"), CheckKind.ObjectOnRoad),
+            new(Tr("Ignored"), null, ignored: true),
         ];
         session.FindingsChanged += Refresh;
         session.LayersChanged += Refresh; // their names stand in the table
@@ -110,16 +110,16 @@ public sealed partial class ChecksViewModel : Tool
     partial void OnGroupIndexChanged(int value) { if (value >= 0) Refresh(); }
     partial void OnSearchChanged(string value) => Refresh();
 
-    public string CheckText => session.IsChecked ? "Check again" : "Check";
-    public string ProgressText => session.IsChecking ? $"Checking, {session.CheckProgress * 100:0} %" : "";
+    public string CheckText => session.IsChecked ? Tr("Check again") : Tr("Check");
+    public string ProgressText => session.IsChecking ? Tr($"Checking, {session.CheckProgress * 100:0} %") : "";
 
     /// <summary>Why the table is empty.</summary>
     public string NothingText => Rows.Count > 0 ? ""
-        : !session.IsChecked ? session.IsChecking ? "" : "Not checked yet."
-        : Search.Length > 0 ? "No finding matches."
-        : Group.IsIgnored ? "Nothing is ignored."
-        : Groups[0].Count == 0 ? "Nothing found."
-        : "Nothing of this kind.";
+        : !session.IsChecked ? session.IsChecking ? "" : Tr("Not checked yet.")
+        : Search.Length > 0 ? Tr("No finding matches.")
+        : Group.IsIgnored ? Tr("Nothing is ignored.")
+        : Groups[0].Count == 0 ? Tr("Nothing found.")
+        : Tr("Nothing of this kind.");
 
     public IReadOnlyList<FindingRow> Rows { get; private set; } = [];
 
@@ -160,31 +160,31 @@ public sealed partial class ChecksViewModel : Tool
         if (rows.Count == 0) return;
         if (Group.IsIgnored)
         {
-            Fixes.Add(new("Report again", null, false, "It is no longer ignored"));
+            Fixes.Add(new(Tr("Report again"), null, false, Tr("It is no longer ignored")));
             return;
         }
         var kinds = rows.Select(r => r.Finding.Kind).Distinct().ToList();
         bool one = rows.Count == 1;
         foreach (var fix in CheckFixes.For(kinds[0]).Where(f => kinds.All(k => CheckFixes.For(k).Contains(f))))
             Fixes.Add(new(NameOf(fix, kinds, one), fix, Fixes.Count == 0 && kinds.All(k => Finding.LevelOf(k) != CheckLevel.Hint), TipOf(fix)));
-        Fixes.Add(new("Ignore", null, false, "Meant to be so: not reported again"));
+        Fixes.Add(new(Tr("Ignore"), null, false, Tr("Meant to be so: not reported again")));
     }
 
     private static string NameOf(CheckFix fix, List<CheckKind> kinds, bool one) => fix switch
     {
-        CheckFix.Delete => one && kinds[0] == CheckKind.Duplicate ? "Delete one" : "Delete",
-        CheckFix.Replace => "Replace…",
-        CheckFix.MoveOffRoad => "Move off the road",
-        CheckFix.Lower => one ? "Lower it" : "Lower them",
-        _ => kinds is [CheckKind.Buried] ? one ? "Raise it" : "Raise them" : "Put on the ground",
+        CheckFix.Delete => one && kinds[0] == CheckKind.Duplicate ? Tr("Delete one") : Tr("Delete"),
+        CheckFix.Replace => Tr("Replace…"),
+        CheckFix.MoveOffRoad => Tr("Move off the road"),
+        CheckFix.Lower => one ? Tr("Lower it") : Tr("Lower them"),
+        _ => kinds is [CheckKind.Buried] ? one ? Tr("Raise it") : Tr("Raise them") : Tr("Put on the ground"),
     };
 
     private static string TipOf(CheckFix fix) => fix switch
     {
-        CheckFix.MoveOffRoad => "The shortest way to the side; Ctrl+Z takes it back",
-        CheckFix.Lower => "By the width of the gap; Ctrl+Z takes it back",
-        CheckFix.Replace => "Another model in its place",
-        _ => "Ctrl+Z takes it back",
+        CheckFix.MoveOffRoad => Tr("The shortest way to the side; Ctrl+Z takes it back"),
+        CheckFix.Lower => Tr("By the width of the gap; Ctrl+Z takes it back"),
+        CheckFix.Replace => Tr("Another model in its place"),
+        _ => Tr("Ctrl+Z takes it back"),
     };
 
     [RelayCommand]
@@ -236,7 +236,7 @@ public sealed partial class ChecksViewModel : Tool
         var counts = open.GroupBy(f => f.Kind).ToDictionary(g => g.Key, g => g.Count());
         foreach (var g in Groups)
             g.Count = !session.IsChecked ? -1 : g.IsAll ? open.Count : g.IsIgnored ? ignored.Count : counts.GetValueOrDefault(g.Kind!.Value);
-        Title = session.IsChecked && open.Count > 0 ? $"Checks {open.Count:N0}" : "Checks";
+        Title = session.IsChecked && open.Count > 0 ? Tr($"Checks {open.Count:N0}") : Tr("Checks");
 
         var picked = Picked.Select(r => (r.Finding.Kind, r.Finding.Object)).ToHashSet();
         var shown = Group.IsIgnored ? ignored : open.Where(f => Group.IsAll || f.Kind == Group.Kind);

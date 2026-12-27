@@ -10,76 +10,76 @@
   <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
       <c:Section Title="{Binding ToolName}">
         <StackPanel>
-          <c:PropertyRow Label="Colour" IsVisible="{Binding IsColour}">
+          <c:PropertyRow Label="{Tr 'Colour'}" IsVisible="{Binding IsColour}">
             <DockPanel>
-              <ToggleButton x:Name="PickButton" DockPanel.Dock="Right" Content="Pick" Margin="4,0,0,0" IsChecked="{Binding Picking, Mode=TwoWay}" ToolTip.Tip="The next click takes the colour under the mouse; so does Ctrl and a click" />
+              <ToggleButton x:Name="PickButton" DockPanel.Dock="Right" Content="{Tr 'Pick'}" Margin="4,0,0,0" IsChecked="{Binding Picking, Mode=TwoWay}" ToolTip.Tip="{Tr 'The next click takes the colour under the mouse; so does Ctrl and a click'}" />
               <c:ColourButton x:Name="ColourPatch" DockPanel.Dock="Left" Width="40" Margin="0,0,4,0" Colour="{Binding Colour, Mode=TwoWay}" />
               <c:NumberField x:Name="ColourField" Text="{Binding ColourText, Mode=TwoWay}" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Source" IsVisible="{Binding IsCopy}">
-            <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="Ctrl and a click on the ground set it" />
+          <c:PropertyRow Label="{Tr 'Source'}" IsVisible="{Binding IsCopy}">
+            <TextBlock Text="{Binding SourceText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Tr 'Ctrl and a click on the ground set it'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Moves along" IsVisible="{Binding IsCopy}" IsChanged="{Binding AlongChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="along">
+          <c:PropertyRow Label="{Tr 'Moves along'}" IsVisible="{Binding IsCopy}" IsChanged="{Binding AlongChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="along">
             <DockPanel>
               <CheckBox IsChecked="{Binding Along, Mode=TwoWay}" />
               <TextBlock Classes="muted" Text="{Binding AlongText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Colours" IsVisible="{Binding IsGround}">
-            <Button Classes="fill" Content="Change…" Command="{Binding ChangeGroundCommand}" ToolTip.Tip="The colours of the surfaces, light, roads and sea, in the window that makes a whole picture. What is set there counts here, also when it is closed without making one." />
+          <c:PropertyRow Label="{Tr 'Colours'}" IsVisible="{Binding IsGround}">
+            <Button Classes="fill" Content="{Tr 'Change…'}" Command="{Binding ChangeGroundCommand}" ToolTip.Tip="{Tr 'The colours of the surfaces, light, roads and sea, in the window that makes a whole picture. What is set there counts here, also when it is closed without making one.'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Match colours" IsVisible="{Binding HasMatch}" IsChanged="{Binding MatchChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="match">
+          <c:PropertyRow Label="{Tr 'Match colours'}" IsVisible="{Binding HasMatch}" IsChanged="{Binding MatchChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="match">
             <DockPanel>
               <CheckBox IsChecked="{Binding Match, Mode=TwoWay}" />
-              <TextBlock Classes="muted" Text="to what lies around" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted" Text="{Tr 'to what lies around'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Brightness" IsVisible="{Binding IsAdjust}" IsChanged="{Binding BrightnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="bright">
-            <c:NumberField Text="{Binding Brightness, Mode=TwoWay}" Slider="{Binding BrightnessSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Lighter or darker" />
+          <c:PropertyRow Label="{Tr 'Brightness'}" IsVisible="{Binding IsAdjust}" IsChanged="{Binding BrightnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="bright">
+            <c:NumberField Text="{Binding Brightness, Mode=TwoWay}" Slider="{Binding BrightnessSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Lighter or darker'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Contrast" IsVisible="{Binding IsAdjust}" IsChanged="{Binding ContrastChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="contrast">
-            <c:NumberField Text="{Binding Contrast, Mode=TwoWay}" Slider="{Binding ContrastSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="More or less difference between light and dark" />
+          <c:PropertyRow Label="{Tr 'Contrast'}" IsVisible="{Binding IsAdjust}" IsChanged="{Binding ContrastChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="contrast">
+            <c:NumberField Text="{Binding Contrast, Mode=TwoWay}" Slider="{Binding ContrastSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'More or less difference between light and dark'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Saturation" IsVisible="{Binding IsAdjust}" IsChanged="{Binding SaturationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="colour">
-            <c:NumberField Text="{Binding Saturation, Mode=TwoWay}" Slider="{Binding SaturationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Stronger or greyer colours" />
+          <c:PropertyRow Label="{Tr 'Saturation'}" IsVisible="{Binding IsAdjust}" IsChanged="{Binding SaturationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="colour">
+            <c:NumberField Text="{Binding Saturation, Mode=TwoWay}" Slider="{Binding SaturationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Stronger or greyer colours'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Warmth" IsVisible="{Binding IsAdjust}" IsChanged="{Binding WarmthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="warm">
-            <c:NumberField Text="{Binding Warmth, Mode=TwoWay}" Slider="{Binding WarmthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="Towards orange or towards blue" />
+          <c:PropertyRow Label="{Tr 'Warmth'}" IsVisible="{Binding IsAdjust}" IsChanged="{Binding WarmthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="warm">
+            <c:NumberField Text="{Binding Warmth, Mode=TwoWay}" Slider="{Binding WarmthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Towards orange or towards blue'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Over" IsVisible="{Binding IsSoften}" IsChanged="{Binding SoftnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
-            <c:NumberField Text="{Binding Softness, Mode=TwoWay}" Slider="{Binding SoftnessSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="How wide edges become" />
+          <c:PropertyRow Label="{Tr 'Over'}" IsVisible="{Binding IsSoften}" IsChanged="{Binding SoftnessChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="size">
+            <c:NumberField Text="{Binding Softness, Mode=TwoWay}" Slider="{Binding SoftnessSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How wide edges become'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Strength" IsChanged="{Binding StrengthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="strength">
-            <c:NumberField Text="{Binding Strength, Mode=TwoWay}" Slider="{Binding StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of it one stroke brings" />
+          <c:PropertyRow Label="{Tr 'Strength'}" IsChanged="{Binding StrengthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="strength">
+            <c:NumberField Text="{Binding Strength, Mode=TwoWay}" Slider="{Binding StrengthSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of it one stroke brings'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Soft edge" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge">
-            <c:NumberField Text="{Binding Edge, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the brush fades out; it begins at the dashed ring" />
+          <c:PropertyRow Label="{Tr 'Soft edge'}" IsChanged="{Binding EdgeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge">
+            <c:NumberField Text="{Binding Edge, Mode=TwoWay}" Slider="{Binding EdgeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the brush fades out; it begins at the dashed ring'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Keep shading" IsVisible="{Binding IsColour}" IsChanged="{Binding DetailChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="detail">
-            <c:NumberField Text="{Binding Detail, Mode=TwoWay}" Slider="{Binding DetailSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the picture's own light and dark stays under the colour" />
+          <c:PropertyRow Label="{Tr 'Keep shading'}" IsVisible="{Binding IsColour}" IsChanged="{Binding DetailChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="detail">
+            <c:NumberField Text="{Binding Detail, Mode=TwoWay}" Slider="{Binding DetailSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the picture\'s own light and dark stays under the colour'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Variation" IsVisible="{Binding IsColour}" IsChanged="{Binding VariationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="vary">
-            <c:NumberField Text="{Binding Variation, Mode=TwoWay}" Slider="{Binding VariationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much lighter and darker spots the colour gets" />
+          <c:PropertyRow Label="{Tr 'Variation'}" IsVisible="{Binding IsColour}" IsChanged="{Binding VariationChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="vary">
+            <c:NumberField Text="{Binding Variation, Mode=TwoWay}" Slider="{Binding VariationSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much lighter and darker spots the colour gets'}" />
           </c:PropertyRow>
-          <c:PropertyRow Label="Spots of" IsVisible="{Binding IsColour}" IsChanged="{Binding GrainChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="grain">
-            <c:NumberField Text="{Binding Grain, Mode=TwoWay}" Slider="{Binding GrainSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="The size of these spots" />
+          <c:PropertyRow Label="{Tr 'Spots of'}" IsVisible="{Binding IsColour}" IsChanged="{Binding GrainChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="grain">
+            <c:NumberField Text="{Binding Grain, Mode=TwoWay}" Slider="{Binding GrainSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'The size of these spots'}" />
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Only where" IsVisible="{Binding HasWhere}">
+      <c:Section Title="{Tr 'Only where'}" IsVisible="{Binding HasWhere}">
         <StackPanel>
-          <c:PropertyRow Label="Slope" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
+          <c:PropertyRow Label="{Tr 'Slope'}" IsChanged="{Binding SlopeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="slope">
             <DockPanel>
               <CheckBox IsChecked="{Binding BySlope, Mode=TwoWay}" />
               <UniformGrid Columns="2" ColumnSpacing="4" IsEnabled="{Binding BySlope}">
-                <c:NumberField Text="{Binding SlopeFrom, Mode=TwoWay}" Unit="° to" />
+                <c:NumberField Text="{Binding SlopeFrom, Mode=TwoWay}" Unit="{Tr '° to'}" />
                 <c:NumberField Text="{Binding SlopeTo, Mode=TwoWay}" Unit="°" />
               </UniformGrid>
             </DockPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Over surfaces" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="over">
+          <c:PropertyRow Label="{Tr 'Over surfaces'}" IsChanged="{Binding SurfaceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="over">
             <DockPanel>
               <CheckBox IsChecked="{Binding BySurface, Mode=TwoWay}" />
               <Button Classes="fill" HorizontalContentAlignment="Stretch" IsEnabled="{Binding HasMask}" ToolTip.Tip="{Binding OverText}">
@@ -102,28 +102,28 @@
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Satellite picture" Symbol="{Binding Source={x:Static c:MapSymbol.Photo}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Photo}, Path=Colour}">
+      <c:Section Title="{Tr 'Satellite picture'}" Symbol="{Binding Source={x:Static c:MapSymbol.Photo}, Path=Shape}" SymbolBrush="{Binding Source={x:Static c:MapSymbol.Photo}, Path=Colour}">
         <StackPanel>
-          <c:PropertyRow Label="Size"><TextBlock Text="{Binding SizeText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
-          <c:PropertyRow Label="Tiles"><TextBlock x:Name="TilesText" Text="{Binding TilesText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Size'}"><TextBlock Text="{Binding SizeText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Tiles'}"><TextBlock x:Name="TilesText" Text="{Binding TilesText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
           <c:PropertyRow Label="">
             <UniformGrid Columns="2" ColumnSpacing="4">
-              <Button Classes="fill" Content="Import…" Command="{Binding ImportCommand}" ToolTip.Tip="A whole new picture, from a file or from the ground" />
-              <Button Classes="fill" Content="Export…" Command="{Binding ExportCommand}" ToolTip.Tip="The picture as it is now, as a PNG" />
+              <Button Classes="fill" Content="{Tr 'Import…'}" Command="{Binding ImportCommand}" ToolTip.Tip="{Tr 'A whole new picture, from a file or from the ground'}" />
+              <Button Classes="fill" Content="{Tr 'Export…'}" Command="{Binding ExportCommand}" ToolTip.Tip="{Tr 'The picture as it is now, as a PNG'}" />
             </UniformGrid>
           </c:PropertyRow>
         </StackPanel>
       </c:Section>
 
-      <c:Section Title="Under the cursor">
+      <c:Section Title="{Tr 'Under the cursor'}">
         <StackPanel>
-          <c:PropertyRow Label="Colour">
+          <c:PropertyRow Label="{Tr 'Colour'}">
             <StackPanel Orientation="Horizontal" Spacing="6">
               <Border Width="28" Height="14" CornerRadius="2" Background="{Binding CursorPatch}" VerticalAlignment="Center" />
               <TextBlock Text="{Binding CursorColour}" VerticalAlignment="Center" />
             </StackPanel>
           </c:PropertyRow>
-          <c:PropertyRow Label="Surface"><TextBlock Text="{Binding CursorSurface}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Surface'}"><TextBlock Text="{Binding CursorSurface}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
         </StackPanel>
       </c:Section>
   </WrapPanel>

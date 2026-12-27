@@ -88,7 +88,7 @@ public static class ModUnpacker
             int refused = 0;
             try
             {
-                if (addon.Encrypted) throw new InvalidDataException("it is encrypted");
+                if (addon.Encrypted) throw new InvalidDataException(Tr("it is encrypted"));
                 var pbo = new PboFile(addon.File);
                 using var from = pbo.Open();
                 progress?.Report((bytes, name));
@@ -118,7 +118,7 @@ public static class ModUnpacker
                 problems.Add($"{name}: {e.Message}");
                 if (e is IOException && new DriveInfo(Path.GetPathRoot(Path.GetFullPath(drive.Root))!).AvailableFreeSpace < 1 << 26) break; // full: the rest fails as well
             }
-            if (refused > 0) problems.Add($"{name}: {refused} files with names Windows cannot have");
+            if (refused > 0) problems.Add(Tr($"{name}: {refused} files with names Windows cannot have"));
         }
         progress?.Report((bytes, ""));
         return new UnpackResult(files, bytes, kept, problems);

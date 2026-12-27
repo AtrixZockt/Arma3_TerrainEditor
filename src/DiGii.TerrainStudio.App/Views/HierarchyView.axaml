@@ -55,7 +55,7 @@
   </UserControl.Styles>
   <DockPanel>
     <Border DockPanel.Dock="Top" Classes="strip">
-      <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="Search names, layers, models" />
+      <TextBox Classes="search" Text="{Binding Search}" PlaceholderText="{Tr 'Search names, layers, models'}" />
     </Border>
     <ItemsControl x:Name="Body" Background="Transparent" ItemsSource="{Binding Sections}">
       <ItemsControl.Template>

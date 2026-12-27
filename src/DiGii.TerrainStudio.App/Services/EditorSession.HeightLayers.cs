@@ -64,18 +64,18 @@ public sealed partial class EditorSession
         var layer = new HeightLayer { Id = layers.Count == 0 ? 1 : layers.Max(l => l.Id) + 1, Name = UniqueHeightName(name.Trim()) };
         layers.Insert(ActiveHeightIndex + 1, layer);
         activeHeights = layer.Id;
-        SetHeightLayers("New height layer", layers, GridArea.Empty);
+        SetHeightLayers(Tr("New height layer"), layers, GridArea.Empty);
     }
 
     public void RenameHeightLayer(int id, string name)
     {
         name = name.Trim();
-        if (name.Length > 0) Replace(id, "Rename height layer", l => l with { Name = name });
+        if (name.Length > 0) Replace(id, Tr("Rename height layer"), l => l with { Name = name });
     }
 
-    public void SetHeightLayerLocked(int id, bool locked) => Replace(id, locked ? "Lock height layer" : "Unlock height layer", l => l with { Locked = locked });
+    public void SetHeightLayerLocked(int id, bool locked) => Replace(id, locked ? Tr("Lock height layer") : Tr("Unlock height layer"), l => l with { Locked = locked });
 
-    public void SetHeightLayerVisible(int id, bool visible) => Replace(id, visible ? "Show height layer" : "Hide height layer", l => l with { Visible = visible });
+    public void SetHeightLayerVisible(int id, bool visible) => Replace(id, visible ? Tr("Show height layer") : Tr("Hide height layer"), l => l with { Visible = visible });
 
     /// <summary>Changes one layer; the ground only where that makes a difference.</summary>
     private void Replace(int id, string name, Func<HeightLayer, HeightLayer> change)
@@ -102,7 +102,7 @@ public sealed partial class EditorSession
         var layer = layers[i];
         layers.RemoveAt(i);
         layers.Insert(to, layer);
-        SetHeightLayers("Move height layer", layers, layer.Area(t.World.Heights));
+        SetHeightLayers(Tr("Move height layer"), layers, layer.Area(t.World.Heights));
     }
 
     public void DeleteHeightLayer(int id)
@@ -110,19 +110,19 @@ public sealed partial class EditorSession
         if (Terrain is not { } t) return;
         FinishPending();
         if (t.World.HeightLayers.FirstOrDefault(l => l.Id == id) is not { } layer) return;
-        if (layer.Locked) { Warn($"Height layer {layer.Name} is locked."); return; }
-        SetHeightLayers("Delete height layer", t.World.HeightLayers.Where(l => l.Id != id).ToArray(), layer.Area(t.World.Heights), [.. t.World.FilledAreas.Where(a => a.Kind != Areas.AreaKind.Height || a.Layer != id)]);
+        if (layer.Locked) { Warn(Tr($"Height layer {layer.Name} is locked.")); return; }
+        SetHeightLayers(Tr("Delete height layer"), t.World.HeightLayers.Where(l => l.Id != id).ToArray(), layer.Area(t.World.Heights), [.. t.World.FilledAreas.Where(a => a.Kind != Areas.AreaKind.Height || a.Layer != id)]);
     }
 
     /// <summary>Why a layer cannot become one with the layer below it, or null.</summary>
     public string? MergeProblem(HeightLayer? layer)
     {
         int i = layer is null ? -1 : Terrain?.World.HeightLayers.FindIndex(l => l.Id == layer.Id) ?? -1;
-        if (i < 0) return "There is no layer yet";
-        if (i == 0) return "There is no layer below this one";
+        if (i < 0) return Tr("There is no layer yet");
+        if (i == 0) return Tr("There is no layer below this one");
         var below = HeightLayers[i - 1];
         foreach (var l in (HeightLayer[])[layer!, below])
-            if (l.Locked || !l.Visible) return $"{l.Name} is {(l.Locked ? "locked" : "hidden")}";
+            if (l.Locked || !l.Visible) return Tr($"{l.Name} is {(l.Locked ? Tr("locked") : Tr("hidden"))}");
         return null;
     }
 
@@ -141,8 +141,8 @@ public sealed partial class EditorSession
         layers[i - 1] = layers[i].MergedInto(layers[i - 1]);
         layers.RemoveAt(i);
         activeHeights = layers[i - 1].Id;
-        SetHeightLayers("Merge height layers", layers, area, areas);
-        if (lost > 0) Info($"{lost} filled area{(lost == 1 ? " is" : "s are")} ordinary ground now: a layer of theirs had less than full strength.");
+        SetHeightLayers(Tr("Merge height layers"), layers, area, areas);
+        if (lost > 0) Info(Tr($"{lost} filled area{(lost == 1 ? Tr(" is") : "s are")} ordinary ground now: a layer of theirs had less than full strength."));
     }
 
     /// <summary>How much of the layer counts, 0 to 1. Dragging shows it at once and is one step in the end.</summary>
@@ -155,7 +155,7 @@ public sealed partial class EditorSession
         var world = t.World;
         int i = world.HeightLayers.FindIndex(l => l.Id == id);
         if (i < 0 || world.HeightLayers[i].Strength == strength) return;
-        if (world.HeightLayers[i].Locked) { Warn($"Height layer {world.HeightLayers[i].Name} is locked."); HeightLayersChanged?.Invoke(); return; }
+        if (world.HeightLayers[i].Locked) { Warn(Tr($"Height layer {world.HeightLayers[i].Name} is locked.")); HeightLayersChanged?.Invoke(); return; }
 
         // Always from where the drag began, so what is recorded in the end goes from there to here.
         var moved = new HashSet<int>();
@@ -163,7 +163,7 @@ public sealed partial class EditorSession
         var layers = world.HeightLayers.ToArray();
         layers[i] = layers[i] with { Strength = strength };
         var area = layers[i].Area(world.Heights);
-        var edit = ChangeHeights.To(world, "Strength of height layer", layers, area, objectsFollow: Sculpt.ObjectsFollow);
+        var edit = ChangeHeights.To(world, Tr("Strength of height layer"), layers, area, objectsFollow: Sculpt.ObjectsFollow);
         moved.UnionWith(edit.Apply(world).Objects);
         heightStep = (edit, id);
         ObjectsChanged?.Invoke(new ObjectChange(moved.ToArray(), Ground: area));
@@ -224,8 +224,8 @@ public sealed partial class EditorSession
     public async Task AskNewHeightLayerAsync()
     {
         if (Terrain is null) return;
-        var suggested = UniqueHeightName(HeightLayers.Count == 0 ? "By hand" : "New layer");
-        var name = Dialogs is { } d ? await d.AskTextAsync("New height layer", "Name of the layer", suggested) : suggested;
+        var suggested = UniqueHeightName(HeightLayers.Count == 0 ? Tr("By hand") : Tr("New layer"));
+        var name = Dialogs is { } d ? await d.AskTextAsync(Tr("New height layer"), Tr("Name of the layer"), suggested) : suggested;
         if (!string.IsNullOrWhiteSpace(name)) AddHeightLayer(name);
     }
 
@@ -234,7 +234,7 @@ public sealed partial class EditorSession
     public async Task AskImportHeightsAsync()
     {
         if (Terrain is null || Dialogs is null) return;
-        var path = await Dialogs.OpenFileAsync("Import heights", "Heights (ASC, XYZ, GeoTIFF, PNG, RAW, WRP)", HeightmapReader.Extensions.Select(e => "*" + (e.StartsWith('.') ? e : "." + e)).ToArray());
+        var path = await Dialogs.OpenFileAsync(Tr("Import heights"), Tr("Heights (ASC, XYZ, GeoTIFF, PNG, RAW, WRP)"), HeightmapReader.Extensions.Select(e => "*" + (e.StartsWith('.') ? e : "." + e)).ToArray());
         if (path is not null) await ImportHeightsAsync(path);
     }
 
@@ -243,8 +243,8 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || Dialogs is null) return;
         var folder = Path.GetDirectoryName(ProjectPath ?? DefaultProjectFile(t.World.Name))!;
-        var what = kind switch { "asc" => "ESRI ASCII grid", "tif" => "GeoTIFF", "png" => "16-bit PNG", _ => "XYZ points" };
-        var path = await Dialogs.SaveFileAsync("Export heights", Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_heights.{kind}"), what, "*." + kind);
+        var what = kind switch { "asc" => Tr("ESRI ASCII grid"), "tif" => "GeoTIFF", "png" => Tr("16-bit PNG"), _ => Tr("XYZ points") };
+        var path = await Dialogs.SaveFileAsync(Tr("Export heights"), Path.Combine(folder, $"{t.World.Name.ToLowerInvariant()}_heights.{kind}"), what, "*." + kind);
         if (path is not null) await ExportHeightsAsync(path);
     }
 
@@ -261,10 +261,10 @@ public sealed partial class EditorSession
             {
                 if (Dialogs is null) return false;
                 var ground = t.World.BaseHeights ?? t.World.Heights.Heights.ToArray();
-                var answer = await Dialogs.AskTextAsync("Import heights", $"{name} is an image without metres. Heights of black and of white:",
-                    string.Create(CultureInfo.InvariantCulture, $"{ground.Min():0.##} to {ground.Max():0.##}"));
+                var answer = await Dialogs.AskTextAsync(Tr("Import heights"), Tr($"{name} is an image without metres. Heights of black and of white:"),
+                    Tr($"{ground.Min():0.##} to {ground.Max():0.##}"));
                 if (answer is null) return false;
-                if (Range(answer) is not { } r) { Error("Two heights are needed, for example: -20 to 350"); return false; }
+                if (Range(answer) is not { } r) { Error(Tr("Two heights are needed, for example: -20 to 350")); return false; }
                 fit = fit with { Lowest = r.Low, Highest = r.High };
             }
             var h = t.World.Heights;
@@ -273,16 +273,16 @@ public sealed partial class EditorSession
             if (Terrain != t) return false;
             FinishPending();
             var before = t.World.BaseHeights ?? h.Heights.ToArray();
-            SetBaseHeights("Import heights", made.Heights.ToArray(), name);
-            foreach (var n in notes) Info("Heights: " + n);
+            SetBaseHeights(Tr("Import heights"), made.Heights.ToArray(), name);
+            foreach (var n in notes) Info(Tr("Heights: ") + n);
             int differ = 0;
             for (int k = 0; k < before.Length; k++) if (MathF.Abs(before[k] - made.Heights[k]) > 0.005f) differ++;
-            Info($"Imported the heights of {name}: {(differ == 0 ? "the same as before" : $"{differ:N0} of {before.Length:N0} points are other ones")}{(HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
+            Info(Tr($"Imported the heights of {name}: {(differ == 0 ? Tr("the same as before") : Tr($"{differ:N0} of {before.Length:N0} points are other ones"))}{(HeightLayers.Count > 0 ? Tr("; the height layers stay on top") : "")}."));
             return true;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or ArgumentException or OverflowException)
         {
-            Error($"Could not import the heights of {name}: {e.Message}");
+            Error(Tr($"Could not import the heights of {name}: {e.Message}"));
             return false;
         }
     }
@@ -305,12 +305,12 @@ public sealed partial class EditorSession
         try
         {
             var said = await Task.Run(() => HeightmapWriter.Write(path, heights, frame));
-            Info($"Exported the heights to {Path.GetFileName(path)}: {said}.");
+            Info(Tr($"Exported the heights to {Path.GetFileName(path)}: {said}."));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            Error($"Could not export the heights: {e.Message}");
+            Error(Tr($"Could not export the heights: {e.Message}"));
             return false;
         }
     }

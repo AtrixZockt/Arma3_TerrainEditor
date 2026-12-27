@@ -8,13 +8,13 @@
     <Border DockPanel.Dock="Top" Classes="strip">
       <DockPanel>
         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="14" Margin="6,0,0,0">
-          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="16" Height="2" Background="{DynamicResource StudioEditBrush}" /><TextBlock Text="Road" VerticalAlignment="Center" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="16" Height="2" Background="{DynamicResource StudioEditBrush}" /><TextBlock Text="{Tr 'Road'}" VerticalAlignment="Center" /></StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6">
             <Line StartPoint="0,0" EndPoint="16,0" Stroke="#B9B9B9" StrokeThickness="1" StrokeDashArray="4,3" VerticalAlignment="Center" />
-            <TextBlock Text="Ground before" VerticalAlignment="Center" />
+            <TextBlock Text="{Tr 'Ground before'}" VerticalAlignment="Center" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="10" Background="{x:Static c:RoadProfileChart.CutBrush}" /><TextBlock Text="Cut" VerticalAlignment="Center" /></StackPanel>
-          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="10" Background="{x:Static c:RoadProfileChart.BankBrush}" /><TextBlock Text="Bank" VerticalAlignment="Center" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="10" Background="{x:Static c:RoadProfileChart.CutBrush}" /><TextBlock Text="{Tr 'Cut'}" VerticalAlignment="Center" /></StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="6"><Border Width="12" Height="10" Background="{x:Static c:RoadProfileChart.BankBrush}" /><TextBlock Text="{Tr 'Bank'}" VerticalAlignment="Center" /></StackPanel>
         </StackPanel>
         <TextBlock x:Name="Read" Text="{Binding ReadText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,6,0" TextTrimming="CharacterEllipsis" />
       </DockPanel>

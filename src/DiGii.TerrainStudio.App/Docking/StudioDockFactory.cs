@@ -97,7 +97,7 @@ public sealed class StudioDockFactory : Factory
         homes.Clear();
         before = null;
         var placed = new HashSet<string>();
-        var main = Made(saved.Main, placed, true) ?? throw new InvalidOperationException("A layout without the scene.");
+        var main = Made(saved.Main, placed, true) ?? throw new InvalidOperationException(Tr("A layout without the scene."));
         var windows = saved.Windows.Select(w => (Saved: w, Dock: Made(w.Main, placed, false))).Where(w => w.Dock is not null).ToList();
 
         var root = CreateRootDock();

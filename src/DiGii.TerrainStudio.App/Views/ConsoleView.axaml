@@ -8,15 +8,15 @@
   <DockPanel>
     <Border DockPanel.Dock="Top" Classes="strip">
       <DockPanel>
-        <Button DockPanel.Dock="Left" Content="Clear" Command="{Binding ClearCommand}" ToolTip.Tip="Empty this panel. The log file keeps everything." />
+        <Button DockPanel.Dock="Left" Content="{Tr 'Clear'}" Command="{Binding ClearCommand}" ToolTip.Tip="{Tr 'Empty this panel. The log file keeps everything.'}" />
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-          <ToggleButton IsChecked="{Binding ShowInfo, Mode=TwoWay}" ToolTip.Tip="Messages">
+          <ToggleButton IsChecked="{Binding ShowInfo, Mode=TwoWay}" ToolTip.Tip="{Tr 'Messages'}">
             <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="14" Data="{x:Static c:Icons.Info}" /><TextBlock Text="{Binding InfoCount}" VerticalAlignment="Center" /></StackPanel>
           </ToggleButton>
-          <ToggleButton IsChecked="{Binding ShowWarnings, Mode=TwoWay}" ToolTip.Tip="Warnings">
+          <ToggleButton IsChecked="{Binding ShowWarnings, Mode=TwoWay}" ToolTip.Tip="{Tr 'Warnings'}">
             <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="14" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" /><TextBlock Text="{Binding WarningCount}" VerticalAlignment="Center" /></StackPanel>
           </ToggleButton>
-          <ToggleButton IsChecked="{Binding ShowErrors, Mode=TwoWay}" ToolTip.Tip="Errors">
+          <ToggleButton IsChecked="{Binding ShowErrors, Mode=TwoWay}" ToolTip.Tip="{Tr 'Errors'}">
             <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="14" Data="{x:Static c:Icons.Error}" Foreground="{DynamicResource StudioErrorBrush}" /><TextBlock Text="{Binding ErrorCount}" VerticalAlignment="Center" /></StackPanel>
           </ToggleButton>
         </StackPanel>

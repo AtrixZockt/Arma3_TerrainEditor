@@ -36,8 +36,8 @@ public sealed partial class SavedListViewModel(EditorSession session, ISavedSett
     private bool refreshing, blankName;
 
     public string Title => char.ToUpperInvariant(settings.Kind[0]) + settings.Kind[1..];
-    public string RevertText => "Back to the saved " + settings.Kind;
-    public string NewText => "New " + settings.Kind;
+    public string RevertText => Tr("Back to the saved ") + settings.Kind;
+    public string NewText => Tr("New ") + settings.Kind;
 
     public ObservableCollection<string> Names { get; } = new();
 
@@ -87,7 +87,7 @@ public sealed partial class SavedListViewModel(EditorSession session, ISavedSett
     {
         if (settings is { HasChanges: true, CanUndo: false } && session.Dialogs is { } dialogs)
         {
-            var choice = await dialogs.AskSaveChangesAsync(SavedName is { } name ? $"the {settings.Kind} \"{name}\"" : $"the new {settings.Kind}");
+            var choice = await dialogs.AskSaveChangesAsync(SavedName is { } name ? Tr($"the {settings.Kind} \"{name}\"") : Tr($"the new {settings.Kind}"));
             if (choice == SaveChoice.Cancel || choice == SaveChoice.Save && !await SaveNow())
             {
                 // The list shows the one that was asked for; put it back once the list is done choosing.
@@ -113,10 +113,10 @@ public sealed partial class SavedListViewModel(EditorSession session, ISavedSett
     private async Task<bool> SaveUnderNewName()
     {
         if (session.Dialogs is null) return false;
-        var name = (await session.Dialogs.AskTextAsync($"Save as a new {settings.Kind}", $"Name, for example \"{settings.Example}\"", ""))?.Trim();
+        var name = (await session.Dialogs.AskTextAsync(Tr($"Save as a new {settings.Kind}"), Tr($"Name, for example \"{settings.Example}\""), ""))?.Trim();
         if (string.IsNullOrEmpty(name)) return false;
         if (settings.Names.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is { } other
-            && !await session.Dialogs.ConfirmAsync($"Replace saved {settings.Kind}", $"A {settings.Kind} \"{other}\" is saved already. Replace it with this one?", "Replace")) return false;
+            && !await session.Dialogs.ConfirmAsync(Tr($"Replace saved {settings.Kind}"), Tr($"A {settings.Kind} \"{other}\" is saved already. Replace it with this one?"), Tr("Replace"))) return false;
         settings.SaveAs(name);
         return true;
     }
@@ -145,6 +145,6 @@ public sealed partial class SavedListViewModel(EditorSession session, ISavedSett
     private async Task DeleteSaved()
     {
         if (session.Dialogs is null || SavedName is not { } name) return;
-        if (await session.Dialogs.ConfirmAsync($"Delete saved {settings.Kind}", $"Delete the saved {settings.Kind} \"{name}\"? Nothing on the terrain changes.", "Delete")) settings.Delete(name);
+        if (await session.Dialogs.ConfirmAsync(Tr($"Delete saved {settings.Kind}"), Tr($"Delete the saved {settings.Kind} \"{name}\"? Nothing on the terrain changes."), Tr("Delete"))) settings.Delete(name);
     }
 }

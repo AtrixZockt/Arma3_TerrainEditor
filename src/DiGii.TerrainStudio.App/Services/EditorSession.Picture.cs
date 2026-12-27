@@ -38,7 +38,7 @@ public sealed partial class EditorSession
     [ObservableProperty] private bool isPicking;
     partial void OnIsPickingChanged(bool value)
     {
-        GroundText = !value ? "" : Picture.Tool == PictureTool.Copy ? "Click the spot to copy from" : "Click the colour to paint with";
+        GroundText = !value ? "" : Picture.Tool == PictureTool.Copy ? Tr("Click the spot to copy from") : Tr("Click the colour to paint with");
         PaintChanged?.Invoke();
     }
 
@@ -90,8 +90,8 @@ public sealed partial class EditorSession
 
     /// <summary>Why the picture cannot be painted on; null when it can.</summary>
     public string? PictureProblem => Terrain is not { } t || Mask is not { } mask ? null
-        : t.Satellite is not { LoadedTiles: > 0 } look ? "This terrain has no satellite picture yet: Import… reads one from a file or makes it from the ground"
-        : !PictureCanvas.Fits(look, mask.Tiles) ? "The satellite tiles have another size than those of the mask: Import or make the picture anew" : null;
+        : t.Satellite is not { LoadedTiles: > 0 } look ? Tr("This terrain has no satellite picture yet: Import… reads one from a file or makes it from the ground")
+        : !PictureCanvas.Fits(look, mask.Tiles) ? Tr("The satellite tiles have another size than those of the mask: Import or make the picture anew") : null;
 
     /// <summary>How the picture is made from the ground, as last set in its window.</summary>
     private GroundSource PictureGround(SurfaceMask mask)
@@ -121,7 +121,7 @@ public sealed partial class EditorSession
         EndPaint();
         (copyFrom, copyOffset) = (at, null);
         IsPicking = false;
-        GroundText = "Copies from here: paint where it goes";
+        GroundText = Tr("Copies from here: paint where it goes");
         PaintChanged?.Invoke();
     }
 
@@ -134,11 +134,11 @@ public sealed partial class EditorSession
     {
         get
         {
-            if (copyFrom is not { } from) return "not set";
+            if (copyFrom is not { } from) return Tr("not set");
             if (!Picture.Along || copyOffset is not { } o) return string.Create(CultureInfo.InvariantCulture, $"{from.X:0}, {from.Y:0}");
-            string[] names = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+            string[] names = [Tr("north"), Tr("north-east"), Tr("east"), Tr("south-east"), Tr("south"), Tr("south-west"), Tr("west"), Tr("north-west")];
             int at = ((int)MathF.Round(MathF.Atan2(o.X, o.Y) / (MathF.PI / 4)) + 8) % 8;
-            return string.Create(CultureInfo.InvariantCulture, $"{o.Length():#,0} m to the {names[at]}");
+            return Tr($"{o.Length():#,0} m to the {names[at]}");
         }
     }
 
@@ -156,10 +156,10 @@ public sealed partial class EditorSession
             return false;
         }
         var tool = restore ? PictureTool.Restore : Picture.Tool;
-        if (tool == PictureTool.Copy && copyFrom is null) { GroundText = "Ctrl and a click on the ground set the spot to copy from"; return false; }
-        if (tool == PictureTool.Adjust && Picture.AdjustsNothing) { GroundText = "Set brightness, contrast, saturation or warmth first"; return false; }
+        if (tool == PictureTool.Copy && copyFrom is null) { GroundText = Tr("Ctrl and a click on the ground set the spot to copy from"); return false; }
+        if (tool == PictureTool.Adjust && Picture.AdjustsNothing) { GroundText = Tr("Set brightness, contrast, saturation or warmth first"); return false; }
         FinishPending();
-        if (tool == PictureTool.Restore && t.World.NewSatellite?.Under is null) { GroundText = "Nothing was painted by hand yet"; return false; }
+        if (tool == PictureTool.Restore && t.World.NewSatellite?.Under is null) { GroundText = Tr("Nothing was painted by hand yet"); return false; }
         if (CanvasOf(t, mask) is null) return false;
         t.World.NewSatellite ??= new NewSatellite(null, mask.Tiles, mask.Resolution, t.Satellite) { Colours = measuredColours };
         if (tool == PictureTool.Copy && (!Picture.Along || copyOffset is null)) copyOffset = copyFrom - at;
@@ -174,7 +174,7 @@ public sealed partial class EditorSession
         {
             picture?.Cancel();
             ForgetPicture();
-            Error("Could not read the satellite picture: " + e.Message);
+            Error(Tr("Could not read the satellite picture: ") + e.Message);
             return false;
         }
     }
@@ -201,7 +201,7 @@ public sealed partial class EditorSession
         else
         {
             p.Cancel();
-            if (GroundText.Length == 0 && p.Tool == PictureTool.Restore) GroundText = "Nothing was painted by hand here";
+            if (GroundText.Length == 0 && p.Tool == PictureTool.Restore) GroundText = Tr("Nothing was painted by hand here");
         }
         PictureEdited?.Invoke();
         PaintChanged?.Invoke();
@@ -271,7 +271,7 @@ public sealed partial class EditorSession
         var rgb = SourcesOf(t, mask).Now(x / N + y / N * ((mask.Size + N - 1) / N));
         int i = (x % N + y % N * N) * 3;
         SetPictureColour(SatelliteSettings.Text(new(rgb[i], rgb[i + 1], rgb[i + 2])));
-        GroundText = "Paints " + Picture.Colour;
+        GroundText = Tr("Paints ") + Picture.Colour;
     }
 
     /// <summary>The colour of the tiles at a place, 0 to 255, for display: read from what the graphics card has.</summary>
@@ -294,7 +294,7 @@ public sealed partial class EditorSession
     {
         if (Dialogs is null) return;
         var colour = Picture.Colour;
-        if (await Dialogs.AskTextAsync("Keep this colour", "Name", colour) is not { } name || name.Trim().Length == 0) return;
+        if (await Dialogs.AskTextAsync(Tr("Keep this colour"), Tr("Name"), colour) is not { } name || name.Trim().Length == 0) return;
         Picture.Own.RemoveAll(o => string.Equals(o.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
         Picture.Own.Add(new(name.Trim(), colour));
         PaintEdited();
@@ -310,8 +310,8 @@ public sealed partial class EditorSession
 
     public static string PictureToolName(PictureTool tool) => tool switch
     {
-        PictureTool.Colour => "Paint a colour", PictureTool.Copy => "Copy from another spot", PictureTool.Adjust => "Lighten, darken, tint",
-        PictureTool.Soften => "Soften edges", PictureTool.Ground => "From the ground", _ => "Restore",
+        PictureTool.Colour => Tr("Paint a colour"), PictureTool.Copy => Tr("Copy from another spot"), PictureTool.Adjust => Tr("Lighten, darken, tint"),
+        PictureTool.Soften => Tr("Soften edges"), PictureTool.Ground => Tr("From the ground"), _ => Tr("Restore"),
     };
 
     // ---- The ground as the game draws it ----

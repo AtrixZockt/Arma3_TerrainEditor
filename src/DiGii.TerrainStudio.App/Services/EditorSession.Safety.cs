@@ -73,7 +73,7 @@ public sealed partial class EditorSession
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             changedSinceSafety = true;
-            Warn("The safety copy could not be written: " + e.Message);
+            Warn(Tr("The safety copy could not be written: ") + e.Message);
             return false;
         }
         finally { writingSafety = false; }
@@ -146,9 +146,9 @@ public sealed partial class EditorSession
         if (Dialogs is not { } d) return false;
         foreach (var copy in FindSafetyCopies())
         {
-            var when = copy.Time.Date == DateTime.Today ? $"today at {copy.Time:HH:mm}" : $"{copy.Time:d MMMM} at {copy.Time:HH:mm}";
-            var saved = copy.Project is { } p && File.Exists(p) ? $" The project itself was last saved on {File.GetLastWriteTime(p):d MMMM} at {File.GetLastWriteTime(p):HH:mm}." : " It was never saved as a project.";
-            switch (await d.ChooseAsync("Safety copy", $"The program ended unexpectedly while {copy.Name} had unsaved changes. There is a copy from {when}.{saved} Opening the copy does not change the project until you save.", "Open the copy", "Delete the copy"))
+            var when = copy.Time.Date == DateTime.Today ? Tr($"today at {copy.Time:HH:mm}") : Tr($"{copy.Time:d MMMM} at {copy.Time:HH:mm}");
+            var saved = copy.Project is { } p && File.Exists(p) ? Tr($" The project itself was last saved on {File.GetLastWriteTime(p):d MMMM} at {File.GetLastWriteTime(p):HH:mm}.") : Tr(" It was never saved as a project.");
+            switch (await d.ChooseAsync(Tr("Safety copy"), Tr($"The program ended unexpectedly while {copy.Name} had unsaved changes. There is a copy from {when}.{saved} Opening the copy does not change the project until you save."), Tr("Open the copy"), Tr("Delete the copy")))
             {
                 case true:
                     return await OpenSafetyCopyAsync(copy);
@@ -166,7 +166,7 @@ public sealed partial class EditorSession
     {
         await OpenAsync(copy.File, recovered: copy);
         if (Terrain is null || safetyFile != copy.File) return false;
-        Info($"Opened the safety copy of {copy.Name} from {copy.Time:HH:mm}. File › Save keeps it{(copy.Project is { } p ? " as " + p : "")}.");
+        Info(Tr($"Opened the safety copy of {copy.Name} from {copy.Time:HH:mm}. File › Save keeps it{(copy.Project is { } p ? Tr(" as ") + p : "")}."));
         return true;
     }
 }

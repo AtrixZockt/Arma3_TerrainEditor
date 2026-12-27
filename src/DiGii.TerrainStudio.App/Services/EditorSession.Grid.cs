@@ -124,6 +124,6 @@ public sealed partial class EditorSession
         });
         CancelDrag(drag);
         if (after.AsSpan().SequenceEqual(drag.Before)) return;
-        SetTransforms($"Put {(after.Length == 1 ? "object" : $"{after.Length:N0} objects")} on the grid", drag.Objects, after);
+        SetTransforms(Tr($"Put {(after.Length == 1 ? Tr("object") : Tr($"{after.Length:N0} objects"))} on the grid"), drag.Objects, after);
     }
 }

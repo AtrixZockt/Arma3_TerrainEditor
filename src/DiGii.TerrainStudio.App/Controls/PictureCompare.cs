@@ -46,8 +46,8 @@ public sealed class PictureCompare : Control
             using (dc.PushClip(new Rect(at, 0, Math.Max(0, w - at), h))) dc.DrawImage(after, new Rect(after.Size), all);
         dc.FillRectangle(Line, new Rect(Math.Min(at, w - 1), 0, 1, h));
         // Each name goes when the line comes over it.
-        Tag("Now", false);
-        Tag("New", true);
+        Tag(Tr("Now||picture"), false);
+        Tag(Tr("New||picture"), true);
 
         void Tag(string text, bool right)
         {

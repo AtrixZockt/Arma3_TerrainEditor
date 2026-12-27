@@ -27,32 +27,32 @@ public sealed partial class EditorSession
         if (IsLoading || Terrain is not { } t || History is null) return false;
         FinishPending();
         IsLoading = true;
-        LoadingText = "Generating the terrain";
+        LoadingText = Tr("Generating the terrain");
         try
         {
             var h = t.World.Heights;
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
             var made = await Task.Run(() => TerrainGenerator.Make(what.Settings, h.SamplesX, h.CellSize, progress: progress));
             if (Terrain != t) return false;
-            SetBaseHeights("Generate terrain", made.Heights.Heights.ToArray(), SourceOf(what));
-            Info($"Generated the heights: {what.Text}{(HeightLayers.Count > 0 ? "; the height layers stay on top" : "")}.");
+            SetBaseHeights(Tr("Generate terrain"), made.Heights.Heights.ToArray(), SourceOf(what));
+            Info(Tr($"Generated the heights: {what.Text}{(HeightLayers.Count > 0 ? Tr("; the height layers stay on top") : "")}."));
             TellAirfield(what.Settings, made.Airfield);
             return true;
         }
         catch (Exception e)
         {
-            Error("Could not generate the terrain: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            Error(Tr("Could not generate the terrain: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
             return false;
         }
         finally { IsLoading = false; }
     }
 
-    internal static string SourceOf(GeneratorResult what) => $"generated ({what.Text})";
+    internal static string SourceOf(GeneratorResult what) => Tr($"generated ({what.Text})");
 
     private void TellAirfield(GeneratorSettings s, AirfieldSite? site)
     {
         if (!s.Airfield) return;
-        if (site is null) Warn("No place on this terrain was large enough for level ground for an airfield.");
-        else Info(string.Create(CultureInfo.InvariantCulture, $"Level ground for a runway: around {site.X:0}, {site.Z:0}, {GeneratorViewModel.RunwayOf(site)}, {site.Width:0} m wide."));
+        if (site is null) Warn(Tr("No place on this terrain was large enough for level ground for an airfield."));
+        else Info(Tr($"Level ground for a runway: around {site.X:0}, {site.Z:0}, {GeneratorViewModel.RunwayOf(site)}, {site.Width:0} m wide."));
     }
 }

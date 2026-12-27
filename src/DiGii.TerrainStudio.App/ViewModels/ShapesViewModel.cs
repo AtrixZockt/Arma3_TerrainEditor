@@ -91,21 +91,21 @@ public sealed partial class ShapeFileItem : ShapeItem
 
         int name = t.Find("NAME", "TITLE", "LABEL", "TEXT");
         if (name < 0) name = Array.FindIndex([.. t.Columns], c => !c.IsNumber && c.Name.Contains("NAME", StringComparison.OrdinalIgnoreCase));
-        NameList.Fill([.. IsPoints ? [] : new[] { new ShapeChoice(IsLines ? "after their kind" : $"{file} 1, 2, 3…", null) }, .. Columns(false)], c => c.Column == name);
+        NameList.Fill([.. IsPoints ? [] : new[] { new ShapeChoice(IsLines ? Tr("after their kind") : $"{file} 1, 2, 3…", null) }, .. Columns(false)], c => c.Column == name);
 
         var recipes = session.Settings.Recipes.Select(r => r.Name).Where(n => n.Length > 0).ToList();
         int recipe = Known("RECIPE", v => recipes.Contains(v, StringComparer.OrdinalIgnoreCase));
-        RecipeList.Fill([new("none yet", ""), .. recipes.Select(r => new ShapeChoice(r, r)), .. Columns(false)], c => c.Column == recipe);
+        RecipeList.Fill([new(Tr("none yet"), ""), .. recipes.Select(r => new ShapeChoice(r, r)), .. Columns(false)], c => c.Column == recipe);
 
         var lines = session.Settings.LineRecipes.Select(r => r.Name).Where(n => n.Length > 0).ToList();
         int line = Known("RECIPE", v => lines.Contains(v, StringComparer.OrdinalIgnoreCase));
         var inUse = session.SavedLineRecipe?.Name;
-        LineList.Fill([.. inUse is null ? [new ShapeChoice("as the line tool is set", "")] : Array.Empty<ShapeChoice>(), .. lines.Select(r => new ShapeChoice(r, r)), .. Columns(false)],
+        LineList.Fill([.. inUse is null ? [new ShapeChoice(Tr("as the line tool is set"), "")] : Array.Empty<ShapeChoice>(), .. lines.Select(r => new ShapeChoice(r, r)), .. Columns(false)],
             c => line >= 0 ? c.Column == line : string.Equals((string?)c.Value, inUse ?? "", StringComparison.OrdinalIgnoreCase));
 
         // Any file numbers its lines in ID; only with ORDER beside it, as Terrain Builder writes it, is it the kind of road.
         int road = t.Find("ORDER") >= 0 ? t.Find("ID") : -1, type = session.NewRoadType;
-        RoadList.Fill([.. session.RoadTypes.Values.OrderBy(r => r.Id).Select(r => new ShapeChoice(string.Create(Inv, $"{r.Name}, {r.Width:0.#} m"), r.Id)), .. t.Find("ID") is >= 0 and var id0 ? [new ShapeChoice("from the column " + t.Columns[id0].Name, null, id0)] : Array.Empty<ShapeChoice>(), .. Columns(true)],
+        RoadList.Fill([.. session.RoadTypes.Values.OrderBy(r => r.Id).Select(r => new ShapeChoice(string.Create(Inv, $"{r.Name}, {r.Width:0.#} m"), r.Id)), .. t.Find("ID") is >= 0 and var id0 ? [new ShapeChoice(Tr("from the column ") + t.Columns[id0].Name, null, id0)] : Array.Empty<ShapeChoice>(), .. Columns(true)],
             c => road >= 0 ? c.Column == road : c.Value is int id && id == type);
         join = road < 0;
         RoadsHere = world.RoadList.Count;
@@ -118,11 +118,11 @@ public sealed partial class ShapeFileItem : ShapeItem
             ModelList.Fill([.. Columns(false), .. world.Models.Models.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).Select(m => new ShapeChoice(m.Name, m.Path))],
                 c => model >= 0 ? c.Column == model : selected is not null && Equals(c.Value, selected));
         int turned = t.Find("HEADING", "YAW", "ROTATION", "DIRECTION", "ANGLE"), size = t.Find("SCALE", "SIZE");
-        TurnedList.Fill([new("at random", null), new("not at all", 0f), .. Columns(true)], c => c.Column == turned);
-        SizeList.Fill([new("at random", null), .. Columns(true)], c => c.Column == size);
+        TurnedList.Fill([new(Tr("at random"), null), new(Tr("not at all"), 0f), .. Columns(true)], c => c.Column == turned);
+        SizeList.Fill([new(Tr("at random"), null), .. Columns(true)], c => c.Column == size);
         var plants = (model >= 0 ? columns[0].Paths : selected is not null ? [selected] : []).Select(p => world.Models.TryGetIndex(p, out int m) ? world.Models[m].Category : ObjectCategory.Other).ToList();
         if (plants.Count > 0 && plants.All(c => c is ObjectCategory.Tree or ObjectCategory.Bush)) (from, to) = (0.9f, 1.15f);
-        IntoList.Fill([new("New: " + file, file), .. world.Layers.Where(l => !l.Locked).Select(l => new ShapeChoice(l.Name, l.Name))], _ => true);
+        IntoList.Fill([new(Tr("New: ") + file, file), .. world.Layers.Where(l => !l.Locked).Select(l => new ShapeChoice(l.Name, l.Name))], _ => true);
 
         int kind = t.Find("TYPE", "KIND");
         if (kind >= 0 && !Values(kind).Any(v => PlaceKind.Of(v) is not null || PlaceKind.All.Any(k => string.Equals(k.Title, v, StringComparison.OrdinalIgnoreCase)))) kind = -1;
@@ -130,9 +130,9 @@ public sealed partial class ShapeFileItem : ShapeItem
 
         var possible = layer.Kind switch
         {
-            ShapeKind.Areas => new[] { (ShapeUse.Zones, "Zones"), (ShapeUse.Heights, "Heights"), (ShapeUse.Ground, "Ground") },
-            ShapeKind.Lines => [(ShapeUse.Lines, "Lines"), (ShapeUse.Roads, "Roads")],
-            _ => [(ShapeUse.Objects, "Objects"), (ShapeUse.Places, "Place names")],
+            ShapeKind.Areas => new[] { (ShapeUse.Zones, Tr("Zones")), (ShapeUse.Heights, Tr("Heights")), (ShapeUse.Ground, Tr("Ground")) },
+            ShapeKind.Lines => [(ShapeUse.Lines, Tr("Lines")), (ShapeUse.Roads, Tr("Roads"))],
+            _ => [(ShapeUse.Objects, Tr("Objects")), (ShapeUse.Places, Tr("Place names"))],
         };
         use = wanted is { } w && possible.Any(p => p.Item1 == w) ? w
             : IsLines && (road >= 0 || layer.Name.Contains("road", StringComparison.OrdinalIgnoreCase)) ? ShapeUse.Roads
@@ -177,7 +177,7 @@ public sealed partial class ShapeFileItem : ShapeItem
     public bool HasOwnHeight => HasHeight && HeightList.Now?.Value is "own";
     public bool HasReplace => IsRoads && RoadsHere > 0;
     public bool HasSizeList => IsObjects && SizeList.Options.Count > 1;
-    public string SizeLabel => HasSizeList ? "" : "Size";
+    public string SizeLabel => HasSizeList ? "" : Tr("Size");
     public bool HasSizes => IsObjects && SizeList.Column < 0;
 
     // ---- Their values ----
@@ -188,7 +188,7 @@ public sealed partial class ShapeFileItem : ShapeItem
 
     public bool FillThem { get => fill; set { fill = value; Refresh(); } }
     public string FillText { get; private set; } = "";
-    public static IReadOnlyList<string> Ways { get; } = ["To a height", "Higher or lower", "Evened out"];
+    public static IReadOnlyList<string> Ways { get; } = [Tr("To a height"), Tr("Higher or lower"), Tr("Evened out")];
     public AreaWay Way => way;
     public int WayIndex { get => (int)way; set { if (value < 0 || (int)way == value) return; way = (AreaWay)value; FillHeights(); Refresh(); } }
     public string OwnHeight { get => Text(own); set => Take(value, v => own = v); }
@@ -198,7 +198,7 @@ public sealed partial class ShapeFileItem : ShapeItem
     public bool JoinRoads { get => join; set { join = value; Refresh(); } }
     public bool ReplaceRoads { get => replace; set { replace = value; Refresh(); } }
     public int RoadsHere { get; }
-    public string ReplaceText => RoadsHere == 1 ? "the road here now" : $"the {RoadsHere.ToString("N0", Inv)} roads here now";
+    public string ReplaceText => RoadsHere == 1 ? Tr("the road here now") : Tr($"the {RoadsHere.ToString("N0", Inv)} roads here now");
     public string SizeFrom { get => from.ToString("0.00", Inv); set => Take(value, v => { from = Math.Clamp(v, 0.05f, 20); to = Math.Max(from, to); }); }
     public string SizeTo { get => to.ToString("0.00", Inv); set => Take(value, v => { to = Math.Clamp(v, 0.05f, 20); from = Math.Min(from, to); }); }
 
@@ -217,7 +217,7 @@ public sealed partial class ShapeFileItem : ShapeItem
     private void FillHeights()
     {
         var now = HeightList.Now;
-        HeightList.Fill([.. way == AreaWay.Level ? [new ShapeChoice("the average of each edge", null)] : Array.Empty<ShapeChoice>(), new ShapeChoice(way == AreaWay.Level ? "the same for all" : "all by the same", "own"), .. Columns(true)],
+        HeightList.Fill([.. way == AreaWay.Level ? [new ShapeChoice(Tr("the average of each edge"), null)] : Array.Empty<ShapeChoice>(), new ShapeChoice(way == AreaWay.Level ? Tr("the same for all") : Tr("all by the same"), Tr("own")), .. Columns(true)],
             c => now is null || c.Column == now.Column && Equals(c.Value, now.Value) || way != AreaWay.Level && now.Column < 0);
     }
 
@@ -237,7 +237,7 @@ public sealed partial class ShapeFileItem : ShapeItem
 
     /// <summary>The columns with numbers, or those with text.</summary>
     private IEnumerable<ShapeChoice> Columns(bool numbers) =>
-        Layer.Table.Columns.Select((c, i) => (c, i)).Where(c => c.c.IsNumber == numbers && !(numbers && c.c.Name.ToUpperInvariant() is "ID" or "FID" or "OBJECTID" or "ORDER")).Select(c => new ShapeChoice("from the column " + c.c.Name, null, c.i));
+        Layer.Table.Columns.Select((c, i) => (c, i)).Where(c => c.c.IsNumber == numbers && !(numbers && c.c.Name.ToUpperInvariant() is "ID" or "FID" or "OBJECTID" or "ORDER")).Select(c => new ShapeChoice(Tr("from the column ") + c.c.Name, null, c.i));
 
     private IEnumerable<string> Values(int column) => Layer.Table.Rows.Select(r => r[column]).Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
     private int Known(string column, Func<string, bool> known) => Layer.Table.Find(column) is >= 0 and var c && Values(c).Any(known) ? c : -1;
@@ -269,7 +269,7 @@ public sealed partial class ShapeFileItem : ShapeItem
     {
         var job = Job;
         (Count, Problem) = session.CheckShapes(job, Owner.Origin);
-        FillText = HasFill && session.ShapesFillEstimate(job, Owner.Origin) is var many ? $"about {many.ToString("N0", Inv)} objects" : "";
+        FillText = HasFill && session.ShapesFillEstimate(job, Owner.Origin) is var many ? Tr($"about {many.ToString("N0", Inv)} objects") : "";
         foreach (var n in new[] { nameof(Problem), nameof(HasProblem), nameof(FillText) }) OnPropertyChanged(n);
     }
 
@@ -283,7 +283,7 @@ public sealed partial class ShapeFileItem : ShapeItem
 
     internal static string About(ShapeKind kind, IReadOnlyList<ShapePart> parts)
     {
-        string N(int n, string one) => $"{n.ToString("N0", Inv)} {one}{(n == 1 ? "" : "s")}";
+        string N(int n, string one) => Texts.Some(n, one);
         if (kind == ShapeKind.Areas) return $"{N(parts.Count(p => p.Clockwise >= 0), "area")}, {(parts.Sum(p => p.Clockwise) / 10_000).ToString("N1", Inv)} ha";
         if (kind == ShapeKind.Points) return N(parts.Count, "point");
         double length = 0;
@@ -311,7 +311,7 @@ public sealed class ShapeOutItem : ShapeItem
     {
         (What, File, Shapes) = (what, file, shapes);
         string one = shapes.Kind switch { ShapeKind.Areas => "area", ShapeKind.Lines => "line", _ => "point" };
-        Note = shapes.Records.Count == 0 ? "none" : $"{shapes.Records.Count.ToString("N0", CultureInfo.InvariantCulture)} {one}{(shapes.Records.Count == 1 ? "" : "s")}";
+        Note = shapes.Records.Count == 0 ? Tr("none") : Texts.Some(shapes.Records.Count, one);
         IsOn = on && HasAny;
     }
 
@@ -346,8 +346,8 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
         holds = true;
         (ShapeOutput What, string Title, bool On)[] kinds =
         [
-            (ShapeOutput.Zones, "Zones", true), (ShapeOutput.Lines, "Lines", true), (ShapeOutput.Roads, "Roads", true),
-            (ShapeOutput.Places, "Place names", false), (ShapeOutput.Selection, "Selected objects", false), (ShapeOutput.Frame, "Frame of the terrain", true),
+            (ShapeOutput.Zones, Tr("Zones"), true), (ShapeOutput.Lines, Tr("Lines"), true), (ShapeOutput.Roads, Tr("Roads"), true),
+            (ShapeOutput.Places, Tr("Place names"), false), (ShapeOutput.Selection, Tr("Selected objects"), false), (ShapeOutput.Frame, Tr("Frame of the terrain"), true),
         ];
         Outputs = [.. kinds.Select(k => new ShapeOutItem(this, k.What, k.Title, session.ShapeFileName(k.What), session.ShapesOf(k.What), only is null ? k.On : k.What == only))];
         folder = session.ShapesFolder;
@@ -389,7 +389,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task AddFiles()
     {
-        if (session.Dialogs is { } d) await AddAsync(await d.OpenFilesAsync("Import shapefiles", "Shapefiles", ["*.shp"]));
+        if (session.Dialogs is { } d) await AddAsync(await d.OpenFilesAsync(Tr("Import shapefiles"), Tr("Shapefiles"), ["*.shp"]));
     }
 
     /// <summary>What could not be read of the files added last.</summary>
@@ -405,7 +405,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
             {
                 var layer = await Task.Run(() => ShapeFile.Open(path));
                 if (closed) return;
-                if (layer.Kind == ShapeKind.Other || layer.Parts.Count == 0) { Unread = $"{layer.Name} holds no points, lines or areas"; continue; }
+                if (layer.Kind == ShapeKind.Other || layer.Parts.Count == 0) { Unread = Tr($"{layer.Name} holds no points, lines or areas"); continue; }
                 holds = true;
                 if (!originTaken) fromCorner = session.ShapesCountFromCorner(Files.Select(f => f.Layer).Append(layer).SelectMany(l => l.Parts));
                 Files.Add(new ShapeFileItem(this, session, layer, use));
@@ -415,7 +415,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
             }
             catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException or ArgumentException)
             {
-                Unread = $"{Path.GetFileName(path)} could not be read: {e.Message}";
+                Unread = Tr($"{Path.GetFileName(path)} could not be read: {e.Message}");
             }
         }
         OnPropertyChanged(string.Empty);
@@ -443,7 +443,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
     private bool fromCorner;
     private float moveEast, moveNorth;
     private string[]? origins; // one list for good: a new one would undo the choice
-    public string[] Origins => origins ??= [$"Terrain Builder's {World.Mapframe.Easting.ToString("N0", Inv)}, {World.Mapframe.Northing.ToString("N0", Inv)}", "The south-west corner"];
+    public string[] Origins => origins ??= [Tr($"Terrain Builder's {World.Mapframe.Easting.ToString("N0", Inv)}, {World.Mapframe.Northing.ToString("N0", Inv)}"), Tr("The south-west corner")];
     public int OriginIndex { get => fromCorner ? 1 : 0; set { if (value < 0 || value == OriginIndex) return; (fromCorner, originTaken) = (value == 1, true); Moved(); } }
     public string MoveEast { get => moveEast.ToString("0.##", Inv); set => Move(value, ref moveEast); }
     public string MoveNorth { get => moveNorth.ToString("0.##", Inv); set => Move(value, ref moveNorth); }
@@ -472,7 +472,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
     // ---- What it comes to ----
 
     public string Summary { get; private set; } = "";
-    public string GoText => IsImport ? "Import" : "Export";
+    public string GoText => IsImport ? Tr("Import") : Tr("Export");
     public bool IsBusy { get; private set; }
 
     internal void Refresh()
@@ -509,26 +509,26 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
             bool east = MathF.Abs(off.X) >= MathF.Abs(off.Y);
             float far = east ? off.X : off.Y;
             string away = MathF.Abs(far) >= 1000 ? (MathF.Abs(far) / 1000).ToString("N0", Inv) + " km" : MathF.Abs(far).ToString("N0", Inv) + " m";
-            Message = outside == 0 ? "All shapes lie on the terrain"
-                : OriginIsWrong ? $"All shapes lie {away} {(east ? far > 0 ? "east" : "west" : far > 0 ? "north" : "south")} of the terrain"
-                : $"{outside.ToString("N0", Inv)} of {parts.Count.ToString("N0", Inv)} shapes lie outside and are left out";
+            Message = outside == 0 ? Tr("All shapes lie on the terrain")
+                : OriginIsWrong ? Tr($"All shapes lie {away} {(east ? far > 0 ? Tr("east") : Tr("west") : far > 0 ? Tr("north") : Tr("south"))} of the terrain")
+                : Tr($"{outside.ToString("N0", Inv)} of {parts.Count.ToString("N0", Inv)} shapes lie outside and are left out");
             var corner = (E: parts.Min(p => p.Points.Min(q => q.X)), N: parts.Min(p => p.Points.Min(q => q.Y)));
-            OriginNote = OriginIsWrong ? $"the files start at {corner.E.ToString("N0", Inv)}, {corner.N.ToString("N0", Inv)}" : originTaken ? "" : "found in the files by itself";
+            OriginNote = OriginIsWrong ? Tr($"the files start at {corner.E.ToString("N0", Inv)}, {corner.N.ToString("N0", Inv)}") : originTaken ? "" : Tr("found in the files by itself");
         }
         var makes = on.Where(f => f.Count > 0).GroupBy(f => f.Use switch { ShapeUse.Heights => "height area", ShapeUse.Ground => "painted area", ShapeUse.Roads => "road", ShapeUse.Lines => "line", ShapeUse.Objects => "object", ShapeUse.Zones => "zone", _ => "place name" })
-            .Select(g => (Word: g.Key, Count: g.Sum(f => f.Count))).Select(g => $"{g.Count.ToString("N0", Inv)} {g.Word}{(g.Count == 1 ? "" : "s")}").ToList();
-        Summary = IsBusy ? "Importing…" : makes.Count > 0 ? $"Makes {string.Join(", ", makes)}. One step, Ctrl+Z takes it back." : Files.Count == 0 ? "" : on.Count == 0 ? "Nothing chosen" : "Nothing to import yet";
+            .Select(g => (Word: g.Key, Count: g.Sum(f => f.Count))).Select(g => Texts.Some(g.Count, g.Word)).ToList();
+        Summary = IsBusy ? Tr("Importing…") : makes.Count > 0 ? Tr($"Makes {string.Join(", ", makes)}. One step, Ctrl+Z takes it back.") : Files.Count == 0 ? "" : on.Count == 0 ? Tr("Nothing chosen") : Tr("Nothing to import yet");
     }
 
     private void RefreshExport()
     {
-        (Message, MessageWarns, OriginNote, OriginIsWrong) = ("What is written", false, "", false);
+        (Message, MessageWarns, OriginNote, OriginIsWrong) = (Tr("What is written"), false, "", false);
         var on = Outputs.Where(o => o.IsOn).ToList();
         int there = 0;
         try { there = on.Count(o => File.Exists(Path.Combine(folder, o.File))); }
         catch (ArgumentException) { }
-        Summary = IsBusy ? "Exporting…" : on.Count == 0 ? "Nothing chosen"
-            : $"{on.Count} {(on.Count == 1 ? "shapefile" : "shapefiles")} for QGIS, Terrain Builder and others" + (there > 0 ? $". {(there == on.Count ? on.Count == 1 ? "It is" : "All are" : there == 1 ? "1 is" : there + " are")} there already and replaced" : "");
+        Summary = IsBusy ? Tr("Exporting…") : on.Count == 0 ? Tr("Nothing chosen")
+            : Tr($"{on.Count} {(on.Count == 1 ? Tr("shapefile") : Tr("shapefiles"))} for QGIS, Terrain Builder and others") + (there > 0 ? Tr($". {(there == on.Count ? on.Count == 1 ? Tr("It is") : Tr("All are") : there == 1 ? Tr("1 is") : there + Tr(" are"))} there already and replaced") : "");
     }
 
     private bool CanGo => !IsBusy && (IsImport ? Files.Any(f => f.IsOn && f.Count > 0) : Outputs.Any(o => o.IsOn) && Path.IsPathFullyQualified(folder));
@@ -547,7 +547,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
         finally { IsBusy = false; }
         if (done) { Done?.Invoke(); return; }
         Refresh();
-        (Message, MessageWarns) = (IsImport ? "Nothing was imported: the console says why" : "Could not write there: the console says why", true);
+        (Message, MessageWarns) = (IsImport ? Tr("Nothing was imported: the console says why") : Tr("Could not write there: the console says why"), true);
         OnPropertyChanged(nameof(Message));
         OnPropertyChanged(nameof(MessageWarns));
     }
@@ -561,14 +561,14 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task BrowseFolder()
     {
-        if (session.Dialogs is { } d && await d.OpenFolderAsync("Where the shapefiles go") is { } chosen) Folder = chosen;
+        if (session.Dialogs is { } d && await d.OpenFolderAsync(Tr("Where the shapefiles go")) is { } chosen) Folder = chosen;
     }
 
     // ---- The table ----
 
     private ShapeTable Table => picked switch { ShapeFileItem f => f.Layer.Table, ShapeOutItem o => o.Shapes.Table, _ => ShapeTable.None };
     public string TableName => picked switch { ShapeFileItem f => f.Name, ShapeOutItem o => o.File, _ => "" };
-    public string TableNote => picked is null ? "" : Table.Columns.Count == 0 ? "it has no table" : (Table.Columns.Count > MostColumns ? $"the first {MostColumns} of its {Table.Columns.Count} columns" : picked is ShapeOutItem ? "the columns that are written along" : "its columns, first rows");
+    public string TableNote => picked is null ? "" : Table.Columns.Count == 0 ? Tr("it has no table") : (Table.Columns.Count > MostColumns ? Tr($"the first {MostColumns} of its {Table.Columns.Count} columns") : picked is ShapeOutItem ? Tr("the columns that are written along") : Tr("its columns, first rows"));
     public IReadOnlyList<string> Head => [.. Table.Columns.Take(MostColumns).Select(c => c.Name)];
     public IReadOnlyList<string[]> Rows => [.. Table.Rows.Take(MostRows).Select(r => r.Take(MostColumns).ToArray())];
 
@@ -611,7 +611,7 @@ public sealed partial class ShapesViewModel : ObservableObject, IDisposable
         }
         catch (Exception e) when (!closed)
         {
-            session.Error("The map could not be drawn: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            session.Error(Tr("The map could not be drawn: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
         }
     }
 

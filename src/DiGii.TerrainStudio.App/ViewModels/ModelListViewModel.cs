@@ -48,8 +48,8 @@ public sealed partial class ModelListViewModel(string tip) : ObservableObject
         var some = all || models.Count <= Few + 1 ? models : models.Take(Few).ToList();
         if (Picked >= 0 && some.All(m => m.Model != Picked)) some = [.. some, models.First(m => m.Model == Picked)];
         var rows = some.Select(m => new ModelRow(m.Model, world!.Models[m.Model].Name, $"{m.Count:N0}", HierarchyViewModel.SymbolOf(world.Models[m.Model].Category), m.Model == Picked) { Tip = $"{world.Models[m.Model].Path}\n{tip}" }).ToList();
-        if (some.Count < models.Count) rows.Add(new(-1, $"{models.Count - some.Count:N0} other models", $"{models.Sum(m => m.Count) - some.Sum(m => m.Count):N0}", null, false) { Tip = "Show them all" });
-        else if (all && models.Count > Few + 1) rows.Add(new(-1, "Show fewer", "", null, false));
+        if (some.Count < models.Count) rows.Add(new(-1, Tr($"{models.Count - some.Count:N0} other models"), $"{models.Sum(m => m.Count) - some.Sum(m => m.Count):N0}", null, false) { Tip = Tr("Show them all") });
+        else if (all && models.Count > Few + 1) rows.Add(new(-1, Tr("Show fewer"), "", null, false));
         if (rows.SequenceEqual(Rows)) return;
         Rows.Clear();
         foreach (var r in rows) Rows.Add(r);

@@ -194,9 +194,9 @@ public sealed partial class EditorSession
         ZoneText = n switch
         {
             0 => "",
-            1 => "1 corner",
-            2 => "2 corners",
-            _ => $"{n} corners, {AreaText(new Zone { Id = 0, Points = zoneDrawing.ToArray() }.Area)}",
+            1 => Tr("1 corner"),
+            2 => Tr("2 corners"),
+            _ => Tr($"{n} corners, {AreaText(new Zone { Id = 0, Points = zoneDrawing.ToArray() }.Area)}"),
         };
         ZoneOutlineChanged?.Invoke();
     }
@@ -208,7 +208,7 @@ public sealed partial class EditorSession
     public bool FinishZone()
     {
         if (Terrain is null || ZoneMode == ZoneMode.Edit) return false;
-        if (zoneDrawing.Count < 3) { ZoneText = "It takes three corners at least"; return false; }
+        if (zoneDrawing.Count < 3) { ZoneText = Tr("It takes three corners at least"); return false; }
         var points = zoneDrawing.ToArray();
         bool clearing = ZoneMode == ZoneMode.DrawClearing;
         ZoneMode = ZoneMode.Edit;
@@ -223,7 +223,7 @@ public sealed partial class EditorSession
         var added = NewZone(t.World, points, clearing, t.World.NewZoneId());
         zone = added.Copy();
         SelectedCorner = -1;
-        Record(clearing ? "Draw clearing" : "Draw zone", steps =>
+        Record(clearing ? Tr("Draw clearing") : Tr("Draw zone"), steps =>
         {
             steps.Do(ChangeZones.Set("", t.World, added));
             Refill(steps, added, null);
@@ -233,7 +233,7 @@ public sealed partial class EditorSession
     private Zone NewZone(TerrainWorld world, Vector2[] points, bool clearing, int id)
     {
         var recipe = clearing ? new ZoneRecipe() : (zone is { KeepClear: false } ? zone.Recipe : lastRecipe ?? Settings.Recipes.FirstOrDefault() ?? new ZoneRecipe()).Copy();
-        string name = clearing ? "Clearing" : recipe.Name.Split(',', '(')[0].Trim() is { Length: > 0 } n ? n : "Zone";
+        string name = clearing ? Tr("Clearing") : recipe.Name.Split(',', '(')[0].Trim() is { Length: > 0 } n ? n : "Zone";
         var taken = world.Zones.Select(z => z.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         string unique = name;
         for (int i = 2; taken.Contains(unique); i++) unique = $"{name} {i}";
@@ -251,7 +251,7 @@ public sealed partial class EditorSession
         if (zone is null || History is null) return;
         zone.Recipe.Clamp();
         bool first = zoneStep is null;
-        zoneStep = step ?? zoneStep ?? "Change zone " + zone.Name;
+        zoneStep = step ?? zoneStep ?? Tr("Change zone ") + zone.Name;
         if (first) RaiseHistoryState();
         zoneTimer ??= new DispatcherTimer(ZonePause, DispatcherPriority.Background, (_, _) => CommitZone()) { IsEnabled = false };
         zoneTimer.Stop();
@@ -311,11 +311,11 @@ public sealed partial class EditorSession
         if (ZoneMode != ZoneMode.Edit) { RemoveLastZonePoint(); return; }
         if (zone is null) return;
         if (SelectedCorner < 0) { DeleteZone(zone.Id); return; }
-        if (zone.Points.Length <= 3) { ZoneText = "A zone keeps three corners at least"; return; }
+        if (zone.Points.Length <= 3) { ZoneText = Tr("A zone keeps three corners at least"); return; }
         int gone = SelectedCorner;
         zone.Points = [.. zone.Points[..gone], .. zone.Points[(gone + 1)..]];
         SelectedCorner = -1;
-        EndOutline("Remove corner");
+        EndOutline(Tr("Remove corner"));
     }
 
     /// <summary>Enter: closes the outline being drawn, or fills the zone.</summary>
@@ -341,8 +341,8 @@ public sealed partial class EditorSession
         CommitZone();
         if (t.World.Zones.FirstOrDefault(z => z.Id == id) is not { } gone) return;
         var own = ObjectZones.Of(t.World, id);
-        if (LockedLayerOf(own) is { } locked) { Warn($"Layer {locked} is locked, and objects of {gone.Name} are in it."); return; }
-        Record("Delete zone " + gone.Name, steps =>
+        if (LockedLayerOf(own) is { } locked) { Warn(Tr($"Layer {locked} is locked, and objects of {gone.Name} are in it.")); return; }
+        Record(Tr("Delete zone ") + gone.Name, steps =>
         {
             steps.Do(ChangeZones.Remove(t.World, gone));
             if (own.Length > 0) steps.Do(new DeleteObjects(own));
@@ -358,7 +358,7 @@ public sealed partial class EditorSession
         if (t.World.Zones.FirstOrDefault(z => z.Id == id)?.Copy() is not { } renamed) return;
         renamed.Name = name.Trim();
         if (zone?.Id == id) zone.Name = renamed.Name;
-        Record("Rename zone", steps => steps.Do(ChangeZones.Set("", t.World, renamed)));
+        Record(Tr("Rename zone"), steps => steps.Do(ChangeZones.Set("", t.World, renamed)));
     }
 
     // ---- Filling ----
@@ -382,7 +382,7 @@ public sealed partial class EditorSession
         zoneStep = null;
         int filled = 0, placed = 0;
         string? said = null, problem = null;
-        Record(ids.Count == 1 ? "Fill " + (t.World.Zones.FirstOrDefault(z => z.Id == ids[0])?.Name ?? "zone") : "Fill zones", steps =>
+        Record(ids.Count == 1 ? Tr("Fill ") + (t.World.Zones.FirstOrDefault(z => z.Id == ids[0])?.Name ?? Tr("zone")) : Tr("Fill zones"), steps =>
         {
             if (changed && zone is not null) steps.Do(ChangeZones.Set("", t.World, zone.Copy())); // with what was set just now
             foreach (var z in t.World.Zones.Where(z => ids.Contains(z.Id)).ToList())
@@ -394,12 +394,12 @@ public sealed partial class EditorSession
                 steps.Add(fill);
                 filled++;
                 placed += fill.Placed;
-                said = $"Filled {z.Name}: {PlacedText(z, fill.PlacedByLayer)}.";
+                said = Tr($"Filled {z.Name}: {PlacedText(z, fill.PlacedByLayer)}.");
             }
         });
         if (problem is not null) Warn(problem + ".");
         if (filled == 1) Info(said!);
-        else if (filled > 1) Info($"Filled {filled} zones with {placed:N0} objects.");
+        else if (filled > 1) Info(Tr($"Filled {filled} zones with {placed:N0} objects."));
         return filled > 0;
     }
 
@@ -420,7 +420,7 @@ public sealed partial class EditorSession
         }
         foreach (var z in zones)
         {
-            if (ZoneEstimate(z) is > MostToRefill and var many) { steps.Say = $"{z.Name} gets about {many:N0} objects: press Enter to fill it"; continue; }
+            if (ZoneEstimate(z) is > MostToRefill and var many) { steps.Say = Tr($"{z.Name} gets about {many:N0} objects: press Enter to fill it"); continue; }
             var filler = Filler(t.World);
             foreach (var l in z.Recipe.Layers) SurfacesKnown(l.Fill);
             if (filler.Problem(z) is { } problem) { steps.Say = problem; continue; }
@@ -432,8 +432,8 @@ public sealed partial class EditorSession
 
     private static string PlacedText(Zone of, IReadOnlyList<int> counts)
     {
-        var parts = of.Recipe.Layers.Zip(counts).Where(p => p.First.Enabled && p.Second > 0).Select(p => $"{p.Second.ToString("N0", Inv)} {p.First.Name.ToLowerInvariant()}").ToList();
-        return parts.Count > 0 ? string.Join(", ", parts) : "no room for an object";
+        var parts = of.Recipe.Layers.Zip(counts).Where(p => p.First.Enabled && p.Second > 0).Select(p => $"{p.Second.ToString("N0", Inv)} {Texts.Lower(p.First.Name)}").ToList();
+        return parts.Count > 0 ? string.Join(", ", parts) : Tr("no room for an object");
     }
 
     /// <summary>Takes out what the zone placed; its outline and settings stay.</summary>
@@ -443,8 +443,8 @@ public sealed partial class EditorSession
         CommitZone();
         var own = ObjectZones.Of(t.World, zone.Id);
         if (own.Length == 0) return;
-        if (LockedLayerOf(own) is { } locked) { Warn($"Layer {locked} is locked, and objects of {zone.Name} are in it."); return; }
-        Record("Empty " + zone.Name, steps => steps.Do(new DeleteObjects(own)));
+        if (LockedLayerOf(own) is { } locked) { Warn(Tr($"Layer {locked} is locked, and objects of {zone.Name} are in it.")); return; }
+        Record(Tr("Empty ") + zone.Name, steps => steps.Do(new DeleteObjects(own)));
     }
 
     /// <summary>The zone's objects become ordinary ones: filling again leaves them alone.</summary>
@@ -454,8 +454,8 @@ public sealed partial class EditorSession
         CommitZone();
         var own = ObjectZones.Of(t.World, zone.Id);
         if (own.Length == 0) return;
-        Record($"Release {own.Length:N0} objects", steps => steps.Do(new ReleaseObjects("", own)));
-        Info($"{own.Length:N0} objects no longer belong to {zone.Name}. Filling it again leaves them where they are.");
+        Record(Tr($"Release {own.Length:N0} objects"), steps => steps.Do(new ReleaseObjects("", own)));
+        Info(Tr($"{own.Length:N0} objects no longer belong to {zone.Name}. Filling it again leaves them where they are."));
         ZoneChanged?.Invoke();
     }
 
@@ -492,16 +492,16 @@ public sealed partial class EditorSession
         try
         {
             var rings = await Task.Run(() => ShapeFile.Areas(path));
-            if (rings.Count == 0) { Warn($"{Path.GetFileName(path)} holds no areas."); return null; }
+            if (rings.Count == 0) { Warn(Tr($"{Path.GetFileName(path)} holds no areas.")); return null; }
             var frame = world.Mapframe;
             bool plain = ShapesCountFromCorner(rings);
             var made = rings.Select(r => (Points: plain ? r.OnMap(0, 0) : r.OnMap(frame.Easting, frame.Northing), Hole: r.Clockwise < 0)).Where(r => r.Points.Any(q => OnTerrain(world, q))).ToList();
-            if (made.Count < rings.Count) Warn($"{rings.Count - made.Count:N0} areas lie outside the terrain and were left out.");
+            if (made.Count < rings.Count) Warn(Tr($"{rings.Count - made.Count:N0} areas lie outside the terrain and were left out."));
             return made;
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
-            Error($"Could not read {Path.GetFileName(path)}: {e.Message}");
+            Error(Tr($"Could not read {Path.GetFileName(path)}: {e.Message}"));
             return null;
         }
     }

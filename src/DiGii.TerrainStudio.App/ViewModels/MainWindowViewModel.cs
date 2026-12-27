@@ -118,7 +118,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (Session.IsBuilding)
         {
-            if (dialogs is not null && !await dialogs.ConfirmAsync("Build", "The terrain is being packed. Stop that? The last packed file stays as it is.", "Stop it")) return false;
+            if (dialogs is not null && !await dialogs.ConfirmAsync("Build", Tr("The terrain is being packed. Stop that? The last packed file stays as it is."), Tr("Stop it"))) return false;
             await Session.CancelBuildAsync();
         }
         if (!Session.IsDirty || Session.Terrain is null || dialogs is null) return true;
@@ -130,7 +130,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (Session.ProjectPath is null)
                 {
                     var suggested = Session.DefaultProjectFile(Session.Terrain.World.Name);
-                    var path = await dialogs.SaveFileAsync("Save terrain as", suggested, "Terrain Studio project", "*.dtsproj");
+                    var path = await dialogs.SaveFileAsync(Tr("Save terrain as"), suggested, Tr("Terrain Studio project"), "*.dtsproj");
                     return path is not null && await Session.SaveAsync(path);
                 }
                 return await Session.SaveAsync();
@@ -146,11 +146,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Task About() => dialogs?.AboutAsync(new AboutViewModel(Session, dialogs, Guide)) ?? Task.CompletedTask;
 
     /// <summary>The first time the program is used, what it found on this PC.</summary>
-    public async Task FirstStartAsync()
+    /// <returns>False when the program starts anew instead, in the language chosen.</returns>
+    public async Task<bool> FirstStartAsync()
     {
-        if (Session.Settings.FirstStartDone || dialogs is null) return;
-        await dialogs.FirstStartAsync(new FirstStartViewModel(Session, settings ??= new SettingsViewModel(Session, Updates), Guide));
+        if (Session.Settings.FirstStartDone || dialogs is null) return true;
+        var form = new FirstStartViewModel(Session, settings ??= new SettingsViewModel(Session, Updates), Guide);
+        await dialogs.FirstStartAsync(form);
+        if (form.StartsAnew) { Updates.Restart(); return false; }
         Start.RefreshRecent();
+        return true;
     }
 
     private GuideViewModel? guide;
@@ -171,7 +175,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void Settings(string? page = null)
     {
         settings ??= new SettingsViewModel(Session, Updates);
-        if (page is not null) settings.Page = page;
+        if (page is not null) settings.Page = Tr(page);
         dialogs?.ShowSettings(settings);
     }
 
@@ -261,7 +265,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task Open()
     {
         if (dialogs is null) return;
-        var path = await dialogs.OpenFileAsync("Open a terrain", "Terrain Studio project, Arma world or Terrain Builder project", ["*.dtsproj", "*.wrp", "*.tv4p"]);
+        var path = await dialogs.OpenFileAsync(Tr("Open a terrain"), Tr("Terrain Studio project, Arma world or Terrain Builder project"), ["*.dtsproj", "*.wrp", "*.tv4p"]);
         if (path is not null) await Session.OpenAsync(path);
     }
 
@@ -269,7 +273,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task ImportTerrainBuilder()
     {
         if (dialogs is null) return;
-        var path = await dialogs.OpenFileAsync("Import a Terrain Builder project", "Terrain Builder project (*.tv4p)", ["*.tv4p"]);
+        var path = await dialogs.OpenFileAsync(Tr("Import a Terrain Builder project"), Tr("Terrain Builder project (*.tv4p)"), ["*.tv4p"]);
         if (path is not null) await Session.OpenAsync(path);
     }
 
@@ -287,7 +291,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     {
         if (dialogs is null || Session.Terrain is null) return;
         var suggested = Session.ProjectPath ?? Session.DefaultProjectFile(Session.Terrain.World.Name);
-        var path = await dialogs.SaveFileAsync("Save terrain as", suggested, "Terrain Studio project", "*.dtsproj");
+        var path = await dialogs.SaveFileAsync(Tr("Save terrain as"), suggested, Tr("Terrain Studio project"), "*.dtsproj");
         if (path is not null) await Session.SaveAsync(path);
     }
 
@@ -303,7 +307,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task ExportWrp()
     {
         if (dialogs is null) return;
-        var path = await dialogs.SaveFileAsync("Export WRP", Session.DefaultWrpFile(), "Arma world", "*.wrp");
+        var path = await dialogs.SaveFileAsync(Tr("Export WRP"), Session.DefaultWrpFile(), Tr("Arma world"), "*.wrp");
         if (path is not null) await Session.ExportWrpAsync(path);
     }
 
@@ -314,7 +318,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task ImportObjects(TbHeights heights)
     {
         if (dialogs is null) return;
-        var path = await dialogs.OpenFileAsync("Import objects", "Terrain Builder objects (*.txt)", ["*.txt"]);
+        var path = await dialogs.OpenFileAsync(Tr("Import objects"), Tr("Terrain Builder objects (*.txt)"), ["*.txt"]);
         if (path is not null) await Session.ImportObjectsAsync(path, heights);
     }
 
@@ -336,16 +340,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task ExportText(bool selectedOnly, TbHeights heights)
     {
         if (dialogs is null || Session.Terrain is not { } t) return;
-        if (selectedOnly && Session.Selection.Count == 0) { Session.Warn("Select the objects to export first."); return; }
+        if (selectedOnly && Session.Selection.Count == 0) { Session.Warn(Tr("Select the objects to export first.")); return; }
         var folder = Path.GetDirectoryName(Session.ProjectPath ?? Session.DefaultProjectFile(t.World.Name))!;
         var suggested = Path.Combine(folder, (heights == TbHeights.AboveGround ? "relative_" : "absolute_") + t.World.Name.ToLowerInvariant() + (selectedOnly ? "_selection" : "") + ".txt");
-        var path = await dialogs.SaveFileAsync("Export objects", suggested, "Terrain Builder objects", "*.txt");
+        var path = await dialogs.SaveFileAsync(Tr("Export objects"), suggested, Tr("Terrain Builder objects"), "*.txt");
         if (path is not null) await Session.ExportObjectsAsync(path, selectedOnly, heights);
     }
 
     // ---- Shaping the ground ----
 
-    public string SwitchModeText => Session.IsSculpt ? "Back to objects" : "Shape the ground";
+    public string SwitchModeText => Session.IsSculpt ? Tr("Back to objects") : Tr("Shape the ground");
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void SwitchMode() => Session.SwitchMode();
@@ -371,7 +375,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     // ---- Painting it ----
 
-    public string SwitchGroundText => Session.IsGround ? "Back to objects" : "Paint the ground";
+    public string SwitchGroundText => Session.IsGround ? Tr("Back to objects") : Tr("Paint the ground");
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void SwitchGround() => Session.SwitchGround();
@@ -392,7 +396,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     // ---- Roads ----
 
-    public string SwitchRoadsText => Session.IsRoads ? "Back to objects" : "Draw and edit roads";
+    public string SwitchRoadsText => Session.IsRoads ? Tr("Back to objects") : Tr("Draw and edit roads");
 
     [RelayCommand(CanExecute = nameof(HasTerrain))]
     private void SwitchRoads() => Session.SwitchRoads();
@@ -424,71 +428,71 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty] private IRootDock layout;
 
-    private Hint Fly => new(Session.Keys.FlyText, "fly");
-    private Hint Frame => new(Session.Keys.Text(StudioKey.Focus), "go to it");
-    private Hint UndoHint => new(Session.Keys.Text(StudioKey.Undo), "undo");
-    private Hint SceneHint => new(Session.Keys.Text(StudioKey.SwitchView), "back to the scene");
-    private static readonly Hint Look = new("Right mouse", "look");
-    private Hint[] SelectHints => [new("Drag", Session.UsesLasso ? "draw around them" : "select in a box"), new("Shift", "add"), new("Ctrl", "take out"), new(Session.Keys.Text(StudioKey.Find), "find"), Frame, Fly, Look];
-    private Hint[] MoveHints => [new("Drag", Session.GridOn ? "move on the grid" : "move"), new("Ctrl", Session.GridOn ? "without the grid" : "steps or free"), new("Shift", "no snapping"), new("Alt", "copy"), Frame, Fly, Look];
-    private Hint[] RotateHints => [new("Drag", "turn"), new("Ctrl", "steps or free"), new("Alt", "copy"), Frame, Fly, Look];
-    private Hint[] ScaleHints => [new("Drag", "scale"), new("Alt", "copy"), Frame, Fly, Look];
-    private static readonly Hint[] BrushHints = [new("Drag", "paint"), new("Ctrl", "erase these models"), new("Shift", "erase the layer"), new("Ctrl+wheel", "size"), new("Esc", "done")];
+    private Hint Fly => new(Session.Keys.FlyText, Tr("fly"));
+    private Hint Frame => new(Session.Keys.Text(StudioKey.Focus), Tr("go to it"));
+    private Hint UndoHint => new(Session.Keys.Text(StudioKey.Undo), Tr("undo"));
+    private Hint SceneHint => new(Session.Keys.Text(StudioKey.SwitchView), Tr("back to the scene"));
+    private static readonly Hint Look = new(Tr("Right mouse"), Tr("look"));
+    private Hint[] SelectHints => [new(Tr("Drag"), Session.UsesLasso ? Tr("draw around them") : Tr("select in a box")), new("Shift", Tr("add")), new(Tr("Ctrl"), Tr("take out")), new(Session.Keys.Text(StudioKey.Find), Tr("find")), Frame, Fly, Look];
+    private Hint[] MoveHints => [new(Tr("Drag"), Session.GridOn ? Tr("move on the grid") : Tr("move")), new(Tr("Ctrl"), Session.GridOn ? Tr("without the grid") : Tr("steps or free")), new("Shift", Tr("no snapping")), new("Alt", Tr("copy")), Frame, Fly, Look];
+    private Hint[] RotateHints => [new(Tr("Drag"), Tr("turn")), new(Tr("Ctrl"), Tr("steps or free")), new("Alt", Tr("copy")), Frame, Fly, Look];
+    private Hint[] ScaleHints => [new(Tr("Drag"), Tr("scale")), new("Alt", Tr("copy")), Frame, Fly, Look];
+    private static readonly Hint[] BrushHints = [new(Tr("Drag"), Tr("paint")), new(Tr("Ctrl"), Tr("erase these models")), new("Shift", Tr("erase the layer")), new(Tr("Ctrl+wheel"), Tr("size")), new("Esc", Tr("done"))];
 
-    private static readonly Hint[] ZoneHints = [new("Click", "pick a zone"), new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", "remove it"), new("Enter", "fill"), new("Esc", "done")];
-    private Hint[] DrawHints => [new("Click", "set a corner"), new("Enter", "close the outline"), new("Backspace", "take one back"), Fly, Look, new("Esc", "cancel")];
+    private static readonly Hint[] ZoneHints = [new(Tr("Click"), Tr("pick a zone")), new(Tr("Drag"), Tr("move a corner")), new(Tr("Click an edge"), Tr("add a corner")), new(Tr("Del"), Tr("remove it")), new("Enter", Tr("fill")), new("Esc", Tr("done"))];
+    private Hint[] DrawHints => [new(Tr("Click"), Tr("set a corner")), new("Enter", Tr("close the outline")), new(Tr("Backspace"), Tr("take one back")), Fly, Look, new("Esc", Tr("cancel"))];
 
-    private Hint[] LineHints => [new("Drag", "move a point or the gate"), new("Click the line", "add a point"), new("Del", "remove it"), new("Shift", "any length"), UndoHint, new("Esc", "done")];
-    private static readonly Hint[] LineDrawHints = [new("Click", "next corner"), new("Click the first", "close it"), new("Shift", "any length"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")];
-    private static readonly Hint[] LineAlongHints = [new("Drag along a road", "the line runs beside it"), new("Ctrl", "other side"), new("Esc", "cancel")];
+    private Hint[] LineHints => [new(Tr("Drag"), Tr("move a point or the gate")), new(Tr("Click the line"), Tr("add a point")), new(Tr("Del"), Tr("remove it")), new("Shift", Tr("any length")), UndoHint, new("Esc", Tr("done"))];
+    private static readonly Hint[] LineDrawHints = [new(Tr("Click"), Tr("next corner")), new(Tr("Click the first"), Tr("close it")), new("Shift", Tr("any length")), new(Tr("Backspace"), Tr("take back the last")), new("Enter", Tr("done")), new("Esc", Tr("cancel"))];
+    private static readonly Hint[] LineAlongHints = [new(Tr("Drag along a road"), Tr("the line runs beside it")), new(Tr("Ctrl"), Tr("other side")), new("Esc", Tr("cancel"))];
 
-    private Hint[] NameHints => [new("Drag", "move a name"), new("Double-click", "type its name"), new("Del", "remove it"), UndoHint, new("Esc", "done")];
-    private static readonly Hint[] NameAddHints = [new("Click", "a name there"), new("Esc", "cancel")];
+    private Hint[] NameHints => [new(Tr("Drag"), Tr("move a name")), new(Tr("Double-click"), Tr("type its name")), new(Tr("Del"), Tr("remove it")), UndoHint, new("Esc", Tr("done"))];
+    private static readonly Hint[] NameAddHints = [new(Tr("Click"), Tr("a name there")), new("Esc", Tr("cancel"))];
 
     private Hint[] MeasureHints()
     {
         int n = Session.MeasurePoints.Count;
-        if (n == 0) return [new("Click", "first point"), Fly, Look, new("Esc", "done")];
-        var hints = new List<Hint> { new("Click", Session.MeasureEnded ? "measure anew" : "next point"), new("Drag", "move a point") };
-        if (Session.CanCloseMeasure) hints.Add(new("Click the first", Session.MeasuresArea ? "close it" : "close it to an area"));
-        if (n > 1 && !Session.MeasureEnded) hints.Add(new("Enter", "end it here"));
-        hints.Add(new("Backspace", "take back the last"));
-        if (n > 1) hints.Add(new(Session.Keys.Text(StudioKey.Copy), "copy the numbers"));
-        return [.. hints, new("Esc", "clear")];
+        if (n == 0) return [new(Tr("Click"), Tr("first point")), Fly, Look, new("Esc", Tr("done"))];
+        var hints = new List<Hint> { new(Tr("Click"), Session.MeasureEnded ? Tr("measure anew") : Tr("next point")), new(Tr("Drag"), Tr("move a point")) };
+        if (Session.CanCloseMeasure) hints.Add(new(Tr("Click the first"), Session.MeasuresArea ? Tr("close it") : Tr("close it to an area")));
+        if (n > 1 && !Session.MeasureEnded) hints.Add(new("Enter", Tr("end it here")));
+        hints.Add(new(Tr("Backspace"), Tr("take back the last")));
+        if (n > 1) hints.Add(new(Session.Keys.Text(StudioKey.Copy), Tr("copy the numbers")));
+        return [.. hints, new("Esc", Tr("clear"))];
     }
 
-    private Hint[] MapHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), new("Double-click", "go there in the scene"), SceneHint];
-    private Hint[] MapToolHints => [new("Wheel", "zoom"), new("Right mouse", "shift the map"), SceneHint];
+    private Hint[] MapHints => [new(Tr("Wheel"), Tr("zoom")), new(Tr("Right mouse"), Tr("shift the map")), new(Tr("Double-click"), Tr("go there in the scene")), SceneHint];
+    private Hint[] MapToolHints => [new(Tr("Wheel"), Tr("zoom")), new(Tr("Right mouse"), Tr("shift the map")), SceneHint];
 
     private Hint[] FillHints()
     {
-        if (Session.IsPickingHeight) return [new("Click", "take the height"), new("Esc", "cancel")];
+        if (Session.IsPickingHeight) return [new(Tr("Click"), Tr("take the height")), new("Esc", Tr("cancel"))];
         if (Session.DrawsArea)
-            return Session.AreaDrawing.Count == 0 ? [new("Click", "first corner"), Fly, Look, new("Esc", Session.AreaList.Any() ? "back to the areas" : "done")]
-                : [new("Click", "next corner"), new(Session.AreaDrawing.Count > 2 ? "Click the first" : "Enter", "close and fill it"), new("Backspace", "take back the last"), new("Esc", "cancel")];
-        if (Session.SelectedArea is not { } a) return [new("Click", "pick an area"), Fly, Look, UndoHint, new("Esc", "done")];
-        return [new("Drag", "move a corner"), new("Click an edge", "add a corner"), new("Del", Session.AreaCorner >= 0 ? "remove it" : "delete the area"), new("Enter", a is { IsFilled: true, Stale: false } ? "done" : "fill it"), UndoHint];
+            return Session.AreaDrawing.Count == 0 ? [new(Tr("Click"), Tr("first corner")), Fly, Look, new("Esc", Session.AreaList.Any() ? Tr("back to the areas") : Tr("done"))]
+                : [new(Tr("Click"), Tr("next corner")), new(Session.AreaDrawing.Count > 2 ? Tr("Click the first") : "Enter", Tr("close and fill it")), new(Tr("Backspace"), Tr("take back the last")), new("Esc", Tr("cancel"))];
+        if (Session.SelectedArea is not { } a) return [new(Tr("Click"), Tr("pick an area")), Fly, Look, UndoHint, new("Esc", Tr("done"))];
+        return [new(Tr("Drag"), Tr("move a corner")), new(Tr("Click an edge"), Tr("add a corner")), new(Tr("Del"), Session.AreaCorner >= 0 ? Tr("remove it") : Tr("delete the area")), new("Enter", a is { IsFilled: true, Stale: false } ? Tr("done") : Tr("fill it")), UndoHint];
     }
 
     private Hint[] SculptHints()
     {
         if (Session.IsFill) return FillHints();
-        var back = new Hint(Session.Keys.Text(StudioKey.Terrain), "back to objects");
+        var back = new Hint(Session.Keys.Text(StudioKey.Terrain), Tr("back to objects"));
         var tool = Session.Sculpt.Tool;
-        if (tool == Editing.HeightTool.Ramp) return [new("Drag", "from one end to the other"), new("Ctrl+wheel", "width"), UndoHint, back];
+        if (tool == Editing.HeightTool.Ramp) return [new(Tr("Drag"), Tr("from one end to the other")), new(Tr("Ctrl+wheel"), Tr("width")), UndoHint, back];
         bool lower = Session.SculptLowers;
         var hints = new List<Hint>
         {
-            new("Drag", tool switch
+            new(Tr("Drag"), tool switch
             {
-                Editing.HeightTool.Raise => lower ? "lower" : "raise", Editing.HeightTool.Smooth => "smooth", Editing.HeightTool.Flatten => "flatten",
-                Editing.HeightTool.Roughen => "roughen", Editing.HeightTool.Erode => "let it rain", Editing.HeightTool.Terrace => "cut terraces", _ => "back to the layers below",
+                Editing.HeightTool.Raise => lower ? Tr("lower") : Tr("raise"), Editing.HeightTool.Smooth => Tr("smooth"), Editing.HeightTool.Flatten => Tr("flatten"),
+                Editing.HeightTool.Roughen => Tr("roughen"), Editing.HeightTool.Erode => Tr("let it rain"), Editing.HeightTool.Terrace => Tr("cut terraces"), _ => Tr("back to the layers below"),
             }),
         };
-        if (tool == Editing.HeightTool.Raise) hints.Add(new("Ctrl", lower ? "raise" : "lower"));
-        if (tool == Editing.HeightTool.Flatten) hints.Add(new("Ctrl+click", "pick the height"));
-        if (tool != Editing.HeightTool.Smooth) hints.Add(new("Shift", "smooth"));
-        return [.. hints, new("Ctrl+wheel", "size"), back];
+        if (tool == Editing.HeightTool.Raise) hints.Add(new(Tr("Ctrl"), lower ? Tr("raise") : Tr("lower")));
+        if (tool == Editing.HeightTool.Flatten) hints.Add(new(Tr("Ctrl+click"), Tr("pick the height")));
+        if (tool != Editing.HeightTool.Smooth) hints.Add(new("Shift", Tr("smooth")));
+        return [.. hints, new(Tr("Ctrl+wheel"), Tr("size")), back];
     }
 
     private Hint[] PaintHints()
@@ -499,42 +503,42 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             Session.Paint.Tool switch
             {
-                Editing.SurfaceTool.Blend => new("Drag", "break up borders"), Editing.SurfaceTool.Fill => new("Click", "fill the patch"),
-                Editing.SurfaceTool.Roads => new("Drag", "paint beside the roads"), Editing.SurfaceTool.Everywhere => new("Enter", "paint the whole terrain"),
-                Editing.SurfaceTool.Restore => new("Drag", "back to the imported mask"), _ => new("Drag", "paint"),
+                Editing.SurfaceTool.Blend => new(Tr("Drag"), Tr("break up borders")), Editing.SurfaceTool.Fill => new(Tr("Click"), Tr("fill the patch")),
+                Editing.SurfaceTool.Roads => new(Tr("Drag"), Tr("paint beside the roads")), Editing.SurfaceTool.Everywhere => new("Enter", Tr("paint the whole terrain")),
+                Editing.SurfaceTool.Restore => new(Tr("Drag"), Tr("back to the imported mask")), _ => new(Tr("Drag"), Tr("paint")),
             },
         };
-        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Fill or Editing.SurfaceTool.Roads) hints.Add(new("Ctrl+click", "pick the surface"));
-        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Roads) hints.Add(new("Shift", "restore"));
-        if (Session.Paint.Tool is not (Editing.SurfaceTool.Fill or Editing.SurfaceTool.Everywhere)) hints.Add(new("Ctrl+wheel", "size"));
-        return [.. hints, UndoHint, new(Session.Keys.Text(StudioKey.Ground), "back to objects")];
+        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Fill or Editing.SurfaceTool.Roads) hints.Add(new(Tr("Ctrl+click"), Tr("pick the surface")));
+        if (Session.Paint.Tool is Editing.SurfaceTool.Paint or Editing.SurfaceTool.Roads) hints.Add(new("Shift", Tr("restore")));
+        if (Session.Paint.Tool is not (Editing.SurfaceTool.Fill or Editing.SurfaceTool.Everywhere)) hints.Add(new(Tr("Ctrl+wheel"), Tr("size")));
+        return [.. hints, UndoHint, new(Session.Keys.Text(StudioKey.Ground), Tr("back to objects"))];
     }
 
     private Hint[] PictureHints()
     {
-        if (Session.IsPicking) return [new("Click", Session.Picture.Tool == Editing.PictureTool.Copy ? "copy from here" : "take the colour"), new("Esc", "cancel")];
+        if (Session.IsPicking) return [new(Tr("Click"), Session.Picture.Tool == Editing.PictureTool.Copy ? Tr("copy from here") : Tr("take the colour")), new("Esc", Tr("cancel"))];
         var tool = Session.Picture.Tool;
         var hints = new List<Hint>
         {
-            new("Drag", tool switch
+            new(Tr("Drag"), tool switch
             {
-                Editing.PictureTool.Copy => "copy to here", Editing.PictureTool.Adjust => "adjust", Editing.PictureTool.Soften => "soften",
-                Editing.PictureTool.Ground => "lay the ground's own picture", Editing.PictureTool.Restore => "back to the imported picture", _ => "paint",
+                Editing.PictureTool.Copy => Tr("copy to here"), Editing.PictureTool.Adjust => Tr("adjust"), Editing.PictureTool.Soften => Tr("soften"),
+                Editing.PictureTool.Ground => Tr("lay the ground's own picture"), Editing.PictureTool.Restore => Tr("back to the imported picture"), _ => Tr("paint"),
             }),
         };
-        if (tool == Editing.PictureTool.Colour) hints.Add(new("Ctrl+click", "pick the colour"));
-        if (tool == Editing.PictureTool.Copy) hints.Add(new("Ctrl+click", "set the source"));
-        if (tool != Editing.PictureTool.Restore) hints.Add(new("Shift", "restore"));
-        return [.. hints, new("Ctrl+wheel", "size"), UndoHint, new(Session.Keys.Text(StudioKey.Ground), "back to objects")];
+        if (tool == Editing.PictureTool.Colour) hints.Add(new(Tr("Ctrl+click"), Tr("pick the colour")));
+        if (tool == Editing.PictureTool.Copy) hints.Add(new(Tr("Ctrl+click"), Tr("set the source")));
+        if (tool != Editing.PictureTool.Restore) hints.Add(new("Shift", Tr("restore")));
+        return [.. hints, new(Tr("Ctrl+wheel"), Tr("size")), UndoHint, new(Session.Keys.Text(StudioKey.Ground), Tr("back to objects"))];
     }
 
     private Hint[] RoadHints() => Session.RoadTool switch
     {
-        Services.RoadTool.Draw => [new("Click", "next point"), new("Click a road", "join it"), new("Backspace", "take back the last"), new("Enter", "done"), new("Esc", "cancel")],
-        Services.RoadTool.Way => [new("Click", "start, then end"), new("Drag an end", "look again"), new("Enter", "take it"), new("Esc", "cancel")],
-        Services.RoadTool.Cut => [new("Click the road", "cut it there"), new("Esc", "done")],
-        _ when Session.SelectedRoad is null => [new("Click a road", "pick it"), new(Session.Keys.ToolText(1), "draw one"), new(Session.Keys.ToolText(2), "find a gentle way"), new(Session.Keys.Text(StudioKey.Roads), "back to objects")],
-        _ => [new("Drag", "move a point"), new("Click the line", "add a point"), new("Del", Session.SelectedRoadPoint >= 0 ? "remove it" : "delete the road"), UndoHint, new(Session.Keys.Text(StudioKey.Roads), "back to objects")],
+        Services.RoadTool.Draw => [new(Tr("Click"), Tr("next point")), new(Tr("Click a road"), Tr("join it")), new(Tr("Backspace"), Tr("take back the last")), new("Enter", Tr("done")), new("Esc", Tr("cancel"))],
+        Services.RoadTool.Way => [new(Tr("Click"), Tr("start, then end")), new(Tr("Drag an end"), Tr("look again")), new("Enter", Tr("take it")), new("Esc", Tr("cancel"))],
+        Services.RoadTool.Cut => [new(Tr("Click the road"), Tr("cut it there")), new("Esc", Tr("done"))],
+        _ when Session.SelectedRoad is null => [new(Tr("Click a road"), Tr("pick it")), new(Session.Keys.ToolText(1), Tr("draw one")), new(Session.Keys.ToolText(2), Tr("find a gentle way")), new(Session.Keys.Text(StudioKey.Roads), Tr("back to objects"))],
+        _ => [new(Tr("Drag"), Tr("move a point")), new(Tr("Click the line"), Tr("add a point")), new(Tr("Del"), Session.SelectedRoadPoint >= 0 ? Tr("remove it") : Tr("delete the road")), UndoHint, new(Session.Keys.Text(StudioKey.Roads), Tr("back to objects"))],
     };
 
     private bool OnMap => Session.Shared.Used == ViewKind.Map;
@@ -543,16 +547,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] ForView(Hint[] scene) => !OnMap ? scene
         : [.. scene.Where(h => h != Fly && h != Look && h != Frame), .. Session.IsTransformTool ? MapHints : MapToolHints];
 
-    public string SwitchViewText => OnMap ? "Back to the scene" : "Map";
+    public string SwitchViewText => OnMap ? Tr("Back to the scene") : Tr("Map");
 
     [RelayCommand]
     private void SwitchView() => Session.Shared.ShowView(OnMap ? ViewKind.Scene : ViewKind.Map);
 
-    public string TerrainLevelText => $"Vertical mode: terrain level ({Session.Keys.Text(StudioKey.VerticalMode)})";
-    public string SeaLevelText => $"Vertical mode: sea level ({Session.Keys.Text(StudioKey.VerticalMode)})";
-    public string SurfacesText => $"Surface snapping ({Session.Keys.Text(StudioKey.SurfaceSnapping)})";
+    public string TerrainLevelText => Tr($"Vertical mode: terrain level ({Session.Keys.Text(StudioKey.VerticalMode)})");
+    public string SeaLevelText => Tr($"Vertical mode: sea level ({Session.Keys.Text(StudioKey.VerticalMode)})");
+    public string SurfacesText => Tr($"Surface snapping ({Session.Keys.Text(StudioKey.SurfaceSnapping)})");
 
-    private Hint[] PlaceHints => [new("Release", "place it"), new("Ctrl", Session.StandOnGround ? "at sea level: exactly as it was built" : "at terrain level: follows the slope"), new("Shift", "no snapping"), new("Esc", "cancel")];
+    private Hint[] PlaceHints => [new(Tr("Release"), Tr("place it")), new(Tr("Ctrl"), Session.StandOnGround ? Tr("at sea level: exactly as it was built") : Tr("at terrain level: follows the slope")), new("Shift", Tr("no snapping")), new("Esc", Tr("cancel"))];
 
     /// <summary>What the mouse and the keys do with the tool in use, or with what is being dragged into the scene.</summary>
     public IReadOnlyList<Hint> Hints => Session.IsPlacing ? PlaceHints : ForView(Session.Tool switch
@@ -607,7 +611,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The layout in use; empty: the default one. The panels may have been moved since.</summary>
     public string LayoutName => Session.Settings.LayoutName;
-    public string LayoutText => LayoutName.Length > 0 ? LayoutName : "Default layout";
+    public string LayoutText => LayoutName.Length > 0 ? LayoutName : Tr("Default layout");
 
     private void UseLayout(PanelLayout wanted)
     {
@@ -645,11 +649,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private async Task SaveLayoutAs()
     {
         if (dialogs is null) return;
-        var name = (await dialogs.AskTextAsync("Save layout", "Name of the layout", LayoutName.Length > 0 ? LayoutName : "My layout"))?.Trim();
+        var name = (await dialogs.AskTextAsync(Tr("Save layout"), Tr("Name of the layout"), LayoutName.Length > 0 ? LayoutName : Tr("My layout")))?.Trim();
         if (string.IsNullOrEmpty(name)) return;
         if (Session.Settings.Layouts.Find(l => l.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } there)
         {
-            if (there.Name != LayoutName && !await dialogs.ConfirmAsync("Save layout", $"There is a layout \u201c{there.Name}\u201d already. Replace it?", "Replace")) return;
+            if (there.Name != LayoutName && !await dialogs.ConfirmAsync(Tr("Save layout"), Tr($"There is a layout \u201c{there.Name}\u201d already. Replace it?"), Tr("Replace"))) return;
             name = there.Name;
         }
         SaveLayout(name);
@@ -665,14 +669,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         if (all.FindIndex(l => l.Name == name) is >= 0 and var i) all[i] = made;
         else all.Add(made);
         LayoutChanged(name);
-        Session.Info($"Saved the layout \u201c{name}\u201d.");
+        Session.Info(Tr($"Saved the layout \u201c{name}\u201d."));
     }
 
     /// <summary>Forgets a saved layout; the panels stay where they are.</summary>
     [RelayCommand]
     private async Task DeleteLayout()
     {
-        if (LayoutName.Length == 0 || dialogs is null || !await dialogs.ConfirmAsync("Delete layout", $"Delete the layout \u201c{LayoutName}\u201d? The panels stay where they are.", "Delete")) return;
+        if (LayoutName.Length == 0 || dialogs is null || !await dialogs.ConfirmAsync(Tr("Delete layout"), Tr($"Delete the layout \u201c{LayoutName}\u201d? The panels stay where they are."), Tr("Delete"))) return;
         Session.Settings.Layouts.RemoveAll(l => l.Name == LayoutName);
         LayoutChanged("");
     }

@@ -42,7 +42,7 @@ public static partial class PlaceNames
     public static NamesPlan Plan(string config, IReadOnlyList<PlaceName> places, ProjectDrive? drive = null)
     {
         var scan = new Scan(drive, null).Of(config);
-        if (scan.Room is not { } room) throw new FormatException("config.cpp has no class Names for them.");
+        if (scan.Room is not { } room) throw new FormatException(Tr("config.cpp has no class Names for them."));
         var there = scan.Places();
         var (added, changed, removed) = PlaceMerge.Differences(there, places);
         var edits = new List<(Source File, int Start, int End, string Text)>();
@@ -92,7 +92,7 @@ public static partial class PlaceNames
 
         // Read again as the game would, before anything is written.
         var again = new Scan(drive, made.ToDictionary(m => m.Key, m => m.Value.Text, StringComparer.OrdinalIgnoreCase)).Of(config).Places();
-        if (PlaceMerge.Differences(again, places) != (0, 0, 0)) throw new FormatException("The names are written in a way that cannot be changed safely.");
+        if (PlaceMerge.Differences(again, places) != (0, 0, 0)) throw new FormatException(Tr("The names are written in a way that cannot be changed safely."));
         return new NamesPlan(made.Select(m => (m.Key, m.Value.Bytes)).ToList(), added, changed, removed);
     }
 

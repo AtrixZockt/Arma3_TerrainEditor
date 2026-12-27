@@ -97,13 +97,13 @@ public sealed partial class GameFiles
             own.Count == 0 && !Exists(Surfaces) ? new(Surfaces, GameFileState.NotNeeded, "// Footsteps, dust and grass of surfaces with textures of your own.\n// All surfaces of this terrain are the game's: it knows them.") : Text(Surfaces, SurfacesText(own)),
             Text(Prefix, addon),
             Text(RoadTypes, RoadShapes.LibraryText(world.RoadTypes.Values)),
-            Picture(MapPictureFile, settings.Picture == MapPicture.Satellite ? "The picture of the map, 2048 x 2048, made from the satellite picture." : "The picture of the map, 2048 x 2048, made from the heights.",
+            Picture(MapPictureFile, settings.Picture == MapPicture.Satellite ? Tr("The picture of the map, 2048 x 2048, made from the satellite picture.") : Tr("The picture of the map, 2048 x 2048, made from the heights."),
                 pictures.MapFrom, () => PaaWriter.Encode(pictures.Map(), GamePictures.MapSize, alpha: true)),
         };
-        if (land) files.Add(Picture(OutsideFile, "The ground around the terrain from far away, in the colour of its edge.", pictures.MapFrom, () => PaaWriter.Encode(Plain(pictures.Edge()), 64, alpha: false)));
+        if (land) files.Add(Picture(OutsideFile, Tr("The ground around the terrain from far away, in the colour of its edge."), pictures.MapFrom, () => PaaWriter.Encode(Plain(pictures.Edge()), 64, alpha: false)));
         if (pictures.Menu is { } shot)
-            files.Add(Picture(menu, "The picture in the game's menus, 1024 x 512: what the 3D camera sees.", null, () => PaaWriter.Encode(shot, GamePictures.MenuWidth, GamePictures.MenuHeight, alpha: true)));
-        else if (Exists(menu)) files.Add(new(menu, written.IsOurs(Path.Combine(folder, menu)) ? GameFileState.Current : GameFileState.Yours, "The picture in the game's menus."));
+            files.Add(Picture(menu, Tr("The picture in the game's menus, 1024 x 512: what the 3D camera sees."), null, () => PaaWriter.Encode(shot, GamePictures.MenuWidth, GamePictures.MenuHeight, alpha: true)));
+        else if (Exists(menu)) files.Add(new(menu, written.IsOurs(Path.Combine(folder, menu)) ? GameFileState.Current : GameFileState.Yours, Tr("The picture in the game's menus.")));
         Files = files;
 
         GameFile Text(string name, string text)
@@ -116,7 +116,7 @@ public sealed partial class GameFiles
                 if (ConfigIsYours || !written.IsOurs(file)) return new(name, GameFileState.Yours, there);
             }
             else if (ConfigIsYours && name != Prefix)
-                return new(name, name == Config ? GameFileState.Yours : GameFileState.NotNeeded, name == Config ? "It is being packed right now." : "Your config.cpp says what it needs.");
+                return new(name, name == Config ? GameFileState.Yours : GameFileState.NotNeeded, name == Config ? Tr("It is being packed right now.") : Tr("Your config.cpp says what it needs."));
             return new(name, GameFileState.ToWrite, text) { Make = () => new UTF8Encoding(false).GetBytes(name == Prefix ? text : text.ReplaceLineEndings("\r\n")) };
         }
 
@@ -129,7 +129,7 @@ public sealed partial class GameFiles
                 if (ConfigIsYours || !written.IsOurs(file)) return new(name, GameFileState.Yours, about.Split(',')[0] + ".");
                 if (from is not null && written.MadeFrom(file) == from) return new(name, GameFileState.Current, about);
             }
-            else if (ConfigIsYours) return new(name, GameFileState.NotNeeded, "Your config.cpp says what it needs.");
+            else if (ConfigIsYours) return new(name, GameFileState.NotNeeded, Tr("Your config.cpp says what it needs."));
             return new(name, GameFileState.ToWrite, about) { Make = make, From = from };
         }
     }

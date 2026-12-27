@@ -20,67 +20,67 @@
     </DataTemplate>
   </UserControl.Resources>
   <StackPanel>
-    <c:Section Title="Template">
+    <c:Section Title="{Tr 'Template'}">
       <StackPanel>
-        <c:PropertyRow Label="Name" IsVisible="{Binding IsOne}">
-          <c:NumberField Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="Terrain Builder finds its objects by this name: a project of it that uses this library loses those of a template that is renamed" />
+        <c:PropertyRow Label="{Tr 'Name'}" IsVisible="{Binding IsOne}">
+          <c:NumberField Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="{Tr 'Terrain Builder finds its objects by this name: a project of it that uses this library loses those of a template that is renamed'}" />
         </c:PropertyRow>
-        <c:PropertyRow Label="Model" IsVisible="{Binding IsOne}">
+        <c:PropertyRow Label="{Tr 'Model'}" IsVisible="{Binding IsOne}">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Pick…" Command="{Binding PickModelCommand}" MinHeight="20" ToolTip.Tip="Another model from the project drive" />
-            <c:Glyph DockPanel.Dock="Left" Size="13" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" Margin="0,0,5,0" IsVisible="{Binding IsMissing}" ToolTip.Tip="Not on the project drive" />
+            <Button DockPanel.Dock="Right" Content="{Tr 'Pick…'}" Command="{Binding PickModelCommand}" MinHeight="20" ToolTip.Tip="{Tr 'Another model from the project drive'}" />
+            <c:Glyph DockPanel.Dock="Left" Size="13" Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" Margin="0,0,5,0" IsVisible="{Binding IsMissing}" ToolTip.Tip="{Tr 'Not on the project drive'}" />
             <TextBlock Text="{Binding ModelText}" ToolTip.Tip="{Binding ModelPath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </DockPanel>
         </c:PropertyRow>
-        <c:PropertyRow Label="Placed">
+        <c:PropertyRow Label="{Tr 'Placed'}">
           <DockPanel>
-            <Button DockPanel.Dock="Right" Content="Select all" Command="{Binding SelectPlacedCommand}" MinHeight="20" IsEnabled="{Binding IsPlaced}" />
+            <Button DockPanel.Dock="Right" Content="{Tr 'Select all'}" Command="{Binding SelectPlacedCommand}" MinHeight="20" IsEnabled="{Binding IsPlaced}" />
             <TextBlock Text="{Binding PlacedText}" VerticalAlignment="Center" />
           </DockPanel>
         </c:PropertyRow>
       </StackPanel>
     </c:Section>
 
-    <c:Section Title="When placed">
+    <c:Section Title="{Tr 'When placed'}">
       <StackPanel>
-        <c:PropertyRow Label="Scale">
-          <c:NumberField Text="{Binding Scale, Mode=TwoWay}" ToolTip.Tip="1 is the model's own size. Objects placed already stay as they are." />
+        <c:PropertyRow Label="{Tr 'Scale||value'}">
+          <c:NumberField Text="{Binding Scale, Mode=TwoWay}" ToolTip.Tip="{Tr '1 is the model\'s own size. Objects placed already stay as they are.'}" />
         </c:PropertyRow>
-        <c:PropertyRow Label="Random size">
+        <c:PropertyRow Label="{Tr 'Random size'}">
           <UniformGrid Columns="2" ColumnSpacing="4">
-            <c:NumberField Text="{Binding SizeFrom, Mode=TwoWay}" Unit="to" ToolTip.Tip="Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size" />
-            <c:NumberField Text="{Binding SizeTo, Mode=TwoWay}" ToolTip.Tip="Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size" />
+            <c:NumberField Text="{Binding SizeFrom, Mode=TwoWay}" Unit="{Tr 'to'}" ToolTip.Tip="{Tr 'Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size'}" />
+            <c:NumberField Text="{Binding SizeTo, Mode=TwoWay}" ToolTip.Tip="{Tr 'Added to the scale: -0.1 to 0.1 makes objects from 0.9 to 1.1 times the size'}" />
           </UniformGrid>
         </c:PropertyRow>
-        <c:PropertyRow Label="Random turn">
+        <c:PropertyRow Label="{Tr 'Random turn'}">
           <UniformGrid Columns="2" ColumnSpacing="4">
-            <c:NumberField Text="{Binding TurnFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Degrees clockwise; -180 to 180 is any direction" />
-            <c:NumberField Text="{Binding TurnTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Degrees clockwise; -180 to 180 is any direction" />
+            <c:NumberField Text="{Binding TurnFrom, Mode=TwoWay}" Unit="{Tr '° to'}" ToolTip.Tip="{Tr 'Degrees clockwise; -180 to 180 is any direction'}" />
+            <c:NumberField Text="{Binding TurnTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'Degrees clockwise; -180 to 180 is any direction'}" />
           </UniformGrid>
         </c:PropertyRow>
-        <c:PropertyRow Label="Random pitch">
+        <c:PropertyRow Label="{Tr 'Random pitch'}">
           <UniformGrid Columns="2" ColumnSpacing="4">
-            <c:NumberField Text="{Binding PitchFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Front up or down" />
-            <c:NumberField Text="{Binding PitchTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Front up or down" />
+            <c:NumberField Text="{Binding PitchFrom, Mode=TwoWay}" Unit="{Tr '° to'}" ToolTip.Tip="{Tr 'Front up or down'}" />
+            <c:NumberField Text="{Binding PitchTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'Front up or down'}" />
           </UniformGrid>
         </c:PropertyRow>
-        <c:PropertyRow Label="Random roll">
+        <c:PropertyRow Label="{Tr 'Random roll'}">
           <UniformGrid Columns="2" ColumnSpacing="4">
-            <c:NumberField Text="{Binding RollFrom, Mode=TwoWay}" Unit="° to" ToolTip.Tip="Leaning to the side" />
-            <c:NumberField Text="{Binding RollTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="Leaning to the side" />
+            <c:NumberField Text="{Binding RollFrom, Mode=TwoWay}" Unit="{Tr '° to'}" ToolTip.Tip="{Tr 'Leaning to the side'}" />
+            <c:NumberField Text="{Binding RollTo, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'Leaning to the side'}" />
           </UniformGrid>
         </c:PropertyRow>
-        <c:PropertyRow Label="Follow slope">
-          <CheckBox IsChecked="{Binding FollowsSlope, Mode=TwoWay}" ToolTip.Tip="Laid on the slope of the ground instead of standing upright: for rocks, not for houses" />
+        <c:PropertyRow Label="{Tr 'Follow slope'}">
+          <CheckBox IsChecked="{Binding FollowsSlope, Mode=TwoWay}" ToolTip.Tip="{Tr 'Laid on the slope of the ground instead of standing upright: for rocks, not for houses'}" />
         </c:PropertyRow>
       </StackPanel>
     </c:Section>
 
-    <c:Section Title="On Terrain Builder's map">
+    <c:Section Title="{Tr 'On Terrain Builder\'s map'}">
       <StackPanel>
-        <c:PropertyRow Label="Fill">
+        <c:PropertyRow Label="{Tr 'Fill||colour'}">
           <DockPanel>
-            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="Pick a colour">
+            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="{Tr 'Pick a colour'}">
               <Border Background="{Binding FillBrush}" BorderBrush="#232323" BorderThickness="1" />
               <Button.Flyout>
                 <Flyout>
@@ -90,12 +90,12 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <c:NumberField Text="{Binding Fill, Mode=TwoWay}" ToolTip.Tip="Red, green and blue, two digits each" />
+            <c:NumberField Text="{Binding Fill, Mode=TwoWay}" ToolTip.Tip="{Tr 'Red, green and blue, two digits each'}" />
           </DockPanel>
         </c:PropertyRow>
-        <c:PropertyRow Label="Outline">
+        <c:PropertyRow Label="{Tr 'Outline'}">
           <DockPanel>
-            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="Pick a colour">
+            <Button DockPanel.Dock="Left" Classes="swatch" Margin="0,0,4,0" ToolTip.Tip="{Tr 'Pick a colour'}">
               <Border Background="{Binding OutlineBrush}" BorderBrush="#232323" BorderThickness="1" />
               <Button.Flyout>
                 <Flyout>
@@ -105,7 +105,7 @@
                 </Flyout>
               </Button.Flyout>
             </Button>
-            <c:NumberField Text="{Binding Outline, Mode=TwoWay}" ToolTip.Tip="Red, green and blue, two digits each" />
+            <c:NumberField Text="{Binding Outline, Mode=TwoWay}" ToolTip.Tip="{Tr 'Red, green and blue, two digits each'}" />
           </DockPanel>
         </c:PropertyRow>
       </StackPanel>

@@ -14,37 +14,38 @@
   <DockPanel>
     <Border DockPanel.Dock="Bottom" Height="48" Padding="16,0">
       <DockPanel>
-        <Button x:Name="StartButton" DockPanel.Dock="Right" MinHeight="24" Padding="18,0" Classes="primary" Content="Start" Click="OnStart" IsDefault="True" VerticalAlignment="Center" />
+        <Button x:Name="StartButton" DockPanel.Dock="Right" MinHeight="24" Padding="18,0" Classes="primary" Content="{Tr 'Start'}" Click="OnStart" IsDefault="True" VerticalAlignment="Center" />
         <TextBlock x:Name="NoteText" Classes="muted" Classes.warn="{Binding NoteWarns}" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
     <StackPanel>
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14" Margin="16">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14" Margin="16">
         <c:AppIcon Width="48" Height="48" />
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Classes="strong" Text="Before the first terrain" FontSize="18" LineHeight="24" />
-          <TextBlock Classes="muted" Text="What the program found on this PC. Everything here can be changed later in File › Settings." TextWrapping="Wrap" />
+          <TextBlock Classes="strong" Text="{Tr 'Before the first terrain'}" FontSize="18" LineHeight="24" />
+          <TextBlock Classes="muted" Text="{Tr 'What the program found on this PC. Everything here can be changed later in File › Settings.'}" TextWrapping="Wrap" />
         </StackPanel>
+        <ComboBox x:Name="LanguageBox" Grid.Column="2" Width="104" ItemsSource="{x:Static vm:FirstStartViewModel.Languages}" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Language'}" />
       </Grid>
-      <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="On this PC" Margin="16,0" VerticalAlignment="Center" /></Border>
+      <Border Height="23" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1"><TextBlock Classes="strong" Text="{Tr 'On this PC'}" Margin="16,0" VerticalAlignment="Center" /></Border>
       <Border Classes="row">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <Panel VerticalAlignment="Center"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasGame}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !HasGame}" /></Panel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="Arma 3" /><TextBlock x:Name="GameLine" Classes="muted" Text="{Binding GameText}" /></StackPanel>
-          <Button x:Name="ChooseGame" Grid.Column="2" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="arma" VerticalAlignment="Center" />
+          <Button x:Name="ChooseGame" Grid.Column="2" Content="{Tr 'Choose…'}" Command="{Binding ChooseCommand}" CommandParameter="arma" VerticalAlignment="Center" />
         </Grid>
       </Border>
       <Border Classes="row">
         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
           <Panel VerticalAlignment="Center"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasFiles}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !HasFiles}" /></Panel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="The game's unpacked files" /><TextBlock x:Name="FilesLine" Classes="muted" Text="{Binding FilesText}" /><Button x:Name="GuideLink" Classes="link" Content="How to get them" Command="{Binding GuideCommand}" IsVisible="{Binding !HasFiles}" /></StackPanel>
-          <Button x:Name="ChooseDrive" Grid.Column="2" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="drive" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="{Tr 'The game\'s unpacked files'}" /><TextBlock x:Name="FilesLine" Classes="muted" Text="{Binding FilesText}" /><Button x:Name="GuideLink" Classes="link" Content="{Tr 'How to get them'}" Command="{Binding GuideCommand}" IsVisible="{Binding !HasFiles}" /></StackPanel>
+          <Button x:Name="ChooseDrive" Grid.Column="2" Content="{Tr 'Choose…'}" Command="{Binding ChooseCommand}" CommandParameter="drive" VerticalAlignment="Center" />
         </Grid>
       </Border>
       <Border Classes="row">
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
           <Panel VerticalAlignment="Center" MinWidth="16"><c:Glyph Data="{x:Static c:Icons.Check}" Foreground="{DynamicResource StudioGoodBrush}" IsVisible="{Binding HasPacker}" /><c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding LacksPacker}" /></Panel>
-          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="A program that packs terrains" /><TextBlock x:Name="PackerLine" Classes="muted" Text="{Binding PackerText}" /></StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Classes="strong" Text="{Tr 'A program that packs terrains'}" /><TextBlock x:Name="PackerLine" Classes="muted" Text="{Binding PackerText}" /></StackPanel>
         </Grid>
       </Border>
     </StackPanel>

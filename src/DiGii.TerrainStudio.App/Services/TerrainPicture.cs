@@ -299,7 +299,7 @@ public static class TerrainPicture
                         {
                             using var map = new SKPixmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Opaque), pin.AddrOfPinnedObject(), w * 4);
                             using var file = File.Create(half);
-                            if (!map.Encode(file, SKEncodedImageFormat.Jpeg, 93)) throw new IOException("The file cannot be written.");
+                            if (!map.Encode(file, SKEncodedImageFormat.Jpeg, 93)) throw new IOException(Tr("The file cannot be written."));
                         }
                         finally { pin.Free(); }
                         break;

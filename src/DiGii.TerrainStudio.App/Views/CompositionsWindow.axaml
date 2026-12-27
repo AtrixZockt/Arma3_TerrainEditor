@@ -4,7 +4,7 @@
         xmlns:c="using:DiGii.TerrainStudio.App.Controls"
         x:Class="DiGii.TerrainStudio.App.Views.CompositionsWindow"
         x:DataType="vm:CompositionsViewModel"
-        Title="Import compositions" Width="1300" Height="776" MinWidth="980" MinHeight="480" ShowInTaskbar="False"
+        Title="{Tr 'Import compositions'}" Width="1300" Height="776" MinWidth="980" MinHeight="480" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#9B9B9B" /></Style>
@@ -26,7 +26,7 @@
     <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <Button Content="Close" MinHeight="24" Click="OnClose" IsCancel="True" />
+          <Button Content="{Tr 'Close'}" MinHeight="24" Click="OnClose" IsCancel="True" />
           <Button x:Name="ImportButton" Classes="primary" Content="{Binding ImportText}" MinHeight="24" Command="{Binding ImportCommand}" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Left" Text="{Binding TickedText}" VerticalAlignment="Center" />
@@ -38,7 +38,7 @@
       <!-- Where from. -->
       <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
         <DockPanel>
-          <Button DockPanel.Dock="Bottom" Content="Add folder…" MinHeight="24" Margin="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding AddFolderCommand}" ToolTip.Tip="Compositions from another place, for example a download" />
+          <Button DockPanel.Dock="Bottom" Content="{Tr 'Add folder…'}" MinHeight="24" Margin="10" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding AddFolderCommand}" ToolTip.Tip="{Tr 'Compositions from another place, for example a download'}" />
           <ListBox x:Name="SourceList" ItemsSource="{Binding Sources}" SelectedItem="{Binding Source, Mode=TwoWay}" Padding="0,8,0,0">
             <ListBox.Styles>
               <Style Selector="ListBoxItem" x:DataType="vm:CompositionSource"><Setter Property="IsEnabled" Value="{Binding IsSource}" /></Style>
@@ -62,22 +62,22 @@
       <!-- The list. -->
       <DockPanel Grid.Column="1">
         <DockPanel DockPanel.Dock="Top" Height="40" Margin="10,0">
-          <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Classes="search" Width="230" Text="{Binding Search}" PlaceholderText="Name, author or mod" VerticalAlignment="Center" />
+          <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Classes="search" Width="230" Text="{Binding Search}" PlaceholderText="{Tr 'Name, author or mod'}" VerticalAlignment="Center" />
           <StackPanel DockPanel.Dock="Left" Classes="joined" Margin="10,0,0,0" VerticalAlignment="Center">
-            <Button Classes="seg" Classes.on="{Binding IsAll}" CornerRadius="3,0,0,3" Content="All" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.All}" ToolTip.Tip="Every composition found" />
-            <Button Classes="seg" Classes.on="{Binding IsOnlyComplete}" Content="Complete" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.Complete}" ToolTip.Tip="Only those where every object can be imported" />
-            <Button Classes="seg" Classes.on="{Binding IsOnlyNew}" CornerRadius="0,3,3,0" Content="New" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.New}" ToolTip.Tip="Only those that are not a prefab yet" />
+            <Button Classes="seg" Classes.on="{Binding IsAll}" CornerRadius="3,0,0,3" Content="{Tr 'All'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.All}" ToolTip.Tip="{Tr 'Every composition found'}" />
+            <Button Classes="seg" Classes.on="{Binding IsOnlyComplete}" Content="{Tr 'Complete'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.Complete}" ToolTip.Tip="{Tr 'Only those where every object can be imported'}" />
+            <Button Classes="seg" Classes.on="{Binding IsOnlyNew}" CornerRadius="0,3,3,0" Content="{Tr 'New'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:CompositionFilter.New}" ToolTip.Tip="{Tr 'Only those that are not a prefab yet'}" />
           </StackPanel>
           <TextBlock Classes="muted" Text="{Binding ShownText}" VerticalAlignment="Center" HorizontalAlignment="Right" />
         </DockPanel>
         <Border DockPanel.Dock="Top" Height="24" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,1">
           <Grid ColumnDefinitions="38,24,*,132,98,174,90" Margin="0,0,14,0">
-            <CheckBox x:Name="TickAll" IsThreeState="False" IsChecked="{Binding AllTicked, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="Tick everything in the list" />
-            <Button Grid.Column="2" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Name}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="Name" /><c:Glyph Size="12" Data="{Binding NameArrow}" /></StackPanel></Button>
-            <Button Grid.Column="3" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Author}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="Author" /><c:Glyph Size="12" Data="{Binding AuthorArrow}" /></StackPanel></Button>
-            <Button Grid.Column="4" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Objects}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="Objects" /><c:Glyph Size="12" Data="{Binding ObjectsArrow}" /></StackPanel></Button>
-            <Button Grid.Column="5" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Mods}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="Mods" /><c:Glyph Size="12" Data="{Binding ModsArrow}" /></StackPanel></Button>
-            <Button Grid.Column="6" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Date}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="Date" /><c:Glyph Size="12" Data="{Binding DateArrow}" /></StackPanel></Button>
+            <CheckBox x:Name="TickAll" IsThreeState="False" IsChecked="{Binding AllTicked, Mode=TwoWay}" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Tick everything in the list'}" />
+            <Button Grid.Column="2" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Name}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="{Tr 'Name'}" /><c:Glyph Size="12" Data="{Binding NameArrow}" /></StackPanel></Button>
+            <Button Grid.Column="3" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Author}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="{Tr 'Author'}" /><c:Glyph Size="12" Data="{Binding AuthorArrow}" /></StackPanel></Button>
+            <Button Grid.Column="4" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Objects}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="{Tr 'Objects'}" /><c:Glyph Size="12" Data="{Binding ObjectsArrow}" /></StackPanel></Button>
+            <Button Grid.Column="5" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Mods}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="{Tr 'Mods'}" /><c:Glyph Size="12" Data="{Binding ModsArrow}" /></StackPanel></Button>
+            <Button Grid.Column="6" Classes="head" Command="{Binding SortCommand}" CommandParameter="{x:Static vm:CompositionOrder.Date}"><StackPanel Orientation="Horizontal" Spacing="3"><TextBlock Text="{Tr 'Date'}" /><c:Glyph Size="12" Data="{Binding DateArrow}" /></StackPanel></Button>
           </Grid>
         </Border>
         <Panel>
@@ -88,7 +88,7 @@
                   <CheckBox IsChecked="{Binding IsTicked, Mode=TwoWay}" IsEnabled="{Binding CanImport}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   <c:Glyph Grid.Column="1" Classes="from" Size="14" Data="{Binding Icon}" Foreground="#9B9B9B" HorizontalAlignment="Left" ToolTip.Tip="{Binding FromText}" />
                   <DockPanel Grid.Column="2" Margin="0,0,10,0" HorizontalAlignment="Left">
-                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="imported" IsVisible="{Binding IsImported}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="It is a prefab already; importing it again replaces that" />
+                    <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Tr 'imported'}" IsVisible="{Binding IsImported}" VerticalAlignment="Center" Margin="8,0,0,0" ToolTip.Tip="{Tr 'It is a prefab already; importing it again replaces that'}" />
                     <TextBlock Classes.had="{Binding IsImported}" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   </DockPanel>
                   <TextBlock Grid.Column="3" Classes="muted" Text="{Binding Author}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
@@ -126,7 +126,7 @@
           <Border DockPanel.Dock="Top" Classes="head">
             <DockPanel>
               <TextBlock DockPanel.Dock="Right" Foreground="#B5B5B5" Text="{Binding SumText}" VerticalAlignment="Center" />
-              <TextBlock Classes="strong" Text="Objects" VerticalAlignment="Center" />
+              <TextBlock Classes="strong" Text="{Tr 'Objects'}" VerticalAlignment="Center" />
             </DockPanel>
           </Border>
           <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Counts}" Margin="0,4,0,6">
@@ -139,21 +139,21 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Border DockPanel.Dock="Top" Classes="head"><TextBlock Classes="strong" Text="Made with" VerticalAlignment="Center" /></Border>
+          <Border DockPanel.Dock="Top" Classes="head"><TextBlock Classes="strong" Text="{Tr 'Made with'}" VerticalAlignment="Center" /></Border>
           <ScrollViewer>
             <ItemsControl x:Name="Mods" ItemsSource="{Binding MadeWith}" Margin="0,4,0,6">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="vm:CompositionMod">
                   <DockPanel MinHeight="22" Margin="12,0,8,3" Background="Transparent" ToolTip.Tip="{Binding Tip}">
                     <TextBlock DockPanel.Dock="Left" Width="46" TextAlignment="Right" Text="{Binding Count}" Margin="0,3,8,0" VerticalAlignment="Top" />
-                    <Button DockPanel.Dock="Right" Classes="icon" Width="22" Height="20" VerticalAlignment="Top" IsVisible="{Binding HasPage}" ToolTip.Tip="Open in Workshop"
+                    <Button DockPanel.Dock="Right" Classes="icon" Width="22" Height="20" VerticalAlignment="Top" IsVisible="{Binding HasPage}" ToolTip.Tip="{Tr 'Open in Workshop'}"
                             Command="{Binding $parent[ItemsControl].((vm:CompositionsViewModel)DataContext).OpenPageCommand}" CommandParameter="{Binding Page}"><c:Glyph Size="13" Data="{x:Static c:Icons.OpenPage}" /></Button>
                     <StackPanel Margin="0,3,0,0">
                       <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                       <TextBlock Classes="warn" Text="{Binding Gap}" IsVisible="{Binding HasGap}" TextTrimming="CharacterEllipsis" />
-                      <Button HorizontalAlignment="Left" MinHeight="22" IsVisible="{Binding Add}" Margin="0,4,0,4" ToolTip.Tip="Put what is needed of this mod, or all of it, on the project drive"
+                      <Button HorizontalAlignment="Left" MinHeight="22" IsVisible="{Binding Add}" Margin="0,4,0,4" ToolTip.Tip="{Tr 'Put what is needed of this mod, or all of it, on the project drive'}"
                               Command="{Binding $parent[ItemsControl].((vm:CompositionsViewModel)DataContext).AddModCommand}" CommandParameter="{Binding}">
-                        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="12" Data="{x:Static c:Icons.AddToDrive}" /><TextBlock Text="Add to project drive…" VerticalAlignment="Center" /></StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="12" Data="{x:Static c:Icons.AddToDrive}" /><TextBlock Text="{Tr 'Add to project drive…'}" VerticalAlignment="Center" /></StackPanel>
                       </Button>
                     </StackPanel>
                   </DockPanel>

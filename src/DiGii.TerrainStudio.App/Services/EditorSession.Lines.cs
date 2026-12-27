@@ -213,7 +213,7 @@ public sealed partial class EditorSession
     /// <summary>"58 long and 3 short pieces, 1 gate, 7 posts", "19 trees", "13 poles, 12 wires".</summary>
     public static string CountText(ObjectLine of, LineCount n)
     {
-        static string Some(int count, string one, string? many = null) => $"{count.ToString("N0", Inv)} {(count == 1 ? one : many ?? one + "s")}";
+        static string Some(int count, string one, string? many = null) => Texts.Some(count, one, many);
         var parts = new List<string>();
         switch (of.Recipe.Kind)
         {
@@ -226,7 +226,7 @@ public sealed partial class EditorSession
                 parts.Add(category switch { ObjectCategory.Tree => Some(n.Main, "tree"), ObjectCategory.Bush => Some(n.Main, "bush", "bushes"), _ => Some(n.Main, "object") });
                 break;
             default:
-                parts.Add(n.Short > 0 ? $"{n.Main.ToString("N0", Inv)} long and {Some(n.Short, "short piece")}" : Some(n.Main, "piece"));
+                parts.Add(n.Short > 0 ? Tr($"{n.Main.ToString("N0", Inv)} long and {Some(n.Short, "short piece")}") : Some(n.Main, "piece"));
                 if (n.Gates > 0) parts.Add(Some(n.Gates, "gate"));
                 if (n.Posts > 0) parts.Add(Some(n.Posts, "post"));
                 break;
@@ -282,7 +282,7 @@ public sealed partial class EditorSession
         for (int i = 2; FindLineRecipe(recipe.Name) is not null; i++) recipe = recipe with { Name = $"{name} {i}" };
         Settings.LineRecipes.Add(recipe);
         Settings.Save();
-        Info($"Added the line recipe {recipe.Name}");
+        Info(Tr($"Added the line recipe {recipe.Name}"));
         LinesChanged?.Invoke();
     }
 
@@ -348,7 +348,7 @@ public sealed partial class EditorSession
         if (Terrain is { } t) changed = LineWork.Beside(t.World, changed);
         line = changed;
         bool first = lineStep is null;
-        lineStep = step ?? lineStep ?? "Change line " + line.Name;
+        lineStep = step ?? lineStep ?? Tr("Change line ") + line.Name;
         if (first) RaiseHistoryState();
         lineTimer ??= new DispatcherTimer(ZonePause, DispatcherPriority.Background, (_, _) => CommitLine()) { IsEnabled = false };
         lineTimer.Stop();
@@ -384,7 +384,7 @@ public sealed partial class EditorSession
         if (line is not { } l) return;
         lineTimer?.Stop();
         lineStep = null;
-        RecordLine("Set " + l.Name + " again", l, set: true);
+        RecordLine(Tr("Set ") + l.Name + Tr(" again"), l, set: true);
     }
 
     private LineWork Worker(Steps steps) => new(Terrain!.World, Index, LineModel, LineEnds, steps.Do, steps.Done);
@@ -402,7 +402,7 @@ public sealed partial class EditorSession
         {
             work = Worker(steps);
             problem = set ? work.Problem(changed) : null;
-            if (problem is not null && problem.StartsWith("Layer", StringComparison.Ordinal)) return; // it stays as it was
+            if (problem is not null && problem.StartsWith(Tr("Layer"), StringComparison.Ordinal)) return; // it stays as it was
             if (set && problem is null) work.Set(changed);
             else steps.Do(ChangeLines.Set("", t.World, changed));
         });
@@ -411,16 +411,16 @@ public sealed partial class EditorSession
         LineOutlineChanged?.Invoke();
         if (problem is not null) LineText = problem;
         else if (work?.Result is { } result) LineText = LineSummary(changed, work, result);
-        else LineText = stale ? "Press Enter to set its objects again" : "";
+        else LineText = stale ? Tr("Press Enter to set its objects again") : "";
         return problem is null;
     }
 
     private string LineSummary(ObjectLine of, LineWork work, LineResult result)
     {
         string text = $"{of.Name}: {CountText(of, CountLine(of))}";
-        if (work.Cleared > 0) text += $", {work.Cleared.ToString("N0", Inv)} {(work.Cleared == 1 ? "plant or rock" : "plants and rocks")} cleared";
-        if (work.Kept > 0) text += $", {work.Kept.ToString("N0", Inv)} stay in locked or hidden layers";
-        if (result.Notes.Count > 0) text += ". " + result.Notes[0] + (result.Notes.Count > 1 ? $" (and {result.Notes.Count - 1} more)" : "");
+        if (work.Cleared > 0) text += Tr($", {work.Cleared.ToString("N0", Inv)} {(work.Cleared == 1 ? Tr("plant or rock") : Tr("plants and rocks"))} cleared");
+        if (work.Kept > 0) text += Tr($", {work.Kept.ToString("N0", Inv)} stay in locked or hidden layers");
+        if (result.Notes.Count > 0) text += ". " + result.Notes[0] + (result.Notes.Count > 1 ? Tr($" (and {result.Notes.Count - 1} more)") : "");
         return text;
     }
 
@@ -466,7 +466,7 @@ public sealed partial class EditorSession
     public bool InsertLinePoint(Vector2 near)
     {
         if (line is not { } l) return false;
-        if (l.Follow is not null) { LineText = "It runs beside a road: let go of the road to give it points of its own"; return false; }
+        if (l.Follow is not null) { LineText = Tr("It runs beside a road: let go of the road to give it points of its own"); return false; }
         var (at, _, side) = RoadLines.Nearest(l.Way, near);
         line = l.Moved([.. l.Points[..(side + 1)], at, .. l.Points[(side + 1)..]]);
         (SelectedLinePoint, SelectedGap) = (side + 1, -1);
@@ -516,7 +516,7 @@ public sealed partial class EditorSession
         SetGap(k, at, free: true);
         var moved = line;
         line = before;
-        ChangeLine(_ => moved, "Move opening");
+        ChangeLine(_ => moved, Tr("Move opening"));
     }
 
     /// <summary>One more opening, in the middle of the longest stretch without one.</summary>
@@ -533,14 +533,14 @@ public sealed partial class EditorSession
         line = l with { Gaps = [.. l.Gaps, new LineGap((from + to) / 2, 4)] };
         (SelectedGap, SelectedLinePoint) = (l.Gaps.Count, -1);
         SetGap(SelectedGap, (from + to) / 2, free: false);
-        EndLineOutline("Add opening");
+        EndLineOutline(Tr("Add opening"));
     }
 
     public void RemoveGap(int k)
     {
         if (line is null || (uint)k >= (uint)line.Gaps.Count) return;
         SelectedGap = -1;
-        ChangeLine(l => l with { Gaps = [.. l.Gaps.Where((_, i) => i != k)] }, "Remove opening");
+        ChangeLine(l => l with { Gaps = [.. l.Gaps.Where((_, i) => i != k)] }, Tr("Remove opening"));
         CommitLine();
     }
 
@@ -563,18 +563,18 @@ public sealed partial class EditorSession
     public void RemoveLinePoint()
     {
         if (line is not { } l || SelectedLinePoint < 0) return;
-        if (l.Follow is not null) { LineText = "It runs beside a road: drag its ends, or let go of the road"; return; }
-        if (l.Points.Length <= 2) { LineText = "A line keeps two points at least"; return; }
+        if (l.Follow is not null) { LineText = Tr("It runs beside a road: drag its ends, or let go of the road"); return; }
+        if (l.Points.Length <= 2) { LineText = Tr("A line keeps two points at least"); return; }
         line = l.Moved([.. l.Points[..SelectedLinePoint], .. l.Points[(SelectedLinePoint + 1)..]]);
         SelectedLinePoint = -1;
-        EndLineOutline("Remove point");
+        EndLineOutline(Tr("Remove point"));
     }
 
     /// <summary>The line keeps its place and no longer goes along with its road.</summary>
     public void LetGoOfRoad()
     {
         SelectedLinePoint = -1;
-        ChangeLine(LineWork.LetGo, "Let go of the road");
+        ChangeLine(LineWork.LetGo, Tr("Let go of the road"));
         CommitLine();
     }
 
@@ -589,7 +589,7 @@ public sealed partial class EditorSession
         if (to - from < LeastAlong) (from, to) = (0, r.Length);
         var follow = new LineFollow(road, SideOf(r, ObjectLine.On(way, l.Length / 2)), from < 3 ? 0 : from, to > r.Length - 3 ? null : to);
         SelectedLinePoint = -1;
-        ChangeLine(o => o with { Follow = follow, Closed = false }, "Follow " + r.Title);
+        ChangeLine(o => o with { Follow = follow, Closed = false }, Tr("Follow ") + r.Title);
         CommitLine();
     }
 
@@ -599,9 +599,9 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null) return;
         CommitLine();
         if (LineList.FirstOrDefault(l => l.Id == id) is not { } gone) return;
-        if (LockedLayerOf(ObjectZones.Of(t.World, id)) is { } locked) { Warn($"Layer {locked} is locked, and objects of {gone.Name} are in it."); return; }
-        Record("Delete line " + gone.Name, steps => Worker(steps).Remove(gone));
-        LineText = gone.Name + " deleted";
+        if (LockedLayerOf(ObjectZones.Of(t.World, id)) is { } locked) { Warn(Tr($"Layer {locked} is locked, and objects of {gone.Name} are in it.")); return; }
+        Record(Tr("Delete line ") + gone.Name, steps => Worker(steps).Remove(gone));
+        LineText = gone.Name + Tr(" deleted");
     }
 
     /// <summary>Keeps the objects as ordinary ones and forgets the line.</summary>
@@ -611,8 +611,8 @@ public sealed partial class EditorSession
         CommitLine();
         if (LineList.FirstOrDefault(l => l.Id == id) is not { } gone) return;
         int n = ObjectZones.Of(t.World, id).Length;
-        Record("Release objects of " + gone.Name, steps => Worker(steps).Release(gone));
-        LineText = $"{gone.Name}: {n.ToString("N0", Inv)} objects are ordinary ones now, and the line is gone";
+        Record(Tr("Release objects of ") + gone.Name, steps => Worker(steps).Release(gone));
+        LineText = Tr($"{gone.Name}: {n.ToString("N0", Inv)} objects are ordinary ones now, and the line is gone");
     }
 
     public void RenameLine(int id, string name)
@@ -621,7 +621,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || name.Length == 0) return;
         CommitLine();
         if (LineList.FirstOrDefault(l => l.Id == id) is not { } renamed || renamed.Name == name) return;
-        Record("Rename line", steps => steps.Do(ChangeLines.Set("", t.World, renamed with { Name = name })));
+        Record(Tr("Rename line"), steps => steps.Do(ChangeLines.Set("", t.World, renamed with { Name = name })));
     }
 
     /// <summary>Selects a line's objects, with a tool that can work on them.</summary>
@@ -672,7 +672,7 @@ public sealed partial class EditorSession
     private void ShowLineDrawing()
     {
         int n = lineDrawing.Count;
-        LineText = n switch { 0 => "", 1 => "1 point", _ => string.Create(Inv, $"{n} points, {LengthOf(lineDrawing):#,0} m") };
+        LineText = n switch { 0 => "", 1 => Tr("1 point"), _ => Tr($"{n} points, {LengthOf(lineDrawing):#,0} m") };
         LineOutlineChanged?.Invoke();
     }
 
@@ -683,7 +683,7 @@ public sealed partial class EditorSession
     public bool FinishLine(bool closed = false)
     {
         if (LineMode != LineMode.Draw || lineDrawing.Count == 0) return false;
-        if (lineDrawing.Count < 2) { LineText = "It takes two points at least"; return false; }
+        if (lineDrawing.Count < 2) { LineText = Tr("It takes two points at least"); return false; }
         AddLine([.. lineDrawing], closed && CanCloseLine);
         return true;
     }
@@ -697,11 +697,11 @@ public sealed partial class EditorSession
         var into = (uint)ActiveLayer < (uint)t.World.Layers.Count ? t.World.Layers[ActiveLayer] : null;
         var added = LineWork.Beside(t.World, new ObjectLine
         {
-            Id = t.World.NewZoneId(), Name = UniqueLineName(recipe.Name.Length > 0 ? recipe.Name : "Line"), Points = points, Closed = closed, Recipe = recipe, Follow = follow,
+            Id = t.World.NewZoneId(), Name = UniqueLineName(recipe.Name.Length > 0 ? recipe.Name : Tr("Line")), Points = points, Closed = closed, Recipe = recipe, Follow = follow,
             Seed = (ulong)Random.Shared.Next(1, 1000), Into = into?.Name, Target = into,
         });
         LineMode = LineMode.Edit; // drops what was drawn
-        if (!RecordLine("Draw line", added, set: true)) { if (LineList.All(l => l.Id != added.Id)) { Warn(LineText + "."); return null; } }
+        if (!RecordLine(Tr("Draw line"), added, set: true)) { if (LineList.All(l => l.Id != added.Id)) { Warn(LineText + "."); return null; } }
         string said = LineText;
         SelectLine(added.Id);
         LineText = said;
@@ -714,7 +714,7 @@ public sealed partial class EditorSession
     public bool BeginAlong(Vector2 at, float reach)
     {
         if (LineMode != LineMode.AlongRoad || Terrain is null) return false;
-        if (RoadNear(at, Math.Max(reach, 12)) is not { } near) { LineText = "Start on a road, or close beside one"; return false; }
+        if (RoadNear(at, Math.Max(reach, 12)) is not { } near) { LineText = Tr("Start on a road, or close beside one"); return false; }
         float start = RoadLines.Along(near.Road.Line, at);
         along = (near.Road.Id, start, start, SideOf(near.Road, at));
         MoveAlong(at, false);
@@ -736,7 +736,7 @@ public sealed partial class EditorSession
         along = a = a with { Now = RoadLines.Along(r.Line, at), Side = SideOf(r, at) * (other ? -1 : 1) };
         AlongWay = MathF.Abs(a.Now - a.Start) < LeastAlong ? null
             : LinePlacer.Beside(LineWork.Part(r.Line, MathF.Min(a.Start, a.Now), MathF.Max(a.Start, a.Now)), t.World.WidthOf(r.Type), LineRecipeInUse.FromRoad, a.Side);
-        LineText = AlongWay is null ? "" : string.Create(Inv, $"{LengthOf(AlongWay):#,0} m beside {r.Title}, on its {(a.Side > 0 ? "right" : "left")}");
+        LineText = AlongWay is null ? "" : Tr($"{LengthOf(AlongWay):#,0} m beside {r.Title}, on its {(a.Side > 0 ? Tr("right") : Tr("left"))}");
         LineOutlineChanged?.Invoke();
     }
 
@@ -748,7 +748,7 @@ public sealed partial class EditorSession
         (along, AlongWay) = (null, null);
         LineOutlineChanged?.Invoke();
         if (cancel || a is not { } of || RoadList.FirstOrDefault(r => r.Id == of.Road) is not { } r) { LineText = ""; return false; }
-        if (!enough) { LineText = "Drag along the road as far as the line is to go"; return false; }
+        if (!enough) { LineText = Tr("Drag along the road as far as the line is to go"); return false; }
         float from = MathF.Min(of.Start, of.Now), to = MathF.Max(of.Start, of.Now);
         return AddLine([], follow: new LineFollow(of.Road, of.Side, from < 3 ? 0 : from, to > r.Length - 3 ? null : to)) is not null;
     }

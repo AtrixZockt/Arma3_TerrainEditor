@@ -58,7 +58,7 @@ public sealed class QuestionWindow : Window
 
     public static async Task<string?> AskTextAsync(Window owner, string title, string message, string initial)
     {
-        var w = new QuestionWindow(title, message, ["OK", "Cancel"], 0, initial);
+        var w = new QuestionWindow(title, message, ["OK", Tr("Cancel")], 0, initial);
         await w.ShowDialog(owner);
         return w.answer == 0 ? w.input!.Text : null;
     }

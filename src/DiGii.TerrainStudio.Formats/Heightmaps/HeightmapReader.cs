@@ -23,7 +23,7 @@ public static class HeightmapReader
         ".r16" or ".raw" => ReadRaw16(path),
         ".r32" => ReadRaw32(path),
         ".wrp" => ReadWrp(path),
-        var ext => throw new NotSupportedException($"{ext} files cannot be read as heights. Use ASC, XYZ, GeoTIFF, PNG, RAW or WRP."),
+        var ext => throw new NotSupportedException(Tr($"{ext} files cannot be read as heights. Use ASC, XYZ, GeoTIFF, PNG, RAW or WRP.")),
     };
 
     /// <summary>
@@ -42,7 +42,7 @@ public static class HeightmapReader
         while (scan.PeekIsLetter())
         {
             var key = scan.Word().ToLowerInvariant();
-            double value = scan.Number() ?? throw new InvalidDataException($"ASC header '{key}' has no value.");
+            double value = scan.Number() ?? throw new InvalidDataException(Tr($"ASC header '{key}' has no value."));
             switch (key)
             {
                 case "ncols": cols = (int)value; break;
@@ -55,7 +55,7 @@ public static class HeightmapReader
                 case "nodata_value": noData = value; break;
             }
         }
-        if (cols < 2 || rows < 2) throw new InvalidDataException("The ASC header has no ncols / nrows.");
+        if (cols < 2 || rows < 2) throw new InvalidDataException(Tr("The ASC header has no ncols / nrows."));
         _ = centre; // corner and centre are treated alike, see above
 
         var values = new float[(long)cols * rows];
@@ -65,7 +65,7 @@ public static class HeightmapReader
             int row = (rows - 1 - r) * cols;
             for (int c = 0; c < cols; c++)
             {
-                double v = scan.Number() ?? throw new InvalidDataException($"The ASC file ends after {r * cols + c:N0} of {values.Length:N0} heights.");
+                double v = scan.Number() ?? throw new InvalidDataException(Tr($"The ASC file ends after {r * cols + c:N0} of {values.Length:N0} heights."));
                 if (v == noData) { values[row + c] = float.NaN; missing++; }
                 else values[row + c] = (float)v;
             }
@@ -83,20 +83,20 @@ public static class HeightmapReader
         var zs = new List<float>(1 << 20);
         while (scan.Number() is { } x)
         {
-            double y = scan.Number() ?? throw new InvalidDataException("An XYZ line has no y value.");
-            double z = scan.Number() ?? throw new InvalidDataException("An XYZ line has no height.");
+            double y = scan.Number() ?? throw new InvalidDataException(Tr("An XYZ line has no y value."));
+            double z = scan.Number() ?? throw new InvalidDataException(Tr("An XYZ line has no height."));
             xs.Add(x); ys.Add(y); zs.Add((float)z);
         }
-        if (xs.Count < 4) throw new InvalidDataException("The XYZ file holds fewer than 4 points.");
+        if (xs.Count < 4) throw new InvalidDataException(Tr("The XYZ file holds fewer than 4 points."));
 
         double cell = SmallestStep(xs);
         double cellY = SmallestStep(ys);
         if (cell <= 0 || Math.Abs(cell - cellY) > cell * 1e-3)
-            throw new InvalidDataException("The XYZ points are not on a square grid.");
+            throw new InvalidDataException(Tr("The XYZ points are not on a square grid."));
         double minX = xs.Min(), minY = ys.Min();
         int w = (int)Math.Round((xs.Max() - minX) / cell) + 1;
         int h = (int)Math.Round((ys.Max() - minY) / cell) + 1;
-        if ((long)w * h > 400_000_000L) throw new InvalidDataException("The XYZ grid is too large.");
+        if ((long)w * h > 400_000_000L) throw new InvalidDataException(Tr("The XYZ grid is too large."));
         var values = new float[(long)w * h];
         Array.Fill(values, float.NaN);
         for (int k = 0; k < xs.Count; k++)
@@ -171,7 +171,7 @@ public static class HeightmapReader
     /// </summary>
     public static HeightRaster ReadTiff(string path)
     {
-        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException($"{Path.GetFileName(path)} is not a TIFF file.");
+        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException(Tr($"{Path.GetFileName(path)} is not a TIFF file."));
         int w = tif.GetField(TiffTag.IMAGEWIDTH)[0].ToInt();
         int h = tif.GetField(TiffTag.IMAGELENGTH)[0].ToInt();
         int bits = tif.GetField(TiffTag.BITSPERSAMPLE)?[0].ToInt() ?? 1;
@@ -179,7 +179,7 @@ public static class HeightmapReader
         var format = (SampleFormat)(tif.GetField(TiffTag.SAMPLEFORMAT)?[0].ToInt() ?? 1);
         var planar = (PlanarConfig)(tif.GetField(TiffTag.PLANARCONFIG)?[0].ToInt() ?? 1);
         if (bits is not (8 or 16 or 32 or 64))
-            throw new NotSupportedException($"{Path.GetFileName(path)} has {bits} bits per sample.");
+            throw new NotSupportedException(Tr($"{Path.GetFileName(path)} has {bits} bits per sample."));
         int bytesPer = bits / 8;
         int pixelStride = planar == PlanarConfig.SEPARATE ? bytesPer : bytesPer * spp;
 
@@ -194,7 +194,7 @@ public static class HeightmapReader
             (_, 8) => buf[offset],
             (_, 16) => BitConverter.ToUInt16(buf, offset),
             (_, 32) => BitConverter.ToUInt32(buf, offset),
-            _ => throw new NotSupportedException($"Sample format {format} with {bits} bits is not supported."),
+            _ => throw new NotSupportedException(Tr($"Sample format {format} with {bits} bits is not supported.")),
         };
 
         if (tif.IsTiled())
@@ -204,7 +204,7 @@ public static class HeightmapReader
             for (int ty = 0; ty < h; ty += th)
                 for (int tx = 0; tx < w; tx += tw)
                 {
-                    if (tif.ReadTile(buf, 0, tx, ty, 0, 0) < 0) throw new InvalidDataException("A TIFF tile could not be read.");
+                    if (tif.ReadTile(buf, 0, tx, ty, 0, 0) < 0) throw new InvalidDataException(Tr("A TIFF tile could not be read."));
                     for (int y = 0; y < th && ty + y < h; y++)
                         for (int x = 0; x < tw && tx + x < w; x++)
                             top[(ty + y) * (long)w + tx + x] = Convert(buf, (y * tw + x) * pixelStride);
@@ -215,7 +215,7 @@ public static class HeightmapReader
             var buf = new byte[tif.ScanlineSize()];
             for (int y = 0; y < h; y++)
             {
-                if (!tif.ReadScanline(buf, y, 0)) throw new InvalidDataException($"TIFF row {y} could not be read.");
+                if (!tif.ReadScanline(buf, y, 0)) throw new InvalidDataException(Tr($"TIFF row {y} could not be read."));
                 for (int x = 0; x < w; x++)
                     top[y * (long)w + x] = Convert(buf, x * pixelStride);
             }
@@ -248,7 +248,7 @@ public static class HeightmapReader
             for (int k = 0; k < top.Length; k++) top[k] /= max;
         }
         string name = (cell.HasValue ? "GeoTIFF " : "TIFF ") + (format == SampleFormat.IEEEFP ? $"float{bits}" : $"{bits}-bit");
-        if (geographic) name += " (degrees, not placed)";
+        if (geographic) name += Tr(" (degrees, not placed)");
         return new HeightRaster(w, h, FlipRows(top, w, h), name)
         {
             HasUnits = metres, CellSize = cell, OriginX = ox, OriginY = oy, MissingSamples = missing,
@@ -259,7 +259,7 @@ public static class HeightmapReader
     {
         int side = (int)Math.Round(Math.Sqrt(samples));
         if ((long)side * side != samples || side < 2)
-            throw new InvalidDataException($"{Path.GetFileName(path)} is not a square RAW heightmap ({samples:N0} samples).");
+            throw new InvalidDataException(Tr($"{Path.GetFileName(path)} is not a square RAW heightmap ({samples:N0} samples)."));
         return side;
     }
 
@@ -302,7 +302,7 @@ public static class HeightmapReader
             SkipSeparators();
             if (pos >= data.Length) return null;
             if (!Utf8Parser.TryParse(data[pos..], out double v, out int used) || used == 0)
-                throw new InvalidDataException($"Not a number at byte {pos:N0}.");
+                throw new InvalidDataException(Tr($"Not a number at byte {pos:N0}."));
             pos += used;
             return v;
         }

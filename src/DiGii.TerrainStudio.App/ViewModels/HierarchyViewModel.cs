@@ -55,8 +55,8 @@ public sealed partial class HierarchyNode : ObservableObject
     public string Folder { get; init; } = "";
 
     public bool IsModel => ModelIndex >= 0 && !IsLayer;
-    public string LockText => Locked ? "Unlock" : "Lock";
-    public string SelectAllText => IsLayer ? $"Select all {Count:N0} in this layer" : $"Select all {Count:N0} here";
+    public string LockText => Locked ? Tr("Unlock") : Tr("Lock");
+    public string SelectAllText => IsLayer ? Tr($"Select all {Count:N0} in this layer") : Tr($"Select all {Count:N0} here");
 
     public string Name { get; }
     public int Count { get; }
@@ -204,7 +204,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         this.session = session;
         Id = "Hierarchy";
-        Title = "Hierarchy";
+        Title = Tr("Hierarchy");
         session.PropertyChanged += OnSession;
         session.LayersChanged += ScheduleRebuild;
         session.SelectionChanged += () => { if (!rebuildPosted) Reveal(); };
@@ -269,8 +269,8 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task NewLayer(HierarchyRow? folder)
     {
         if (session.Terrain is null) return;
-        var suggested = session.UniqueLayerName("New layer");
-        var name = session.Dialogs is { } d ? await d.AskTextAsync("New layer", "Name of the layer", suggested) : suggested;
+        var suggested = session.UniqueLayerName(Tr("New layer"));
+        var name = session.Dialogs is { } d ? await d.AskTextAsync(Tr("New layer"), Tr("Name of the layer"), suggested) : suggested;
         if (string.IsNullOrWhiteSpace(name) || session.Terrain is not { } t) return;
         if (folder is { Kind: HierarchyKind.Folder }) open.Add(folder.Key);
         session.AddLayer(name.Trim(), folder is { Kind: HierarchyKind.Folder } ? folder.Name : null);
@@ -281,7 +281,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameLayer(HierarchyNode? node)
     {
         if (node is not { IsLayer: true } || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename layer", "Name of the layer", node.Name);
+        var name = await d.AskTextAsync(Tr("Rename layer"), Tr("Name of the layer"), node.Name);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != node.Name) session.RenameLayer(node.LayerIndex, name.Trim());
     }
 
@@ -296,7 +296,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         if (node is not { IsLayer: true }) return;
         if (node.Count > 0 && session.Dialogs is { } d
-            && !await d.ConfirmAsync("Delete layer", $"Delete the layer \u201c{node.Name}\u201d and its {node.Count:N0} objects? Undo (Ctrl+Z) brings them back.", "Delete layer"))
+            && !await d.ConfirmAsync(Tr("Delete layer"), Tr($"Delete the layer \u201c{node.Name}\u201d and its {node.Count:N0} objects? Undo (Ctrl+Z) brings them back."), Tr("Delete layer")))
             return;
         session.DeleteLayer(node.LayerIndex);
     }
@@ -341,7 +341,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task NewFolder(HierarchyNode? node)
     {
         if (session.Terrain is null || session.Dialogs is not { } d) return;
-        var name = (await d.AskTextAsync("New folder", "Name of the folder", "New folder"))?.Trim();
+        var name = (await d.AskTextAsync(Tr("New folder"), Tr("Name of the folder"), Tr("New folder")))?.Trim();
         if (string.IsNullOrEmpty(name)) return;
         if (node is { IsLayer: true }) PutInFolder(node, name);
         else
@@ -355,7 +355,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameFolder(HierarchyRow? row)
     {
         if (row is not { Kind: HierarchyKind.Folder } || session.Dialogs is not { } d) return;
-        var name = (await d.AskTextAsync("Rename folder", "Name of the folder", row.Name))?.Trim();
+        var name = (await d.AskTextAsync(Tr("Rename folder"), Tr("Name of the folder"), row.Name))?.Trim();
         if (string.IsNullOrEmpty(name) || name == row.Name) return;
         if (Unfolded(row.Key)) open.Add(FolderKey(name));
         session.RenameFolder(row.Name, name);
@@ -384,7 +384,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         if (PartnerAt(row, dragged) is not { } other) { if (TakesDrop(row, dragged)) PutInFolder(dragged, FolderAt(row)); return; }
         if (session.Dialogs is not { } d) return;
-        var name = (await d.AskTextAsync("New folder", $"Name of the folder for \u201c{other.Name}\u201d and \u201c{dragged.Name}\u201d", "New folder"))?.Trim();
+        var name = (await d.AskTextAsync(Tr("New folder"), Tr($"Name of the folder for \u201c{other.Name}\u201d and \u201c{dragged.Name}\u201d"), Tr("New folder")))?.Trim();
         if (string.IsNullOrEmpty(name)) return;
         open.Add(FolderKey(name));
         session.PutInFolder([other.LayerIndex, dragged.LayerIndex], name);
@@ -418,7 +418,7 @@ public sealed partial class HierarchyViewModel : Tool
 
     public ObservableCollection<HierarchyNode> Nodes { get; } = new();
 
-    public string Summary { get; private set; } = "No terrain open";
+    public string Summary { get; private set; } = Tr("No terrain open");
 
     private HierarchyNode? selected;
     public HierarchyNode? Selected
@@ -467,7 +467,7 @@ public sealed partial class HierarchyViewModel : Tool
     private int lastLayerKey;
     private static string FolderKey(string folder) => "folder " + folder;
     private static string KindKey(string layer, ObjectCategory c) => $"{layer} {c}";
-    private static string RoadTypeKey(int type) => $"road type {type}";
+    private static string RoadTypeKey(int type) => Tr($"road type {type}");
 
     private void RevealOnly(params string[] keys)
     {
@@ -629,7 +629,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameHeights(HierarchyRow? row)
     {
         if (row?.Heights is not { } h || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename height layer", "Name of the layer", h.Name);
+        var name = await d.AskTextAsync(Tr("Rename height layer"), Tr("Name of the layer"), h.Name);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != h.Name) session.RenameHeightLayer(h.Id, name);
     }
 
@@ -677,7 +677,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameRoad(HierarchyRow? row)
     {
         if (row?.Road is not { } r || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename road", "Name of the road", r.Title);
+        var name = await d.AskTextAsync(Tr("Rename road"), Tr("Name of the road"), r.Title);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != r.Title) session.RenameRoad(r.Id, name);
     }
     [RelayCommand]
@@ -742,7 +742,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameLine(HierarchyRow? row)
     {
         if (row?.Line is not { } l || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename line", "Name of the line", l.Name);
+        var name = await d.AskTextAsync(Tr("Rename line"), Tr("Name of the line"), l.Name);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != l.Name) session.RenameLine(l.Id, name);
     }
     [RelayCommand]
@@ -770,7 +770,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameArea(HierarchyRow? row)
     {
         if (row?.Area is not { } a || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename area", "Name of the area", a.Name);
+        var name = await d.AskTextAsync(Tr("Rename area"), Tr("Name of the area"), a.Name);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != a.Name) session.RenameArea(a.Id, name);
     }
 
@@ -794,7 +794,7 @@ public sealed partial class HierarchyViewModel : Tool
         session.CommitZone();
         double many = t.World.Zones.Sum(EditorSession.ZoneEstimate);
         if (many > EditorSession.MostToRefill && session.Dialogs is { } d
-            && !await d.ConfirmAsync("Fill all zones", $"The zones get about {many.ToString("N0", Inv)} objects together. That takes a while and makes the terrain heavier.", "Fill")) return;
+            && !await d.ConfirmAsync(Tr("Fill all zones"), Tr($"The zones get about {many.ToString("N0", Inv)} objects together. That takes a while and makes the terrain heavier."), Tr("Fill"))) return;
         session.FillAllZones();
     }
 
@@ -815,7 +815,7 @@ public sealed partial class HierarchyViewModel : Tool
     private async Task RenameZone(HierarchyRow? row)
     {
         if (row?.Zone is not { } z || session.Dialogs is not { } d) return;
-        var name = await d.AskTextAsync("Rename zone", "Name of the zone", z.Name);
+        var name = await d.AskTextAsync(Tr("Rename zone"), Tr("Name of the zone"), z.Name);
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != z.Name) session.RenameZone(z.Id, name);
     }
 
@@ -858,7 +858,7 @@ public sealed partial class HierarchyViewModel : Tool
             if (session.IsSculpt)
             {
                 var layers = session.HeightLayers;
-                Fill(Section("heights", "Height layers", MapSymbol.Stack, "New height layer", NewHeightLayerCommand), N(layers.Count), false, () =>
+                Fill(Section("heights", Tr("Height layers"), MapSymbol.Stack, Tr("New height layer"), NewHeightLayerCommand), N(layers.Count), false, () =>
                 {
                     var list = new List<HierarchyRow>();
                     foreach (var l in layers.Reverse().Where(l => !searching || Hit(l.Name)))
@@ -872,42 +872,42 @@ public sealed partial class HierarchyViewModel : Tool
                     if (world.HeightLayers.Find(l => l.OfRoads) is { } fitted)
                     {
                         var r = Row(HierarchyRow.RoadsKey, HierarchyKind.Heights, 0);
-                        (r.Name, r.CountText, r.Symbol, r.IsLocked, r.Tip) = ("Fitted to roads", AreaOf(fitted), MapSymbol.Road, true, "Follows the roads by itself. Switch it off for a road in the Roads mode (R).");
+                        (r.Name, r.CountText, r.Symbol, r.IsLocked, r.Tip) = (Tr("Fitted to roads"), AreaOf(fitted), MapSymbol.Road, true, Tr("Follows the roads by itself. Switch it off for a road in the Roads mode (R)."));
                         list.Add(r);
                     }
                     var below = Row(HierarchyRow.ImportedKey, HierarchyKind.Heights, 0);
-                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported heights", MapSymbol.Stack, true, world.HeightSource);
+                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = (Tr("Imported heights"), MapSymbol.Stack, true, world.HeightSource);
                     list.Add(below);
                     return list;
                 });
             }
 
             if (session is { IsPicture: true, Mask: { } sheet, Terrain.Satellite: var tiles })
-                Fill(Section("picture", "Satellite picture", MapSymbol.Photo, "Import or make a picture…", MakePictureCommand), tiles is null ? "none" : string.Create(Inv, $"{sheet.Resolution:0.##} m a pixel"), tiles is null, () =>
+                Fill(Section("picture", Tr("Satellite picture"), MapSymbol.Photo, Tr("Import or make a picture…"), MakePictureCommand), tiles is null ? Tr("none||picture") : Tr($"{sheet.Resolution:0.##} m a pixel"), tiles is null, () =>
                 {
                     if (searching || tiles is null) return [];
                     long painted = world.NewSatellite?.Painted.Values.Sum(n => (long)n) ?? 0;
                     var hand = Row("picture painted", HierarchyKind.Ground, 0);
-                    (hand.Name, hand.CountText, hand.Symbol) = ("Painted by hand", painted == 0 ? "" : EditorSession.PatchText(painted * (double)sheet.Resolution * sheet.Resolution), MapSymbol.Paint);
+                    (hand.Name, hand.CountText, hand.Symbol) = (Tr("Painted by hand"), painted == 0 ? "" : EditorSession.PatchText(painted * (double)sheet.Resolution * sheet.Resolution), MapSymbol.Paint);
                     var below = Row(HierarchyRow.PictureKey, HierarchyKind.Ground, 0);
-                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported picture", MapSymbol.Photo, true, "What Restore brings back");
+                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = (Tr("Imported picture"), MapSymbol.Photo, true, Tr("What Restore brings back"));
                     return [hand, below];
                 });
 
             if (session is { IsGround: true, Mask: { } mask })
-                Fill(Section("ground", "Ground", MapSymbol.Mask, "Add surface…", AddSurfaceCommand), $"{mask.Surfaces.Count} surfaces", false, () =>
+                Fill(Section("ground", Tr("Ground"), MapSymbol.Mask, Tr("Add surface…"), AddSurfaceCommand), Tr($"{mask.Surfaces.Count} surfaces"), false, () =>
                 {
                     if (searching) return [];
                     long painted = mask.Painted();
                     var hand = Row("ground painted", HierarchyKind.Ground, 0);
-                    (hand.Name, hand.CountText, hand.Symbol) = ("Painted by hand", painted == 0 ? "" : EditorSession.PatchText(painted * (double)mask.Resolution * mask.Resolution), MapSymbol.Paint);
+                    (hand.Name, hand.CountText, hand.Symbol) = (Tr("Painted by hand"), painted == 0 ? "" : EditorSession.PatchText(painted * (double)mask.Resolution * mask.Resolution), MapSymbol.Paint);
                     var below = Row(HierarchyRow.MaskKey, HierarchyKind.Ground, 0);
-                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = ("Imported mask", MapSymbol.Mask, true, mask.Source);
+                    (below.Name, below.Symbol, below.IsLocked, below.Tip) = (Tr("Imported mask"), MapSymbol.Mask, true, mask.Source);
                     return [hand, .. session.IsFill ? AreaRows(_ => true) : [], below];
                 });
 
             var summits = session.IsNames ? session.FreeSummits : [];
-            Fill(Section("places", "Place names", MapSymbol.Names, "Add a place name", AddNameCommand), N(session.PlaceList.Count), session.PlaceList.Count + summits.Count == 0, () =>
+            Fill(Section("places", Tr("Place names"), MapSymbol.Names, Tr("Add a place name"), AddNameCommand), N(session.PlaceList.Count), session.PlaceList.Count + summits.Count == 0, () =>
             {
                 var list = new List<HierarchyRow>();
                 foreach (var p in session.PlaceList.Where(p => !searching || Hit(p.Name)).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase))
@@ -918,19 +918,19 @@ public sealed partial class HierarchyViewModel : Tool
                 }
                 if (searching || summits.Count == 0) return list;
                 var g = Row(SummitsKey, HierarchyKind.PlaceGroup, 0);
-                (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = ("Summits without a name", N(summits.Count), MapSymbol.Heights, true, !Unfolded(SummitsKey)); // the one group that starts open
+                (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = (Tr("Summits without a name"), N(summits.Count), MapSymbol.Heights, true, !Unfolded(SummitsKey)); // the one group that starts open
                 list.Add(g);
                 if (g.IsOpen)
                     foreach (var s in summits.OrderByDescending(s => s.Height))
                     {
-                        var r = Row(string.Create(Inv, $"summit {s.X} {s.Z}"), HierarchyKind.Summit, 1);
+                        var r = Row(Tr($"summit {s.X} {s.Z}"), HierarchyKind.Summit, 1);
                         (r.Summit, r.Name, r.Symbol) = (s, $"{s.Height.ToString("0", Inv)} m", MapSymbol.Heights);
                         list.Add(r);
                     }
                 return list;
             });
 
-            Fill(Section("roads", "Roads", MapSymbol.Road, "Draw a road", DrawRoadCommand), N(session.RoadList.Count), session.RoadList.Count == 0, () =>
+            Fill(Section("roads", Tr("Roads"), MapSymbol.Road, Tr("Draw a road"), DrawRoadCommand), N(session.RoadList.Count), session.RoadList.Count == 0, () =>
             {
                 var list = new List<HierarchyRow>();
                 var roads = session.RoadList.Select(r => r.Id == session.SelectedRoad?.Id ? session.SelectedRoad : r).Where(r => !searching || Hit(r.Title) || Hit(session.RoadTypeOf(r.Type).Name));
@@ -951,21 +951,21 @@ public sealed partial class HierarchyViewModel : Tool
             });
 
             var drawn = lines.Select(n => (Line: session.LineList.FirstOrDefault(l => l.Id == n.Id), n.Count)).Where(l => l.Line is not null).ToList();
-            Fill(Section("lines", "Lines", MapSymbol.Line, "Draw a line", DrawLineCommand), N(drawn.Count), drawn.Count == 0, () => drawn.Where(l => !searching || Hit(l.Line!.Name)).Select(l =>
+            Fill(Section("lines", Tr("Lines"), MapSymbol.Line, Tr("Draw a line"), DrawLineCommand), N(drawn.Count), drawn.Count == 0, () => drawn.Where(l => !searching || Hit(l.Line!.Name)).Select(l =>
             {
                 var r = Row("line " + l.Line!.Id, HierarchyKind.Line, 0);
                 (r.Line, r.Name, r.CountText, r.Symbol) = (l.Line, l.Line.Name, N(l.Count), LineViewModel.SymbolOf(l.Line.Recipe));
                 return r;
             }).ToList());
 
-            Fill(Section("zones", "Zones", MapSymbol.Zone, "Draw a zone", DrawZoneCommand), N(zones.Count), zones.Count == 0, () => zones.Where(z => !searching || Hit(z.Zone.Name)).Select(z =>
+            Fill(Section("zones", Tr("Zones"), MapSymbol.Zone, Tr("Draw a zone"), DrawZoneCommand), N(zones.Count), zones.Count == 0, () => zones.Where(z => !searching || Hit(z.Zone.Name)).Select(z =>
             {
                 var r = Row("zone " + z.Zone.Id, HierarchyKind.Zone, 0);
                 (r.Zone, r.Name, r.CountText, r.Symbol) = (z.Zone, z.Zone.Name, z.Zone.KeepClear ? "" : N(z.Count), z.Zone.KeepClear ? MapSymbol.Glade : MapSymbol.Zone);
                 return r;
             }).ToList());
 
-            var layersHead = Section(LayersKey, "Layers", MapSymbol.Layer, "New layer or folder", null); // two things to add: the view shows a menu
+            var layersHead = Section(LayersKey, Tr("Layers"), MapSymbol.Layer, Tr("New layer or folder"), null); // two things to add: the view shows a menu
             Switches(layersHead.Head, Nodes);
             Fill(layersHead, N(Nodes.Sum(n => n.Count)), Nodes.Count == 0, LayerRows);
         }
@@ -985,7 +985,7 @@ public sealed partial class HierarchyViewModel : Tool
         List<HierarchyRow> AreaRows(Func<Areas.FilledArea, bool> which) => [.. session.AreaList.Where(which).Reverse().Select(a =>
         {
             var r = Row("area " + a.Id, HierarchyKind.Area, 1);
-            (r.Area, r.Name, r.CountText, r.Symbol) = (a, a.Name, a.IsFilled ? EditorSession.AreaText(a.Size) : "not filled", MapSymbol.Zone);
+            (r.Area, r.Name, r.CountText, r.Symbol) = (a, a.Name, a.IsFilled ? EditorSession.AreaText(a.Size) : Tr("not filled"), MapSymbol.Zone);
             return r;
         })];
 
@@ -1003,10 +1003,10 @@ public sealed partial class HierarchyViewModel : Tool
                 if (!isFolder) { AddLayer(list, layers[0], 0); continue; }
                 var g = Row(FolderKey(name), HierarchyKind.Folder, 0);
                 (g.Name, g.CountText, g.Symbol, g.HasCaret, g.IsOpen) = (name, N(layers.Sum(l => l.Count)), MapSymbol.Folder, layers.Count > 0, layers.Count > 0 && (searching || Unfolded(g.Key)));
-                g.Tip = "A folder: it keeps layers together in this list and changes nothing on the terrain. Drag layers onto it, or out of it onto the heading Layers.";
+                g.Tip = Tr("A folder: it keeps layers together in this list and changes nothing on the terrain. Drag layers onto it, or out of it onto the heading Layers.");
                 Switches(g, layers);
                 var target = g.IsOpen ? null : layers.FirstOrDefault(l => l.LayerIndex == session.ActiveLayer);
-                (g.IsTarget, g.TargetTip) = (target is not null, target is null ? null : $"New objects go into {target.Name}");
+                (g.IsTarget, g.TargetTip) = (target is not null, target is null ? null : Tr($"New objects go into {target.Name}"));
                 list.Add(g);
                 if (g.IsOpen) foreach (var l in layers.Where(Shown).OrderBy(l => LayerFolders.NameIn(l.Folder, l.Name), StringComparer.CurrentCultureIgnoreCase)) AddLayer(list, l, 1);
             }
@@ -1019,7 +1019,7 @@ public sealed partial class HierarchyViewModel : Tool
             bool byModel = searching && !Hit(n.Name) && !Hit(n.Folder);
             var r = Row(key, HierarchyKind.Layer, depth);
             (r.Node, r.Name, r.Tip, r.CountText, r.Symbol, r.HasCaret, r.IsOpen) = (n, LayerFolders.NameIn(n.Folder, n.Name), n.Name, N(n.Count), SymbolOf(n), n.Children.Count > 0, n.Children.Count > 0 && (byModel || Unfolded(key)));
-            (r.IsTarget, r.TargetTip) = (n.LayerIndex == session.ActiveLayer, "New objects go into this layer");
+            (r.IsTarget, r.TargetTip) = (n.LayerIndex == session.ActiveLayer, Tr("New objects go into this layer"));
             Switches(r, [n]);
             list.Add(r);
             if (!r.IsOpen) return;
@@ -1121,7 +1121,7 @@ public sealed partial class HierarchyViewModel : Tool
         }
         if (world is null)
         {
-            Summary = "No terrain open";
+            Summary = Tr("No terrain open");
             OnPropertyChanged(nameof(Summary));
             BuildRows();
             return;
@@ -1160,20 +1160,20 @@ public sealed partial class HierarchyViewModel : Tool
         selected = reselect;
         OnPropertyChanged(nameof(Selected));
         BuildRows();
-        Summary = $"{world.LiveObjectCount:N0} objects, {world.Layers.Count} layers, {world.Models.Count:N0} models";
+        Summary = Tr($"{world.LiveObjectCount:N0} objects, {world.Layers.Count} layers, {world.Models.Count:N0} models");
         OnPropertyChanged(nameof(Summary));
     }
 
     public static string CategoryName(ObjectCategory c) => c switch
     {
-        ObjectCategory.Tree => "Trees",
-        ObjectCategory.Bush => "Bushes",
-        ObjectCategory.Rock => "Rocks",
-        ObjectCategory.Building => "Buildings",
-        ObjectCategory.Wall => "Walls and fences",
-        ObjectCategory.Road => "Road and runway parts",
-        ObjectCategory.Infrastructure => "Infrastructure",
-        ObjectCategory.Military => "Military",
-        _ => "Other",
+        ObjectCategory.Tree => Tr("Trees"),
+        ObjectCategory.Bush => Tr("Bushes"),
+        ObjectCategory.Rock => Tr("Rocks"),
+        ObjectCategory.Building => Tr("Buildings"),
+        ObjectCategory.Wall => Tr("Walls and fences"),
+        ObjectCategory.Road => Tr("Road and runway parts"),
+        ObjectCategory.Infrastructure => Tr("Infrastructure"),
+        ObjectCategory.Military => Tr("Military"),
+        _ => Tr("Other"),
     };
 }

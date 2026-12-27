@@ -23,7 +23,7 @@ public sealed partial class RoadProfileViewModel : Tool
     {
         this.session = session;
         Id = "RoadProfile";
-        Title = "Height profile";
+        Title = Tr("Height profile");
         session.RoadsChanged += Queue;
         session.RoadLineChanged += Queue;
         session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsRoads)) Queue(); };
@@ -34,7 +34,7 @@ public sealed partial class RoadProfileViewModel : Tool
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasProfile), nameof(ReadText))] private RoadProfile? profile;
     [ObservableProperty] private IReadOnlyList<ProfileMark> marks = [];
     public bool HasProfile => Profile is not null;
-    public string NothingText => session.Terrain is null ? "" : session.RoadList.Count == 0 ? "No roads yet." : "No road picked.";
+    public string NothingText => session.Terrain is null ? "" : session.RoadList.Count == 0 ? Tr("No roads yet.") : Tr("No road picked.");
 
     /// <summary>The station the mouse is over, or -1. The scene marks the place.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ReadText))] private int hover = -1;
@@ -45,10 +45,10 @@ public sealed partial class RoadProfileViewModel : Tool
         get
         {
             if (Profile is not { } p) return "";
-            if ((uint)Hover >= (uint)p.At.Length) return string.Create(Inv, $"{EditorSession.RoadLength(p.Length)}, {p.Steepest:0} % at the steepest");
+            if ((uint)Hover >= (uint)p.At.Length) return Tr($"{EditorSession.RoadLength(p.Length)}, {p.Steepest:0} % at the steepest");
             int a = Math.Max(0, Hover - 5), b = Math.Min(p.At.Length - 1, Hover + 5);
             float slope = p.At[b] > p.At[a] ? 100 * MathF.Abs(p.Height[b] - p.Height[a]) / (p.At[b] - p.At[a]) : 0;
-            return string.Create(Inv, $"{p.At[Hover]:#,0} m: road {p.Height[Hover]:0.0} m, ground {p.Ground[Hover]:0.0} m, {slope:0} %");
+            return Tr($"{p.At[Hover]:#,0} m: road {p.Height[Hover]:0.0} m, ground {p.Ground[Hover]:0.0} m, {slope:0} %");
         }
     }
 

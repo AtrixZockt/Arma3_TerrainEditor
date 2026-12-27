@@ -34,7 +34,7 @@ public sealed partial class PlaceViewModel : Tool
     {
         this.session = session;
         Id = "Place";
-        Title = "Place";
+        Title = Tr("Place");
         session.PlacesChanged += Refresh;
         session.PlaceNameWanted += () =>
         {
@@ -67,11 +67,11 @@ public sealed partial class PlaceViewModel : Tool
         set { if (!refreshing && CanBeNamed && value is not null && value != Name) session.NamePlace(value); }
     }
 
-    public string NameHint => session.SelectedSummit is not null ? "Name it" : "";
+    public string NameHint => session.SelectedSummit is not null ? Tr("Name it") : "";
 
     /// <summary>What is picked: its kind, or how high the summit is.</summary>
     public string About => P is { } p ? PlaceKind.Of(p.Type)?.Title ?? p.Type
-        : session.SelectedSummit is { } s ? $"Summit, {s.Height.ToString("0", Inv)} m" : "Next name";
+        : session.SelectedSummit is { } s ? Tr($"Summit, {s.Height.ToString("0", Inv)} m") : Tr("Next name");
 
     public IReadOnlyList<PlaceKindItem> Kinds { get; } = [.. PlaceKind.All.Select(k => new PlaceKindItem(k))];
 
@@ -83,19 +83,19 @@ public sealed partial class PlaceViewModel : Tool
     private static readonly IImmutableBrush Ink = Brush("#111111"), LocalInk = Brush("#80000000"), WaterInk = Brush("#A60064C8"), AirportInk = Brush("#40662F"), ViewInk = Brush("#C70010");
     private static IImmutableBrush Brush(string colour) => new ImmutableSolidColorBrush(Color.Parse(colour));
 
-    public string PreviewText => P is { } p ? p.Name : session.SelectedSummit is not null ? "Name it above" : PlaceKind.Of(session.PlaceKindInUse)?.Title ?? "";
+    public string PreviewText => P is { } p ? p.Name : session.SelectedSummit is not null ? Tr("Name it above") : PlaceKind.Of(session.PlaceKindInUse)?.Title ?? "";
     public double PreviewSize => session.PlaceKindInUse switch { "NameCityCapital" => 21, "NameCity" => 18, "NameVillage" or "NameLocal" or "NameMarine" or "Airport" => 15, _ => 12 };
     public IBrush PreviewInk => session.PlaceKindInUse switch { "NameLocal" => LocalInk, "NameMarine" => WaterInk, "Airport" => AirportInk, "ViewPoint" => ViewInk, _ => Ink };
     public bool PreviewDot => !session.PlaceKindInUse.StartsWith("Name", StringComparison.OrdinalIgnoreCase) && session.PlaceKindInUse != "Airport";
 
     // ---- Where, and how large ----
 
-    public string X { get => Text(P?.X); set => Number(value, v => session.ChangePlace(p => p with { X = v }, "Move")); }
-    public string Y { get => Text(P?.Z); set => Number(value, v => session.ChangePlace(p => p with { Z = v }, "Move")); }
+    public string X { get => Text(P?.X); set => Number(value, v => session.ChangePlace(p => p with { X = v }, Tr("Move"))); }
+    public string Y { get => Text(P?.Z); set => Number(value, v => session.ChangePlace(p => p with { Z = v }, Tr("Move"))); }
     public string Along { get => Text(P?.RadiusA); set => Number(value, v => session.ChangePlace(p => p with { RadiusA = v }, Resize)); }
     public string Across { get => Text(P?.RadiusB); set => Number(value, v => session.ChangePlace(p => p with { RadiusB = v }, Resize)); }
     public string Turned { get => Text(P?.Angle); set => Number(value, v => session.ChangePlace(p => p with { Angle = v }, Resize)); }
-    private const string Resize = "Change area of";
+    private static readonly string Resize = Tr("Change area of");
 
     private const double Least = 25, Most = 1000;
     private static double SliderOf(float? radius) => Math.Clamp(((radius ?? 0) - Least) / (Most - Least) * 100, 0, 100);
@@ -132,13 +132,13 @@ public sealed partial class PlaceViewModel : Tool
     // ---- The file ----
 
     public string FileTitle => session.NamesFile;
-    public string CountText => session.PlaceList.Count is var n && n == 1 ? "1 name" : $"{n.ToString("N0", Inv)} names";
+    public string CountText => session.PlaceList.Count is var n && n == 1 ? Tr("1 name") : Tr($"{n.ToString("N0", Inv)} names");
     public bool IsYours => session.NamesOwner == NamesOwner.User;
     public bool CanWrite => IsYours && session.UnwrittenPlaces > 0;
     public bool CanCopy => session.PlaceList.Count > 0;
-    public string FileText => session.UnwrittenPlaces is var n && n == 0 ? "nothing to write"
-        : (n == 1 ? "1 change not written yet" : $"{n.ToString("N0", Inv)} changes not written yet") + (IsYours ? "" : "; packing does it");
-    public string FileTip => IsYours ? "You wrote this file by hand. The editor writes into it only when you ask, and only the names that changed." : "The editor writes this file with the others for the game when the terrain is packed.";
+    public string FileText => session.UnwrittenPlaces is var n && n == 0 ? Tr("nothing to write")
+        : (n == 1 ? Tr("1 change not written yet") : Tr($"{n.ToString("N0", Inv)} changes not written yet")) + (IsYours ? "" : Tr("; packing does it"));
+    public string FileTip => IsYours ? Tr("You wrote this file by hand. The editor writes into it only when you ask, and only the names that changed.") : Tr("The editor writes this file with the others for the game when the terrain is packed.");
 
     [RelayCommand]
     private Task Write() => session.WriteNamesAsync();

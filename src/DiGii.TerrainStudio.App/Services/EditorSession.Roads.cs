@@ -151,7 +151,7 @@ public sealed partial class EditorSession
 
     public IReadOnlyDictionary<int, RoadType> RoadTypes => Terrain?.World.RoadTypes ?? StandardRoads.Types;
 
-    public RoadType RoadTypeOf(int id) => RoadTypes.GetValueOrDefault(id) ?? new RoadType(id, RoadType.UnknownWidth) { Name = $"Type {id}" };
+    public RoadType RoadTypeOf(int id) => RoadTypes.GetValueOrDefault(id) ?? new RoadType(id, RoadType.UnknownWidth) { Name = Tr($"Type {id}") };
 
     /// <summary>The kind a new road gets: the one drawn last, or another when this terrain does not have it.</summary>
     public int NewRoadType => RoadTypes.ContainsKey(RoadDefaults.Type) ? RoadDefaults.Type : RoadTypes.Count > 0 ? RoadTypes.Keys.Min() : RoadDefaults.Type;
@@ -159,11 +159,11 @@ public sealed partial class EditorSession
     /// <summary>Why the kinds of road cannot be changed here, or null.</summary>
     public string? RoadTypesProblem()
     {
-        if (Terrain is not { } t) return "No terrain open";
+        if (Terrain is not { } t) return Tr("No terrain open");
         if (AddonFolder is not { } folder) return null;
-        if (Path.Combine(folder, GameFiles.Config) is var config && File.Exists(config) && !Written.IsOurs(config)) return "The files of this terrain were written by hand. Change roadslib.cfg yourself; the editor reads it when the terrain is opened.";
+        if (Path.Combine(folder, GameFiles.Config) is var config && File.Exists(config) && !Written.IsOurs(config)) return Tr("The files of this terrain were written by hand. Change roadslib.cfg yourself; the editor reads it when the terrain is opened.");
         return RoadShapes.FileOf(t.World, t.Drive!) is { } shape && Path.Combine(Path.GetDirectoryName(shape)!, "roadslib.cfg") is var library && File.Exists(library) && !Written.IsOurs(library)
-            ? "roadslib.cfg was not written by this editor. Change it by hand; the editor reads it when the terrain is opened." : null;
+            ? Tr("roadslib.cfg was not written by this editor. Change it by hand; the editor reads it when the terrain is opened.") : null;
     }
 
     /// <summary>Adds a kind of road, or changes the one with its number.</summary>
@@ -172,7 +172,7 @@ public sealed partial class EditorSession
         if (Terrain is null || RoadTypesProblem() is not null) return;
         bool known = RoadTypes.ContainsKey(type.Id);
         var types = new Dictionary<int, RoadType>(RoadTypes) { [type.Id] = type };
-        RecordRoads(known ? "Change road type" : "Add road type", RoadList, types);
+        RecordRoads(known ? Tr("Change road type") : Tr("Add road type"), RoadList, types);
     }
 
     /// <summary>Asks for another kind of road, or what is to change about one.</summary>
@@ -291,7 +291,7 @@ public sealed partial class EditorSession
         if (changed.SameAs(road)) return;
         road = changed;
         bool first = roadStep is null;
-        roadStep = step ?? roadStep ?? "Change road " + road.Title;
+        roadStep = step ?? roadStep ?? Tr("Change road ") + road.Title;
         if (first) RaiseHistoryState();
         roadTimer ??= new DispatcherTimer(RoadPause, DispatcherPriority.Background, (_, _) => CommitRoad()) { IsEnabled = false };
         roadTimer.Stop();
@@ -334,10 +334,10 @@ public sealed partial class EditorSession
     {
         if (work is null) return;
         var parts = new List<string>();
-        if (work.Fitted) parts.Add("ground fitted");
-        if (work.Cleared > 0) parts.Add($"{work.Cleared.ToString("N0", Inv)} {(work.Cleared == 1 ? "plant or rock" : "plants and rocks")} cleared");
-        if (work.Kept > 0) parts.Add($"{work.Kept.ToString("N0", Inv)} stay in locked or hidden layers");
-        if (work.FullTiles > 0) parts.Add(work.FullTiles == 1 ? "1 tile has no room for the surface beside it" : $"{work.FullTiles} tiles have no room for the surface beside it");
+        if (work.Fitted) parts.Add(Tr("ground fitted"));
+        if (work.Cleared > 0) parts.Add(Tr($"{work.Cleared.ToString("N0", Inv)} {(work.Cleared == 1 ? Tr("plant or rock") : Tr("plants and rocks"))} cleared"));
+        if (work.Kept > 0) parts.Add(Tr($"{work.Kept.ToString("N0", Inv)} stay in locked or hidden layers"));
+        if (work.FullTiles > 0) parts.Add(work.FullTiles == 1 ? Tr("1 tile has no room for the surface beside it") : Tr($"{work.FullTiles} tiles have no room for the surface beside it"));
         RoadText = parts.Count == 0 ? "" : $"{name}: {string.Join(", ", parts)}";
     }
 
@@ -387,19 +387,19 @@ public sealed partial class EditorSession
     public void RemoveRoadPoint()
     {
         if (road is null || SelectedRoadPoint < 0) return;
-        if (road.Handles.Length <= 2) { RoadText = "A road keeps two points at least"; return; }
+        if (road.Handles.Length <= 2) { RoadText = Tr("A road keeps two points at least"); return; }
         int gone = SelectedRoadPoint;
         road = road.With([.. road.Handles[..gone], .. road.Handles[(gone + 1)..]]);
         SelectedRoadPoint = -1;
-        EndRoadLine("Remove road point");
+        EndRoadLine(Tr("Remove road point"));
     }
 
     public void DeleteRoad(int id)
     {
         CommitRoad();
         if (RoadList.FirstOrDefault(r => r.Id == id) is not { } gone) return;
-        RecordRoads("Delete road " + gone.Title, [.. RoadList.Where(r => r.Id != id)]);
-        RoadText = gone.Title + " deleted";
+        RecordRoads(Tr("Delete road ") + gone.Title, [.. RoadList.Where(r => r.Id != id)]);
+        RoadText = gone.Title + Tr(" deleted");
     }
 
     public void RenameRoad(int id, string name)
@@ -407,7 +407,7 @@ public sealed partial class EditorSession
         name = name.Trim();
         if (name.Length == 0) return;
         CommitRoad();
-        RecordRoads("Rename road", [.. RoadList.Select(r => r.Id == id ? r with { Name = name } : r)]);
+        RecordRoads(Tr("Rename road"), [.. RoadList.Select(r => r.Id == id ? r with { Name = name } : r)]);
     }
 
     /// <summary>Another kind for a road; its place in roads.shp's ORDER goes with it where it went by the kind.</summary>
@@ -420,11 +420,11 @@ public sealed partial class EditorSession
         var list = RoadList.ToList();
         int k = list.FindIndex(r => r.Id == id);
         if (k < 0) return false;
-        if (RoadLines.Cut(list[k], at, NewRoadId()) is not var (first, second)) { RoadText = "Too near the end of the road to cut it"; return false; }
+        if (RoadLines.Cut(list[k], at, NewRoadId()) is not var (first, second)) { RoadText = Tr("Too near the end of the road to cut it"); return false; }
         list[k] = first;
         list.Insert(k + 1, second with { Name = UniqueRoadName(first.Title) });
-        RecordRoads("Cut road " + first.Title, list);
-        RoadText = string.Create(Inv, $"{first.Title} is two roads now: {first.Length:0} m and {second.Length:0} m");
+        RecordRoads(Tr("Cut road ") + first.Title, list);
+        RoadText = Tr($"{first.Title} is two roads now: {first.Length:0} m and {second.Length:0} m");
         return true;
     }
 
@@ -432,9 +432,9 @@ public sealed partial class EditorSession
     public void FitRoadsAgain()
     {
         int n = RoadList.Count(r => r.Fit);
-        if (n == 0) { Warn("No road has the ground fitted to it."); return; }
-        RecordRoads("Fit the ground to the roads", RoadList, refit: true);
-        Info($"Fitted the ground to {n:N0} {(n == 1 ? "road" : "roads")}.");
+        if (n == 0) { Warn(Tr("No road has the ground fitted to it.")); return; }
+        RecordRoads(Tr("Fit the ground to the roads"), RoadList, refit: true);
+        Info(Tr($"Fitted the ground to {n:N0} {(n == 1 ? Tr("road") : Tr("roads"))}."));
     }
 
     private int NewRoadId() => RoadList.Select(r => r.Id).DefaultIfEmpty().Max() + 1;
@@ -476,8 +476,8 @@ public sealed partial class EditorSession
         RoadText = n switch
         {
             0 => "",
-            1 => "1 point",
-            _ => string.Create(Inv, $"{n} points, {LengthOf(RoadCurve.Through(roadDrawing)):#,0} m"),
+            1 => Tr("1 point"),
+            _ => Tr($"{n} points, {LengthOf(RoadCurve.Through(roadDrawing)):#,0} m"),
         };
         RoadLineChanged?.Invoke();
     }
@@ -488,7 +488,7 @@ public sealed partial class EditorSession
     public bool FinishRoad()
     {
         if (RoadTool != RoadTool.Draw || roadDrawing.Count == 0) return false;
-        if (roadDrawing.Count < 2) { RoadText = "It takes two points at least"; return false; }
+        if (roadDrawing.Count < 2) { RoadText = Tr("It takes two points at least"); return false; }
         AddRoad([.. roadDrawing]);
         return true;
     }
@@ -505,7 +505,7 @@ public sealed partial class EditorSession
             Fit = d.Fit, Bed = d.Bed, Clear = d.Clear,
         };
         RoadTool = RoadTool.Edit; // drops what was drawn
-        var work = RecordRoads("Draw road", [.. RoadList, added]);
+        var work = RecordRoads(Tr("Draw road"), [.. RoadList, added]);
         SelectRoad(added.Id);
         Tell(added.Name, work);
         return SelectedRoad;
@@ -518,7 +518,7 @@ public sealed partial class EditorSession
     {
         if (RoadTool != RoadTool.Way) return;
         SetWayEnd(WayFrom is null, at, reach);
-        if (WayTo is null) RoadText = "Now click where the road is to go";
+        if (WayTo is null) RoadText = Tr("Now click where the road is to go");
         else FindWay();
     }
 
@@ -537,7 +537,7 @@ public sealed partial class EditorSession
     {
         wayStop?.Cancel();
         if (Terrain is not { } t || WayFrom is not { } from || WayTo is not { } to) return;
-        if (Vector2.Distance(from, to) < 20) { (Way, RoadText) = (null, "The two ends are too close together"); RoadLineChanged?.Invoke(); return; }
+        if (Vector2.Distance(from, to) < 20) { (Way, RoadText) = (null, Tr("The two ends are too close together")); RoadLineChanged?.Invoke(); return; }
         var stop = (wayStop = new CancellationTokenSource()).Token;
         var h = GroundWithoutRoads!;
         float steepest = RoadDefaults.Steepest;
@@ -563,7 +563,7 @@ public sealed partial class EditorSession
             return built.Contains((x, z)) || built.Contains((x + 1, z)) || built.Contains((x, z + 1)) || built.Contains((x + 1, z + 1));
         }
 
-        RoadText = "Looking for a way…";
+        RoadText = Tr("Looking for a way…");
         WaySearch = Search();
         async Task Search()
         {
@@ -572,11 +572,11 @@ public sealed partial class EditorSession
             catch (OperationCanceledException) { return; }
             if (stop.IsCancellationRequested || Terrain != t) return;
             Way = found;
-            if (found is null) RoadText = string.Create(Inv, $"No way found up to {steepest:0.#} %. Allow more, or set the ends elsewhere");
+            if (found is null) RoadText = Tr($"No way found up to {steepest:0.#} %. Allow more, or set the ends elsewhere");
             else
             {
                 var straight = RoadBed.Profile(h, [from, to], new BedSettings(), fit: false);
-                RoadText = string.Create(Inv, $"Found a way of {LengthOf(RoadCurve.Through(found)):#,0} m; straight on it would be {straight.Length:#,0} m at {straight.GroundSteepest:0} %");
+                RoadText = Tr($"Found a way of {LengthOf(RoadCurve.Through(found)):#,0} m; straight on it would be {straight.Length:#,0} m at {straight.GroundSteepest:0} %");
             }
             RoadLineChanged?.Invoke();
         }
@@ -663,15 +663,15 @@ public sealed partial class EditorSession
         }
         if (File.Exists(shape) && !Written.IsOurs(shape))
         {
-            var answer = Dialogs is { } d ? await d.ChooseAsync("Roads", $"{shape} was not written by this editor, but perhaps by Terrain Builder.\n\nWrite the roads as they are here over it? The files there are copied first.", "Write the roads", "Leave the file") : false;
+            var answer = Dialogs is { } d ? await d.ChooseAsync(Tr("Roads"), Tr($"{shape} was not written by this editor, but perhaps by Terrain Builder.\n\nWrite the roads as they are here over it? The files there are copied first."), Tr("Write the roads"), Tr("Leave the file")) : false;
             if (answer is null) return RoadsWritten.Cancelled;
             if (answer == false) return RoadsWritten.Left;
         }
         var kept = await Task.Run(() => RoadShapes.Write(shape, list, frame.Easting, frame.Northing, BackupFolder, Settings.BackupsKept));
         foreach (var end in (string[])[".shp", ".shx", ".dbf"]) Written.Note(Path.ChangeExtension(shape, end));
         world.RoadsPrint = RoadShapes.Print(shape);
-        say($"Wrote {shape}: {list.Count:N0} roads");
-        if (kept is not null) say("The files before are kept in " + kept);
+        say(Tr($"Wrote {shape}: {list.Count:N0} roads"));
+        if (kept is not null) say(Tr("The files before are kept in ") + kept);
         return RoadsWritten.Written;
     }
 
@@ -692,7 +692,7 @@ public sealed partial class EditorSession
         try { return await WriteRoadsAsync(new(t.World, shape), Info) != RoadsWritten.Cancelled; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Error("Could not write the roads: " + e.Message);
+            Error(Tr("Could not write the roads: ") + e.Message);
             return true;
         }
     }

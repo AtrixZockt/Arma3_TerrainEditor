@@ -22,9 +22,9 @@ public sealed partial class FindViewModel : Tool
     {
         this.session = session;
         Id = "Find";
-        Title = "Find";
+        Title = Tr("Find");
         Saved = new SavedListViewModel(session, new Searches(session));
-        Models = new ModelListViewModel("Click: only these");
+        Models = new ModelListViewModel(Tr("Click: only these"));
         Models.PickedChanged += () => session.FoundModel = Models.Picked;
         session.FoundChanged += Refresh;
         session.SurfacesChanged += Refresh;
@@ -62,7 +62,7 @@ public sealed partial class FindViewModel : Tool
     internal static ObjectCategory? KindAt(int index) => index > 0 ? Kinds[index - 1] : null;
     internal static int IndexOf(ObjectCategory? kind) => kind is { } k ? Array.IndexOf(Kinds, k) + 1 : 0;
 
-    public static IReadOnlyList<string> KindNames { get; } = [.. Kinds.Select(HierarchyViewModel.CategoryName).Prepend("Any")];
+    public static IReadOnlyList<string> KindNames { get; } = [.. Kinds.Select(HierarchyViewModel.CategoryName).Prepend(Tr("Any"))];
     public int KindIndex { get => IndexOf(Q.Kind); set { if (value >= 0) Set(Q with { Kind = KindAt(value) }); } }
     public bool KindChanged => Q.Kind is not null;
 
@@ -70,7 +70,7 @@ public sealed partial class FindViewModel : Tool
     public int LayerIndex { get => IndexIn(Layers, Q.Layer); set => Choose(Layers, value, n => Q with { Layer = n }); }
     public bool LayerChanged => Q.Layer is not null;
 
-    public static IReadOnlyList<string> ByNames { get; } = ["Hand or tool", "Hand", "Zone or line"];
+    public static IReadOnlyList<string> ByNames { get; } = [Tr("Hand or tool"), Tr("Hand"), Tr("Zone or line")];
     public int ByIndex { get => (int)Q.By; set { if (value >= 0) Set(Q with { By = (PlacedBy)value }); } }
     public bool ByChanged => Q.By != PlacedBy.Any;
 
@@ -120,7 +120,7 @@ public sealed partial class FindViewModel : Tool
     public string AboveMax { get => Open(Q.AboveMax); set => Limit(value, v => Q with { AboveMax = v }); }
 
     /// <summary>What the folded section asks for.</summary>
-    public string HowNote => BySize && ByAbove ? "size, above ground" : BySize ? "size" : ByAbove ? "above ground" : "";
+    public string HowNote => BySize && ByAbove ? Tr("size, above ground") : BySize ? Tr("size") : ByAbove ? Tr("above ground") : "";
 
     /// <summary>How they stand is folded away at first.</summary>
     [ObservableProperty] private bool howIsOpen;
@@ -128,10 +128,10 @@ public sealed partial class FindViewModel : Tool
     // ---- What was found ----
 
     public string CountText => Q.AsksNothing || session.FindWaitsForSurfaces ? "" : $"{session.Found.Count:N0}";
-    public string? Nothing => Q.AsksNothing ? "Choose what to look for" : session.FindWaitsForSurfaces ? "Reading the surfaces of the ground…" : session.Found.Count == 0 ? "Nothing fits" : null;
+    public string? Nothing => Q.AsksNothing ? Tr("Choose what to look for") : session.FindWaitsForSurfaces ? Tr("Reading the surfaces of the ground…") : session.Found.Count == 0 ? Tr("Nothing fits") : null;
     public bool HasNone => Nothing is not null;
     public bool HasFound => session.FoundTaken.Count > 0;
-    public string SelectText => HasFound ? $"Select {session.FoundTaken.Count:N0}" : "Select";
+    public string SelectText => HasFound ? Tr($"Select {session.FoundTaken.Count:N0}") : Tr("Select");
 
     [RelayCommand] private void Take() => session.TakeFound(SelectMode.Replace);
     [RelayCommand] private void Add() => session.TakeFound(SelectMode.Add);
@@ -207,11 +207,11 @@ public sealed partial class FindViewModel : Tool
         {
             var world = session.Terrain?.World;
             if (Q.SlopeMin > 0 && Q.SlopeMin != slopeUsed) slope = slopeUsed = Q.SlopeMin;
-            List(Layers, "All layers", world?.Layers.Select(l => l.Name) ?? [], Q.Layer);
-            List(Areas, "Whole terrain", world?.Zones.Select(z => z.Name) ?? [], Q.Zone);
+            List(Layers, Tr("All layers"), world?.Layers.Select(l => l.Name) ?? [], Q.Layer);
+            List(Areas, Tr("Whole terrain"), world?.Zones.Select(z => z.Name) ?? [], Q.Zone);
             var ids = world?.Mask?.Surfaces.Select(s => s.Name).ToList() ?? [];
             if (Q.Surface is { } wanted && !ids.Contains(wanted, StringComparer.OrdinalIgnoreCase)) ids.Add(wanted);
-            var names = ids.Select(i => world?.Mask is { } mask ? EditorSession.Nice(i, mask) : i).Prepend("Any").ToList();
+            var names = ids.Select(i => world?.Mask is { } mask ? EditorSession.Nice(i, mask) : i).Prepend(Tr("Any")).ToList();
             surfaceIds = ids;
             if (!names.SequenceEqual(Surfaces))
             {
@@ -228,8 +228,8 @@ public sealed partial class FindViewModel : Tool
 
     private sealed class Searches(EditorSession session) : ISavedSettings
     {
-        public string Kind => "search";
-        public string Example => "Lamps by the harbour";
+        public string Kind => Tr("search");
+        public string Example => Tr("Lamps by the harbour");
         public IEnumerable<string> Names => session.Settings.Searches.Select(s => s.Name);
         public string Current => session.Settings.Search.Name;
         public bool HasChanges => session.FindSearch(Current) is { } saved ? saved.Query != session.Query : HasContent;

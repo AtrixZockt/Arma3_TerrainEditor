@@ -263,7 +263,7 @@ public sealed partial class TerrainViewport : Control
             if (started != attachment) return; // hidden again meanwhile
             if (interop is null || !interop.SupportedImageHandleTypes.Contains(KnownPlatformGraphicsExternalImageHandleTypes.D3D11TextureGlobalSharedHandle))
             {
-                s.Error("This graphics setup cannot show Direct3D 11 images in the window (no shared-texture support).");
+                s.Error(Tr("This graphics setup cannot show Direct3D 11 images in the window (no shared-texture support)."));
                 s.IsLoading = false;
                 return;
             }
@@ -279,7 +279,7 @@ public sealed partial class TerrainViewport : Control
         }
         catch (Exception ex)
         {
-            s.Error((IsMap ? "The map" : "3D view") + " could not start: " + ex.Message);
+            s.Error((IsMap ? Tr("The map") : Tr("3D view")) + Tr(" could not start: ") + ex.Message);
             s.IsLoading = false;
         }
     }
@@ -549,9 +549,9 @@ public sealed partial class TerrainViewport : Control
         {
             var objects = scene?.Objects;
             int waiting = objects?.Models.Waiting ?? 0;
-            s.StatsText = waiting > 0 ? $"loading {waiting} models" : $"{statsGpuMs / statsFrames:0.0} ms";
-            s.StatsTip = $"{statsGpuMs / statsFrames:0.0} ms to draw a frame, {objects?.LastDrawn ?? 0:N0} objects in view\n{s.GpuText}";
-            if (!IsMap) s.FrameText = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{statsGpuMs / statsFrames:0.0} ms a frame, {objects?.LastDrawn ?? 0:N0} objects in view, {s.Shared.GpuBytes / 1e6:N0} MB on the graphics card");
+            s.StatsText = waiting > 0 ? Tr($"loading {waiting} models") : $"{statsGpuMs / statsFrames:0.0} ms";
+            s.StatsTip = Tr($"{statsGpuMs / statsFrames:0.0} ms to draw a frame, {objects?.LastDrawn ?? 0:N0} objects in view\n{s.GpuText}");
+            if (!IsMap) s.FrameText = Tr($"{statsGpuMs / statsFrames:0.0} ms a frame, {objects?.LastDrawn ?? 0:N0} objects in view, {s.Shared.GpuBytes / 1e6:N0} MB on the graphics card");
             statsTimer = 0;
             statsFrames = 0;
             statsGpuMs = 0;

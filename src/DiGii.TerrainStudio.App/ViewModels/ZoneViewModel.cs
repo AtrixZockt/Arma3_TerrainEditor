@@ -52,15 +52,15 @@ public sealed partial class ZoneViewModel : Tool
         {
             if (Zone is not { } z || value.Trim() is not { Length: > 0 } name || name == z.Name) { OnPropertyChanged(); return; }
             z.Name = name;
-            session.ZoneEdited("Rename zone");
+            session.ZoneEdited(Tr("Rename zone"));
             session.CommitZone();
         }
     }
 
     private int objects;
     public bool HasObjects => objects > 0;
-    public string Facts => Zone is not { } z ? "" : EditorSession.AreaText(z.Area) + (z.KeepClear ? "" : $", {objects.ToString("N0", Inv)} objects");
-    public string FillText => HasObjects ? "Fill again" : "Fill";
+    public string Facts => Zone is not { } z ? "" : EditorSession.AreaText(z.Area) + (z.KeepClear ? "" : Tr($", {objects.ToString("N0", Inv)} objects"));
+    public string FillText => HasObjects ? Tr("Fill again") : Tr("Fill");
 
     /// <summary>The recipe in use and the saved ones.</summary>
     public SavedListViewModel Recipe { get; }
@@ -116,7 +116,7 @@ public sealed partial class ZoneViewModel : Tool
         if (Zone is not { } z) return;
         int id = z.Recipe.NewLayerId();
         foreach (var l in Layers) l.IsOpen = false;
-        z.Recipe.Layers.Add(new ZoneLayer { Id = id, Name = FreeName("Layer " + id) });
+        z.Recipe.Layers.Add(new ZoneLayer { Id = id, Name = FreeName(Tr("Layer ") + id) });
         LayersEdited(id);
     }
 
@@ -131,7 +131,7 @@ public sealed partial class ZoneViewModel : Tool
     internal async Task RenameLayer(ZoneLayerViewModel row)
     {
         if (session.Dialogs is null) return;
-        var name = (await session.Dialogs.AskTextAsync("Rename layer", "Name, for example \"Trees\"", row.Name))?.Trim();
+        var name = (await session.Dialogs.AskTextAsync(Tr("Rename layer"), Tr("Name, for example \"Trees\""), row.Name))?.Trim();
         if (string.IsNullOrEmpty(name) || name == row.Name || Zone?.Recipe.Layers.FirstOrDefault(l => l.Id == row.Id) is not { } layer) return;
         layer.Into ??= session.ZoneTarget(layer) >= 0 ? layer.Name : null; // its objects stay in the layer they are in
         layer.Name = name;
@@ -179,7 +179,7 @@ public sealed partial class ZoneViewModel : Tool
     {
         if (Zone is not { } z) return;
         if (EditorSession.ZoneEstimate(z) is > MostWithoutAsking and var many && session.Dialogs is { } dialogs &&
-            !await dialogs.ConfirmAsync("Fill zone", $"{z.Name} gets about {many.ToString("N0", Inv)} objects. That takes a while and makes the terrain heavier.", "Fill")) return;
+            !await dialogs.ConfirmAsync(Tr("Fill zone"), Tr($"{z.Name} gets about {many.ToString("N0", Inv)} objects. That takes a while and makes the terrain heavier."), Tr("Fill"))) return;
         session.FillZone();
     }
 
@@ -241,16 +241,16 @@ public sealed partial class ZoneViewModel : Tool
     /// <summary>The saved recipes as the list above the layers uses them.</summary>
     private sealed class Recipes(EditorSession session) : ISavedSettings
     {
-        public string Kind => "recipe";
-        public string Example => "Pine forest";
+        public string Kind => Tr("recipe");
+        public string Example => Tr("Pine forest");
         public IEnumerable<string> Names => session.Settings.Recipes.Select(r => r.Name);
         public string Current => session.SelectedZone?.Recipe.Name ?? "";
         public bool HasChanges => session.SelectedZone is { } z && (session.SavedRecipe is { } saved ? !z.Recipe.SameAs(saved) : HasContent);
         public bool HasContent => session.SelectedZone?.Recipe.Layers.Any(l => l.Fill.Items.Count > 0) == true;
         public bool CanUndo => true;
-        public void Load(string name) { if (session.FindRecipe(name) is { } saved) session.UseRecipe(saved, "Use recipe " + name); }
+        public void Load(string name) { if (session.FindRecipe(name) is { } saved) session.UseRecipe(saved, Tr("Use recipe ") + name); }
         public void SaveAs(string name) => session.SaveRecipeAs(name);
-        public void New() => session.UseRecipe(new ZoneRecipe { Layers = [new ZoneLayer { Id = 1, Name = "Trees" }] }, "New recipe");
+        public void New() => session.UseRecipe(new ZoneRecipe { Layers = [new ZoneLayer { Id = 1, Name = Tr("Trees") }] }, Tr("New recipe"));
         public void Delete(string name) => session.DeleteRecipe(name);
     }
 }
@@ -287,7 +287,7 @@ public sealed partial class ZoneLayerViewModel : ObservableObject
 
     public string Name => Layer.Name;
     public bool Enabled { get => Layer.Enabled; set { if (value != Layer.Enabled) Set(l => l.Enabled = value); } }
-    public string Note => !Enabled ? "off" : count.ToString("N0", CultureInfo.InvariantCulture);
+    public string Note => !Enabled ? Tr("off") : count.ToString("N0", CultureInfo.InvariantCulture);
 
     /// <summary>The map symbol of what it holds most of.</summary>
     public MapSymbol Symbol => Layer.Fill.Items.GroupBy(i => HierarchyViewModel.SymbolOf(ModelLibrary.Classify(i.Path))).MaxBy(g => g.Sum(i => i.Share))?.Key ?? MapSymbol.Layer;
@@ -333,8 +333,8 @@ public sealed partial class ZoneLayerViewModel : ObservableObject
         {
             string text = Scatter.WhereText;
             if (Layer.EdgeFrom <= 0 && Layer.EdgeTo <= 0) return text;
-            string edge = Layer.EdgeTo > 0 ? $"{EdgeFrom} to {EdgeTo} m from the edge" : $"{EdgeFrom} m from the edge";
-            return text == "Everywhere" ? char.ToUpperInvariant(edge[0]) + edge[1..] : $"{edge}, {char.ToLowerInvariant(text[0])}{text[1..]}";
+            string edge = Layer.EdgeTo > 0 ? Tr($"{EdgeFrom} to {EdgeTo} m from the edge") : Tr($"{EdgeFrom} m from the edge");
+            return text == Tr("Everywhere") ? char.ToUpperInvariant(edge[0]) + edge[1..] : $"{edge}, {Texts.LowerFirst(text)}";
         }
     }
 
@@ -362,9 +362,9 @@ public sealed partial class ZoneLayerViewModel : ObservableObject
 
     private void RefreshInto()
     {
-        var names = session.Terrain?.World.Layers.Select(l => l.Name + (l.Locked ? "  (locked)" : l.Visible ? "" : "  (hidden)")).ToList() ?? [];
+        var names = session.Terrain?.World.Layers.Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)"))).ToList() ?? [];
         intoIsNew = session.ZoneTarget(Layer) < 0;
-        if (intoIsNew) names.Insert(0, $"{Layer.Into ?? Layer.Name}  (new)");
+        if (intoIsNew) names.Insert(0, Tr($"{Layer.Into ?? Layer.Name}  (new)"));
         if (!names.SequenceEqual(IntoLayers))
         {
             fillingInto = true;

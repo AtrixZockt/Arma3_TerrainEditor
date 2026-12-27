@@ -118,7 +118,7 @@ public static class TerrainGenerator
         for (int step = 0; ; n *= 2, step++)
         {
             cancel.ThrowIfCancellationRequested();
-            progress?.Report(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Letting rivers cut valleys: {n} × {n}"));
+            progress?.Report(Tr($"Letting rivers cut valleys: {n} × {n}"));
             land = shape.LandOn(n);
             var (rise, soft) = shape.Rise(n, land);
             var next = new float[n * n];
@@ -138,7 +138,7 @@ public static class TerrainGenerator
             if (step == 1 && s.Airfield) site = LevelPlace(h, land, n, size, shape.Wide, Metres(h, land, s.Highest - low));
             if (n >= finest) break;
         }
-        progress?.Report("Shaping the coast");
+        progress?.Report(Tr("Shaping the coast"));
         if (s.ValleyFloors) Floors(h, land, n, unit / n, Metres(h, land, s.Highest - low));
         return Finish(s, h, land, n, gridSize, cellSize, size, shape.Wide, site, cancel);
     }

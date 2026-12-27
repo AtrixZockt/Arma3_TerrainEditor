@@ -258,7 +258,7 @@ public sealed class ModelThumbnails : IDisposable
         renderer = null;
         GpuDevice gpu;
         try { gpu = GpuDevice.Create(); }
-        catch (Exception e) { throw new ThumbnailDeviceException($"Model thumbnails are off: no Direct3D 11 device ({e.Message})."); }
+        catch (Exception e) { throw new ThumbnailDeviceException(Tr($"Model thumbnails are off: no Direct3D 11 device ({e.Message}).")); }
         renderer = new ThumbnailRenderer(gpu, assetsFor(current), Size, ownsDevice: true);
         rendererRoot = current.Root;
         return renderer;

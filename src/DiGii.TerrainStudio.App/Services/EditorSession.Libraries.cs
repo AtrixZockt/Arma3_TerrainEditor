@@ -64,7 +64,7 @@ public sealed partial class EditorSession
 
     private void ChangeLibrary(string what, TemplateLibrary changed) => History!.Do(ChangeLibraries.Set(what, Terrain!.World, changed));
 
-    private static string TemplateCount(int n) => n == 1 ? "1 template" : $"{n:N0} templates";
+    private static string TemplateCount(int n) => n == 1 ? Tr("1 template") : Tr($"{n:N0} templates");
 
     // ---- Whole libraries ----
 
@@ -78,12 +78,12 @@ public sealed partial class EditorSession
     public async Task<TemplateLibrary?> NewLibraryAsync()
     {
         if (Terrain is not { } t || Dialogs is not { } d || History is null) return null;
-        var name = (await d.AskTextAsync("New template library", "Name of the library", FreeLibraryName("library")))?.Trim();
+        var name = (await d.AskTextAsync(Tr("New template library"), Tr("Name of the library"), FreeLibraryName(Tr("library"))))?.Trim();
         if (string.IsNullOrEmpty(name) || Terrain != t) return null;
-        if (FreeLibraryName(name) != name) { Warn($"There is a library {name} already."); return null; }
+        if (FreeLibraryName(name) != name) { Warn(Tr($"There is a library {name} already.")); return null; }
         var library = new TemplateLibrary { Name = name };
-        ChangeLibrary($"New library {name}", library);
-        Info($"New template library {name}. Add models from the Assets panel by dragging them onto it, or a whole folder with a right click.");
+        ChangeLibrary(Tr($"New library {name}"), library);
+        Info(Tr($"New template library {name}. Add models from the Assets panel by dragging them onto it, or a whole folder with a right click."));
         ShowTemplate(library);
         return library;
     }
@@ -92,7 +92,7 @@ public sealed partial class EditorSession
     public async Task LoadLibrariesAsync()
     {
         if (Terrain is not { } t || Dialogs is not { } d || History is null) return;
-        var files = await d.OpenFilesAsync("Load template libraries", "Terrain Builder template library", ["*.tml"]);
+        var files = await d.OpenFilesAsync(Tr("Load template libraries"), Tr("Terrain Builder template library"), ["*.tml"]);
         if (files.Count == 0 || Terrain != t) return;
         var world = t.World;
         var before = world.Libraries.ToArray();
@@ -103,35 +103,35 @@ public sealed partial class EditorSession
         {
             int k = after.FindIndex(l => string.Equals(l.Path, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase));
             if (k >= 0 && LibraryStore.IsChanged(world, after[k]) &&
-                !await d.ConfirmAsync("Load template libraries", $"{after[k].Name} is loaded already and was changed here. Read {Path.GetFileName(file)} again and drop those changes?", "Read again")) continue;
+                !await d.ConfirmAsync(Tr("Load template libraries"), Tr($"{after[k].Name} is loaded already and was changed here. Read {Path.GetFileName(file)} again and drop those changes?"), Tr("Read again"))) continue;
             try
             {
                 var library = LibraryStore.Load(world, file);
                 if (k < 0) after.Add(library);
-                else if (LibraryStore.Fingerprint(after[k]) == LibraryStore.Fingerprint(library)) { Info($"{library.Name} is loaded already."); show ??= after[k]; continue; }
+                else if (LibraryStore.Fingerprint(after[k]) == LibraryStore.Fingerprint(library)) { Info(Tr($"{library.Name} is loaded already.")); show ??= after[k]; continue; }
                 else after[k] = library = after[k].WithContentOf(library);
                 show ??= library;
                 read++;
-                Info($"Loaded the library {library.Name} with {TemplateCount(library.Templates.Count)} from {file}");
+                Info(Tr($"Loaded the library {library.Name} with {TemplateCount(library.Templates.Count)} from {file}"));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Xml.XmlException or FormatException)
             {
-                Error($"Could not read {Path.GetFileName(file)}: {e.Message}");
+                Error(Tr($"Could not read {Path.GetFileName(file)}: {e.Message}"));
             }
         }
-        if (read > 0) History.Do(new ChangeLibraries(read == 1 ? $"Load library {show!.Name}" : $"Load {read} libraries", before, after));
+        if (read > 0) History.Do(new ChangeLibraries(read == 1 ? Tr($"Load library {show!.Name}") : Tr($"Load {read} libraries"), before, after));
         if (show is not null) ShowTemplate(show);
     }
 
     public async Task RenameLibraryAsync(TemplateLibrary library)
     {
         if (Current(library) is not { } old || Dialogs is not { } d) return;
-        var name = (await d.AskTextAsync("Rename library", "Name of the library. Its file keeps its name.", old.Name))?.Trim();
+        var name = (await d.AskTextAsync(Tr("Rename library"), Tr("Name of the library. Its file keeps its name."), old.Name))?.Trim();
         if (string.IsNullOrEmpty(name) || name == old.Name || Current(library) is not { } now) return;
-        if (!string.Equals(name, now.Name, StringComparison.OrdinalIgnoreCase) && FreeLibraryName(name) != name) { Warn($"There is a library {name} already."); return; }
+        if (!string.Equals(name, now.Name, StringComparison.OrdinalIgnoreCase) && FreeLibraryName(name) != name) { Warn(Tr($"There is a library {name} already.")); return; }
         var changed = now.Copy();
         changed.Name = name;
-        ChangeLibrary($"Rename library {now.Name}", changed);
+        ChangeLibrary(Tr($"Rename library {now.Name}"), changed);
     }
 
     /// <summary>Takes a library out of the terrain. Its file and the objects stay.</summary>
@@ -140,7 +140,7 @@ public sealed partial class EditorSession
         if (Current(library) is not { } now || History is null) return;
         bool unsaved = LibraryStore.IsChanged(Terrain!.World, now) && now.Templates.Count > 0;
         History.Do(ChangeLibraries.Remove(Terrain.World, now));
-        Info($"Took the library {now.Name} out of the terrain. Objects placed with it stay{(now.Path is { } file ? $", and so does {file}" : "")}.{(unsaved ? " It had changes that are in no file: Ctrl+Z brings it back." : "")}");
+        Info(Tr($"Took the library {now.Name} out of the terrain. Objects placed with it stay{(now.Path is { } file ? Tr($", and so does {file}") : "")}.{(unsaved ? Tr(" It had changes that are in no file: Ctrl+Z brings it back.") : "")}"));
     }
 
     public void MoveLibrary(TemplateLibrary library, int by)
@@ -161,12 +161,12 @@ public sealed partial class EditorSession
         {
             var folder = Path.GetDirectoryName(path ?? world.Libraries.Select(l => l.Path).FirstOrDefault(p => p is not null) ?? ProjectPath ?? DefaultProjectFile(world.Name));
             var file = string.Join("_", now.Name.Split(Path.GetInvalidFileNameChars())) + ".tml";
-            path = await d.SaveFileAsync("Save template library", path ?? Path.Combine(folder ?? "", file), "Terrain Builder template library", "*.tml");
+            path = await d.SaveFileAsync(Tr("Save template library"), path ?? Path.Combine(folder ?? "", file), Tr("Terrain Builder template library"), "*.tml");
             if (path is null || Terrain != t) return false;
             path = Path.GetFullPath(path);
             if (world.Libraries.Find(l => l.Key != now.Key && string.Equals(l.Path, path, StringComparison.OrdinalIgnoreCase)) is { } other)
             {
-                Warn($"{Path.GetFileName(path)} is the file of the library {other.Name}. Save {now.Name} under another name.");
+                Warn(Tr($"{Path.GetFileName(path)} is the file of the library {other.Name}. Save {now.Name} under another name."));
                 return false;
             }
         }
@@ -174,10 +174,10 @@ public sealed partial class EditorSession
         var onDisk = LibraryStore.OnDisk(path);
         bool own = string.Equals(path, now.Path, StringComparison.OrdinalIgnoreCase);
         if (own && LibraryStore.ChangedOutside(world, onDisk) &&
-            !await d.ConfirmAsync("Save library", $"Another program changed {name} since it was read here. Write over that version? A copy of it is kept with the backups.", "Save")) return false;
+            !await d.ConfirmAsync(Tr("Save library"), Tr($"Another program changed {name} since it was read here. Write over that version? A copy of it is kept with the backups."), Tr("Save"))) return false;
         var lost = own ? LibraryStore.NamesLost(world, now, onDisk) : [];
-        if (lost.Count > 0 && !await d.ConfirmAsync("Save library",
-                $"{(lost.Count == 1 ? "A template in use" : $"{lost.Count} templates in use")} will be gone from {name}: {string.Join(", ", lost.Take(6))}{(lost.Count > 6 ? ", …" : "")}.\n\nHere the objects stay. But Terrain Builder finds its objects by the template's name: a project of it that uses this file loses them.", "Save")) return false;
+        if (lost.Count > 0 && !await d.ConfirmAsync(Tr("Save library"),
+                Tr($"{(lost.Count == 1 ? Tr("A template in use") : Tr($"{lost.Count} templates in use"))} will be gone from {name}: {string.Join(", ", lost.Take(6))}{(lost.Count > 6 ? ", …" : "")}.\n\nHere the objects stay. But Terrain Builder finds its objects by the template's name: a project of it that uses this file loses them."), Tr("Save"))) return false;
         try
         {
             var backup = LibraryStore.Save(world, now, path, Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "backups"), Settings.BackupsKept);
@@ -187,13 +187,13 @@ public sealed partial class EditorSession
                 History?.MarkChanged(); // the project names the file
                 RaiseHistoryState();
             }
-            Info($"Saved the library {now.Name} with {TemplateCount(now.Templates.Count)} to {path}{(backup is null ? "" : $". What was there before is kept as {backup}")}");
+            Info(Tr($"Saved the library {now.Name} with {TemplateCount(now.Templates.Count)} to {path}{(backup is null ? "" : Tr($". What was there before is kept as {backup}"))}"));
             LibrariesChanged?.Invoke();
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            Error($"Could not save {name}: {e.Message}");
+            Error(Tr($"Could not save {name}: {e.Message}"));
             return false;
         }
     }
@@ -208,7 +208,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || Current(library) is null) return 0;
         var drive = t.Drive;
-        if (items.Count > 50) Info($"Reading {items.Count:N0} models…");
+        if (items.Count > 50) Info(Tr($"Reading {items.Count:N0} models…"));
         var made = await Task.Run(() => items.Select(i => i.Template ?? TemplateMaker.Make(i.Path, library, drive)).ToList());
         if (Terrain != t || Current(library) is not { } now) return 0;
 
@@ -224,11 +224,11 @@ public sealed partial class EditorSession
             changed.Templates.Add(added[^1]);
         }
         int left = items.Count - added.Count;
-        if (added.Count == 0) { Info($"{(items.Count == 1 ? "It is" : "They are")} in {now.Name} already."); return 0; }
-        ChangeLibrary($"Add {TemplateCount(added.Count)} to {now.Name}", changed);
-        Info($"Added {TemplateCount(added.Count)} to {now.Name}{(left > 0 ? $"; {left:N0} were in it already" : "")}.");
+        if (added.Count == 0) { Info(Tr($"{(items.Count == 1 ? Tr("It is") : Tr("They are"))} in {now.Name} already.")); return 0; }
+        ChangeLibrary(Tr($"Add {TemplateCount(added.Count)} to {now.Name}"), changed);
+        Info(Tr($"Added {TemplateCount(added.Count)} to {now.Name}{(left > 0 ? Tr($"; {left:N0} were in it already") : "")}."));
         int unread = added.Count(a => a.KnownCenter is null);
-        if (unread > 0) Warn($"{(unread == 1 ? "One model" : $"{unread:N0} models")} could not be read, so the size is missing in {(unread == 1 ? "its template" : "their templates")}.");
+        if (unread > 0) Warn(Tr($"{(unread == 1 ? Tr("One model") : Tr($"{unread:N0} models"))} could not be read, so the size is missing in {(unread == 1 ? Tr("its template") : Tr("their templates"))}."));
         return added.Count;
     }
 
@@ -236,21 +236,21 @@ public sealed partial class EditorSession
     public async Task AddModelFolderAsync(TemplateLibrary? into)
     {
         if (Terrain is not { } t || Dialogs is not { } d || History is null) return;
-        if (t.Drive is not { } drive) { Warn("There is no project drive to take models from."); return; }
-        var folder = await d.OpenFolderAsync($"Folder with models on the project drive {drive.Root}");
+        if (t.Drive is not { } drive) { Warn(Tr("There is no project drive to take models from.")); return; }
+        var folder = await d.OpenFolderAsync(Tr($"Folder with models on the project drive {drive.Root}"));
         if (folder is null || Terrain != t) return;
-        if (TemplateMaker.OnDrive(drive, folder) is not { Length: > 0 } onDrive) { Warn($"{folder} is not a folder of the project drive {drive.Root}. The game finds models only by their place there."); return; }
+        if (TemplateMaker.OnDrive(drive, folder) is not { Length: > 0 } onDrive) { Warn(Tr($"{folder} is not a folder of the project drive {drive.Root}. The game finds models only by their place there.")); return; }
         var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
         var root = drive.Resolve(onDrive);
         var models = await Task.Run(() => Directory.EnumerateFiles(root, "*.p3d", options).Select(f => Path.Combine(onDrive, Path.GetRelativePath(root, f))).Order(StringComparer.OrdinalIgnoreCase).ToList());
-        if (models.Count == 0) { Warn($"There are no models in {onDrive}."); return; }
-        if (models.Count > 1000 && !await d.ConfirmAsync("Add a folder of models", $"{onDrive} has {models.Count:N0} models with its subfolders. Add them all? Reading them takes a while.", "Add all")) return;
+        if (models.Count == 0) { Warn(Tr($"There are no models in {onDrive}.")); return; }
+        if (models.Count > 1000 && !await d.ConfirmAsync(Tr("Add a folder of models"), Tr($"{onDrive} has {models.Count:N0} models with its subfolders. Add them all? Reading them takes a while."), Tr("Add all"))) return;
         if (Terrain != t) return;
         var library = Current(into);
         if (library is null)
         {
             library = new TemplateLibrary { Name = FreeLibraryName(Path.GetFileName(onDrive)) };
-            ChangeLibrary($"New library {library.Name}", library);
+            ChangeLibrary(Tr($"New library {library.Name}"), library);
         }
         await AddToLibraryAsync(library, models.Select(m => (m, (ObjectTemplate?)null)).ToList());
         if (Current(library) is { } now) ShowTemplate(now);
@@ -265,8 +265,8 @@ public sealed partial class EditorSession
         int n = now.Templates.Count - changed.Templates.Count;
         if (n == 0) return;
         string what = n == 1 ? templates.First().Name : TemplateCount(n);
-        ChangeLibrary($"Delete {what}", changed);
-        Info($"Deleted {what} from {now.Name}. Objects placed with {(n == 1 ? "it" : "them")} stay.");
+        ChangeLibrary(Tr($"Delete {what}"), changed);
+        Info(Tr($"Deleted {what} from {now.Name}. Objects placed with {(n == 1 ? Tr("it") : Tr("them"))} stay."));
     }
 
     public void DeleteNotPlaced(TemplateLibrary library)
@@ -289,7 +289,7 @@ public sealed partial class EditorSession
             made.Add(copy);
         }
         if (made.Count == 0) return [];
-        ChangeLibrary(made.Count == 1 ? $"Duplicate {templates.First().Name}" : $"Duplicate {TemplateCount(made.Count)}", changed);
+        ChangeLibrary(made.Count == 1 ? Tr($"Duplicate {templates.First().Name}") : Tr($"Duplicate {TemplateCount(made.Count)}"), changed);
         return made;
     }
 
@@ -298,15 +298,15 @@ public sealed partial class EditorSession
     {
         name = name.Trim();
         if (Current(library) is not { } now || name.Length == 0 || name == template.Name) return false;
-        if (name.IndexOfAny(['"', ';', '<', '>', '\t']) >= 0) { Warn("A template's name cannot have quotes, semicolons or angle brackets: Terrain Builder's object files would not be readable."); return false; }
-        if (now.Find(name) is { } other && !ReferenceEquals(other, template)) { Warn($"{now.Name} has a template {other.Name} already."); return false; }
-        ChangeTemplates(now, [template], $"Rename {template.Name}", x => x.Renamed(name));
+        if (name.IndexOfAny(['"', ';', '<', '>', '\t']) >= 0) { Warn(Tr("A template's name cannot have quotes, semicolons or angle brackets: Terrain Builder's object files would not be readable.")); return false; }
+        if (now.Find(name) is { } other && !ReferenceEquals(other, template)) { Warn(Tr($"{now.Name} has a template {other.Name} already.")); return false; }
+        ChangeTemplates(now, [template], Tr($"Rename {template.Name}"), x => x.Renamed(name));
         return true;
     }
 
     public async Task RenameTemplateAsync(TemplateLibrary library, ObjectTemplate template)
     {
-        if (Dialogs is { } d && await d.AskTextAsync("Rename template", "Name of the template", template.Name) is { } name) RenameTemplate(library, template, name);
+        if (Dialogs is { } d && await d.AskTextAsync(Tr("Rename template"), Tr("Name of the template"), template.Name) is { } name) RenameTemplate(library, template, name);
     }
 
     /// <summary>Changes settings of templates, as one undo step. Objects placed with them stay as they are.</summary>
@@ -325,18 +325,18 @@ public sealed partial class EditorSession
     public async Task PickModelAsync(TemplateLibrary library, ObjectTemplate template)
     {
         if (Terrain is not { } t || Dialogs is not { } d) return;
-        if (t.Drive is not { } drive) { Warn("There is no project drive to take the model from."); return; }
-        var file = await d.OpenFileAsync($"Another model for {template.Name}", "Model", ["*.p3d"]);
+        if (t.Drive is not { } drive) { Warn(Tr("There is no project drive to take the model from.")); return; }
+        var file = await d.OpenFileAsync(Tr($"Another model for {template.Name}"), Tr("Model"), ["*.p3d"]);
         if (file is null || Terrain != t) return;
-        if (TemplateMaker.OnDrive(drive, file) is not { Length: > 0 } onDrive) { Warn($"{file} is not on the project drive {drive.Root}. The game finds models only by their place there."); return; }
+        if (TemplateMaker.OnDrive(drive, file) is not { Length: > 0 } onDrive) { Warn(Tr($"{file} is not on the project drive {drive.Root}. The game finds models only by their place there.")); return; }
         if (string.Equals(onDrive, template.ModelPath, StringComparison.OrdinalIgnoreCase)) return;
-        ChangeTemplates(library, [template], $"Another model for {template.Name}", x => TemplateMaker.WithModel(x, onDrive, drive));
-        Info($"{template.Name} is now {onDrive}.");
+        ChangeTemplates(library, [template], Tr($"Another model for {template.Name}"), x => TemplateMaker.WithModel(x, onDrive, drive));
+        Info(Tr($"{template.Name} is now {onDrive}."));
         if (!t.World.Models.TryGetIndex(template.ModelPath, out int old)) return;
         var (objects, left) = ObjectsOf(old);
         if (objects.Length == 0) return;
-        string rest = left > 0 ? $" ({left:N0} more are in hidden or locked layers and stay)" : "";
-        if (await d.ConfirmAsync("Another model", $"{Count(objects.Length)} on the terrain {(objects.Length == 1 ? "has" : "have")} the old model {Path.GetFileName(template.ModelPath)}{rest}. Give {(objects.Length == 1 ? "it" : "them")} the new one too?", "Replace")
+        string rest = left > 0 ? Tr($" ({left:N0} more are in hidden or locked layers and stay)") : "";
+        if (await d.ConfirmAsync(Tr("Another model"), Tr($"{Count(objects.Length)} on the terrain {(objects.Length == 1 ? Tr("has") : Tr("have"))} the old model {Path.GetFileName(template.ModelPath)}{rest}. Give {(objects.Length == 1 ? Tr("it") : Tr("them"))} the new one too?"), Tr("Replace"))
             && Terrain == t) Replace(objects, [new Replacement(onDrive)]);
     }
 

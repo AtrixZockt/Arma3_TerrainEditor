@@ -4,6 +4,7 @@ File › Settings… The window can stay open while you work, and every change s
 
 ## General
 
+- **Language:** as in Windows, English or German. It counts from the next start. "Restart now" opens your terrain again right away.
 - **Project drive** and **Arma 3:** where they are, if they were not found.
 - **Author** and **Addon folder** of new terrains.
 - **Safety copy every:** while something is not saved, a copy of the terrain is written every few minutes. It never goes over your project. After a crash the next start offers to open it.

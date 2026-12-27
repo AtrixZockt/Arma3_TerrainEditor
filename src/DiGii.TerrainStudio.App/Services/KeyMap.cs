@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Runtime.InteropServices;
 using System.Text;
+using Avalonia.Data.Converters;
 using Avalonia.Input;
 
 namespace DiGii.TerrainStudio.App.Services;
@@ -35,8 +36,9 @@ public readonly record struct KeyStroke(PhysicalKey Position, Key Letter, KeyMod
     public bool Is(PhysicalKey position, Key letter, KeyModifiers modifiers) => IsKey(position, letter) && modifiers == Modifiers;
 
     /// <summary>As it is printed on this keyboard: "Ä", "Ctrl+Shift+S".</summary>
-    public string Text => IsNone ? "" : With(Modifiers) + (ByPosition ? KeyNames.Of(Position) : KeyNames.Of(Letter));
+    public string Text => IsNone ? "" : Said(Modifiers) + (ByPosition ? KeyNames.Of(Position) : KeyNames.Of(Letter));
 
+    private static string Said(KeyModifiers m) => (m.HasFlag(KeyModifiers.Control) ? Tr("Ctrl+") : "") + With(m & ~KeyModifiers.Control);
     private static string With(KeyModifiers m) =>
         (m.HasFlag(KeyModifiers.Control) ? "Ctrl+" : "") + (m.HasFlag(KeyModifiers.Alt) ? "Alt+" : "") + (m.HasFlag(KeyModifiers.Shift) ? "Shift+" : "");
 
@@ -193,16 +195,16 @@ public sealed class KeyMap
     /// <summary>Why a key cannot be set, or null.</summary>
     public static string? Refusal(StudioKey key, KeyStroke stroke)
     {
-        if (stroke.Modifiers.HasFlag(KeyModifiers.Alt) || stroke.Modifiers.HasFlag(KeyModifiers.Meta)) return "Alt opens the menus";
-        if ((Flies(key) || key == StudioKey.Faster) && stroke.Modifiers != KeyModifiers.None) return "A key that is held cannot have Ctrl or Shift";
+        if (stroke.Modifiers.HasFlag(KeyModifiers.Alt) || stroke.Modifiers.HasFlag(KeyModifiers.Meta)) return Tr("Alt opens the menus");
+        if ((Flies(key) || key == StudioKey.Faster) && stroke.Modifiers != KeyModifiers.None) return Tr("A key that is held cannot have Ctrl or Shift");
         var name = stroke.ByPosition ? stroke.Position.ToString() : stroke.Letter.ToString();
         switch (name)
         {
-            case "Enter" or "Return" or "Tab" or "Delete" or "Back" or "Backspace" or "Escape" or "NumPadEnter": return $"{stroke.Text} is used by the tools and lists";
-            case "ArrowUp" or "ArrowDown" or "ArrowLeft" or "ArrowRight" or "Up" or "Down" or "Left" or "Right": return "The arrow keys always fly";
-            case "BracketLeft" or "BracketRight": return $"{stroke.Text} changes the size of the brush";
-            case "F1": return "F1 opens the manual";
-            case "F2": return "F2 renames";
+            case "Enter" or "Return" or "Tab" or "Delete" or "Back" or "Backspace" or "Escape" or "NumPadEnter": return Tr($"{stroke.Text} is used by the tools and lists");
+            case "ArrowUp" or "ArrowDown" or "ArrowLeft" or "ArrowRight" or "Up" or "Down" or "Left" or "Right": return Tr("The arrow keys always fly");
+            case "BracketLeft" or "BracketRight": return Tr($"{stroke.Text} changes the size of the brush");
+            case "F1": return Tr("F1 opens the manual");
+            case "F2": return Tr("F2 renames");
         }
         return null;
     }
@@ -211,6 +213,9 @@ public sealed class KeyMap
 /// <summary>What is printed on the keys. It differs: ' \ and Z on an American keyboard are Ä # and Y on a German one, so Windows is asked.</summary>
 public static class KeyNames
 {
+    /// <summary>The keys beside a menu entry.</summary>
+    public static readonly IValueConverter OfGesture = new FuncValueConverter<KeyGesture?, string>(g => g is null ? "" : KeyStroke.Of(g.Key, g.KeyModifiers).Text);
+
     private static readonly Dictionary<PhysicalKey, int> ScanCodes = Codes();
 
     private static Dictionary<PhysicalKey, int> Codes()
@@ -229,7 +234,7 @@ public static class KeyNames
     {
         [PhysicalKey.Quote] = "'", [PhysicalKey.Backslash] = "\\", [PhysicalKey.Semicolon] = ";", [PhysicalKey.Backquote] = "`", [PhysicalKey.BracketLeft] = "[", [PhysicalKey.BracketRight] = "]",
         [PhysicalKey.Comma] = ",", [PhysicalKey.Period] = ".", [PhysicalKey.Slash] = "/", [PhysicalKey.Minus] = "-", [PhysicalKey.Equal] = "=", [PhysicalKey.IntlBackslash] = "<",
-        [PhysicalKey.ShiftLeft] = "Shift", [PhysicalKey.ShiftRight] = "Shift", [PhysicalKey.CapsLock] = "Caps Lock", [PhysicalKey.PageUp] = "Page up", [PhysicalKey.PageDown] = "Page down",
+        [PhysicalKey.ShiftLeft] = "Shift", [PhysicalKey.ShiftRight] = "Shift", [PhysicalKey.CapsLock] = Tr("Caps Lock"), [PhysicalKey.PageUp] = Tr("Page up"), [PhysicalKey.PageDown] = Tr("Page down"),
     };
 
     private static readonly Dictionary<PhysicalKey, string> names = new();
@@ -247,7 +252,7 @@ public static class KeyNames
     public static string Of(Key key) => key switch
     {
         >= Key.D0 and <= Key.D9 => ((char)('0' + (key - Key.D0))).ToString(),
-        Key.PageUp => "Page up", Key.PageDown => "Page down", Key.CapsLock => "Caps Lock",
+        Key.PageUp => Tr("Page up"), Key.PageDown => Tr("Page down"), Key.CapsLock => Tr("Caps Lock"), Key.Home => Tr("Home||key"), Key.Delete => Tr("Del"), Key.Escape => "Esc",
         _ => VirtualKey(key) is { } code && OperatingSystem.IsWindows() && MapVirtualKey(code, 0) is > 0 and var scan ? FromWindows((int)scan) ?? Plain(key.ToString()) : Plain(key.ToString()),
     };
 

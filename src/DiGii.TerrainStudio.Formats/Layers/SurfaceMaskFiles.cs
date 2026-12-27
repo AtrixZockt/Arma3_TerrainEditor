@@ -30,7 +30,7 @@ public static class SurfaceMaskFiles
         else if (drive is not null) mask = SurfaceMaskReader.Read(world, drive, log);
         if (mask is null && saved is not null)
         {
-            log.Add("The painted surfaces need the terrain's own tiles, which were not found. Nothing is lost: the project keeps them.");
+            log.Add(Tr("The painted surfaces need the terrain's own tiles, which were not found. Nothing is lost: the project keeps them."));
             return null;
         }
         mask ??= New(world, drive, log);
@@ -60,7 +60,7 @@ public static class SurfaceMaskFiles
         var cfg = folder is null ? null : SurfaceMaskReader.FindLayersCfg(Path.Combine(folder, "data", "layers"));
         var surfaces = cfg is null ? [] : SurfaceMaskReader.ReadLayersCfg(cfg).Select(s => WithTexture(s, drive!)).ToList();
         if (surfaces.Count == 0) surfaces.Add(new GroundSurface("grass_green", null, @"a3\map_data\gdt_grass_green_co.paa", 0, 255, 0, Own: true));
-        log.Add($"No surface mask yet: the ground starts as {surfaces[0].Name}.");
+        log.Add(Tr($"No surface mask yet: the ground starts as {surfaces[0].Name}."));
         return new SurfaceMask(frame.ImageSizePx, (float)(frame.SizeMeters / frame.ImageSizePx), frame.Tiles, surfaces);
     }
 
@@ -105,7 +105,7 @@ public static class SurfaceMaskFiles
         var strange = new Dictionary<int, long>();
         void Start(int w, int h)
         {
-            if (w != h) throw new InvalidDataException($"a mask is square, this picture is {w} x {h}");
+            if (w != h) throw new InvalidDataException(Tr($"a mask is square, this picture is {w} x {h}"));
             (width, height, read) = (w, h, new byte[(long)w * h]);
         }
         void Row(int y, byte[] rgb)
@@ -139,12 +139,12 @@ public static class SurfaceMaskFiles
         var notes = new List<string>();
         long unknown = strange.Values.Sum();
         if (unknown * 2 > read.LongLength)
-            throw new InvalidDataException($"{Percent(unknown, read.LongLength)} of it has colours none of the {mask.Surfaces.Count} surfaces has, so it is not a mask of this terrain. Most of it is {Text(strange.MaxBy(p => p.Value).Key)}.");
+            throw new InvalidDataException(Tr($"{Percent(unknown, read.LongLength)} of it has colours none of the {mask.Surfaces.Count} surfaces has, so it is not a mask of this terrain. Most of it is {Text(strange.MaxBy(p => p.Value).Key)}."));
         if (unknown > 0)
-            notes.Add($"{Percent(unknown, read.LongLength)} of the picture has colours no surface has, for example {string.Join("; ", strange.OrderByDescending(p => p.Value).Take(3).Select(p => Text(p.Key)))}. The surface with the nearest colour was taken.");
-        if (own < mask.Surfaces.Count) notes.Add("Some surfaces have the same colour in the mask; the first of them was taken.");
+            notes.Add(Tr($"{Percent(unknown, read.LongLength)} of the picture has colours no surface has, for example {string.Join("; ", strange.OrderByDescending(p => p.Value).Take(3).Select(p => Text(p.Key)))}. The surface with the nearest colour was taken."));
+        if (own < mask.Surfaces.Count) notes.Add(Tr("Some surfaces have the same colour in the mask; the first of them was taken."));
         if (width == mask.Size) return new(read, notes);
-        notes.Add($"The picture has {width} x {width} pixels, the terrain's mask {mask.Size} x {mask.Size}: it was fitted.");
+        notes.Add(Tr($"The picture has {width} x {width} pixels, the terrain's mask {mask.Size} x {mask.Size}: it was fitted."));
         var fitted = new byte[mask.Size * mask.Size];
         Parallel.For(0, mask.Size, y =>
         {
@@ -156,7 +156,7 @@ public static class SurfaceMaskFiles
 
     private static int Rgb(int r, int g, int b) => r << 16 | g << 8 | b;
     private static string Text(int c) => $"{c >> 16}, {c >> 8 & 255}, {c & 255}";
-    private static string Percent(long n, long of) => (100.0 * n / of) is var p && p < 0.01 ? "Less than 0.01 %" : p.ToString(p < 1 ? "0.00" : "0.#", CultureInfo.InvariantCulture) + " %";
+    private static string Percent(long n, long of) => (100.0 * n / of) is var p && p < 0.01 ? Tr("Less than 0.01 %") : p.ToString(p < 1 ? "0.00" : "0.#", CultureInfo.InvariantCulture) + " %";
 
     private static byte Nearest(IReadOnlyList<GroundSurface> surfaces, int c)
     {
@@ -171,11 +171,11 @@ public static class SurfaceMaskFiles
 
     private static void ReadTiff(string path, Action<int, int> start, Action<int, byte[]> row)
     {
-        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException("it is not a TIFF file");
+        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException(Tr("it is not a TIFF file"));
         int w = tif.GetField(TiffTag.IMAGEWIDTH)[0].ToInt(), h = tif.GetField(TiffTag.IMAGELENGTH)[0].ToInt();
         start(w, h);
         var all = new int[(long)w * h];
-        if (!tif.ReadRGBAImageOriented(w, h, all, Orientation.TOPLEFT)) throw new InvalidDataException("its pixels cannot be read");
+        if (!tif.ReadRGBAImageOriented(w, h, all, Orientation.TOPLEFT)) throw new InvalidDataException(Tr("its pixels cannot be read"));
         var rgb = new byte[w * 3];
         for (int y = 0; y < h; y++)
         {

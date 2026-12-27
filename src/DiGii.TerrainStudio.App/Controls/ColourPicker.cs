@@ -119,7 +119,7 @@ public sealed class ColourButton : Button
         (Padding, MinHeight, Height, MinWidth) = (new(0), 20, 20, 28);
         (HorizontalAlignment, HorizontalContentAlignment, VerticalContentAlignment) = (HorizontalAlignment.Stretch, HorizontalAlignment.Stretch, VerticalAlignment.Stretch);
         Content = patch;
-        ToolTip.SetTip(this, "Choose a colour");
+        ToolTip.SetTip(this, Tr("Choose a colour"));
         Flyout = new Flyout { Placement = PlacementMode.BottomEdgeAlignedLeft, Content = Picker };
         Picker.PropertyChanged += (_, e) => { if (e.Property == ColourPicker.ColourProperty) SetCurrentValue(ColourProperty, Picker.Colour); };
         Show();

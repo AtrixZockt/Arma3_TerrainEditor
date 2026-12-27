@@ -1,6 +1,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="using:DiGii.TerrainStudio.App.Controls">
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        xmlns:s="using:DiGii.TerrainStudio.App.Services">
 
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource StudioGapBrush}" />
@@ -20,6 +21,10 @@
   <Style Selector="TextBlock.error"><Setter Property="Foreground" Value="{DynamicResource StudioErrorBrush}" /></Style>
 
   <!-- The menu bar: grey under the mouse, the open lists below it blue. -->
+  <!-- The keys beside menu entries by the names the rest of the program uses. The :not() lifts it above the value of the template. -->
+  <Style Selector="MenuItem:not(.plain-keys) /template/ TextBlock#PART_InputGestureText">
+    <Setter Property="Text" Value="{Binding InputGesture, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static s:KeyNames.OfGesture}, x:DataType=MenuItem}" />
+  </Style>
   <Style Selector="Menu > MenuItem:selected /template/ Border#PART_LayoutRoot">
     <Setter Property="Background" Value="#333333" />
   </Style>

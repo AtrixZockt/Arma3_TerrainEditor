@@ -87,11 +87,11 @@ public sealed partial class EditorSession
     /// <summary>Why the brush cannot work now, or null.</summary>
     public string? SculptProblem(HeightTool tool)
     {
-        if (Terrain is not { } t) return "No terrain open";
-        if (ActiveHeightLayer is not { } layer) return tool == HeightTool.Restore ? "Nothing to restore: the ground is as it was imported" : null;
-        if (layer.Locked) return $"Height layer {layer.Name} is locked";
-        if (!layer.Visible) return $"Height layer {layer.Name} is hidden";
-        if (layer.Strength <= 0) return $"Height layer {layer.Name} has a strength of 0 %";
+        if (Terrain is not { } t) return Tr("No terrain open");
+        if (ActiveHeightLayer is not { } layer) return tool == HeightTool.Restore ? Tr("Nothing to restore: the ground is as it was imported") : null;
+        if (layer.Locked) return Tr($"Height layer {layer.Name} is locked");
+        if (!layer.Visible) return Tr($"Height layer {layer.Name} is hidden");
+        if (layer.Strength <= 0) return Tr($"Height layer {layer.Name} has a strength of 0 %");
         return null;
     }
 
@@ -120,7 +120,7 @@ public sealed partial class EditorSession
     private HeightStroke StrokeWith(HeightBrush brush)
     {
         var world = Terrain!.World;
-        var create = HeightLayers.Count == 0 ? new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = "By hand" } : null;
+        var create = HeightLayers.Count == 0 ? new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = Tr("By hand") } : null;
         sculptBrush = brush;
         return new HeightStroke(world, Index, brush, ActiveHeightIndex, Sculpt.Protection, Sculpt.ObjectsFollow, create);
     }
@@ -160,7 +160,7 @@ public sealed partial class EditorSession
         lastRamp = s.RampMade is { } made ? new RampStep(edit, sculptBrush, rampFrom, rampTo, made) : null;
         History.Record(edit, edit.Change);
         int n = edit.ObjectCount;
-        SculptText = n == 0 ? edit.Name : $"{edit.Name}: {n:N0} object{(n == 1 ? "" : "s")} went along";
+        SculptText = n == 0 ? edit.Name : Tr($"{edit.Name}: {n:N0} object{(n == 1 ? "" : "s")} went along");
         RampChanged?.Invoke();
     }
 
@@ -186,7 +186,7 @@ public sealed partial class EditorSession
         Sculpt.Height = MathF.Round(ground.Y, 2);
         Sculpt.FixedHeight = true;
         IsPickingHeight = false;
-        SculptText = FormattableString.Invariant($"Flattens to {ground.Y:0.0} m");
+        SculptText = Tr($"Flattens to {ground.Y:0.0} m");
         SculptEdited();
     }
 

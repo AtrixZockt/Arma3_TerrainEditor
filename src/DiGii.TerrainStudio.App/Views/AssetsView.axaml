@@ -23,17 +23,17 @@
       <DockPanel>
         <Border DockPanel.Dock="Top" Classes="strip" IsVisible="{Binding IsPanel}">
           <DockPanel>
-            <Button x:Name="AddButton" DockPanel.Dock="Left" Classes="icon" ToolTip.Tip="Add a template library: new, from a .tml file, or from a folder of models">
+            <Button x:Name="AddButton" DockPanel.Dock="Left" Classes="icon" ToolTip.Tip="{Tr 'Add a template library: new, from a .tml file, or from a folder of models'}">
               <StackPanel Orientation="Horizontal"><c:Glyph Data="{x:Static c:Icons.Plus}" /><c:Glyph Size="10" Data="{x:Static c:Icons.Down}" Foreground="#9B9B9B" /></StackPanel>
               <Button.Flyout>
                 <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                  <MenuItem Header="New library…" Command="{Binding NewLibraryCommand}" />
-                  <MenuItem Header="Load .tml files…" Command="{Binding LoadLibrariesCommand}" ToolTip.Tip="Template libraries of Terrain Builder" />
-                  <MenuItem Header="From a folder of models…" Command="{Binding LibraryFromFolderCommand}" ToolTip.Tip="A new library with a template of every model in a folder of the project drive" />
+                  <MenuItem Header="{Tr 'New library…'}" Command="{Binding NewLibraryCommand}" />
+                  <MenuItem Header="{Tr 'Load .tml files…'}" Command="{Binding LoadLibrariesCommand}" ToolTip.Tip="{Tr 'Template libraries of Terrain Builder'}" />
+                  <MenuItem Header="{Tr 'From a folder of models…'}" Command="{Binding LibraryFromFolderCommand}" ToolTip.Tip="{Tr 'A new library with a template of every model in a folder of the project drive'}" />
                 </MenuFlyout>
               </Button.Flyout>
             </Button>
-            <TextBlock Classes="muted" Text="Libraries" VerticalAlignment="Center" Margin="4,0,0,0" />
+            <TextBlock Classes="muted" Text="{Tr 'Libraries'}" VerticalAlignment="Center" Margin="4,0,0,0" />
           </DockPanel>
         </Border>
         <ListBox x:Name="SourceList" ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" Padding="0,3">
@@ -57,10 +57,10 @@
           <TextBox x:Name="SearchBox" DockPanel.Dock="Left" Classes="search" MinWidth="80" MaxWidth="260" Width="260" Text="{Binding Search}" PlaceholderText="{Binding SearchHint}" />
           <ComboBox DockPanel.Dock="Left" Width="112" Margin="6,0,0,0" ItemsSource="{Binding Types}" SelectedIndex="{Binding TypeIndex, Mode=TwoWay}" IsVisible="{Binding HasTypes}" />
           <ComboBox DockPanel.Dock="Left" Width="118" Margin="6,0,0,0" ItemsSource="{Binding States}" SelectedIndex="{Binding StateIndex, Mode=TwoWay}" IsVisible="{Binding IsLibrary}" />
-          <Button DockPanel.Dock="Left" Content="Save library" Margin="6,0,0,0" IsVisible="{Binding CanSaveLibrary}" Command="{Binding SaveLibraryCommand}" ToolTip.Tip="Writes the changes to its .tml file, for Terrain Builder. The project keeps them either way." />
-          <Button DockPanel.Dock="Left" Content="Import compositions…" Margin="6,0,0,0" IsVisible="{Binding IsPrefabs}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="Compositions of your Arma 3 profiles and the Workshop become prefabs" />
-          <Slider DockPanel.Dock="Right" Width="86" Margin="6,0,6,0" Minimum="0" Maximum="100" Value="{Binding Zoom, Mode=TwoWay}" ToolTip.Tip="Size of the tiles; far left is a list" />
-          <TextBlock DockPanel.Dock="Right" Classes="muted" Text="Size" VerticalAlignment="Center" />
+          <Button DockPanel.Dock="Left" Content="{Tr 'Save library'}" Margin="6,0,0,0" IsVisible="{Binding CanSaveLibrary}" Command="{Binding SaveLibraryCommand}" ToolTip.Tip="{Tr 'Writes the changes to its .tml file, for Terrain Builder. The project keeps them either way.'}" />
+          <Button DockPanel.Dock="Left" Content="{Tr 'Import compositions…'}" Margin="6,0,0,0" IsVisible="{Binding IsPrefabs}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="{Tr 'Compositions of your Arma 3 profiles and the Workshop become prefabs'}" />
+          <Slider DockPanel.Dock="Right" Width="86" Margin="6,0,6,0" Minimum="0" Maximum="100" Value="{Binding Zoom, Mode=TwoWay}" ToolTip.Tip="{Tr 'Size of the tiles; far left is a list'}" />
+          <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Tr 'Size'}" VerticalAlignment="Center" />
           <TextBlock Classes="muted" Text="{Binding Summary}" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis" />
         </DockPanel>
       </Border>
@@ -91,11 +91,11 @@
         <DockPanel IsVisible="{Binding ShowList}">
           <Border DockPanel.Dock="Top" Height="22" BorderBrush="#232323" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="2*,3*,1.2*,60,1.5*" Margin="8,0,18,0">
-              <TextBlock Classes="muted" Text="Name" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="1" Classes="muted" Text="Path" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="2" Classes="muted" Text="Type" VerticalAlignment="Center" />
-              <TextBlock Grid.Column="3" Classes="muted" Text="Placed" VerticalAlignment="Center" HorizontalAlignment="Right" />
-              <TextBlock Grid.Column="4" Classes="muted" Text="Width × length × height" VerticalAlignment="Center" Margin="16,0,0,0" />
+              <TextBlock Classes="muted" Text="{Tr 'Name'}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="1" Classes="muted" Text="{Tr 'Path'}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="muted" Text="{Tr 'Type'}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Classes="muted" Text="{Tr 'Placed'}" VerticalAlignment="Center" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="4" Classes="muted" Text="{Tr 'Width × length × height'}" VerticalAlignment="Center" Margin="16,0,0,0" />
             </Grid>
           </Border>
           <ListBox x:Name="Table" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" SelectionMode="Multiple">

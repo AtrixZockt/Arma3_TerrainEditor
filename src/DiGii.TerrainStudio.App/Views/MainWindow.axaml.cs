@@ -162,17 +162,17 @@ public partial class MainWindow : Window, IFileDialogs
 
     public async Task<SaveChoice> AskSaveChangesAsync(string what)
     {
-        int a = await QuestionWindow.AskAsync(this, "Unsaved changes", $"Save the changes to {what}?", ["Save", "Don't save", "Cancel"], 0);
+        int a = await QuestionWindow.AskAsync(this, Tr("Unsaved changes"), Tr($"Save the changes to {what}?"), [Tr("Save"), Tr("Don't save"), Tr("Cancel")], 0);
         return a switch { 0 => SaveChoice.Save, 1 => SaveChoice.Discard, _ => SaveChoice.Cancel };
     }
 
     public Task<string?> AskTextAsync(string title, string label, string initial) => QuestionWindow.AskTextAsync(this, title, label, initial);
 
     public async Task<bool> ConfirmAsync(string title, string message, string confirmText)
-        => await QuestionWindow.AskAsync(this, title, message, [confirmText, "Cancel"], 1) == 0;
+        => await QuestionWindow.AskAsync(this, title, message, [confirmText, Tr("Cancel")], 1) == 0;
 
     public async Task<bool?> ChooseAsync(string title, string message, string yes, string no)
-        => await QuestionWindow.AskAsync(this, title, message, [yes, no, "Cancel"], 0) switch { 0 => true, 1 => false, _ => null };
+        => await QuestionWindow.AskAsync(this, title, message, [yes, no, Tr("Cancel")], 0) switch { 0 => true, 1 => false, _ => null };
 
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
@@ -273,13 +273,13 @@ public partial class MainWindow : Window, IFileDialogs
     private void OnEditMenu(object? sender, RoutedEventArgs e)
     {
         if (Model is { } m && e.Source == EditMenu)
-            ShowSaved(EditMenu, SaveSelectionItem, m.Session.SavedSelections.Select(s => (s.Name, $"{s.Ids.Count:N0}")), "Delete a saved selection", m.UseSelectionCommand, m.DeleteSavedSelectionCommand);
+            ShowSaved(EditMenu, SaveSelectionItem, m.Session.SavedSelections.Select(s => (s.Name, $"{s.Ids.Count:N0}")), Tr("Delete a saved selection"), m.UseSelectionCommand, m.DeleteSavedSelectionCommand);
     }
 
     private void OnViewMenu(object? sender, RoutedEventArgs e)
     {
         if (Model is { } m && e.Source == ViewMenu)
-            ShowSaved(ViewMenu, SaveViewItem, m.Session.SavedViews.Select(v => (v.Name, "")), "Delete a saved view", m.UseViewCommand, m.DeleteSavedViewCommand);
+            ShowSaved(ViewMenu, SaveViewItem, m.Session.SavedViews.Select(v => (v.Name, "")), Tr("Delete a saved view"), m.UseViewCommand, m.DeleteSavedViewCommand);
     }
 
     private static void ShowSaved(MenuItem menu, MenuItem after, IEnumerable<(string Name, string Note)> saved, string delete, System.Windows.Input.ICommand use, System.Windows.Input.ICommand remove)
@@ -314,15 +314,15 @@ public partial class MainWindow : Window, IFileDialogs
         }
         foreach (var name in m.LayoutNames.Prepend(""))
         {
-            var item = Add(name.Length > 0 ? name : "Default layout", m.SwitchLayoutCommand, name);
+            var item = Add(name.Length > 0 ? name : Tr("Default layout"), m.SwitchLayoutCommand, name);
             if (name == m.LayoutName) item.Icon = new Glyph { Data = Icons.Tick, Size = 12 };
         }
         menu.Items.Add(new Separator());
-        Add("Save layout as…", m.SaveLayoutAsCommand);
+        Add(Tr("Save layout as…"), m.SaveLayoutAsCommand);
         if (m.LayoutName.Length > 0)
         {
-            Add($"Save the changes to “{m.LayoutName}”", m.SaveLayoutOverCommand);
-            Add($"Delete “{m.LayoutName}”…", m.DeleteLayoutCommand);
+            Add(Tr($"Save the changes to “{m.LayoutName}”"), m.SaveLayoutOverCommand);
+            Add(Tr($"Delete “{m.LayoutName}”…"), m.DeleteLayoutCommand);
         }
         menu.ShowAt(LayoutButton);
     }

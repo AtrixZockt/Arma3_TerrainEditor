@@ -5,7 +5,7 @@
         xmlns:t="using:DiGii.TerrainStudio.Terrain"
         x:Class="DiGii.TerrainStudio.App.Views.GeneratorWindow"
         x:DataType="vm:GeneratorViewModel"
-        Title="Generate a terrain" Width="1064" Height="752" MinWidth="1064" MinHeight="560" ShowInTaskbar="False"
+        Title="{Tr 'Generate a terrain'}" Width="1064" Height="752" MinWidth="1064" MinHeight="560" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="112" /></Style>
@@ -22,8 +22,8 @@
     <Border DockPanel.Dock="Bottom" Height="44" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="10,0">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-          <Button MinHeight="24" Content="Cancel" Command="{Binding CancelCommand}" IsCancel="True" />
-          <Button x:Name="UseButton" MinHeight="24" Classes="primary" Content="Use this terrain" Command="{Binding UseCommand}" />
+          <Button MinHeight="24" Content="{Tr 'Cancel'}" Command="{Binding CancelCommand}" IsCancel="True" />
+          <Button x:Name="UseButton" MinHeight="24" Classes="primary" Content="{Tr 'Use this terrain'}" Command="{Binding UseCommand}" />
         </StackPanel>
         <TextBlock Classes="muted" Text="{Binding Note}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" />
       </DockPanel>
@@ -32,37 +32,37 @@
       <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
         <DockPanel>
           <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,7">
-            <CheckBox x:Name="AdvancedBox" Content="Advanced settings" IsChecked="{Binding Advanced, Mode=TwoWay}" />
+            <CheckBox x:Name="AdvancedBox" Content="{Tr 'Advanced settings'}" IsChecked="{Binding Advanced, Mode=TwoWay}" />
           </Border>
           <ScrollViewer>
             <StackPanel>
-              <c:Section Title="Terrain">
+              <c:Section Title="{Tr 'Terrain'}">
                 <StackPanel Spacing="6" Margin="12,2,12,4">
                   <UniformGrid Rows="1" ColumnSpacing="1">
-                    <Button x:Name="IslandButton" Classes="seg" Classes.on="{Binding IsIsland}" CornerRadius="3,0,0,3" Content="Island" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Island}" />
-                    <Button Classes="seg" Classes.on="{Binding IsIslands}" Content="Islands" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Islands}" />
-                    <Button Classes="seg" Classes.on="{Binding IsCoast}" Content="Coast" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Coast}" />
-                    <Button x:Name="InlandButton" Classes="seg" Classes.on="{Binding IsInland}" CornerRadius="0,3,3,0" Content="Inland" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Inland}" />
+                    <Button x:Name="IslandButton" Classes="seg" Classes.on="{Binding IsIsland}" CornerRadius="3,0,0,3" Content="{Tr 'Island'}" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Island}" />
+                    <Button Classes="seg" Classes.on="{Binding IsIslands}" Content="{Tr 'Islands'}" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Islands}" />
+                    <Button Classes="seg" Classes.on="{Binding IsCoast}" Content="{Tr 'Coast'}" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Coast}" />
+                    <Button x:Name="InlandButton" Classes="seg" Classes.on="{Binding IsInland}" CornerRadius="0,3,3,0" Content="{Tr 'Inland'}" Command="{Binding ShapeCommand}" CommandParameter="{x:Static t:LandKind.Inland}" />
                   </UniformGrid>
                   <UniformGrid Rows="1" ColumnSpacing="1">
-                    <Button Classes="seg" Classes.on="{Binding IsFlat}" CornerRadius="3,0,0,3" Content="Flat" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Flat}" />
-                    <Button Classes="seg" Classes.on="{Binding IsHills}" Content="Hills" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Hills}" />
-                    <Button Classes="seg" Classes.on="{Binding IsMountains}" CornerRadius="0,3,3,0" Content="Mountains" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Mountains}" />
+                    <Button Classes="seg" Classes.on="{Binding IsFlat}" CornerRadius="3,0,0,3" Content="{Tr 'Flat'}" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Flat}" />
+                    <Button Classes="seg" Classes.on="{Binding IsHills}" Content="{Tr 'Hills'}" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Hills}" />
+                    <Button Classes="seg" Classes.on="{Binding IsMountains}" CornerRadius="0,3,3,0" Content="{Tr 'Mountains'}" Command="{Binding LandscapesCommand}" CommandParameter="{x:Static t:Landscape.Mountains}" />
                   </UniformGrid>
                 </StackPanel>
               </c:Section>
 
-              <c:Section Title="Size">
+              <c:Section Title="{Tr 'Size'}">
                 <StackPanel>
-                  <c:PropertyRow Label="This terrain" IsVisible="{Binding IsFixed}"><TextBlock Text="{Binding FixedSizeText}" VerticalAlignment="Center" /></c:PropertyRow>
-                  <c:PropertyRow Label="Terrain size" IsVisible="{Binding CanSize}"><c:NumberField x:Name="SizeField" Text="{Binding SizeText, Mode=TwoWay}" Unit="m" ToolTip.Tip="Any size. Arma needs height grid × height cell, so the nearest such size is taken." /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'This terrain'}" IsVisible="{Binding IsFixed}"><TextBlock Text="{Binding FixedSizeText}" VerticalAlignment="Center" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Terrain size'}" IsVisible="{Binding CanSize}"><c:NumberField x:Name="SizeField" Text="{Binding SizeText, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Any size. Arma needs height grid × height cell, so the nearest such size is taken.'}" /></c:PropertyRow>
                   <c:PropertyRow Label="" IsVisible="{Binding HasSizeNote}"><TextBlock Classes="muted" Text="{Binding SizeNote}" TextWrapping="Wrap" /></c:PropertyRow>
-                  <c:PropertyRow Label="Heights" IsVisible="{Binding CanSize}"><ComboBox x:Name="GridBox" ItemsSource="{Binding Grids}" SelectedItem="{Binding Grid, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="How many heights along each side" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Heights'}" IsVisible="{Binding CanSize}"><ComboBox x:Name="GridBox" ItemsSource="{Binding Grids}" SelectedItem="{Binding Grid, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'How many heights along each side'}" /></c:PropertyRow>
                   <ItemsControl ItemsSource="{Binding Presets}" IsVisible="{Binding CanSize}" Margin="12,4,12,4">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" ColumnSpacing="3" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:SizePreset">
-                        <Button Classes="preset" Classes.on="{Binding IsActive}" Content="{Binding Label}" ToolTip.Tip="{Binding Hint, StringFormat='{}Kilometres. {0}'}"
+                        <Button Classes="preset" Classes.on="{Binding IsActive}" Content="{Binding Label}" ToolTip.Tip="{Binding Hint, StringFormat={Tr 'Kilometres. {0}'}}"
                                 Command="{Binding $parent[ItemsControl].((vm:GeneratorViewModel)DataContext).ApplyPresetCommand}" CommandParameter="{Binding}" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -70,41 +70,41 @@
                 </StackPanel>
               </c:Section>
 
-              <c:Section Title="Settings">
+              <c:Section Title="{Tr 'Settings'}">
                 <StackPanel>
-                  <c:PropertyRow Label="Land" IsVisible="{Binding HasSea}" IsChanged="{Binding Land.IsChanged}" ResetCommand="{Binding Land.ResetCommand}"><c:NumberField Text="{Binding Land.Text, Mode=TwoWay}" Slider="{Binding Land.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the terrain is land" /></c:PropertyRow>
-                  <c:PropertyRow Label="Highest point" IsChanged="{Binding Highest.IsChanged}" ResetCommand="{Binding Highest.ResetCommand}"><c:NumberField x:Name="HighestField" Text="{Binding Highest.Text, Mode=TwoWay}" Slider="{Binding Highest.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Above the sea" /></c:PropertyRow>
-                  <c:PropertyRow Label="Number"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><c:NumberField x:Name="SeedField" Text="{Binding SeedText, Mode=TwoWay}" ToolTip.Tip="The same number and settings always give the same terrain" /><Button Grid.Column="1" Content="Roll" Command="{Binding RollCommand}" ToolTip.Tip="Another number in place of this one" /></Grid></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Land'}" IsVisible="{Binding HasSea}" IsChanged="{Binding Land.IsChanged}" ResetCommand="{Binding Land.ResetCommand}"><c:NumberField Text="{Binding Land.Text, Mode=TwoWay}" Slider="{Binding Land.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the terrain is land'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Highest point'}" IsChanged="{Binding Highest.IsChanged}" ResetCommand="{Binding Highest.ResetCommand}"><c:NumberField x:Name="HighestField" Text="{Binding Highest.Text, Mode=TwoWay}" Slider="{Binding Highest.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Above the sea'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Number'}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><c:NumberField x:Name="SeedField" Text="{Binding SeedText, Mode=TwoWay}" ToolTip.Tip="{Tr 'The same number and settings always give the same terrain'}" /><Button Grid.Column="1" Content="{Tr 'Roll'}" Command="{Binding RollCommand}" ToolTip.Tip="{Tr 'Another number in place of this one'}" /></Grid></c:PropertyRow>
                 </StackPanel>
               </c:Section>
 
-              <c:Section Title="Include">
+              <c:Section Title="{Tr 'Include'}">
                 <StackPanel Margin="12,1,12,3" Spacing="2">
-                  <CheckBox x:Name="BeachesBox" IsVisible="{Binding HasSea}" Content="Beaches" IsChecked="{Binding Beaches, Mode=TwoWay}" ToolTip.Tip="The ground rises gently behind the shore" />
-                  <CheckBox IsVisible="{Binding HasSea}" Content="Cliffs along parts of the coast" IsChecked="{Binding Cliffs, Mode=TwoWay}" />
-                  <CheckBox IsVisible="{Binding HasSea}" Content="Small islands off the coast" IsChecked="{Binding Islets, Mode=TwoWay}" />
-                  <CheckBox Content="Level valley floors" IsChecked="{Binding ValleyFloors, Mode=TwoWay}" ToolTip.Tip="Room for roads and villages beside the larger rivers" />
-                  <CheckBox x:Name="AirfieldBox" Content="Level ground for an airfield" IsChecked="{Binding Airfield, Mode=TwoWay}" ToolTip.Tip="The most level place is made even for a runway; the picture shows where" />
+                  <CheckBox x:Name="BeachesBox" IsVisible="{Binding HasSea}" Content="{Tr 'Beaches'}" IsChecked="{Binding Beaches, Mode=TwoWay}" ToolTip.Tip="{Tr 'The ground rises gently behind the shore'}" />
+                  <CheckBox IsVisible="{Binding HasSea}" Content="{Tr 'Cliffs along parts of the coast'}" IsChecked="{Binding Cliffs, Mode=TwoWay}" />
+                  <CheckBox IsVisible="{Binding HasSea}" Content="{Tr 'Small islands off the coast'}" IsChecked="{Binding Islets, Mode=TwoWay}" />
+                  <CheckBox Content="{Tr 'Level valley floors'}" IsChecked="{Binding ValleyFloors, Mode=TwoWay}" ToolTip.Tip="{Tr 'Room for roads and villages beside the larger rivers'}" />
+                  <CheckBox x:Name="AirfieldBox" Content="{Tr 'Level ground for an airfield'}" IsChecked="{Binding Airfield, Mode=TwoWay}" ToolTip.Tip="{Tr 'The most level place is made even for a runway; the picture shows where'}" />
                 </StackPanel>
               </c:Section>
 
-              <c:Section Title="Mountains and valleys" IsVisible="{Binding Advanced}">
+              <c:Section Title="{Tr 'Mountains and valleys'}" IsVisible="{Binding Advanced}">
                 <StackPanel>
-                  <c:PropertyRow Label="Mountains" IsChanged="{Binding Mountains.IsChanged}" ResetCommand="{Binding Mountains.ResetCommand}"><c:NumberField Text="{Binding Mountains.Text, Mode=TwoWay}" Slider="{Binding Mountains.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the land is mountains" /></c:PropertyRow>
-                  <c:PropertyRow Label="Plains" IsChanged="{Binding Plains.IsChanged}" ResetCommand="{Binding Plains.ResetCommand}"><c:NumberField Text="{Binding Plains.Text, Mode=TwoWay}" Slider="{Binding Plains.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How much of the land is nearly level" /></c:PropertyRow>
-                  <c:PropertyRow Label="Valleys" IsChanged="{Binding Valleys.IsChanged}" ResetCommand="{Binding Valleys.ResetCommand}"><c:NumberField Text="{Binding Valleys.Text, Mode=TwoWay}" Slider="{Binding Valleys.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="0: round hills; 100: narrow, deep valleys" /></c:PropertyRow>
-                  <c:PropertyRow Label="Steepest slope" IsChanged="{Binding Steepest.IsChanged}" ResetCommand="{Binding Steepest.ResetCommand}"><c:NumberField Text="{Binding Steepest.Text, Mode=TwoWay}" Slider="{Binding Steepest.Slider, Mode=TwoWay}" Unit="°" ToolTip.Tip="About as steep as slopes get" /></c:PropertyRow>
-                  <c:PropertyRow Label="Small bumps" IsChanged="{Binding Bumps.IsChanged}" ResetCommand="{Binding Bumps.ResetCommand}"><c:NumberField Text="{Binding Bumps.Text, Mode=TwoWay}" Slider="{Binding Bumps.Slider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-                  <c:PropertyRow Label="Lowest ground" IsVisible="{Binding IsInland}" IsChanged="{Binding Lowest.IsChanged}" ResetCommand="{Binding Lowest.ResetCommand}"><c:NumberField Text="{Binding Lowest.Text, Mode=TwoWay}" Slider="{Binding Lowest.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Above the sea, so that no water shows" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Mountains'}" IsChanged="{Binding Mountains.IsChanged}" ResetCommand="{Binding Mountains.ResetCommand}"><c:NumberField Text="{Binding Mountains.Text, Mode=TwoWay}" Slider="{Binding Mountains.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the land is mountains'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Plains'}" IsChanged="{Binding Plains.IsChanged}" ResetCommand="{Binding Plains.ResetCommand}"><c:NumberField Text="{Binding Plains.Text, Mode=TwoWay}" Slider="{Binding Plains.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of the land is nearly level'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Valleys'}" IsChanged="{Binding Valleys.IsChanged}" ResetCommand="{Binding Valleys.ResetCommand}"><c:NumberField Text="{Binding Valleys.Text, Mode=TwoWay}" Slider="{Binding Valleys.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr '0: round hills; 100: narrow, deep valleys'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Steepest slope'}" IsChanged="{Binding Steepest.IsChanged}" ResetCommand="{Binding Steepest.ResetCommand}"><c:NumberField Text="{Binding Steepest.Text, Mode=TwoWay}" Slider="{Binding Steepest.Slider, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'About as steep as slopes get'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Small bumps'}" IsChanged="{Binding Bumps.IsChanged}" ResetCommand="{Binding Bumps.ResetCommand}"><c:NumberField Text="{Binding Bumps.Text, Mode=TwoWay}" Slider="{Binding Bumps.Slider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Lowest ground'}" IsVisible="{Binding IsInland}" IsChanged="{Binding Lowest.IsChanged}" ResetCommand="{Binding Lowest.ResetCommand}"><c:NumberField Text="{Binding Lowest.Text, Mode=TwoWay}" Slider="{Binding Lowest.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Above the sea, so that no water shows'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
 
-              <c:Section Title="Coast and sea" IsVisible="{Binding ShowCoast}">
+              <c:Section Title="{Tr 'Coast and sea'}" IsVisible="{Binding ShowCoast}">
                 <StackPanel>
-                  <c:PropertyRow Label="Sea in the" IsVisible="{Binding ShowSeaSide}"><ComboBox ItemsSource="{x:Static vm:GeneratorViewModel.Directions}" SelectedIndex="{Binding SeaSide, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-                  <c:PropertyRow Label="Ragged coast" IsChanged="{Binding Coast.IsChanged}" ResetCommand="{Binding Coast.ResetCommand}"><c:NumberField Text="{Binding Coast.Text, Mode=TwoWay}" Slider="{Binding Coast.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="0: smooth; 100: many bays and headlands" /></c:PropertyRow>
-                  <c:PropertyRow Label="Beach width" IsVisible="{Binding ShowBeachWidth}" IsChanged="{Binding BeachWidth.IsChanged}" ResetCommand="{Binding BeachWidth.ResetCommand}"><c:NumberField Text="{Binding BeachWidth.Text, Mode=TwoWay}" Slider="{Binding BeachWidth.Slider, Mode=TwoWay}" Unit="m" /></c:PropertyRow>
-                  <c:PropertyRow Label="Sea depth" IsChanged="{Binding SeaDepth.IsChanged}" ResetCommand="{Binding SeaDepth.ResetCommand}"><c:NumberField Text="{Binding SeaDepth.Text, Mode=TwoWay}" Slider="{Binding SeaDepth.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Far from the coast" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Sea in the'}" IsVisible="{Binding ShowSeaSide}"><ComboBox ItemsSource="{x:Static vm:GeneratorViewModel.Directions}" SelectedIndex="{Binding SeaSide, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Ragged coast'}" IsChanged="{Binding Coast.IsChanged}" ResetCommand="{Binding Coast.ResetCommand}"><c:NumberField Text="{Binding Coast.Text, Mode=TwoWay}" Slider="{Binding Coast.Slider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr '0: smooth; 100: many bays and headlands'}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Beach width'}" IsVisible="{Binding ShowBeachWidth}" IsChanged="{Binding BeachWidth.IsChanged}" ResetCommand="{Binding BeachWidth.ResetCommand}"><c:NumberField Text="{Binding BeachWidth.Text, Mode=TwoWay}" Slider="{Binding BeachWidth.Slider, Mode=TwoWay}" Unit="m" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Sea depth'}" IsChanged="{Binding SeaDepth.IsChanged}" ResetCommand="{Binding SeaDepth.ResetCommand}"><c:NumberField Text="{Binding SeaDepth.Text, Mode=TwoWay}" Slider="{Binding SeaDepth.Slider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Far from the coast'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
             </StackPanel>
@@ -115,9 +115,9 @@
       <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="14,10,14,10">
         <DockPanel Margin="0,0,0,8">
           <UniformGrid Rows="1" ColumnSpacing="1" Width="222" HorizontalAlignment="Left">
-            <Button Classes="seg" Classes.on="{Binding IsMap}" CornerRadius="3,0,0,3" Content="Map" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Map}" />
-            <Button x:Name="SlopeButton" Classes="seg" Classes.on="{Binding IsSlope}" Content="Slope" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Slope}" ToolTip.Tip="Green: level enough to build. Red: steeper than 30°" />
-            <Button x:Name="SideButton" Classes="seg" Classes.on="{Binding IsSide}" CornerRadius="0,3,3,0" Content="3D" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Side}" ToolTip.Tip="Drag to turn, wheel to come closer. Hills are drawn 1.7 times as high." />
+            <Button Classes="seg" Classes.on="{Binding IsMap}" CornerRadius="3,0,0,3" Content="{Tr 'Map'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Map}" />
+            <Button x:Name="SlopeButton" Classes="seg" Classes.on="{Binding IsSlope}" Content="{Tr 'Slope'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Slope}" ToolTip.Tip="{Tr 'Green: level enough to build. Red: steeper than 30°'}" />
+            <Button x:Name="SideButton" Classes="seg" Classes.on="{Binding IsSide}" CornerRadius="0,3,3,0" Content="3D" Command="{Binding ShowCommand}" CommandParameter="{x:Static vm:GeneratorView.Side}" ToolTip.Tip="{Tr 'Drag to turn, wheel to come closer. Hills are drawn 1.7 times as high.'}" />
           </UniformGrid>
           <TextBlock Classes="muted" Text="{Binding CaptionText}" VerticalAlignment="Center" Margin="12,0,0,0" />
         </DockPanel>
@@ -126,28 +126,28 @@
             <Image x:Name="PictureImage" Source="{Binding Picture}" MinWidth="280" MinHeight="280" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
           </Border>
           <StackPanel Grid.Column="1" MinWidth="170">
-            <TextBlock Classes="muted" Text="Land" /><TextBlock Classes="fact" Text="{Binding LandText}" />
-            <TextBlock Classes="muted" Text="Highest point" /><TextBlock Classes="fact" Text="{Binding HighestText}" />
-            <TextBlock Classes="muted" Text="Level enough for a town" /><TextBlock Classes="fact" Text="{Binding TownText}" ToolTip.Tip="Share of the land under 6°" />
-            <TextBlock Classes="muted" Text="Level enough for an airfield" /><TextBlock Classes="fact" Text="{Binding PlainText}" ToolTip.Tip="Share of the land under 3°" />
-            <TextBlock Classes="muted" Text="Steeper than 30°" /><TextBlock Classes="fact" Text="{Binding SteepText}" ToolTip.Tip="Share of the land. Altis has 2 %, Stratis 10 %." />
+            <TextBlock Classes="muted" Text="{Tr 'Land'}" /><TextBlock Classes="fact" Text="{Binding LandText}" />
+            <TextBlock Classes="muted" Text="{Tr 'Highest point'}" /><TextBlock Classes="fact" Text="{Binding HighestText}" />
+            <TextBlock Classes="muted" Text="{Tr 'Level enough for a town'}" /><TextBlock Classes="fact" Text="{Binding TownText}" ToolTip.Tip="{Tr 'Share of the land under 6°'}" />
+            <TextBlock Classes="muted" Text="{Tr 'Level enough for an airfield'}" /><TextBlock Classes="fact" Text="{Binding PlainText}" ToolTip.Tip="{Tr 'Share of the land under 3°'}" />
+            <TextBlock Classes="muted" Text="{Tr 'Steeper than 30°'}" /><TextBlock Classes="fact" Text="{Binding SteepText}" ToolTip.Tip="{Tr 'Share of the land. Altis has 2 %, Stratis 10 %.'}" />
             <StackPanel IsVisible="{Binding Airfield}">
-              <TextBlock Classes="muted" Text="Runway" /><TextBlock x:Name="RunwayText" Classes="fact" Classes.warn="{Binding IsRunwayMissing}" Text="{Binding RunwayText}" ToolTip.Tip="Its length and the numbers of its two directions" />
+              <TextBlock Classes="muted" Text="{Tr 'Runway'}" /><TextBlock x:Name="RunwayText" Classes="fact" Classes.warn="{Binding IsRunwayMissing}" Text="{Binding RunwayText}" ToolTip.Tip="{Tr 'Its length and the numbers of its two directions'}" />
             </StackPanel>
-            <TextBlock Classes="muted" Text="Working…" IsVisible="{Binding IsWorking}" />
+            <TextBlock Classes="muted" Text="{Tr 'Working…'}" IsVisible="{Binding IsWorking}" />
             <TextBlock Classes="warn" Text="{Binding Problem}" TextWrapping="Wrap" />
           </StackPanel>
         </Grid>
         <StackPanel Grid.Row="2" Margin="0,8,0,0">
           <DockPanel Margin="0,0,0,4">
-            <Button DockPanel.Dock="Right" Content="Six others" Command="{Binding OthersCommand}" />
-            <TextBlock Text="Suggestions" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <Button DockPanel.Dock="Right" Content="{Tr 'Six others'}" Command="{Binding OthersCommand}" />
+            <TextBlock Text="{Tr 'Suggestions'}" FontWeight="SemiBold" VerticalAlignment="Center" />
           </DockPanel>
           <ItemsControl x:Name="SuggestionList" ItemsSource="{Binding Suggestions}">
             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="5" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:SuggestionItem">
-                <Button Classes="pick" Classes.on="{Binding IsSelected}" ToolTip.Tip="{Binding Seed, StringFormat='Number {0}'}"
+                <Button Classes="pick" Classes.on="{Binding IsSelected}" ToolTip.Tip="{Binding Seed, StringFormat={Tr 'Number {0}'}}"
                         Command="{Binding $parent[ItemsControl].((vm:GeneratorViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}">
                   <Border Width="106" Height="106" Background="#262626"><Image Classes.stale="{Binding IsStale}" Source="{Binding Picture}" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border>
                 </Button>

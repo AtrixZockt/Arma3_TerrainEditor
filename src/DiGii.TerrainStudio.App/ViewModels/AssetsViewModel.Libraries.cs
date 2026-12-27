@@ -73,7 +73,7 @@ public sealed partial class AssetsViewModel
             var s = Sources[at];
             (s.Library, s.Name, s.Count) = (library, library.Name, library.Templates.Count);
             s.IsChanged = LibraryStore.IsChanged(world, library);
-            s.Tip = library.Path is null ? $"{library.Name}\nNot saved to a .tml file yet; the project keeps it" : $"{library.Name}\n{library.Path}{(s.IsChanged ? "\nChanged here, not saved to the file" : "")}";
+            s.Tip = library.Path is null ? Tr($"{library.Name}\nNot saved to a .tml file yet; the project keeps it") : $"{library.Name}\n{library.Path}{(s.IsChanged ? Tr("\nChanged here, not saved to the file") : "")}";
         }
     }
 
@@ -90,7 +90,7 @@ public sealed partial class AssetsViewModel
     // ---- What is shown of a library ----
 
     /// <summary>What to look for in a library.</summary>
-    public string[] States { get; } = ["All templates", "Placed", "Not placed", "Model missing", "Name used twice"];
+    public string[] States { get; } = [Tr("All templates"), Tr("Placed"), Tr("Not placed"), Tr("Model missing"), Tr("Name used twice")];
     [ObservableProperty] private int stateIndex;
     partial void OnStateIndexChanged(int value) { if (!filling && !syncing) Filter(); }
 

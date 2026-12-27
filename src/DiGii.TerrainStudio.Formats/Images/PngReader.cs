@@ -75,7 +75,7 @@ public static class PngReader
         Span<byte> sig = stackalloc byte[8];
         stream.ReadExactly(sig);
         if (!sig.SequenceEqual(Signature))
-            throw new InvalidDataException($"{name} is not a PNG file.");
+            throw new InvalidDataException(Tr($"{name} is not a PNG file."));
 
         int width = 0, height = 0, depth = 0, colorType = 0;
         var idat = new MemoryStream();
@@ -95,11 +95,11 @@ public static class PngReader
                 depth = data[8];
                 colorType = data[9];
                 if (data[12] != 0)
-                    throw new NotSupportedException($"{name} is interlaced; save it without interlacing.");
+                    throw new NotSupportedException(Tr($"{name} is interlaced; save it without interlacing."));
                 if (colorType == 3 && palette is null)
-                    throw new NotSupportedException($"{name} uses a colour palette; save it as greyscale.");
+                    throw new NotSupportedException(Tr($"{name} uses a colour palette; save it as greyscale."));
                 if (depth is not (8 or 16))
-                    throw new NotSupportedException($"{name} has {depth} bits per sample; 8 or 16 are supported.");
+                    throw new NotSupportedException(Tr($"{name} has {depth} bits per sample; 8 or 16 are supported."));
             }
             else if (type == 0x504C5445 && colorType == 3) // PLTE; colours it leaves out are black
             {
@@ -112,9 +112,9 @@ public static class PngReader
                 break;
         }
         if (width <= 0 || height <= 0)
-            throw new InvalidDataException($"{name} has no image header.");
+            throw new InvalidDataException(Tr($"{name} has no image header."));
 
-        int channels = colorType switch { 0 or 3 => 1, 2 => 3, 4 => 2, 6 => 4, _ => throw new NotSupportedException($"{name}: colour type {colorType} is not supported.") };
+        int channels = colorType switch { 0 or 3 => 1, 2 => 3, 4 => 2, 6 => 4, _ => throw new NotSupportedException(Tr($"{name}: colour type {colorType} is not supported.")) };
         int bpp = channels * depth / 8; // bytes per pixel
         int stride = width * bpp;
         start(width, height);
@@ -126,7 +126,7 @@ public static class PngReader
         for (int y = 0; y < height; y++)
         {
             int filter = z.ReadByte();
-            if (filter < 0) throw new InvalidDataException($"{name}: image data ends early.");
+            if (filter < 0) throw new InvalidDataException(Tr($"{name}: image data ends early."));
             z.ReadExactly(line);
             Unfilter(filter, line, prev, bpp);
             row(y, line, width, depth, bpp);

@@ -151,8 +151,8 @@ public sealed partial class TerrainViewport
         dragKind = DragKind.None;
         if (Session is not { } s) return;
         if (cancel) s.CancelLineOutline();
-        else if (linePointAdded) s.EndLineOutline("Add point");
-        else if (lineMoved) s.EndLineOutline(s.SelectedGap >= 0 ? "Move opening" : "Move point");
+        else if (linePointAdded) s.EndLineOutline(Tr("Add point"));
+        else if (lineMoved) s.EndLineOutline(s.SelectedGap >= 0 ? Tr("Move opening") : Tr("Move point"));
     }
 
     private void EndAlongRoad(bool cancel)

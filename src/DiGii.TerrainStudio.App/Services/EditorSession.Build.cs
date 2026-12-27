@@ -50,7 +50,7 @@ public sealed partial class EditorSession
     private Task building = Task.CompletedTask;
     private DateTime terrainOpened;
 
-    private string? BuildText => IsBuilding && CurrentBuild?.Steps.FirstOrDefault(s => s.IsRunning) is { } step ? "Building: " + step.Name : null;
+    private string? BuildText => IsBuilding && CurrentBuild?.Steps.FirstOrDefault(s => s.IsRunning) is { } step ? Tr("Building: ") + step.Name : null;
 
     private void StartBuilds(LoadedTerrain? t)
     {
@@ -265,11 +265,11 @@ public sealed partial class EditorSession
         }
         catch (OperationCanceledException)
         {
-            run.Said = "Stopped";
+            run.Said = Tr("Stopped");
         }
         catch (Exception e)
         {
-            run.Messages.Insert(0, new(BuildLevel.Bad, "The build stopped", e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            run.Messages.Insert(0, new(BuildLevel.Bad, Tr("The build stopped"), e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
         }
         finally
         {
@@ -278,18 +278,18 @@ public sealed partial class EditorSession
             foreach (var s in run.Steps) if (s.IsRunning) s.End(BuildStepState.Failed);
             if (!run.Success)
             {
-                if (run.Said.Length == 0) run.Said = wish == BuildWish.OnlyPlay || run[BuildStepKind.Pack].IsDone ? "Arma 3 was not started" : "Not packed";
+                if (run.Said.Length == 0) run.Said = wish == BuildWish.OnlyPlay || run[BuildStepKind.Pack].IsDone ? Tr("Arma 3 was not started") : Tr("Not packed");
                 if (wish != BuildWish.OnlyPlay && !run[BuildStepKind.Pack].IsDone && File.Exists(packed))
-                    run.Messages.Add(new(BuildLevel.Info, "The last packed file is still there", $"{Path.GetFileName(packed)} from {BuildRun.Day(File.GetLastWriteTime(packed))} was not touched.", BuildAction.ShowTarget, packed));
+                    run.Messages.Add(new(BuildLevel.Info, Tr("The last packed file is still there"), Tr($"{Path.GetFileName(packed)} from {BuildRun.Day(File.GetLastWriteTime(packed))} was not touched."), BuildAction.ShowTarget, packed));
             }
             if (File.Exists(packed)) run.File = packed;
             run.IsRunning = false;
             (buildStop, buildOf) = (null, null);
             IsBuilding = false;
             BuildSettingsChanged?.Invoke();
-            if (run.Success) Info(run.Said); else Error($"{run.Said}{(run.Messages.FirstOrDefault(m => m.Level == BuildLevel.Bad) is { } why ? $": {why.Head}" : "")}. The Build panel says more.");
+            if (run.Success) Info(run.Said); else Error(Tr($"{run.Said}{(run.Messages.FirstOrDefault(m => m.Level == BuildLevel.Bad) is { } why ? $": {why.Head}" : "")}. The Build panel says more."));
             try { run.Save(BuildsFolder(t)); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Warn("The build was not kept in the list: " + e.Message); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Warn(Tr("The build was not kept in the list: ") + e.Message); }
         }
     }
 
@@ -316,8 +316,8 @@ public sealed partial class EditorSession
         }
 
         if (wish != BuildWish.Pack && tools.IsGameRunning())
-            return Fail(BuildStepKind.Play, new(BuildLevel.Bad, "Arma 3 is already running", "Close it first: it loads a terrain only when it starts."));
-        if (wish != BuildWish.Pack && tools.Game is null) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, "Arma 3 was not found", "It is not installed in any of the Steam libraries of this computer."));
+            return Fail(BuildStepKind.Play, new(BuildLevel.Bad, Tr("Arma 3 is already running"), Tr("Close it first: it loads a terrain only when it starts.")));
+        if (wish != BuildWish.Pack && tools.Game is null) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, Tr("Arma 3 was not found"), Tr("It is not installed in any of the Steam libraries of this computer.")));
 
         if (wish != BuildWish.OnlyPlay)
         {
@@ -336,15 +336,15 @@ public sealed partial class EditorSession
                 if (open.Count == 0) return true;
                 int errors = open.Count(f => f.Level == CheckLevel.Error);
                 if (errors > 0 && o.StopAtErrors)
-                    return Fail(BuildStepKind.Check, new(BuildLevel.Bad, errors == 1 ? "An error on the terrain" : $"{errors:N0} errors on the terrain", "Missing models or objects outside of it. The Checks panel lists them.", BuildAction.ShowChecks));
-                run.Messages.Add(new(BuildLevel.Warning, open.Count == 1 ? "1 finding on the terrain" : $"{open.Count:N0} findings on the terrain",
-                    (errors > 0 ? $"{errors:N0} of them {(errors == 1 ? "is an error" : "are errors")}, but none stops the packing." : "None of them stops the packing.") + " The Checks panel lists them.", BuildAction.ShowChecks));
+                    return Fail(BuildStepKind.Check, new(BuildLevel.Bad, errors == 1 ? Tr("An error on the terrain") : Tr($"{errors:N0} errors on the terrain"), Tr("Missing models or objects outside of it. The Checks panel lists them."), BuildAction.ShowChecks));
+                run.Messages.Add(new(BuildLevel.Warning, open.Count == 1 ? Tr("1 finding on the terrain") : Tr($"{open.Count:N0} findings on the terrain"),
+                    (errors > 0 ? Tr($"{errors:N0} of them {(errors == 1 ? Tr("is an error") : Tr("are errors"))}, but none stops the packing.") : Tr("None of them stops the packing.")) + Tr(" The Checks panel lists them."), BuildAction.ShowChecks));
                 return true;
             })) return false;
 
             if (!o.WriteTiles) run[BuildStepKind.Tiles].State = BuildStepState.Skipped;
             else if (!await Step(BuildStepKind.Tiles, _ => WriteTilesAsync(t, run, Fail))) return false;
-            if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, "The ground tiles were left as they are", t.World.NewSatellite?.Sheet is not null ? "The new satellite picture is not in them." : "What was painted since they were written is not in them."));
+            if (!o.WriteTiles && !IsGroundAsItsTiles(t)) run.Messages.Add(new(BuildLevel.Warning, Tr("The ground tiles were left as they are"), t.World.NewSatellite?.Sheet is not null ? Tr("The new satellite picture is not in them.") : Tr("What was painted since they were written is not in them.")));
 
             if (!await Step(BuildStepKind.World, _ => WriteWorldAsync(t, run, tools, folder, Fail))) return false;
             if (!await Step(BuildStepKind.Files, async _ => await WriteRoadsAsync(t, run, folder, Fail) && await WriteNamesAsync(t, run) && await WriteGameFilesAsync(t, run, folder, Fail, stop))) return false;
@@ -352,21 +352,21 @@ public sealed partial class EditorSession
         }
 
         if (wish == BuildWish.Pack) return true;
-        if (!File.Exists(PackedFile)) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, "The terrain is not packed yet", $"There is no {PackedFile}. Pack it first."));
+        if (!File.Exists(PackedFile)) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, Tr("The terrain is not packed yet"), Tr($"There is no {PackedFile}. Pack it first.")));
         return await Step(BuildStepKind.Play, async _ =>
         {
             var job = Where(t);
-            if (await ArmaLauncher.StartAsync(tools, job, BuildWork, run.Say, stop, PlayPatience) is { } why) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, "Arma 3 did not start", why));
+            if (await ArmaLauncher.StartAsync(tools, job, BuildWork, run.Say, stop, PlayPatience) is { } why) return Fail(BuildStepKind.Play, new(BuildLevel.Bad, Tr("Arma 3 did not start"), why));
             var time = job.Time.ToString("HH:mm", CultureInfo.InvariantCulture);
             run.Messages.Insert(0, job.Start == PlayStart.Eden
-                ? new(BuildLevel.Good, "Arma 3 started in Eden", string.Create(CultureInfo.InvariantCulture, $"The Eden editor opens {job.World} with its camera at {job.X:0}, {job.Z:0}."))
-                : new(BuildLevel.Good, "Arma 3 started at the camera", string.Create(CultureInfo.InvariantCulture, $"You stand at {job.X:0}, {job.Z:0}, looking {Compass(job.Heading)}, at {time}.")));
-            run.Said = run.Said.Length > 0 ? run.Said + ". Arma 3 is running" : "Arma 3 is running";
+                ? new(BuildLevel.Good, Tr("Arma 3 started in Eden"), Tr($"The Eden editor opens {job.World} with its camera at {job.X:0}, {job.Z:0}."))
+                : new(BuildLevel.Good, Tr("Arma 3 started at the camera"), Tr($"You stand at {job.X:0}, {job.Z:0}, looking {Compass(job.Heading)}, at {time}.")));
+            run.Said = run.Said.Length > 0 ? run.Said + Tr(". Arma 3 is running") : Tr("Arma 3 is running");
             return true;
         });
     }
 
-    private static readonly string[] Winds = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+    private static readonly string[] Winds = [Tr("north"), Tr("north-east"), Tr("east"), Tr("south-east"), Tr("south"), Tr("south-west"), Tr("west"), Tr("north-west")];
     internal static string Compass(float degrees) => Winds[(int)MathF.Round((degrees % 360 + 360) % 360 / 45) % 8];
 
     /// <summary>Why a build cannot work, as far as that is known beforehand.</summary>
@@ -374,15 +374,15 @@ public sealed partial class EditorSession
     {
         bool hemtt = Settings.Build.Hemtt;
         if (t.World.AddonPath is not { Length: > 0 } || t.Drive is not { } drive)
-            return new(BuildLevel.Bad, "The terrain has no folder on the project drive", "It needs one like z\\yourtag\\addons\\" + t.World.Name + ". Set it in the terrain settings.", BuildAction.TerrainSettings);
-        if (hemtt && tools.Hemtt is null) return new(BuildLevel.Bad, "HEMTT is not installed", "Choose pboProject in the Build panel, or install HEMTT.");
+            return new(BuildLevel.Bad, Tr("The terrain has no folder on the project drive"), Tr("It needs one like z\\yourtag\\addons\\") + t.World.Name + Tr(". Set it in the terrain settings."), BuildAction.TerrainSettings);
+        if (hemtt && tools.Hemtt is null) return new(BuildLevel.Bad, Tr("HEMTT is not installed"), Tr("Choose pboProject in the Build panel, or install HEMTT."));
         if (!hemtt && tools.PboProject is null)
-            return new(BuildLevel.Bad, "pboProject is not installed", "It is part of Mikero’s tools." + (tools.Hemtt is null ? "" : " HEMTT is there and packs too."), tools.Hemtt is null ? BuildAction.None : BuildAction.PackWithHemtt);
+            return new(BuildLevel.Bad, Tr("pboProject is not installed"), Tr("It is part of Mikero’s tools.") + (tools.Hemtt is null ? "" : Tr(" HEMTT is there and packs too.")), tools.Hemtt is null ? BuildAction.None : BuildAction.PackWithHemtt);
         if (!tools.HasDrive)
-            return new(BuildLevel.Bad, $"The drive {tools.Drive[..2]} is not there", $"The packers find the terrain and the game’s data only on it. Your project drive is {drive.Root}", BuildAction.MountDrive, drive.Root);
+            return new(BuildLevel.Bad, Tr($"The drive {tools.Drive[..2]} is not there"), Tr($"The packers find the terrain and the game’s data only on it. Your project drive is {drive.Root}"), BuildAction.MountDrive, drive.Root);
         if (!hemtt && tools.PboProject!.DePbo == DePboState.OpensNoWrp) return BuildMessages.CannotOpenWrp(tools);
         if (Packer.IsInUse(PackedFile))
-            return new(BuildLevel.Bad, tools.IsGameRunning() ? "Arma 3 holds the packed file" : "Another program holds the packed file", $"Close it and try again: {PackedFile}");
+            return new(BuildLevel.Bad, tools.IsGameRunning() ? Tr("Arma 3 holds the packed file") : Tr("Another program holds the packed file"), Tr($"Close it and try again: {PackedFile}"));
         return null;
     }
 
@@ -390,11 +390,11 @@ public sealed partial class EditorSession
     {
         if (IsGroundAsItsTiles(t)) return true;
         if (OwnLayersFolder is not { } folder || await PlanLayersAsync(folder, everything: false) is not { } plan)
-            return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, "The ground could not be compared with its tiles", "The Console panel says why."));
+            return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, Tr("The ground could not be compared with its tiles"), Tr("The Console panel says why.")));
         if (plan.Nothing) { t.World.Surfaces = plan.Grid; return true; }
         bool had = Directory.Exists(folder) && t.World.Surfaces is not null && t.World.Satellite is not null;
-        if (!await WriteLayersAsync(t, plan)) return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, "The ground tiles could not be written", "The Console panel says why."));
-        run.Messages.Add(new(BuildLevel.Good, $"Ground written: {Files(plan)}", !had ? "The terrain had none yet." : (plan.NewPicture is not null ? "They have the new satellite picture." : "Only what you painted since the last time.") + " The old ones were copied first."));
+        if (!await WriteLayersAsync(t, plan)) return fail(BuildStepKind.Tiles, new(BuildLevel.Bad, Tr("The ground tiles could not be written"), Tr("The Console panel says why.")));
+        run.Messages.Add(new(BuildLevel.Good, Tr($"Ground written: {Files(plan)}"), !had ? Tr("The terrain had none yet.") : (plan.NewPicture is not null ? Tr("They have the new satellite picture.") : Tr("Only what you painted since the last time.")) + Tr(" The old ones were copied first.")));
         return true;
     }
 
@@ -419,24 +419,24 @@ public sealed partial class EditorSession
             {
                 if (File.Exists(file) && !await Task.Run(() => Written.IsOurs(file)) && !(string.Equals(t.World.SourcePath, file, StringComparison.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(file) <= terrainOpened))
                 {
-                    var answer = Dialogs is { } d ? await d.ChooseAsync("World file", $"{file} was not written by this editor, but perhaps by Terrain Builder.\n\nWrite the terrain as it is here over it? The file there is copied first.", "Write it", "Pack the file that is there") : null;
+                    var answer = Dialogs is { } d ? await d.ChooseAsync(Tr("World file"), Tr($"{file} was not written by this editor, but perhaps by Terrain Builder.\n\nWrite the terrain as it is here over it? The file there is copied first."), Tr("Write it"), Tr("Pack the file that is there")) : null;
                     if (answer is null) throw new OperationCanceledException();
                     if (answer == false)
                     {
-                        run.Messages.Add(new(BuildLevel.Warning, $"{Path.GetFileName(file)} was packed as it was", "What you changed here is not in it."));
+                        run.Messages.Add(new(BuildLevel.Warning, Tr($"{Path.GetFileName(file)} was packed as it was"), Tr("What you changed here is not in it.")));
                         return true;
                     }
                 }
                 var r = await Task.Run(() => WrpExporter.Write(file, world, world.Objects, BackupFolder, Settings.BackupsKept));
                 await Task.Run(() => Written.Note(file));
-                run.Say(string.Create(CultureInfo.InvariantCulture, $"Wrote {file}: {r.Objects} objects, {r.Bytes / 1048576.0:0.0} MB"));
-                if (r.Backup is not null) run.Say("The one before is kept as " + r.Backup);
+                run.Say(Tr($"Wrote {file}: {r.Objects} objects, {r.Bytes / 1048576.0:0.0} MB"));
+                if (r.Backup is not null) run.Say(Tr("The one before is kept as ") + r.Backup);
             }
-            else run.Say(file + " is up to date.");
+            else run.Say(file + Tr(" is up to date."));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return fail(BuildStepKind.World, new(BuildLevel.Bad, $"{Path.GetFileName(file)} could not be written", e.Message));
+            return fail(BuildStepKind.World, new(BuildLevel.Bad, Tr($"{Path.GetFileName(file)} could not be written"), e.Message));
         }
         finally
         {
@@ -447,7 +447,7 @@ public sealed partial class EditorSession
         var seen = new FileInfo(Path.Combine(tools.Drive, t.World.AddonPath!, Path.GetRelativePath(folder, file)));
         var here = new FileInfo(file);
         return seen.Exists && seen.Length == here.Length && seen.LastWriteTimeUtc == here.LastWriteTimeUtc
-            || fail(BuildStepKind.World, new(BuildLevel.Bad, $"{tools.Drive[..2]} is another folder than your project drive", $"The terrain lies in {folder}, and the packers would not find it as {seen.FullName}."));
+            || fail(BuildStepKind.World, new(BuildLevel.Bad, Tr($"{tools.Drive[..2]} is another folder than your project drive"), Tr($"The terrain lies in {folder}, and the packers would not find it as {seen.FullName}.")));
     }
 
     /// <summary>Terrain Builder leaves junk in the last 56 bytes, the empty object at the end: they do not count.</summary>
@@ -478,16 +478,16 @@ public sealed partial class EditorSession
             switch (await WriteRoadsAsync(new(t.World, shape), run.Say))
             {
                 case RoadsWritten.Cancelled: throw new OperationCanceledException();
-                case RoadsWritten.Left: run.Messages.Add(new(BuildLevel.Warning, "roads.shp was packed as it was", "The roads you changed here are not in it.")); break;
-                case RoadsWritten.Written: run.Messages.Add(new(BuildLevel.Good, $"Roads written: {t.World.RoadList.Count:N0}", "They are in " + Path.GetRelativePath(folder, shape) + ".")); break;
+                case RoadsWritten.Left: run.Messages.Add(new(BuildLevel.Warning, Tr("roads.shp was packed as it was"), Tr("The roads you changed here are not in it."))); break;
+                case RoadsWritten.Written: run.Messages.Add(new(BuildLevel.Good, Tr($"Roads written: {t.World.RoadList.Count:N0}"), Tr("They are in ") + Path.GetRelativePath(folder, shape) + ".")); break;
             }
             if (RoadsLackInConfig(t.World, folder) is { } line)
-                run.Messages.Add(new(BuildLevel.Warning, "config.cpp names no roads, so the game shows none", $"The file is yours. Add this line to the terrain’s class: {line}"));
+                run.Messages.Add(new(BuildLevel.Warning, Tr("config.cpp names no roads, so the game shows none"), Tr($"The file is yours. Add this line to the terrain’s class: {line}")));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return fail(BuildStepKind.Files, new(BuildLevel.Bad, "roads.shp could not be written", e.Message));
+            return fail(BuildStepKind.Files, new(BuildLevel.Bad, Tr("roads.shp could not be written"), e.Message));
         }
     }
 
@@ -497,9 +497,9 @@ public sealed partial class EditorSession
         switch (await WriteNamesAsync(packing: true, run.Say))
         {
             case NamesWritten.Cancelled: throw new OperationCanceledException();
-            case NamesWritten.Left: run.Messages.Add(new(BuildLevel.Warning, "The place names were packed as they were", "The names you changed here are not in them.")); break;
-            case NamesWritten.Written: run.Messages.Add(new(BuildLevel.Good, $"Place names written: {t.World.Places.Count:N0}", "Only what you changed. The file before was copied first.")); break;
-            case NamesWritten.Failed: run.Messages.Add(new(BuildLevel.Warning, "The names you changed are not in the config", $"{namesProblem} “Copy as text” in the Place panel gives them to paste.")); break;
+            case NamesWritten.Left: run.Messages.Add(new(BuildLevel.Warning, Tr("The place names were packed as they were"), Tr("The names you changed here are not in them."))); break;
+            case NamesWritten.Written: run.Messages.Add(new(BuildLevel.Good, Tr($"Place names written: {t.World.Places.Count:N0}"), Tr("Only what you changed. The file before was copied first."))); break;
+            case NamesWritten.Failed: run.Messages.Add(new(BuildLevel.Warning, Tr("The names you changed are not in the config"), Tr($"{namesProblem} “Copy as text” in the Place panel gives them to paste."))); break;
         }
         return true;
     }
@@ -509,7 +509,7 @@ public sealed partial class EditorSession
         var config = Path.Combine(folder, GameFiles.Config);
         bool ours = !File.Exists(config) || Written.IsOurs(config);
         if (ours && !GameFiles.IsClassName(t.World.Name))
-            return fail(BuildStepKind.Files, new(BuildLevel.Bad, $"The game takes no terrain called “{t.World.Name}”", "The short name may have letters, digits and _ only, and starts with a letter. Set it in the terrain settings.", BuildAction.TerrainSettings));
+            return fail(BuildStepKind.Files, new(BuildLevel.Bad, Tr($"The game takes no terrain called “{t.World.Name}”"), Tr("The short name may have letters, digits and _ only, and starts with a letter. Set it in the terrain settings."), BuildAction.TerrainSettings));
         if (ours) await EnsureMaskAsync(); // which surfaces are the terrain's own
         var (needed, lacking) = await AddonsInUseAsync(t, stop);
         try
@@ -521,22 +521,22 @@ public sealed partial class EditorSession
                 var p = PlanGameFiles(t, settings, needed);
                 return (p, p.Write());
             }, stop);
-            foreach (var f in made) run.Say("Wrote " + Path.Combine(folder, f));
+            foreach (var f in made) run.Say(Tr("Wrote ") + Path.Combine(folder, f));
             if (plan.Files.Any(f => f.Name == GameFiles.Names && f.State != GameFileState.Yours)) t.World.FilePlaces = names;
             await SyncNamesAsync();
             if (lacking.Count > 0 && plan.ConfigIsYours)
-                run.Messages.Add(new(BuildLevel.Warning, lacking.Count == 1 ? "config.cpp does not require an addon the terrain uses" : $"config.cpp does not require {lacking.Count} addons the terrain uses",
-                    string.Join(", ", lacking.Take(5)) + (lacking.Count > 5 ? " and others" : "") + ". The file is yours, so add them yourself.", BuildAction.UsedContent));
+                run.Messages.Add(new(BuildLevel.Warning, lacking.Count == 1 ? Tr("config.cpp does not require an addon the terrain uses") : Tr($"config.cpp does not require {lacking.Count} addons the terrain uses"),
+                    string.Join(", ", lacking.Take(5)) + (lacking.Count > 5 ? Tr(" and others") : "") + Tr(". The file is yours, so add them yourself."), BuildAction.UsedContent));
             var yours = plan.Files.Where(f => f.State == GameFileState.Yours).Select(f => f.Name).ToList();
             if (made.Count > 0)
-                run.Messages.Add(new(BuildLevel.Good, made.Count == 1 ? $"{made[0]} was written" : $"{made.Count} files for the game were written", (made.Count == 1 ? "" : string.Join(", ", made) + ". ") + "The terrain settings show them.", BuildAction.TerrainSettings));
+                run.Messages.Add(new(BuildLevel.Good, made.Count == 1 ? Tr($"{made[0]} was written") : Tr($"{made.Count} files for the game were written"), (made.Count == 1 ? "" : string.Join(", ", made) + ". ") + Tr("The terrain settings show them."), BuildAction.TerrainSettings));
             else if (yours.Count > 0)
-                run.Say("Files for the game: yours, left as they are: " + string.Join(", ", yours));
+                run.Say(Tr("Files for the game: yours, left as they are: ") + string.Join(", ", yours));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            return fail(BuildStepKind.Files, new(BuildLevel.Bad, "A file for the game could not be written", e.Message));
+            return fail(BuildStepKind.Files, new(BuildLevel.Bad, Tr("A file for the game could not be written"), e.Message));
         }
     }
 
@@ -557,25 +557,25 @@ public sealed partial class EditorSession
         }
         if (packed)
         {
-            run.Said = string.Create(CultureInfo.InvariantCulture, $"Packed {file}, {new FileInfo(job.Pbo).Length / 1048576.0:0.0} MB");
-            if (r.Unchanged) run.Messages.Add(new(BuildLevel.Info, "Nothing changed since the last build", $"The packer left {file} as it was."));
-            if (o.Sign && job.Key is null) run.Messages.Add(new(BuildLevel.Warning, "The file is not signed", "Choose a key in the Build panel."));
+            run.Said = Tr($"Packed {file}, {new FileInfo(job.Pbo).Length / 1048576.0:0.0} MB");
+            if (r.Unchanged) run.Messages.Add(new(BuildLevel.Info, Tr("Nothing changed since the last build"), Tr($"The packer left {file} as it was.")));
+            if (o.Sign && job.Key is null) run.Messages.Add(new(BuildLevel.Warning, Tr("The file is not signed"), Tr("Choose a key in the Build panel.")));
         }
         return r.Problem switch
         {
             PackProblem.NotSigned => Unsigned(),
-            PackProblem.FileInUse => fail(BuildStepKind.Pack, new(BuildLevel.Bad, tools.IsGameRunning() ? "Arma 3 holds the packed file" : "Another program holds the packed file", $"Close it and try again: {r.Detail}")),
-            PackProblem.NoFolder => fail(BuildStepKind.Pack, new(BuildLevel.Bad, "The terrain’s folder was not found", r.Detail)),
-            PackProblem.OtherPrefix => fail(BuildStepKind.Pack, new(BuildLevel.Bad, "$PBOPREFIX$ names another folder", $"It says {r.Detail}, but the terrain lies in {job.Addon}. The game would not find its files.")),
-            PackProblem.NotStarted => fail(BuildStepKind.Pack, new(BuildLevel.Bad, (o.Hemtt ? "HEMTT" : "pboProject") + " could not be started", r.Detail)),
-            PackProblem.NoFile when !run.Messages.Any(m => m.Level == BuildLevel.Bad) => fail(BuildStepKind.Pack, new(BuildLevel.Bad, "The packer made no file", $"It reported no error, but {r.Detail} is not there.")),
+            PackProblem.FileInUse => fail(BuildStepKind.Pack, new(BuildLevel.Bad, tools.IsGameRunning() ? Tr("Arma 3 holds the packed file") : Tr("Another program holds the packed file"), Tr($"Close it and try again: {r.Detail}"))),
+            PackProblem.NoFolder => fail(BuildStepKind.Pack, new(BuildLevel.Bad, Tr("The terrain’s folder was not found"), r.Detail)),
+            PackProblem.OtherPrefix => fail(BuildStepKind.Pack, new(BuildLevel.Bad, Tr("$PBOPREFIX$ names another folder"), Tr($"It says {r.Detail}, but the terrain lies in {job.Addon}. The game would not find its files."))),
+            PackProblem.NotStarted => fail(BuildStepKind.Pack, new(BuildLevel.Bad, (o.Hemtt ? "HEMTT" : "pboProject") + Tr(" could not be started"), r.Detail)),
+            PackProblem.NoFile when !run.Messages.Any(m => m.Level == BuildLevel.Bad) => fail(BuildStepKind.Pack, new(BuildLevel.Bad, Tr("The packer made no file"), Tr($"It reported no error, but {r.Detail} is not there."))),
             _ => r.Success,
         };
 
         bool Unsigned()
         {
             // The file is good for playing alone; only servers that check signatures refuse it.
-            run.Messages.Insert(0, new(BuildLevel.Warning, "The file is packed, but not signed", r.Detail));
+            run.Messages.Insert(0, new(BuildLevel.Warning, Tr("The file is packed, but not signed"), r.Detail));
             return true;
         }
     }

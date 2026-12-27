@@ -18,11 +18,11 @@ public sealed partial class KeyRow(StudioKey key, string name, SettingsViewModel
 
     /// <summary>The next key pressed is for this one.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Text))] private bool isWaiting;
-    public string Text => IsWaiting ? "Press a key…" : owner.Keys.Text(Key);
+    public string Text => IsWaiting ? Tr("Press a key…") : owner.Keys.Text(Key);
     public bool IsChanged => owner.Keys.IsChanged(Key);
 
     /// <summary>Which others lie on the same key, or why one could not be set.</summary>
-    public string Note => Refused.Length > 0 ? Refused : owner.Keys.Also(Key).ToList() is { Count: > 0 } also ? "also " + string.Join(", ", also.Select(SettingsViewModel.NameOf)) : "";
+    public string Note => Refused.Length > 0 ? Refused : owner.Keys.Also(Key).ToList() is { Count: > 0 } also ? Tr("also ") + string.Join(", ", also.Select(SettingsViewModel.NameOf)) : "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Note))] private string refused = "";
     [ObservableProperty] private bool isShown = true;
 
@@ -83,24 +83,43 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ---- Pages ----
 
-    public IReadOnlyList<string> Pages { get; } = ["General", "Graphics", "Camera", "Keys", "Updates"];
+    public IReadOnlyList<string> Pages { get; } = [Tr("General"), Tr("Graphics"), Tr("Camera"), Tr("Keys"), Tr("Updates")];
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsGraphics), nameof(IsCamera), nameof(IsKeys), nameof(IsUpdates))] private string page = "General";
-    public bool IsGeneral => Page == "General";
-    public bool IsGraphics => Page == "Graphics";
-    public bool IsCamera => Page == "Camera";
-    public bool IsKeys => Page == "Keys";
-    public bool IsUpdates => Page == "Updates";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsGeneral), nameof(IsGraphics), nameof(IsCamera), nameof(IsKeys), nameof(IsUpdates))] private string page = Tr("General");
+    public bool IsGeneral => Page == Tr("General");
+    public bool IsGraphics => Page == Tr("Graphics");
+    public bool IsCamera => Page == Tr("Camera");
+    public bool IsKeys => Page == Tr("Keys");
+    public bool IsUpdates => Page == Tr("Updates");
     public UpdatesViewModel Updates { get; }
     partial void OnPageChanged(string value) => StopWaiting();
 
     // ---- General ----
 
+    /// <summary>The languages by their own names, so that everybody finds theirs.</summary>
+    public static IReadOnlyList<string> Languages { get; } = [Tr("As in Windows"), .. Texts.All.Select(l => l.Name)];
+    public int LanguageIndex
+    {
+        get => Texts.All.ToList().FindIndex(l => l.Code == S.Language) + 1;
+        set
+        {
+            if (value < 0 || value == LanguageIndex) return;
+            S.Language = value == 0 ? "" : Texts.All[value - 1].Code;
+            S.Save();
+            OnPropertyChanged(string.Empty);
+        }
+    }
+    public bool LanguageChanged => S.Language.Length > 0;
+
+    /// <summary>The program still speaks another language than the one chosen.</summary>
+    public bool LanguageWaits => Texts.For(S.Language, Program.WindowsLanguage) != Texts.Language;
+    [RelayCommand] private void RestartNow() => Updates.Restart();
+
     [ObservableProperty] private string folderNote = "";
 
     public string ProjectDrive
     {
-        get => S.EffectiveProjectDrive() ?? "Not found";
+        get => S.EffectiveProjectDrive() ?? Tr("Not found");
         set => SetProjectDrive(value);
     }
     public bool ProjectDriveChanged => S.ProjectDriveChosen;
@@ -109,15 +128,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         folder = Cleaned(folder);
         if (folder is null || folder == S.EffectiveProjectDrive()) return;
-        if (!Directory.Exists(folder)) { FolderNote = $"There is no folder {folder}"; return; }
+        if (!Directory.Exists(folder)) { FolderNote = Tr($"There is no folder {folder}"); return; }
         (S.ProjectDrive, S.ProjectDriveChosen) = (folder, true);
-        FolderNote = Directory.Exists(Path.Combine(folder, "a3")) ? "" : "It holds no folder a3: the models of the game will be missing";
+        FolderNote = Directory.Exists(Path.Combine(folder, "a3")) ? "" : Tr("It holds no folder a3: the models of the game will be missing");
         Changed();
     }
 
     public string ArmaFolder
     {
-        get => session.Arma.Game ?? "Not found";
+        get => session.Arma.Game ?? Tr("Not found");
         set => SetArma(value);
     }
     public bool ArmaFolderChanged => S.ArmaFolder is not null;
@@ -126,7 +145,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         folder = Cleaned(folder);
         if (folder is null || folder == session.Arma.Game) return;
-        if (!ArmaFolders.IsGame(folder)) { FolderNote = $"Arma 3 is not in {folder}"; return; }
+        if (!ArmaFolders.IsGame(folder)) { FolderNote = Tr($"Arma 3 is not in {folder}"); return; }
         S.ArmaFolder = folder;
         FolderNote = "";
         session.ArmaFolderChanged();
@@ -145,8 +164,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private async Task ChooseAsync(string what)
     {
         if (session.Dialogs is not { } d) return;
-        if (what == "drive" && await d.OpenFolderAsync("Project drive") is { } drive) SetProjectDrive(drive);
-        if (what == "arma" && await d.OpenFolderAsync("Folder of Arma 3") is { } arma) SetArma(arma);
+        if (what == "drive" && await d.OpenFolderAsync(Tr("Project drive")) is { } drive) SetProjectDrive(drive);
+        if (what == "arma" && await d.OpenFolderAsync(Tr("Folder of Arma 3")) is { } arma) SetArma(arma);
     }
 
     public string Author { get => S.Author; set { if (value is not null && value.Trim() != S.Author) { S.Author = value.Trim(); Changed(); } } }
@@ -209,7 +228,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         else Look(P);
     }
 
-    private string PresetText(string name) => name == S.Graphics.Preset && Q != P ? name + "*" : name;
+    private string PresetText(string name) => name == S.Graphics.Preset && Q != P ? Tr(name) + "*" : Tr(name);
     public string LowText => PresetText("Low");
     public string MediumText => PresetText("Medium");
     public string HighText => PresetText("High");
@@ -217,11 +236,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool IsMedium => S.Graphics.Preset == "Medium";
     public bool IsHigh => S.Graphics.Preset == "High";
 
-    public static IReadOnlyList<string> Looks { get; } = ["As in the game", "Picture only"];
+    public static IReadOnlyList<string> Looks { get; } = [Tr("As in the game"), Tr("Picture only")];
     public int LookIndex { get => Q.AsInGame ? 0 : 1; set { if (value >= 0) Look(Q with { AsInGame = value == 0 }); } }
     public bool LookChanged => Q.AsInGame != P.AsInGame;
 
-    public static IReadOnlyList<string> PictureSizes { get; } = ["Full size", "Half size", "Quarter size"];
+    public static IReadOnlyList<string> PictureSizes { get; } = [Tr("Full size"), Tr("Half size"), Tr("Quarter size")];
     public int PictureIndex { get => Q.SatelliteSkip; set { if (value >= 0) Look(Q with { SatelliteSkip = value }); } }
     public bool PictureChanged => Q.SatelliteSkip != P.SatelliteSkip;
 
@@ -247,7 +266,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int TextureIndex { get => Array.IndexOf(GraphicsSettings.TextureSizes, Q.ModelTexture); set { if (value >= 0) Look(Q with { ModelTexture = GraphicsSettings.TextureSizes[value] }); } }
     public bool TextureChanged => Q.ModelTexture != P.ModelTexture;
 
-    public static IReadOnlyList<string> EdgeKinds { get; } = [.. GraphicsSettings.Samples.Select(n => n == 1 ? "Off" : n + "×")];
+    public static IReadOnlyList<string> EdgeKinds { get; } = [.. GraphicsSettings.Samples.Select(n => n == 1 ? Tr("Off") : n + "×")];
     public int EdgesIndex { get => Array.IndexOf(GraphicsSettings.Samples, Q.Antialiasing); set { if (value >= 0) Look(Q with { Antialiasing = GraphicsSettings.Samples[value] }); } }
     public bool EdgesChanged => Q.Antialiasing != P.Antialiasing;
 
@@ -267,7 +286,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool SpeedChanged => C.Speed != 100;
     public bool SlowNearGround { get => C.SlowNearGround; set { if (C.SlowNearGround != value) Fly(() => C.SlowNearGround = value); } }
     public bool KeepHeight { get => session.KeepCameraHeight; set => session.KeepCameraHeight = value; }
-    public string KeepHeightText => KeepHeight ? "as in the Eden editor" : "flies where it looks";
+    public string KeepHeightText => KeepHeight ? Tr("as in the Eden editor") : Tr("flies where it looks");
     public string MouseSpeed { get => Text(C.MouseSpeed); set => Number(value, v => Fly(() => C.MouseSpeed = (float)v)); }
     public double MouseSpeedSlider { get => Along(C.MouseSpeed, 10, 400); set => Fly(() => C.MouseSpeed = (float)Tens(Between(value, 10, 400))); }
     public bool MouseSpeedChanged => C.MouseSpeed != 100;
@@ -286,6 +305,9 @@ public sealed partial class SettingsViewModel : ObservableObject
             case "drive":
                 (S.ProjectDrive, S.ProjectDriveChosen) = (session.Terrain?.Drive?.Root, false);
                 FolderNote = "";
+                break;
+            case "language":
+                S.Language = "";
                 break;
             case "arma":
                 S.ArmaFolder = null;
@@ -325,13 +347,13 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static readonly (string Title, (StudioKey, string)[] Keys)[] Commands =
     [
-        ("Flying", [(StudioKey.Forward, "Forward"), (StudioKey.Back, "Back"), (StudioKey.Left, "Left"), (StudioKey.Right, "Right"), (StudioKey.Up, "Up"), (StudioKey.Down, "Down"), (StudioKey.Faster, "Faster")]),
-        ("Views", [(StudioKey.SwitchView, "Scene or map"), (StudioKey.Focus, "Go to the selection"), (StudioKey.Whole, "Whole terrain")]),
-        ("Modes", [(StudioKey.Terrain, "Terrain"), (StudioKey.Ground, "Ground"), (StudioKey.Roads, "Roads")]),
-        ("Tools", [(StudioKey.Tool1, "Select"), (StudioKey.Tool2, "Move"), (StudioKey.Tool3, "Rotate"), (StudioKey.Tool4, "Scale"), (StudioKey.Tool5, "Brush"), (StudioKey.Tool6, "Zones"), (StudioKey.Tool7, "Lines"), (StudioKey.Tool8, "Place names"), (StudioKey.Tool9, "Measure")]),
-        ("Snapping", [(StudioKey.VerticalMode, "Vertical mode"), (StudioKey.SurfaceSnapping, "Surface snapping")]),
-        ("Objects", [(StudioKey.Undo, "Undo"), (StudioKey.Redo, "Redo"), (StudioKey.Cut, "Cut"), (StudioKey.Copy, "Copy"), (StudioKey.Paste, "Paste at the cursor"), (StudioKey.Duplicate, "Duplicate"), (StudioKey.Replace, "Replace"), (StudioKey.SelectAll, "Select all"), (StudioKey.Invert, "Invert the selection"), (StudioKey.Find, "Find objects")]),
-        ("File and build", [(StudioKey.New, "New terrain"), (StudioKey.Open, "Open"), (StudioKey.Save, "Save"), (StudioKey.SaveAs, "Save as"), (StudioKey.Check, "Check"), (StudioKey.Pack, "Pack"), (StudioKey.Play, "Play in Arma")]),
+        (Tr("Flying"), [(StudioKey.Forward, Tr("Forward")), (StudioKey.Back, Tr("Back")), (StudioKey.Left, Tr("Left")), (StudioKey.Right, Tr("Right")), (StudioKey.Up, Tr("Up")), (StudioKey.Down, Tr("Down")), (StudioKey.Faster, Tr("Faster"))]),
+        (Tr("Views"), [(StudioKey.SwitchView, Tr("Scene or map")), (StudioKey.Focus, Tr("Go to the selection")), (StudioKey.Whole, Tr("Whole terrain"))]),
+        (Tr("Modes"), [(StudioKey.Terrain, Tr("Terrain||mode")), (StudioKey.Ground, Tr("Ground")), (StudioKey.Roads, Tr("Roads"))]),
+        (Tr("Tools"), [(StudioKey.Tool1, Tr("Select")), (StudioKey.Tool2, Tr("Move")), (StudioKey.Tool3, Tr("Rotate")), (StudioKey.Tool4, Tr("Scale")), (StudioKey.Tool5, Tr("Brush")), (StudioKey.Tool6, Tr("Zones")), (StudioKey.Tool7, Tr("Lines")), (StudioKey.Tool8, Tr("Place names")), (StudioKey.Tool9, Tr("Measure"))]),
+        (Tr("Snapping"), [(StudioKey.VerticalMode, Tr("Vertical mode")), (StudioKey.SurfaceSnapping, Tr("Surface snapping"))]),
+        (Tr("Objects"), [(StudioKey.Undo, Tr("Undo")), (StudioKey.Redo, Tr("Redo")), (StudioKey.Cut, Tr("Cut||and paste")), (StudioKey.Copy, Tr("Copy")), (StudioKey.Paste, Tr("Paste at the cursor")), (StudioKey.Duplicate, Tr("Duplicate")), (StudioKey.Replace, Tr("Replace")), (StudioKey.SelectAll, Tr("Select all")), (StudioKey.Invert, Tr("Invert the selection")), (StudioKey.Find, Tr("Find objects"))]),
+        (Tr("File and build"), [(StudioKey.New, Tr("New terrain")), (StudioKey.Open, Tr("Open")), (StudioKey.Save, Tr("Save")), (StudioKey.SaveAs, Tr("Save as")), (StudioKey.Check, Tr("Check")), (StudioKey.Pack, Tr("Pack")), (StudioKey.Play, Tr("Play in Arma"))]),
     ];
 
     internal static string NameOf(StudioKey key) => Commands.SelectMany(g => g.Keys).First(k => k.Item1 == key).Item2;

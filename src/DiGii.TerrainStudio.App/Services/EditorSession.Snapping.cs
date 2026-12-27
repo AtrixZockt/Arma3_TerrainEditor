@@ -230,7 +230,7 @@ public sealed partial class EditorSession
         var objects = EditableSelection();
         if (Terrain is not { } t || !SnapToSurfaces || t.Drive is null || objects.Length is 0 or > MostOnSurfaces)
         {
-            EditEach("Put {0} on the ground", (m, c, w) => Placement.SetHeightAboveGround(m, c, 0, w.Heights));
+            EditEach(Tr("Put {0} on the ground"), (m, c, w) => Placement.SetHeightAboveGround(m, c, 0, w.Heights));
             return;
         }
         var mover = SurfaceFinder.Mover.Of(t.World, objects);
@@ -244,6 +244,6 @@ public sealed partial class EditorSession
                 after[i] = Placement.WithZeroPoint(m, CenterOf(objects[i]), zero with { Y = Finder.Beneath(zero.X, zero.Z, zero.Y + SurfaceFinder.StepUp, mover) });
             }
         });
-        SetTransforms($"Put {(objects.Length == 1 ? "object" : $"{objects.Length:N0} objects")} down", objects, after);
+        SetTransforms(Tr($"Put {(objects.Length == 1 ? Tr("object") : Tr($"{objects.Length:N0} objects"))} down"), objects, after);
     }
 }

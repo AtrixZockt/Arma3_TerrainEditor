@@ -54,7 +54,7 @@ public sealed class HeightTile
 public sealed record HeightLayer
 {
     public required int Id { get; init; }
-    public string Name { get; init; } = "Heights";
+    public string Name { get; init; } = Tr("Heights");
     public bool Visible { get; init; } = true;
     public bool Locked { get; init; }
 

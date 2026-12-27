@@ -106,7 +106,7 @@ public sealed class IgnoreFindings : IEdit
     {
         this.ignore = ignore;
         changed = findings.Distinct().Where(f => world.IgnoredFindings.Contains(f) != ignore).ToArray();
-        Name = $"{(ignore ? "Ignore" : "Report")} {(changed.Length == 1 ? "finding" : $"{changed.Length:N0} findings")}";
+        Name = $"{(ignore ? Tr("Ignore") : Tr("Report"))} {(changed.Length == 1 ? Tr("finding") : Tr($"{changed.Length:N0} findings"))}";
     }
 
     public string Name { get; }

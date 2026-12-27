@@ -59,7 +59,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
     private void Join(LineRecipe r, Way path, IReadOnlyList<LineGap> gaps, List<(float From, float To)> openings, Dice random)
     {
         var pieces = r.Pieces.Where(p => p.Share > 0).Select(p => (p, Model: model(p.Path))).Where(p => p.Model is not null && ends(p.Model) is not null).Select(p => (p.p, Model: p.Model!, Ends: ends(p.Model!)!.Value)).ToList();
-        if (pieces.Count == 0) { notes.Add("None of the pieces can be set end to end"); return; }
+        if (pieces.Count == 0) { notes.Add(Tr("None of the pieces can be set end to end")); return; }
         var little = r.Short is { } s && model(s) is { } sm && ends(sm) is { } se ? (Model: sm, Ends: se) : ((ModelInfo Model, PieceEnds.Ends Ends)?)null;
         var gate = r.Gate is { } g && model(g) is { HasBounds: true } gm ? gm : null;
 
@@ -120,7 +120,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
                 row.Add(enough ? (little!.Value.Model, little.Value.Ends, p.p.Turn) : (p.Model, p.Ends, p.p.Turn));
                 sum += row[^1].Ends.Length;
             }
-            if (length < row[^1].Ends.Length * 0.4f && row.Count == 1) { notes.Add($"No piece is short enough for {length:0.0} m"); continue; }
+            if (length < row[^1].Ends.Length * 0.4f && row.Count == 1) { notes.Add(Tr($"No piece is short enough for {length:0.0} m")); continue; }
 
             // Two short pieces that overlap are better than a whole one that sticks out at both ends.
             if (row.Count == 1 && little is { } half && length < row[0].Ends.Length * 0.93f && length > half.Ends.Length && length <= 2 * half.Ends.Length)
@@ -196,7 +196,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
     private void Space(LineRecipe r, Way path, Dice random)
     {
         var pieces = r.Pieces.Where(p => p.Share > 0).Select(p => (p, Model: model(p.Path))).Where(p => p.Model is not null).ToList();
-        if (pieces.Count == 0) { notes.Add("None of the models can be placed"); return; }
+        if (pieces.Count == 0) { notes.Add(Tr("None of the models can be placed")); return; }
         int left = 0;
         var places = Places(path, r.Spacing, corners: false);
         if (path.IsRing && places.Count > 1) places.RemoveAt(places.Count - 1); // it would stand in the first
@@ -209,7 +209,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
             if (r.OffRoads && roads?.IsNear(place.X, place.Y, 0.3f) == true || blocked?.Invoke(place) == true) { left++; continue; }
             Stand(m!, place, r.RandomTurn ? turn * MathF.Tau : heading + (p.Turn + (r.Flip ? 180 : 0)) * MathF.PI / 180, r.Height, r.ScaleMin + (r.ScaleMax - r.ScaleMin) * size);
         }
-        if (left > 0) notes.Add($"{left} left out on roads and in buildings");
+        if (left > 0) notes.Add(Tr($"{left} left out on roads and in buildings"));
     }
 
     /// <summary>Metres from the start, evenly spaced; with corners one stands on each of them.</summary>
@@ -237,8 +237,8 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
 
     private void Wire(LineRecipe r, Way path)
     {
-        if (WireSet.All.FirstOrDefault(s => s.Name == r.Wires) is not { } set) { notes.Add("Poles without wires are set at a distance"); return; }
-        if (model(set.Pole) is not { } pole || model(set.End) is not { } end || model(set.Wire) is not { } wire) { notes.Add("The poles or wires are not on the project drive"); return; }
+        if (WireSet.All.FirstOrDefault(s => s.Name == r.Wires) is not { } set) { notes.Add(Tr("Poles without wires are set at a distance")); return; }
+        if (model(set.Pole) is not { } pole || model(set.End) is not { } end || model(set.Wire) is not { } wire) { notes.Add(Tr("The poles or wires are not on the project drive")); return; }
         var side = set.SideWire is { } w ? model(w) : null;
 
         // A pole on every corner; one that would stand on a road or in a building goes along the line to the nearest free place.
@@ -252,7 +252,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
                 foreach (float t in new[] { places[i] + d, places[i] - d })
                     if (t >= low && t <= high && Free(t)) { found = t; break; }
             if (found is { } free) places[i] = free;
-            else { var p = path.At(places[i]); notes.Add($"The pole at {p.X:0}, {p.Y:0} stands on a road or in a building"); }
+            else { var p = path.At(places[i]); notes.Add(Tr($"The pole at {p.X:0}, {p.Y:0} stands on a road or in a building")); }
         }
         bool Free(float t) { var p = path.At(t); return !(r.OffRoads && roads?.IsNear(p.X, p.Y, 0.5f) == true) && blocked?.Invoke(p) != true; }
 
@@ -273,7 +273,7 @@ public sealed class LinePlacer(HeightField heights, Func<string, ModelInfo?> mod
         for (int i = 1; i < poles.Length && !r.Unwired; i++)
         {
             var toB = at[i] - at[i - 1];
-            if (toB.Length() is < WireSet.LeastSpan * 0.6f or > WireSet.MostSpan) notes.Add($"The wires at {at[i].X:0}, {at[i].Y:0} span {toB.Length():0} m; the game's are 20 to 95 m long");
+            if (toB.Length() is < WireSet.LeastSpan * 0.6f or > WireSet.MostSpan) notes.Add(Tr($"The wires at {at[i].X:0}, {at[i].Y:0} span {toB.Length():0} m; the game's are 20 to 95 m long"));
             var (a, b) = (poles[i - 1], poles[i]);
             Span(wire, End(a, a.Ends.Middle, toB), End(b, b.Ends.Middle, -toB));
             if (side is null) continue;

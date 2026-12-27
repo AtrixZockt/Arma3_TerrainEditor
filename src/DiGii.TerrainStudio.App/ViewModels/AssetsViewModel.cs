@@ -35,8 +35,8 @@ public sealed partial class AssetItem(int modelIndex, string name, string path, 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CountText), nameof(Meta), nameof(Tip))] private int count = count;
     public string Size { get; } = size;
     public string CountText => IsPrefab ? "" : Count.ToString("N0");
-    public string Meta => Prefab is { } p ? p.Prefab.Items.Count == 1 ? "1 object" : $"{p.Prefab.Items.Count:N0} objects" : Count > 0 ? $"{Category}, {Count:N0} placed" : $"{Category}, not placed";
-    public string Tip => $"{Name}\n{Path}\n{(IsMissing ? "Not on the project drive" : $"{Meta}, {Size}")}{(AlsoIn.Length > 0 ? $"\nAlso in {AlsoIn}; the first library in the list counts" : "")}";
+    public string Meta => Prefab is { } p ? p.Prefab.Items.Count == 1 ? Tr("1 object") : Tr($"{p.Prefab.Items.Count:N0} objects") : Count > 0 ? Tr($"{Category}, {Count:N0} placed") : Tr($"{Category}, not placed");
+    public string Tip => $"{Name}\n{Path}\n{(IsMissing ? Tr("Not on the project drive") : $"{Meta}, {Size}")}{(AlsoIn.Length > 0 ? Tr($"\nAlso in {AlsoIn}; the first library in the list counts") : "")}";
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasThumbnail), nameof(ShowsSymbol))] private Bitmap? thumbnail;
     public bool HasThumbnail => Thumbnail is not null;
@@ -278,14 +278,14 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
     partial void OnTypeIndexChanged(int value) { if (!filling) Filter(); }
     private bool filling;
 
-    public string SearchHint => Source is { IsPrefabs: true } ? "Search prefabs" : Source?.Library is { } l ? "Search " + l.Name : "Search models";
+    public string SearchHint => Source is { IsPrefabs: true } ? Tr("Search prefabs") : Source?.Library is { } l ? Tr("Search ") + l.Name : Tr("Search models");
 
     /// <summary>Why the list is empty.</summary>
-    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? "No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab, or import compositions." : Source is { IsPrefabs: true } ? "No prefab matches."
-        : Source?.Library is { Templates.Count: 0 } ? "No templates yet. Drag models from \u201cIn use\u201d or another library onto it, or right-click it to add a folder of models." : StateIndex switch
+    public string NothingText => Source is { IsPrefabs: true, Count: 0 } ? Tr("No prefabs yet. Select objects in the scene, then Objects \u203a Save as prefab, or import compositions.") : Source is { IsPrefabs: true } ? Tr("No prefab matches.")
+        : Source?.Library is { Templates.Count: 0 } ? Tr("No templates yet. Drag models from \u201cIn use\u201d or another library onto it, or right-click it to add a folder of models.") : StateIndex switch
         {
-            1 => "None of its templates is placed.", 2 => "All of its templates are placed.", 3 => "All of its models are on the project drive.", 4 => "No other library has templates of these names.",
-            _ => "No model matches.",
+            1 => Tr("None of its templates is placed."), 2 => Tr("All of its templates are placed."), 3 => Tr("All of its models are on the project drive."), 4 => Tr("No other library has templates of these names."),
+            _ => Tr("No model matches."),
         };
 
     [ObservableProperty] private int sourceIndex;
@@ -318,7 +318,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         var world = session.Terrain?.World;
         if (world is not null)
         {
-            Sources.Add(new("In use", world.Models.Count, Icons.Star));
+            Sources.Add(new(Tr("In use"), world.Models.Count, Icons.Star));
             if (!IsPicker) Sources.Add(new("Prefabs", session.Prefabs.All.Count, Icons.Prefab, prefabs: true));
             SyncLibraries();
         }
@@ -387,7 +387,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         filling = true;
         string? type = TypeIndex > 0 && TypeIndex < Types.Count ? Types[TypeIndex] : null;
         Types.Clear();
-        Types.Add("All types");
+        Types.Add(Tr("All types"));
         foreach (var c in all.GroupBy(a => a.Category).OrderByDescending(g => g.Count())) Types.Add(c.Key);
         TypeIndex = Math.Max(0, type is null ? 0 : Types.IndexOf(type));
         filling = false;
@@ -417,7 +417,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         ShowInPlace(all.Where(a => type is null || a.Category == type)
             .Where(a => state switch { 1 => a.Count > 0, 2 => a.Count == 0, 3 => a.IsMissing, 4 => a.AlsoIn.Length > 0, _ => true })
             .Where(a => Search.Length == 0 || a.Path.Contains(Search, StringComparison.OrdinalIgnoreCase) || a.Name.Contains(Search, StringComparison.OrdinalIgnoreCase)).ToList());
-        Summary = session.Terrain is null ? "" : Items.Count == all.Count ? "" : $"{Items.Count:N0} of {all.Count:N0}";
+        Summary = session.Terrain is null ? "" : Items.Count == all.Count ? "" : Tr($"{Items.Count:N0} of {all.Count:N0}");
         IsNothingFound = session.Terrain is not null && Items.Count == 0;
         OnPropertyChanged(nameof(NothingText));
 

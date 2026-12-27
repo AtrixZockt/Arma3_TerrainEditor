@@ -74,8 +74,8 @@ public static partial class SurfaceMaskReader
             {
                 try
                 {
-                    var (width, height, rgba) = isPng ? PngReader.ReadRgba(new MemoryStream(data), $"mask tile {c}, {r}") : FromPaa(data);
-                    if (width != height) throw new InvalidDataException($"{width} x {height} pixels");
+                    var (width, height, rgba) = isPng ? PngReader.ReadRgba(new MemoryStream(data), Tr($"mask tile {c}, {r}")) : FromPaa(data);
+                    if (width != height) throw new InvalidDataException(Tr($"{width} x {height} pixels"));
                     lock (gate)
                     {
                         if (mask is null)
@@ -83,10 +83,10 @@ public static partial class SurfaceMaskReader
                             px = width;
                             float metres = tiles.TileWorldSize / px;
                             int step = (int)MathF.Round(tiles.TileStep / metres), size = (int)MathF.Round(world.SizeMeters / metres);
-                            mask = new SurfaceMask(size, metres, new TileLayout(px, px - step, step, tiles.Columns, 0), surfaces) { Source = $"{tiles.Columns * tiles.Rows} tiles of {Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(folder)))}\\{Path.GetFileName(folder)}", FromTiles = true };
+                            mask = new SurfaceMask(size, metres, new TileLayout(px, px - step, step, tiles.Columns, 0), surfaces) { Source = Tr($"{tiles.Columns * tiles.Rows} tiles of {Path.GetFileName(Path.GetDirectoryName(Path.GetFullPath(folder)))}\\{Path.GetFileName(folder)}"), FromTiles = true };
                         }
                     }
-                    if (width != px) throw new InvalidDataException($"{width} pixels wide, the others are {px}");
+                    if (width != px) throw new InvalidDataException(Tr($"{width} pixels wide, the others are {px}"));
                     // Each tile writes its inner part only, so no two write the same pixel.
                     var (l, inset) = (mask.Tiles, mask.Tiles.OverlapPx / 2);
                     int x0 = c * l.StepPx, y0 = r * l.StepPx;
@@ -98,7 +98,7 @@ public static partial class SurfaceMaskReader
                             mask.Pixels[x + y * mask.Size] = (byte)Math.Max(0, slots[c, r, k]);
                         }
                 }
-                catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or ArgumentException) { problems.Add($"mask tile {c}, {r}: {e.Message}"); }
+                catch (Exception e) when (e is IOException or InvalidDataException or NotSupportedException or ArgumentException) { problems.Add(Tr($"mask tile {c}, {r}: {e.Message}")); }
             }
         })).Append(reading).ToArray());
         foreach (var p in problems.Order().Take(10)) log.Add("  " + p);
@@ -112,7 +112,7 @@ public static partial class SurfaceMaskReader
     private static (int, int, byte[]) FromPaa(byte[] data)
     {
         var paa = PaaImage.Read(new MemoryStream(data));
-        if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException("not DXT1 or DXT5");
+        if (paa.Format == PaaFormat.Unsupported || paa.Mips.Count == 0) throw new InvalidDataException(Tr("not DXT1 or DXT5"));
         return (paa.Width, paa.Height, BlockColours.Decode(paa.Mips[0], paa.Width, paa.Height, paa.Format == PaaFormat.Dxt1 ? BlockFormat.Bc1 : BlockFormat.Bc3));
     }
 
@@ -130,7 +130,7 @@ public static partial class SurfaceMaskReader
             var known = made[s] with { Texture = texture?.TrimStart('\\') };
             made[s] = s >= named && texture is not null ? known with { Name = Regex.Replace(Path.GetFileNameWithoutExtension(texture), "^gdt_|_co$", "", RegexOptions.IgnoreCase) } : known;
         }
-        log.Add($"Surfaces: {made.Count} from {(cfg is null ? "the tile materials" : cfg)}");
+        log.Add(Tr($"Surfaces: {made.Count} from {(cfg is null ? Tr("the tile materials") : cfg)}"));
         return made;
     }
 
@@ -162,12 +162,12 @@ public static partial class SurfaceMaskReader
         var problems = new List<string>();
         var images = mask.Surfaces.Select(s =>
         {
-            if (s.Texture is null || !drive.Exists(s.Texture)) { if (s.Texture is not null) problems.Add($"{s.Texture}: missing"); return null; }
+            if (s.Texture is null || !drive.Exists(s.Texture)) { if (s.Texture is not null) problems.Add(Tr($"{s.Texture}: missing")); return null; }
             try
             {
                 var i = PaaImage.Load(drive.Resolve(s.Texture));
                 if (i.Format == PaaFormat.Dxt1 && i.Width == i.Height && i.Mips.Count > 0) return i;
-                problems.Add($"{s.Texture}: {i.Width} x {i.Height} {i.Format}, not drawn");
+                problems.Add(Tr($"{s.Texture}: {i.Width} x {i.Height} {i.Format}, not drawn"));
             }
             catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException) { problems.Add($"{s.Texture}: {e.Message}"); }
             return null;

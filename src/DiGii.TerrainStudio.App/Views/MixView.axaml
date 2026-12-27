@@ -8,7 +8,7 @@
     <Style Selector="TextBlock.changed"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="White" /></Style>
   </UserControl.Styles>
   <StackPanel>
-    <TextBlock Classes="muted" Text="Drag models here from Assets" IsVisible="{Binding HasNoItems}" HorizontalAlignment="Center" Margin="0,12" />
+    <TextBlock Classes="muted" Text="{Tr 'Drag models here from Assets'}" IsVisible="{Binding HasNoItems}" HorizontalAlignment="Center" Margin="0,12" />
     <ItemsControl ItemsSource="{Binding Items}">
       <ItemsControl.ItemTemplate>
         <DataTemplate x:DataType="vm:MixItemViewModel">
@@ -19,9 +19,9 @@
                 <Border Width="2" HorizontalAlignment="Left" Background="{Binding Dot}" />
               </Panel>
             </Border>
-            <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding RemoveCommand}" ToolTip.Tip="Take it out"><c:Glyph Size="11" Data="{x:Static c:Icons.Close}" /></Button>
+            <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding RemoveCommand}" ToolTip.Tip="{Tr 'Take it out'}"><c:Glyph Size="11" Data="{x:Static c:Icons.Close}" /></Button>
             <c:NumberField DockPanel.Dock="Right" Width="96" Margin="8,0,2,0" Text="{Binding Percent, Mode=TwoWay}" Slider="{Binding Share, Mode=TwoWay}" Unit="%" TextAlignment="Right"
-                           IsReadOnly="{Binding IsMissing}" ToolTip.Tip="Its part of the whole. Drag, or click to type." />
+                           IsReadOnly="{Binding IsMissing}" ToolTip.Tip="{Tr 'Its part of the whole. Drag, or click to type.'}" />
             <TextBlock Text="{Binding Name}" Classes.changed="{Binding IsChanged}" Classes.error="{Binding IsMissing}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </DockPanel>
         </DataTemplate>
@@ -29,8 +29,8 @@
     </ItemsControl>
     <c:PropertyRow Label="">
       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-        <Button Classes="fill" Content="Add from selection" Command="{Binding AddFromSelectionCommand}" ToolTip.Tip="Add the models of the objects selected in the scene" />
-        <Button Grid.Column="1" Classes="fill" Padding="8,0" Content="Even shares" Command="{Binding EvenSharesCommand}" ToolTip.Tip="The same part for each" />
+        <Button Classes="fill" Content="{Tr 'Add from selection'}" Command="{Binding AddFromSelectionCommand}" ToolTip.Tip="{Tr 'Add the models of the objects selected in the scene'}" />
+        <Button Grid.Column="1" Classes="fill" Padding="8,0" Content="{Tr 'Even shares'}" Command="{Binding EvenSharesCommand}" ToolTip.Tip="{Tr 'The same part for each'}" />
       </Grid>
     </c:PropertyRow>
   </StackPanel>

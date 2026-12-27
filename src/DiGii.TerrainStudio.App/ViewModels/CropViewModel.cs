@@ -53,7 +53,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
         picture = Satellite is null ? CropPicture.Height : CropPicture.Satellite;
         double own = World.SizeMeters;
         Sizes = [.. new[] { 5120, 7680, 10240, 12800, 20480, own }.Distinct().Where(s => s is >= Least and <= Most).Order()
-            .Select(s => new CropChoice((s / 1000).ToString("0.###", Inv), s, s == own ? "Kilometres. As large as it is now" : "Kilometres"))];
+            .Select(s => new CropChoice((s / 1000).ToString("0.###", Inv), s, s == own ? Tr("Kilometres. As large as it is now") : Tr("Kilometres")))];
         SetSize(Math.Max(Least, own / 2), null);
         Drawing = DrawAsync();
     }
@@ -180,7 +180,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
     // ---- New ground around it ----
 
     public bool IsBeyond => Settings.ReachesBeyond(World);
-    public static IReadOnlyList<string> Grounds { get; } = ["Sea", "Like the edge"];
+    public static IReadOnlyList<string> Grounds { get; } = [Tr("Sea"), Tr("Like the edge")];
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSea))] private int groundIndex;
     partial void OnGroundIndexChanged(int value) { if (value >= 0) Refresh(); }
     public bool IsSea => GroundIndex != (int)NewGround.LikeEdge;
@@ -200,16 +200,16 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool roads = true;
     [ObservableProperty] private bool places = true;
 
-    public string HeightsText => TerrainCrop.KeepsPoints(World, Settings) ? "point for point" : "fitted to the new grid";
-    public string HeightsHint => TerrainCrop.KeepsPoints(World, Settings) ? "Every height is taken over exactly" : "The points lie elsewhere or closer together: small shapes can change a little";
-    public string GroundText => Satellite is null ? "surfaces" : "surfaces and satellite picture";
-    public string ObjectsText => string.Create(Inv, $"{counts.Objects:#,0} of {allObjects:#,0}");
-    public string RoadsText => string.Create(Inv, $"{counts.RoadMetres / 1000:0.0} km") + (counts.CutRoads > 0 ? $", {counts.CutRoads} cut at the edge" : "");
-    public string PlacesText => $"{counts.Places} of {World.Places.Count}";
-    public string LayersText => Objects ? "folders, zones, lines, templates" : "folders, templates";
-    public string LandText => counts.Land <= 0 ? "none" : string.Create(Inv, $"{counts.Land / 1e6:0.0} km², up to {counts.Highest:0} m");
-    public string TilesText => Frame.Tiles is { IsValid: true } t ? string.Create(Inv, $"{Size:#,0.##} m, {t.Count} × {t.Count} tiles") : string.Create(Inv, $"{Size:#,0.##} m");
-    public string Note => $"Makes a new terrain and opens it. {World.Name} stays as it is.";
+    public string HeightsText => TerrainCrop.KeepsPoints(World, Settings) ? Tr("point for point") : Tr("fitted to the new grid");
+    public string HeightsHint => TerrainCrop.KeepsPoints(World, Settings) ? Tr("Every height is taken over exactly") : Tr("The points lie elsewhere or closer together: small shapes can change a little");
+    public string GroundText => Satellite is null ? Tr("surfaces") : Tr("surfaces and satellite picture");
+    public string ObjectsText => Tr($"{counts.Objects:#,0} of {allObjects:#,0}");
+    public string RoadsText => string.Create(Inv, $"{counts.RoadMetres / 1000:0.0} km") + (counts.CutRoads > 0 ? Tr($", {counts.CutRoads} cut at the edge") : "");
+    public string PlacesText => Tr($"{counts.Places} of {World.Places.Count}");
+    public string LayersText => Objects ? Tr("folders, zones, lines, templates") : Tr("folders, templates");
+    public string LandText => counts.Land <= 0 ? Tr("none") : Tr($"{counts.Land / 1e6:0.0} km², up to {counts.Highest:0} m");
+    public string TilesText => Frame.Tiles is { IsValid: true } t ? Tr($"{Size:#,0.##} m, {t.Count} × {t.Count} tiles") : string.Create(Inv, $"{Size:#,0.##} m");
+    public string Note => Tr($"Makes a new terrain and opens it. {World.Name} stays as it is.");
 
     // ---- The new terrain ----
 
@@ -223,7 +223,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
     partial void OnAddonPathChanged(string value) => Check();
 
     private string ProjectFileOf => session.DefaultProjectFile(Name.Trim());
-    public string NameHint => $"The world's name in the game. Saved as {ProjectFileOf}";
+    public string NameHint => Tr($"The world's name in the game. Saved as {ProjectFileOf}");
 
     /// <summary>Follows the size until a name is typed.</summary>
     private void FollowName()
@@ -255,18 +255,18 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
         var addon = (AddonPath ?? "").Trim();
         string? error = null;
         var warnings = new List<string>();
-        if (!NamePattern().IsMatch((Name ?? "").Trim())) error = "The name must start with a letter and hold only letters, digits and _.";
+        if (!NamePattern().IsMatch((Name ?? "").Trim())) error = Tr("The name must start with a letter and hold only letters, digits and _.");
         else if (addon.Length == 0 || Path.IsPathRooted(addon) || addon.Contains("..") || addon.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || addon.Contains(':'))
-            error = @"The addon folder must be relative to the project drive, e.g. z\yourtag\addons\yourmap.";
-        else if (Same(addon, World.AddonPath)) error = $"That is the addon folder of {World.Name}. The new terrain needs its own.";
+            error = Tr(@"The addon folder must be relative to the project drive, e.g. z\yourtag\addons\yourmap.");
+        else if (Same(addon, World.AddonPath)) error = Tr($"That is the addon folder of {World.Name}. The new terrain needs its own.");
         else if (session.ProjectPath is { } open && string.Equals(Path.GetFullPath(open), Path.GetFullPath(ProjectFileOf), StringComparison.OrdinalIgnoreCase))
-            error = "The open terrain is saved under this name. Choose another one.";
+            error = Tr("The open terrain is saved under this name. Choose another one.");
         else if (Frame.Check().FirstOrDefault(p => p.IsError) is { IsError: true } p) error = p.Message;
         else
         {
-            if (File.Exists(ProjectFileOf)) warnings.Add("A project with this name exists and will be replaced.");
-            if (drive is not null && Directory.Exists(drive.Resolve(addon))) warnings.Add("The addon folder exists already.");
-            if (counts.NearEdge.Count > 0) warnings.Add("The edge is close to " + Listed(counts.NearEdge) + ".");
+            if (File.Exists(ProjectFileOf)) warnings.Add(Tr("A project with this name exists and will be replaced."));
+            if (drive is not null && Directory.Exists(drive.Resolve(addon))) warnings.Add(Tr("The addon folder exists already."));
+            if (counts.NearEdge.Count > 0) warnings.Add(Tr("The edge is close to ") + Listed(counts.NearEdge) + ".");
         }
         IsRefused = error is not null;
         Message = error ?? string.Join("  ", warnings);
@@ -279,8 +279,8 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
     private static string Listed(IReadOnlyList<string> names) => names.Count switch
     {
         1 => names[0],
-        <= 3 => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1],
-        _ => string.Join(", ", names.Take(3)) + $" and {names.Count - 3} more",
+        <= 3 => string.Join(", ", names.Take(names.Count - 1)) + Tr(" and ") + names[^1],
+        _ => string.Join(", ", names.Take(3)) + Tr($" and {names.Count - 3} more"),
     };
 
     // ---- All of it ----
@@ -298,7 +298,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
         var labels = new[] { -1, 0, 1 }.Select(f => (Finer: f, Frame: TerrainCrop.FrameFor(World, wanted, f)))
             .DistinctBy(f => f.Frame.GridSize).Select(f => (f.Finer, Label: string.Create(Inv, $"{f.Frame.GridSize} × {f.Frame.CellSize:0.###} m"), On: f.Frame.GridSize == Frame.GridSize)).ToArray();
         if (!labels.Select(l => l.Label).SequenceEqual(Grids.Select(g => g.Label)))
-            Grids = [.. labels.Select(l => new CropChoice(l.Label, l.Finer, "Heights along each side × metres between them"))];
+            Grids = [.. labels.Select(l => new CropChoice(l.Label, l.Finer, Tr("Heights along each side × metres between them")))];
         for (int i = 0; i < Grids.Count; i++) Grids[i].IsOn = labels[i].On;
         FollowName();
         Check();
@@ -352,7 +352,7 @@ public sealed partial class CropViewModel : ObservableObject, IDisposable
         }
         catch (Exception e) when (!closed)
         {
-            session.Error("The map could not be drawn: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
+            session.Error(Tr("The map could not be drawn: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message));
         }
     }
 

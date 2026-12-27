@@ -35,6 +35,7 @@ public static class HeadlessUi
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
             Thread.Sleep(10);
         }
+        CutTexts.Look();
     }
 
     /// <summary>Waits on the UI thread, still running its jobs, until a condition holds.</summary>

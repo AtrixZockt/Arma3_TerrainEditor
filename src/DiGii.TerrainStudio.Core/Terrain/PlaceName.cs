@@ -72,10 +72,10 @@ public sealed record PlaceKind(string Type, string Title, float RadiusA, float R
     // Rounded from the middle values of Altis, Stratis, Tanoa, Livonia and Malden (December 2026).
     public static IReadOnlyList<PlaceKind> All { get; } =
     [
-        new("NameCityCapital", "Capital", 500, 200), new("NameCity", "City", 500, 225),
-        new("NameVillage", "Village", 200, 150), new("NameLocal", "Local name", 300, 150),
-        new("Hill", "Hill", 200, 150), new("NameMarine", "Water", 500, 200),
-        new("Airport", "Airport", 300, 100), new("ViewPoint", "Viewpoint", 75, 50),
+        new("NameCityCapital", Tr("Capital"), 500, 200), new("NameCity", Tr("City"), 500, 225),
+        new("NameVillage", Tr("Village"), 200, 150), new("NameLocal", Tr("Local name"), 300, 150),
+        new("Hill", Tr("Hill"), 200, 150), new("NameMarine", Tr("Water"), 500, 200),
+        new("Airport", Tr("Airport"), 300, 100), new("ViewPoint", Tr("Viewpoint"), 75, 50),
     ];
 
     /// <summary>The kind of an Arma type; null for the ones the editor only shows (RockArea, StrongpointArea, ...).</summary>

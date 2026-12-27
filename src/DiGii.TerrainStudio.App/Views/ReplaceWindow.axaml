@@ -39,12 +39,12 @@
     <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-          <Button Content="Cancel" MinHeight="24" Click="OnCancel" IsCancel="True" />
-          <Button Classes="primary" Content="Replace" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding ReplaceCommand}" IsDefault="True" />
+          <Button Content="{Tr 'Cancel'}" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button Classes="primary" Content="{Tr 'Replace'}" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding ReplaceCommand}" IsDefault="True" />
         </StackPanel>
-        <CheckBox DockPanel.Dock="Left" Content="Keep the size" IsChecked="{Binding KeepSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="Each object keeps its scale. Off: the size the template asks for, or the model's own." />
-        <TextBlock DockPanel.Dock="Left" Classes="muted" Text="Turn by" VerticalAlignment="Center" Margin="16,0,6,0" />
-        <c:NumberField DockPanel.Dock="Left" Width="70" Text="{Binding Turn, Mode=TwoWay}" Unit="°" VerticalAlignment="Center" ToolTip.Tip="Clockwise, each on its spot: for models that face another way than the old ones" />
+        <CheckBox DockPanel.Dock="Left" Content="{Tr 'Keep the size'}" IsChecked="{Binding KeepSize, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Each object keeps its scale. Off: the size the template asks for, or the model\'s own.'}" />
+        <TextBlock DockPanel.Dock="Left" Classes="muted" Text="{Tr 'Turn by'}" VerticalAlignment="Center" Margin="16,0,6,0" />
+        <c:NumberField DockPanel.Dock="Left" Width="70" Text="{Binding Turn, Mode=TwoWay}" Unit="°" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Clockwise, each on its spot: for models that face another way than the old ones'}" />
         <Panel Margin="16,0" VerticalAlignment="Center">
           <TextBlock Classes="muted" Text="{Binding LeftText}" IsVisible="{Binding !HasProblem}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding LeftText}" />
           <TextBlock Text="{Binding Problem}" Foreground="{DynamicResource StudioErrorBrush}" IsVisible="{Binding HasProblem}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Problem}" />

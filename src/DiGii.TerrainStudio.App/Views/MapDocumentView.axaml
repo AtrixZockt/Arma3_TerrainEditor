@@ -12,29 +12,29 @@
         <v:ToolOptionsView />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Ground.ShowsPicture}">
-            <c:Choice IsChecked="{Binding Ground.Picture.AsInGame, Mode=TwoWay}" ToolTip.Tip="With the game's fine grain" Content="As in the game" />
-            <c:Choice IsChecked="{Binding Ground.Picture.Only, Mode=TwoWay}" ToolTip.Tip="The satellite picture as it is" Content="Picture only" />
+            <c:Choice IsChecked="{Binding Ground.Picture.AsInGame, Mode=TwoWay}" ToolTip.Tip="{Tr 'With the game\'s fine grain'}" Content="{Tr 'As in the game'}" />
+            <c:Choice IsChecked="{Binding Ground.Picture.Only, Mode=TwoWay}" ToolTip.Tip="{Tr 'The satellite picture as it is'}" Content="{Tr 'Picture only'}" />
             <Border Classes="vsep" Margin="4,0" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding Ground.ShowsSurfaces}">
-            <c:Choice IsChecked="{Binding Ground.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture, as the ground looks from far away" Content="Satellite" />
-            <c:Choice IsChecked="{Binding Ground.GroundSurfaces, Mode=TwoWay}" ToolTip.Tip="In the colours of the mask" Content="Surfaces" />
-            <c:Choice IsChecked="{Binding Ground.GroundTextures, Mode=TwoWay}" ToolTip.Tip="As the ground looks in the game close up" Content="Textures" />
+            <c:Choice IsChecked="{Binding Ground.GroundSatellite, Mode=TwoWay}" ToolTip.Tip="{Tr 'The satellite picture, as the ground looks from far away'}" Content="{Tr 'Satellite'}" />
+            <c:Choice IsChecked="{Binding Ground.GroundSurfaces, Mode=TwoWay}" ToolTip.Tip="{Tr 'In the colours of the mask'}" Content="{Tr 'Surfaces'}" />
+            <c:Choice IsChecked="{Binding Ground.GroundTextures, Mode=TwoWay}" ToolTip.Tip="{Tr 'As the ground looks in the game close up'}" Content="{Tr 'Textures'}" />
             <Border Classes="vsep" Margin="4,0" />
-            <ToggleButton Classes="icon" IsChecked="{Binding Ground.Tiles, Mode=TwoWay}" IsEnabled="{Binding !Ground.GroundSatellite}" ToolTip.Tip="Borders of the tiles: how full each is"><c:Glyph Data="{x:Static c:Icons.Tiles}" /></ToggleButton>
+            <ToggleButton Classes="icon" IsChecked="{Binding Ground.Tiles, Mode=TwoWay}" IsEnabled="{Binding !Ground.GroundSatellite}" ToolTip.Tip="{Tr 'Borders of the tiles: how full each is'}"><c:Glyph Data="{x:Static c:Icons.Tiles}" /></ToggleButton>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding !Session.IsGround}">
-          <c:Choice IsChecked="{Binding GroundSatellite, Mode=TwoWay}" ToolTip.Tip="The satellite picture" Content="Satellite" />
-          <c:Choice IsChecked="{Binding GroundHeight, Mode=TwoWay}" ToolTip.Tip="Coloured by height" Content="Height" />
-          <c:Choice IsChecked="{Binding GroundSlope, Mode=TwoWay}" ToolTip.Tip="Coloured by how steep it is" Content="Slope" />
+          <c:Choice IsChecked="{Binding GroundSatellite, Mode=TwoWay}" ToolTip.Tip="{Tr 'The satellite picture'}" Content="{Tr 'Satellite'}" />
+          <c:Choice IsChecked="{Binding GroundHeight, Mode=TwoWay}" ToolTip.Tip="{Tr 'Coloured by height'}" Content="{Tr 'Height'}" />
+          <c:Choice IsChecked="{Binding GroundSlope, Mode=TwoWay}" ToolTip.Tip="{Tr 'Coloured by how steep it is'}" Content="{Tr 'Slope'}" />
           <Border Classes="vsep" Margin="4,0" />
           </StackPanel>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Contours, Mode=TwoWay}" ToolTip.Tip="Contour lines"><c:Glyph Data="{x:Static c:Icons.Contours}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Shapes, Mode=TwoWay}" ToolTip.Tip="Objects as coloured shapes, also close up"><c:Glyph Data="{x:Static c:Icons.Shapes}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Objects, Mode=TwoWay}" ToolTip.Tip="Objects"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Roads, Mode=TwoWay}" ToolTip.Tip="Roads"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="Place names. With their tool (8) they are always shown."><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
-          <ToggleButton Classes="icon" IsChecked="{Binding Map.Grid, Mode=TwoWay}" ToolTip.Tip="Grid"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Contours, Mode=TwoWay}" ToolTip.Tip="{Tr 'Contour lines'}"><c:Glyph Data="{x:Static c:Icons.Contours}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Shapes, Mode=TwoWay}" ToolTip.Tip="{Tr 'Objects as coloured shapes, also close up'}"><c:Glyph Data="{x:Static c:Icons.Shapes}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Objects, Mode=TwoWay}" ToolTip.Tip="{Tr 'Objects'}"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="{Tr 'Place names. With their tool (8) they are always shown.'}"><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
+          <ToggleButton Classes="icon" IsChecked="{Binding Map.Grid, Mode=TwoWay}" ToolTip.Tip="{Tr 'Grid'}"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
         </StackPanel>
       </Grid>
     </Border>
@@ -66,10 +66,10 @@
           <Style Selector="Button.icon"><Setter Property="Width" Value="28" /><Setter Property="Height" Value="27" /><Setter Property="Focusable" Value="False" /></Style>
         </Border.Styles>
         <StackPanel Spacing="1">
-          <Button Classes="icon" Click="OnCloser" ToolTip.Tip="Closer (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
-          <Button Classes="icon" Click="OnFurther" ToolTip.Tip="Further away (wheel)" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Minus}" /></Button>
-          <Button Classes="icon" Click="OnWhole" ToolTip.Tip="{Binding Session.Keys.Texts[Whole], StringFormat='Whole terrain ({0})'}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Whole}" /></Button>
-          <Button Classes="icon" Click="OnCamera" ToolTip.Tip="To the camera of the scene" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Camera}" /></Button>
+          <Button Classes="icon" Click="OnCloser" ToolTip.Tip="{Tr 'Closer (wheel)'}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Plus}" /></Button>
+          <Button Classes="icon" Click="OnFurther" ToolTip.Tip="{Tr 'Further away (wheel)'}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Minus}" /></Button>
+          <Button Classes="icon" Click="OnWhole" ToolTip.Tip="{Binding Session.Keys.Texts[Whole], StringFormat={Tr 'Whole terrain ({0})'}}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Whole}" /></Button>
+          <Button Classes="icon" Click="OnCamera" ToolTip.Tip="{Tr 'To the camera of the scene'}" ToolTip.Placement="Left"><c:Glyph Data="{x:Static c:Icons.Camera}" /></Button>
         </StackPanel>
       </Border>
 

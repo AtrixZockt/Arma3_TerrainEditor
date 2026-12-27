@@ -38,7 +38,7 @@ public static class TerrainLoader
         var log = new List<string>();
         var sw = Stopwatch.StartNew();
         var world = WrpImporter.Load(wrpPath, progress);
-        log.Add($"{Path.GetFileName(wrpPath)}: {world.SourceFormat}, {world.SizeMeters:0} m, {world.Objects.Count:N0} objects ({sw.ElapsedMilliseconds} ms)");
+        log.Add(Tr($"{Path.GetFileName(wrpPath)}: {world.SourceFormat}, {world.SizeMeters:0} m, {world.Objects.Count:N0} objects ({sw.ElapsedMilliseconds} ms)"));
 
         var drive = driveRoot is not null ? new ProjectDrive(driveRoot) : FindDrive(wrpPath);
         world.Mapframe = new Mapframe
@@ -68,9 +68,9 @@ public static class TerrainLoader
     {
         var log = new List<string>();
         var sw = Stopwatch.StartNew();
-        progress?.Report("Reading " + Path.GetFileName(path));
+        progress?.Report(Tr("Reading ") + Path.GetFileName(path));
         var (world, header) = ProjectFile.Load(path);
-        log.Add($"{Path.GetFileName(path)}: {world.SizeMeters:0} m, {world.Objects.Count:N0} objects ({sw.ElapsedMilliseconds} ms)");
+        log.Add(Tr($"{Path.GetFileName(path)}: {world.SizeMeters:0} m, {world.Objects.Count:N0} objects ({sw.ElapsedMilliseconds} ms)"));
         log.AddRange(header.Notes);
         ProjectDrive? drive = header.ProjectDrive is { } root && Directory.Exists(root) ? new ProjectDrive(root) : FindDrive(path);
         return Complete(world, drive, log, progress) with { ProjectPath = Path.GetFullPath(path) };
@@ -91,9 +91,9 @@ public static class TerrainLoader
     /// <summary>A terrain made in the editor: heights and mapframe, no objects yet.</summary>
     public static LoadedTerrain CreateNew(string name, string? addonPath, Mapframe frame, HeightField heights, string? driveRoot)
     {
-        var world = new TerrainWorld(name, heights) { Mapframe = frame, AddonPath = addonPath, SourceFormat = "new terrain" };
+        var world = new TerrainWorld(name, heights) { Mapframe = frame, AddonPath = addonPath, SourceFormat = Tr("new terrain") };
         var drive = driveRoot is not null ? new ProjectDrive(driveRoot) : ProjectDrive.Default;
-        var log = new List<string> { $"New terrain {name}: {frame.SizeMeters:0} m, {frame.GridSize} × {frame.GridSize} heights at {frame.CellSize:0.###} m" };
+        var log = new List<string> { Tr($"New terrain {name}: {frame.SizeMeters:0} m, {frame.GridSize} × {frame.GridSize} heights at {frame.CellSize:0.###} m") };
         return new LoadedTerrain(world, null, drive.IsAvailable ? drive : null, log);
     }
 
@@ -102,18 +102,18 @@ public static class TerrainLoader
     {
         if (drive is null || !drive.IsAvailable)
         {
-            log.Add("Project drive not found: objects are shown as 1 m boxes and without satellite image. Set it in Settings.");
+            log.Add(Tr("Project drive not found: objects are shown as 1 m boxes and without satellite image. Set it in Settings."));
             return new LoadedTerrain(world, WithNew(world, null, null, log, progress), null, log);
         }
-        log.Add("Project drive " + drive.Root);
+        log.Add(Tr("Project drive ") + drive.Root);
 
         var sw = Stopwatch.StartNew();
         if (world.Models.Count > 0)
         {
-            progress?.Report($"Reading {world.Models.Count} model sizes");
+            progress?.Report(Tr($"Reading {world.Models.Count} model sizes"));
             ModelBoundsReader.ReadAll(world.Models, drive, Path.Combine(CacheFolder, "model-bounds.tsv"));
             int missing = world.Models.Models.Count(m => !m.HasBounds);
-            log.Add($"Model sizes: {world.Models.Count - missing} of {world.Models.Count} read ({sw.ElapsedMilliseconds} ms)" + (missing > 0 ? $", {missing} not found" : ""));
+            log.Add(Tr($"Model sizes: {world.Models.Count - missing} of {world.Models.Count} read ({sw.ElapsedMilliseconds} ms)") + (missing > 0 ? Tr($", {missing} not found") : ""));
         }
 
         try
@@ -125,30 +125,30 @@ public static class TerrainLoader
                 // The project's roads count. What kinds there are, the file beside roads.shp says.
                 if (shape is not null && RoadShapes.FindLibrary(shape) is { } kinds) world.FileRoadTypes = kinds;
                 world.SetRoads(world.RoadList);
-                log.Add($"Roads: {world.RoadList.Count:N0} from the project");
-                if (print is not null && print != world.RoadsPrint) log.Add($"  {shape} was changed by another program since. The project keeps its own roads; Import shapefile in the Road panel takes the others over.");
+                log.Add(Tr($"Roads: {world.RoadList.Count:N0} from the project"));
+                if (print is not null && print != world.RoadsPrint) log.Add(Tr($"  {shape} was changed by another program since. The project keeps its own roads; Import shapefile in the Road panel takes the others over."));
             }
             else
             {
                 world.Roads = RoadShapes.Find(world, drive);
-                if (world.Roads is { } roads) log.Add($"Roads: {roads.Roads.Count:N0} from {roads.SourcePath}");
+                if (world.Roads is { } roads) log.Add(Tr($"Roads: {roads.Roads.Count:N0} from {roads.SourcePath}"));
                 else if (shape is not null && RoadShapes.FindLibrary(shape) is { } kinds) world.FileRoadTypes = kinds;
             }
             world.RoadsPrint = print;
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
-            log.Add("Roads could not be read: " + e.Message);
+            log.Add(Tr("Roads could not be read: ") + e.Message);
         }
         try
         {
             PlaceNames.Refresh(world, drive, out var both);
-            if (both.Count > 0) log.Add($"Place names changed here and in the terrain's config too, kept as they are here: {string.Join(", ", both)}");
-            if (world.Places.Count > 0) log.Add($"Place names: {world.Places.Count:N0}");
+            if (both.Count > 0) log.Add(Tr($"Place names changed here and in the terrain's config too, kept as they are here: {string.Join(", ", both)}"));
+            if (world.Places.Count > 0) log.Add(Tr($"Place names: {world.Places.Count:N0}"));
         }
         catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
         {
-            log.Add("The place names in config.cpp could not be read: " + e.Message);
+            log.Add(Tr("The place names in config.cpp could not be read: ") + e.Message);
         }
 
         SatelliteTextures? satellite = null;
@@ -156,24 +156,24 @@ public static class TerrainLoader
         if (layers is null || !Directory.Exists(layers))
         {
             if (world.NewSatellite?.Sheet is null && (world.Objects.Count > 0 || layers is not null))
-                log.Add("No data\\layers folder with tile materials found: no satellite image.");
+                log.Add(Tr("No data\\layers folder with tile materials found: no satellite image."));
         }
         else
         {
             sw.Restart();
-            progress?.Report("Reading satellite tiles");
+            progress?.Report(Tr("Reading satellite tiles"));
             var tiles = SatelliteTileScanner.Scan(layers, progress);
             world.Satellite = tiles;
             if (tiles is not null)
             {
                 (satellite, var problems) = SatelliteTextureLoader.Load(tiles, drive, progress);
                 log.Add(satellite is null
-                    ? $"Satellite: none of {tiles.Columns * tiles.Rows} tiles could be read ({sw.ElapsedMilliseconds} ms)"
-                    : $"Satellite: {satellite.LoadedTiles} of {tiles.Columns * tiles.Rows} tiles, {satellite.Width} px, {satellite.Format} ({sw.ElapsedMilliseconds} ms)");
+                    ? Tr($"Satellite: none of {tiles.Columns * tiles.Rows} tiles could be read ({sw.ElapsedMilliseconds} ms)")
+                    : Tr($"Satellite: {satellite.LoadedTiles} of {tiles.Columns * tiles.Rows} tiles, {satellite.Width} px, {satellite.Format} ({sw.ElapsedMilliseconds} ms)"));
                 foreach (var p in problems.Take(10))
                     log.Add("  " + p);
                 if (problems.Count > 10)
-                    log.Add($"  ... and {problems.Count - 10} more");
+                    log.Add(Tr($"  ... and {problems.Count - 10} more"));
             }
         }
         return new LoadedTerrain(world, WithNew(world, satellite, drive, log, progress), drive, log);
@@ -186,7 +186,7 @@ public static class TerrainLoader
         if (made.Sheet is null) return made.Textures = tiles; // the tiles hold it; the project only knows what was under the painting
         var sw = Stopwatch.StartNew();
         made.Textures = SatelliteMaker.Textures(world, made, null, drive, tiles, [], progress);
-        log.Add($"Satellite: the new picture of this project, not yet written into the tiles ({sw.ElapsedMilliseconds} ms)");
+        log.Add(Tr($"Satellite: the new picture of this project, not yet written into the tiles ({sw.ElapsedMilliseconds} ms)"));
         return made.Textures;
     }
 

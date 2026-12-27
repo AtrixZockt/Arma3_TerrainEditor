@@ -21,7 +21,10 @@ public sealed class App : Application
             var model = new MainWindowViewModel(session, window, new VelopackUpdates());
             window.DataContext = model;
             desktop.MainWindow = window;
-            desktop.Exit += (_, _) => model.Updates.Finish();
+            desktop.Exit += (_, _) =>
+            {
+                if (!model.Updates.Finish() && model.Updates.WantsRestart) StartAgain(session.ProjectPath);
+            };
 
             // A WRP or project given on the command line (or dropped on the exe) opens right away.
             var file = desktop.Args?.FirstOrDefault(a => a.EndsWith(".wrp", StringComparison.OrdinalIgnoreCase) || a.EndsWith(".dtsproj", StringComparison.OrdinalIgnoreCase));
@@ -29,11 +32,20 @@ public sealed class App : Application
             {
                 session.ApplySafety();
                 _ = model.Updates.StartAsync();
-                await model.FirstStartAsync();
+                if (!await model.FirstStartAsync()) return;
                 if (await session.OfferSafetyCopiesAsync()) return;
                 if ((file ?? session.LastTerrain) is { } open) await session.OpenAsync(open);
             };
         }
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>Another language counts from the next start: the program starts anew with the terrain that was open.</summary>
+    private static void StartAgain(string? project)
+    {
+        if (Environment.ProcessPath is not { } program) return;
+        var start = new System.Diagnostics.ProcessStartInfo(program) { UseShellExecute = false };
+        if (File.Exists(project)) start.ArgumentList.Add(project);
+        System.Diagnostics.Process.Start(start)?.Dispose();
     }
 }

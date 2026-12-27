@@ -56,7 +56,7 @@ public sealed class TransformObjects : IEdit
 /// <summary>Deletes objects (they stay in the list, marked, so undo brings them back unchanged).</summary>
 public sealed class DeleteObjects(int[] indices, string verb = "Delete") : IEdit
 {
-    public string Name => indices.Length == 1 ? $"{verb} object" : $"{verb} {indices.Length:N0} objects";
+    public string Name => indices.Length == 1 ? Tr($"{verb} object") : Tr($"{verb} {indices.Length:N0} objects");
 
     public ObjectChange Apply(TerrainWorld world) => Set(world, true);
 
@@ -79,7 +79,7 @@ public sealed class DeleteObjects(int[] indices, string verb = "Delete") : IEdit
 public sealed class RestoreObjects(int[] indices) : IEdit
 {
     private readonly DeleteObjects other = new(indices);
-    public string Name => indices.Length == 1 ? "Restore object" : $"Restore {indices.Length:N0} objects";
+    public string Name => indices.Length == 1 ? Tr("Restore object") : Tr($"Restore {indices.Length:N0} objects");
     public ObjectChange Apply(TerrainWorld world) => other.Revert(world);
     public ObjectChange Revert(TerrainWorld world) => other.Apply(world);
 }
@@ -152,7 +152,7 @@ public sealed class MoveToLayer : IEdit
         this.indices = indices;
         this.layer = layer;
         before = indices.Select(k => world.Objects[k].Layer).ToArray();
-        Name = $"Move {(indices.Length == 1 ? "object" : $"{indices.Length:N0} objects")} to layer {world.Layers[layer].Name}";
+        Name = Tr($"Move {(indices.Length == 1 ? Tr("object") : Tr($"{indices.Length:N0} objects"))} to layer {world.Layers[layer].Name}");
     }
 
     public string Name { get; }
@@ -185,7 +185,7 @@ public sealed class MoveToLayer : IEdit
 /// <summary>A new, empty layer at the end of the list.</summary>
 public sealed class AddLayer(ObjectLayer layer) : IEdit
 {
-    public string Name => $"New layer {layer.Name}";
+    public string Name => Tr($"New layer {layer.Name}");
 
     public ObjectChange Apply(TerrainWorld world)
     {
@@ -211,9 +211,9 @@ public sealed class DeleteLayer : IEdit
 
     public DeleteLayer(TerrainWorld world, int index)
     {
-        if (world.Layers.Count < 2) throw new InvalidOperationException("A terrain keeps at least one layer.");
+        if (world.Layers.Count < 2) throw new InvalidOperationException(Tr("A terrain keeps at least one layer."));
         this.index = index;
-        Name = $"Delete layer {world.Layers[index].Name}";
+        Name = Tr($"Delete layer {world.Layers[index].Name}");
     }
 
     public string Name { get; }

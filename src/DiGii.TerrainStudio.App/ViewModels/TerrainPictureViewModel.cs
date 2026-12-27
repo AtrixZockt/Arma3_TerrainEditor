@@ -45,17 +45,17 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
         (world, satellite) = (session.Terrain!.World, session.Terrain.Satellite);
         Settings = session.Settings.TerrainPicture;
         if (satellite is null && Settings.Ground == PictureGround.Satellite) Settings = Settings with { Ground = PictureGround.Heights };
-        parts = [("The whole terrain", new(0, 0, world.SizeMeters, world.SizeMeters))];
+        parts = [(Tr("The whole terrain"), new(0, 0, world.SizeMeters, world.SizeMeters))];
         var map = session.Shared.MapCamera;
-        if (!session.Shared.MapShowsAll && map.MapHeight > 0) Add("What the map shows", map.Position.X - map.MapHeight / 2, map.Position.Z - map.MapHeight / 2, map.Position.X + map.MapHeight / 2, map.Position.Z + map.MapHeight / 2);
+        if (!session.Shared.MapShowsAll && map.MapHeight > 0) Add(Tr("What the map shows"), map.Position.X - map.MapHeight / 2, map.Position.Z - map.MapHeight / 2, map.Position.X + map.MapHeight / 2, map.Position.Z + map.MapHeight / 2);
         if (session.SelectedZone is { } zone)
         {
             var o = new Outline(zone.Points);
             float room = Math.Max(20, Math.Max(o.Max.X - o.Min.X, o.Max.Y - o.Min.Y) * 0.1f);
-            Add("Around the zone " + zone.Name, o.Min.X - room, o.Min.Y - room, o.Max.X + room, o.Max.Y + room);
+            Add(Tr("Around the zone ") + zone.Name, o.Min.X - room, o.Min.Y - room, o.Max.X + room, o.Max.Y + room);
         }
-        Grounds = [new(this, PictureGround.Heights, "Heights in colour"), new(this, PictureGround.Grey, "Heights in grey"), new(this, PictureGround.Shade, "Only light and shade"), new(this, PictureGround.Slope, "How steep it is")];
-        if (satellite is not null) Grounds = [.. Grounds, new(this, PictureGround.Satellite, "Satellite picture")];
+        Grounds = [new(this, PictureGround.Heights, Tr("Heights in colour")), new(this, PictureGround.Grey, Tr("Heights in grey")), new(this, PictureGround.Shade, Tr("Only light and shade")), new(this, PictureGround.Slope, Tr("How steep it is"))];
+        if (satellite is not null) Grounds = [.. Grounds, new(this, PictureGround.Satellite, Tr("Satellite picture"))];
         Looks = DrawLooksAsync();
         Drawing = DrawAsync();
     }
@@ -89,7 +89,7 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
     public string Shade { get => (Settings.Shade * 100).ToString("0", Inv); set { if (float.TryParse(value.Replace(',', '.'), NumberStyles.Float, Inv, out float v)) Change(s => s with { Shade = v / 100 }); else OnPropertyChanged(); } }
     public double ShadeSlider { get => Settings.Shade * 100; set { if (Math.Abs(value - ShadeSlider) > 0.01) Change(s => s with { Shade = (float)(Math.Round(value / 5) * 5) / 100 }); } }
     public bool HasLight => IsMap && Settings.Shade > 0;
-    public static IReadOnlyList<string> Lights { get; } = ["North-west", "North-east", "South-east", "South-west"];
+    public static IReadOnlyList<string> Lights { get; } = [Tr("North-west"), Tr("North-east"), Tr("South-east"), Tr("South-west")];
     public int LightIndex { get => Array.IndexOf(Suns, Settings.Light); set { if (value >= 0) Change(s => s with { Light = Suns[value] }); } }
     public bool Contours { get => Settings.Contours; set => Change(s => s with { Contours = value }); }
     public bool Is10 => Settings.ContourStep == 10;
@@ -115,7 +115,7 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
     private static string Metres(float h) => (h < 0 ? "−" : "") + MathF.Abs(h).ToString("0.0##", Inv) + " m";
     public string BlackText => Metres(world.Heights.MinHeight);
     public string WhiteText => Metres(world.Heights.MaxHeight);
-    public string DepthText => $"16 bit, steps of {((world.Heights.MaxHeight - world.Heights.MinHeight) / 65.535f).ToString("0.#", Inv)} mm";
+    public string DepthText => Tr($"16 bit, steps of {((world.Heights.MaxHeight - world.Heights.MinHeight) / 65.535f).ToString("0.#", Inv)} mm");
 
     // ---- The picture ----
 
@@ -127,7 +127,7 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
     public bool Is2048 => Settings.Pixels == 2048;
     public bool Is4096 => Settings.Pixels == 4096;
     public bool Is8192 => Settings.Pixels == 8192;
-    public string PixelText => $"{Part.At(Settings.Pixels).Metres.ToString("0.##", Inv)} m a pixel";
+    public string PixelText => Tr($"{Part.At(Settings.Pixels).Metres.ToString("0.##", Inv)} m a pixel");
 
     [RelayCommand]
     private void Size(string pixels) => Change(s => s with { Pixels = int.Parse(pixels, Inv) });
@@ -136,7 +136,7 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
     public bool IsPng => Type == PictureType.Png;
     public bool IsJpg => Type == PictureType.Jpg;
     public bool IsTif => Type == PictureType.Tif;
-    public string? TypeText => IsTif ? "says where it lies, for QGIS and others" : null;
+    public string? TypeText => IsTif ? Tr("says where it lies, for QGIS and others") : null;
 
     [RelayCommand]
     private void SaveAs(PictureType type) => Change(s => s with { Type = type });
@@ -173,7 +173,7 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
             old?.Dispose();
         }
         catch (OperationCanceledException) { } // another one is wanted by now
-        catch (Exception e) when (!closed) { session.Error("The picture could not be drawn: " + Reason(e)); }
+        catch (Exception e) when (!closed) { session.Error(Tr("The picture could not be drawn: ") + Reason(e)); }
     }
 
     /// <summary>A piece of the terrain in each ground, for its button.</summary>
@@ -222,22 +222,22 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
         if (session.Dialogs is not { } d) return;
         var settings = Settings with { Type = Type };
         var ending = TerrainPicture.Extension(Type);
-        if (await d.SaveFileAsync("Save picture", Path.Combine(session.PicturesFolder, FileName), $"{Type.ToString().ToUpperInvariant()} picture", "*" + ending) is not { } path) return;
+        if (await d.SaveFileAsync(Tr("Save picture"), Path.Combine(session.PicturesFolder, FileName), Tr($"{Type.ToString().ToUpperInvariant()} picture"), "*" + ending) is not { } path) return;
         if (!path.EndsWith(ending, StringComparison.OrdinalIgnoreCase)) path += ending;
         IsBusy = true;
-        Say("Saving the picture…");
+        Say(Tr("Saving the picture…"));
         try
         {
             var shown = Part;
             await Task.Run(() => TerrainPicture.Save(path, world, satellite, settings, shown));
             session.PicturesFolder = Path.GetDirectoryName(path)!;
-            session.Info($"Saved the picture {path}." + (IsGrey ? $" Black is {BlackText}, white {WhiteText}." : ""));
-            Say($"Saved {Path.GetFileName(path)}, {(new FileInfo(path).Length / 1048576.0).ToString("0.0", Inv)} MB");
+            session.Info(Tr($"Saved the picture {path}.") + (IsGrey ? Tr($" Black is {BlackText}, white {WhiteText}.") : ""));
+            Say(Tr($"Saved {Path.GetFileName(path)}, {(new FileInfo(path).Length / 1048576.0).ToString("0.0", Inv)} MB"));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or AggregateException or OutOfMemoryException or NotSupportedException)
         {
-            session.Error("Could not save the picture: " + Reason(e));
-            Say("Could not save the picture: " + Reason(e), failed: true);
+            session.Error(Tr("Could not save the picture: ") + Reason(e));
+            Say(Tr("Could not save the picture: ") + Reason(e), failed: true);
         }
         finally { IsBusy = false; }
     }
@@ -247,17 +247,17 @@ public sealed partial class TerrainPictureViewModel : ObservableObject, IDisposa
     {
         if (session.Dialogs is not { } d) return;
         IsBusy = true;
-        Say("Copying the picture…");
+        Say(Tr("Copying the picture…"));
         try
         {
             var (settings, shown) = (Settings, Part);
             var made = await Task.Run(() => TerrainPicture.Draw(world, satellite, settings, shown, Math.Min(MostToCopy, settings.Pixels)));
             await d.CopyPictureAsync(Bitmap(made)); // the clipboard asks for it later, so it is not given back here
-            Say($"Copied, {made.Width.ToString("N0", Inv)} × {made.Height.ToString("N0", Inv)} px");
+            Say(Tr($"Copied, {made.Width.ToString("N0", Inv)} × {made.Height.ToString("N0", Inv)} px"));
         }
         catch (Exception e) when (e is IOException or AggregateException or OutOfMemoryException or COMException or InvalidOperationException)
         {
-            Say("Could not copy the picture: " + Reason(e), failed: true);
+            Say(Tr("Could not copy the picture: ") + Reason(e), failed: true);
         }
         finally { IsBusy = false; }
     }

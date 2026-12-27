@@ -16,7 +16,7 @@ public sealed partial class LineRecipeItem(LineRecipe recipe, LineRecipesViewMod
     public LineRecipe Recipe { get; } = recipe;
     public LineRecipesViewModel Owner { get; } = owner;
     public string Name => Recipe.Name;
-    public string Kind => Recipe.Kind switch { LineKind.Joined => "End to end", LineKind.Spaced => "At a distance", _ => "With wires" };
+    public string Kind => Recipe.Kind switch { LineKind.Joined => Tr("End to end"), LineKind.Spaced => Tr("At a distance"), _ => Tr("With wires") };
 
     /// <summary>The model on its picture.</summary>
     public string? Model { get; } = recipe.Kind == LineKind.Wired ? WireSet.All.FirstOrDefault(s => s.Name == recipe.Wires)?.Pole : recipe.Pieces.MaxBy(p => p.Share)?.Path;
@@ -36,7 +36,7 @@ public sealed partial class LineRecipesViewModel : Tool
     {
         this.session = session;
         Id = "LineRecipes";
-        Title = "Line recipes";
+        Title = Tr("Line recipes");
         session.LinesChanged += Queue;
         session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsLine)) Queue(); };
         session.Thumbnails.Ready += (path, picture) =>
@@ -51,10 +51,10 @@ public sealed partial class LineRecipesViewModel : Tool
     public LineRecipeItem? Selected
     {
         get => Items.FirstOrDefault(i => string.Equals(i.Name, session.LineRecipeInUse.Name, StringComparison.OrdinalIgnoreCase));
-        set { if (!refreshing && value is not null && value != Selected) session.UseLineRecipe(value.Recipe, "Use recipe " + value.Name); }
+        set { if (!refreshing && value is not null && value != Selected) session.UseLineRecipe(value.Recipe, Tr("Use recipe ") + value.Name); }
     }
 
-    public string About => session.SelectedLine is null ? "A click sets what the next line is made of" : "A click changes the line in hand";
+    public string About => session.SelectedLine is null ? Tr("A click sets what the next line is made of") : Tr("A click changes the line in hand");
 
     /// <summary>A recipe to fill with models of one's own.</summary>
     internal static LineRecipe Empty(LineKind kind) => kind == LineKind.Wired
@@ -62,13 +62,13 @@ public sealed partial class LineRecipesViewModel : Tool
         : new LineRecipe { Kind = kind, Spacing = 10, FromRoad = 2 };
 
     [RelayCommand]
-    private void New(LineKind kind) => session.UseLineRecipe(Empty(kind), "New recipe");
+    private void New(LineKind kind) => session.UseLineRecipe(Empty(kind), Tr("New recipe"));
 
     [RelayCommand]
     private async Task Delete(LineRecipeItem? item)
     {
         if (item is null || session.Dialogs is not { } d) return;
-        if (await d.ConfirmAsync("Delete saved recipe", $"Delete the saved recipe \"{item.Name}\"? Nothing on the terrain changes.", "Delete")) session.DeleteLineRecipe(item.Name);
+        if (await d.ConfirmAsync(Tr("Delete saved recipe"), Tr($"Delete the saved recipe \"{item.Name}\"? Nothing on the terrain changes."), Tr("Delete"))) session.DeleteLineRecipe(item.Name);
     }
 
     // ---- Files, to share recipes ----
@@ -78,25 +78,25 @@ public sealed partial class LineRecipesViewModel : Tool
     {
         if (item is null || session.Dialogs is not { } d) return;
         string name = string.Concat(item.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        if (await d.SaveFileAsync("Export line recipe", name + ".json", "Line recipe", "*.json") is not { } file) return;
+        if (await d.SaveFileAsync(Tr("Export line recipe"), name + ".json", Tr("Line recipe"), "*.json") is not { } file) return;
         try
         {
             await File.WriteAllTextAsync(file, JsonSerializer.Serialize(item.Recipe, Json));
-            session.Info($"Exported the line recipe {item.Name} to {file}");
+            session.Info(Tr($"Exported the line recipe {item.Name} to {file}"));
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Warn($"{file} could not be written: {e.Message}"); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { session.Warn(Tr($"{file} could not be written: {e.Message}")); }
     }
 
     [RelayCommand]
     private async Task Import()
     {
         if (session.Dialogs is not { } d) return;
-        foreach (var file in await d.OpenFilesAsync("Import line recipes", "Line recipe", Patterns))
+        foreach (var file in await d.OpenFilesAsync(Tr("Import line recipes"), Tr("Line recipe"), Patterns))
         {
             LineRecipe? recipe = null;
             try { recipe = JsonSerializer.Deserialize<LineRecipe>(await File.ReadAllTextAsync(file)); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
-            if (recipe is null || recipe.Pieces is null || (recipe.Kind == LineKind.Wired ? recipe.Wires is null : recipe.Pieces.Count == 0)) { session.Warn($"{Path.GetFileName(file)} is not a line recipe"); continue; }
+            if (recipe is null || recipe.Pieces is null || (recipe.Kind == LineKind.Wired ? recipe.Wires is null : recipe.Pieces.Count == 0)) { session.Warn(Tr($"{Path.GetFileName(file)} is not a line recipe")); continue; }
             session.AddLineRecipe(recipe.Clamped() with { Name = string.IsNullOrWhiteSpace(recipe.Name) ? Path.GetFileNameWithoutExtension(file) : recipe.Name.Trim() });
         }
     }

@@ -126,7 +126,7 @@ public sealed class HeightStroke
             world.HeightLayers.Insert(layer, create);
         }
         (this.world, this.index, this.brush, this.layer, this.objectsFollow) = (world, index, brush, layer, objectsFollow);
-        if (world.HeightLayers[layer].Locked) throw new InvalidOperationException($"The height layer {world.HeightLayers[layer].Name} is locked.");
+        if (world.HeightLayers[layer].Locked) throw new InvalidOperationException(Tr($"The height layer {world.HeightLayers[layer].Name} is locked."));
         heights = world.Heights;
         world.BaseHeights ??= heights.Heights.ToArray();
         columns = HeightLayers.Columns(heights);
@@ -180,15 +180,15 @@ public sealed class HeightStroke
             if (now == was.M42) continue;
             what.Add(k); from.Add(was.M42); to.Add(now);
         }
-        string name = brush.Tool == HeightTool.Raise && brush.Lower ? "Lower the ground" : NameOf(brush.Tool);
+        string name = brush.Tool == HeightTool.Raise && brush.Lower ? Tr("Lower the ground") : NameOf(brush.Tool);
         return new ChangeHeights(name, before, world.HeightLayers.ToArray(), all, what.ToArray(), from.ToArray(), to.ToArray());
     }
 
     private static string NameOf(HeightTool tool) => tool switch
     {
-        HeightTool.Raise => "Raise the ground", HeightTool.Smooth => "Smooth the ground", HeightTool.Flatten => "Flatten the ground",
-        HeightTool.Ramp => "Ramp", HeightTool.Roughen => "Roughen the ground", HeightTool.Erode => "Erode the ground",
-        HeightTool.Terrace => "Terraces", _ => "Restore the ground",
+        HeightTool.Raise => Tr("Raise the ground"), HeightTool.Smooth => Tr("Smooth the ground"), HeightTool.Flatten => Tr("Flatten the ground"),
+        HeightTool.Ramp => Tr("Ramp"), HeightTool.Roughen => Tr("Roughen the ground"), HeightTool.Erode => Tr("Erode the ground"),
+        HeightTool.Terrace => Tr("Terraces"), _ => Tr("Restore the ground"),
     };
 
     /// <summary>Objects that moved with the ground so far.</summary>

@@ -31,7 +31,7 @@ public sealed partial class EditorSession
         var (world, mask, colours, colour) = (t.World.Snapshot(), Mask?.Copy(), SatelliteColours, Paint.ColourSatellite);
         bool hasPicture = t.Satellite is not null || t.World.NewSatellite is not null;
         IsLoading = true;
-        LoadingText = "Making " + request.Settings.Name;
+        LoadingText = Tr("Making ") + request.Settings.Name;
         try
         {
             var progress = new Progress<string>(m => { if (IsLoading) LoadingText = m; });
@@ -40,14 +40,14 @@ public sealed partial class EditorSession
             var loaded = await Task.Run(() =>
             {
                 var made = TerrainCropper.Make(world, mask, hasPicture, t.Drive, colours, colour, request.Settings, notes, progress);
-                ((IProgress<string>)progress).Report("Saving " + request.Settings.Name);
+                ((IProgress<string>)progress).Report(Tr("Saving ") + request.Settings.Name);
                 ProjectFile.Save(request.ProjectFile, made, t.Drive?.Root);
                 return TerrainLoader.OpenProject(request.ProjectFile, progress);
             });
             Report(loaded.Log);
-            Info($"Made {request.Settings.Name} from {world.Name} in {clock.Elapsed.TotalSeconds:0.0} s, saved as {loaded.ProjectPath}");
+            Info(Tr($"Made {request.Settings.Name} from {world.Name} in {clock.Elapsed.TotalSeconds:0.0} s, saved as {loaded.ProjectPath}"));
             foreach (var n in notes) Warn(n);
-            LoadingText = "Uploading to the graphics card";
+            LoadingText = Tr("Uploading to the graphics card");
             ProjectPath = loaded.ProjectPath;
             Terrain = loaded;
             await RememberAsync(loaded, loaded.ProjectPath!);
@@ -55,7 +55,7 @@ public sealed partial class EditorSession
         }
         catch (Exception e)
         {
-            Error($"Could not make {request.Settings.Name}: {(e is AggregateException a ? a.InnerExceptions[0].Message : e.Message)}");
+            Error(Tr($"Could not make {request.Settings.Name}: {(e is AggregateException a ? a.InnerExceptions[0].Message : e.Message)}"));
             IsLoading = false;
             return false;
         }

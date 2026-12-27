@@ -22,7 +22,7 @@ public sealed partial class SurfaceItem(int index, GroundSurface surface, string
     public string Name { get; } = name;
     public Bitmap? Picture { get; } = picture;
     public IBrush Colour { get; } = new ImmutableSolidColorBrush(Color.FromRgb(surface.Red, surface.Green, surface.Blue));
-    public string Tip { get; } = $"{surface.Name}\n{surface.Texture ?? "no picture"}\nMask colour {surface.Red}, {surface.Green}, {surface.Blue}";
+    public string Tip { get; } = Tr($"{surface.Name}\n{surface.Texture ?? Tr("no picture")}\nMask colour {surface.Red}, {surface.Green}, {surface.Blue}");
     [ObservableProperty] private string share = "";
 }
 
@@ -58,7 +58,7 @@ public sealed partial class SurfacesViewModel : Tool
     {
         this.session = session;
         Id = "Surfaces";
-        Title = "Surfaces";
+        Title = Tr("Surfaces");
         session.SurfacesChanged += Queue;
         session.SurfacesLoaded += Queue;
         session.PaintChanged += ShowActive;
@@ -69,7 +69,7 @@ public sealed partial class SurfacesViewModel : Tool
     public EditorSession Session => session;
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-    public IReadOnlyList<SurfaceList> Lists { get; } = [new("Surfaces", Icons.Drop), new("Tiles with too many", Icons.Tiles, "#e5534b"), new("Full tiles", Icons.Tiles, "#e0a63a")];
+    public IReadOnlyList<SurfaceList> Lists { get; } = [new(Tr("Surfaces"), Icons.Drop), new(Tr("Tiles with too many"), Icons.Tiles, "#e5534b"), new(Tr("Full tiles"), Icons.Tiles, "#e0a63a")];
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowSurfaces), nameof(ShowTiles), nameof(NothingText))] private int listIndex;
     partial void OnListIndexChanged(int value) { if (value >= 0) Refresh(); }
@@ -86,7 +86,7 @@ public sealed partial class SurfacesViewModel : Tool
         set { if (!refreshing && value is not null) session.SetActiveSurface(value.Index); }
     }
 
-    public string About => Selected is { } s ? s.Surface.Name + (s.Surface.Texture is { } t ? ", " + Path.GetFileName(t) : "") : session.Terrain is not null && session.Mask is null ? session.IsGroundBusy ? "Reading the ground…" : "" : "";
+    public string About => Selected is { } s ? s.Surface.Name + (s.Surface.Texture is { } t ? ", " + Path.GetFileName(t) : "") : session.Terrain is not null && session.Mask is null ? session.IsGroundBusy ? Tr("Reading the ground…") : "" : "";
     public bool HasMask => session.Mask is not null;
 
     [RelayCommand]
@@ -107,8 +107,8 @@ public sealed partial class SurfacesViewModel : Tool
         session.Focus(new Vector3(x, t.World.Heights.SurfaceHeight(x, z), z), mask.Tiles.StepPx * mask.Resolution * 1.2f);
     }
 
-    public string LimitText => session.Mask is { } m ? string.Create(Inv, $"The game draws at most {SurfaceMask.MostPerTile} surfaces in a tile of {m.Tiles.StepPx * m.Resolution:0.#} m") : "";
-    public string NothingText => ShowSurfaces || !HasMask || Tiles.Count > 0 ? "" : ListIndex == 1 ? "No tile holds more than 6 surfaces." : "No tile is full.";
+    public string LimitText => session.Mask is { } m ? Tr($"The game draws at most {SurfaceMask.MostPerTile} surfaces in a tile of {m.Tiles.StepPx * m.Resolution:0.#} m") : "";
+    public string NothingText => ShowSurfaces || !HasMask || Tiles.Count > 0 ? "" : ListIndex == 1 ? Tr("No tile holds more than 6 surfaces.") : Tr("No tile is full.");
     public bool CanFixTile => SelectedTile is { IsOver: true };
     public bool CanFixAll => Over > 0;
     private int Over { get; set; }
@@ -192,5 +192,5 @@ public sealed partial class SurfacesViewModel : Tool
         foreach (var i in Items) i.Share = Percent(totals[i.Index], mask.Pixels.LongLength);
     }
 
-    private static string Percent(long n, long of) => n == 0 ? "not used" : (100.0 * n / of) is var p && p < 0.1 ? "< 0.1 %" : p.ToString("0.0", Inv) + " %";
+    private static string Percent(long n, long of) => n == 0 ? Tr("not used") : (100.0 * n / of) is var p && p < 0.1 ? "< 0.1 %" : p.ToString("0.0", Inv) + " %";
 }

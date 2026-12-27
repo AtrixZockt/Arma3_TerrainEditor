@@ -60,8 +60,8 @@ public partial class HierarchyView : UserControl
     {
         if (Model is not { } m) return;
         Menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
-        Menu.Items.Add(new MenuItem { Header = "New layer…", Command = m.NewLayerCommand });
-        Menu.Items.Add(new MenuItem { Header = "New folder…", Command = m.NewFolderCommand });
+        Menu.Items.Add(new MenuItem { Header = Tr("New layer…"), Command = m.NewLayerCommand });
+        Menu.Items.Add(new MenuItem { Header = Tr("New folder…"), Command = m.NewFolderCommand });
         Menu.ShowAt((Control)sender!);
     }
 
@@ -161,14 +161,14 @@ public partial class HierarchyView : UserControl
         }
         if (RowOf(e.Source) is not { } row)
         {
-            Add("New layer…", m.NewLayerCommand, null);
-            Add("New folder…", m.NewFolderCommand, null);
+            Add(Tr("New layer…"), m.NewLayerCommand, null);
+            Add(Tr("New folder…"), m.NewFolderCommand, null);
             menu.Items.Add(new Separator());
-            Add("Draw a zone", m.DrawZoneCommand, null);
-            Add("Draw a line", m.DrawLineCommand, null);
-            Add("Draw a road", m.DrawRoadCommand, null);
-            Add("Add a place name", m.AddNameCommand, null);
-            Add("New height layer…", m.NewHeightLayerCommand, null);
+            Add(Tr("Draw a zone"), m.DrawZoneCommand, null);
+            Add(Tr("Draw a line"), m.DrawLineCommand, null);
+            Add(Tr("Draw a road"), m.DrawRoadCommand, null);
+            Add(Tr("Add a place name"), m.AddNameCommand, null);
+            Add(Tr("New height layer…"), m.NewHeightLayerCommand, null);
             Show();
             return;
         }
@@ -176,24 +176,24 @@ public partial class HierarchyView : UserControl
         {
             if (row.Place is not null || row.Summit is not null)
             {
-                Add("Show it", m.ShowPlaceCommand, row);
-                Add("Show it in 3D", m.ShowPlaceInSceneCommand, row);
+                Add(Tr("Show it"), m.ShowPlaceCommand, row);
+                Add(Tr("Show it in 3D"), m.ShowPlaceInSceneCommand, row);
                 menu.Items.Add(new Separator());
-                Add(row.Place is null ? "Name it" : "Rename", m.NamePlaceCommand, row).InputGesture = new KeyGesture(Key.F2);
-                if (row.Place is not null) Add("Delete", m.DeletePlaceCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                Add(row.Place is null ? Tr("Name it") : Tr("Rename"), m.NamePlaceCommand, row).InputGesture = new KeyGesture(Key.F2);
+                if (row.Place is not null) Add(Tr("Delete"), m.DeletePlaceCommand, row).InputGesture = new KeyGesture(Key.Delete);
                 menu.Items.Add(new Separator());
             }
-            Add("Add a name", m.AddNameCommand, null);
+            Add(Tr("Add a name"), m.AddNameCommand, null);
             Show();
             return;
         }
         if (row.Area is { } area)
         {
-            Add("Show it in the scene", m.FrameAreaCommand, row);
-            Add(area is { IsFilled: true, Stale: false } ? "Take back" : "Fill", m.TurnAreaCommand, row);
+            Add(Tr("Show it in the scene"), m.FrameAreaCommand, row);
+            Add(area is { IsFilled: true, Stale: false } ? Tr("Take back") : Tr("Fill"), m.TurnAreaCommand, row);
             menu.Items.Add(new Separator());
-            Add("Rename…", m.RenameAreaCommand, row).InputGesture = new KeyGesture(Key.F2);
-            Add("Delete", m.DeleteAreaCommand, row).InputGesture = new KeyGesture(Key.Delete);
+            Add(Tr("Rename…"), m.RenameAreaCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(Tr("Delete"), m.DeleteAreaCommand, row).InputGesture = new KeyGesture(Key.Delete);
             Show();
             return;
         }
@@ -201,19 +201,19 @@ public partial class HierarchyView : UserControl
         {
             if (row.Heights is not null)
             {
-                Add("Move up", m.HeightsUpCommand, row);
-                Add("Move down", m.HeightsDownCommand, row);
-                Add("Merge with the layer below", m.MergeHeightsCommand, row);
+                Add(Tr("Move up"), m.HeightsUpCommand, row);
+                Add(Tr("Move down"), m.HeightsDownCommand, row);
+                Add(Tr("Merge with the layer below"), m.MergeHeightsCommand, row);
                 menu.Items.Add(new Separator());
-                Add("Rename…", m.RenameHeightsCommand, row).InputGesture = new KeyGesture(Key.F2);
-                Add("Delete", m.DeleteHeightsCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                Add(Tr("Rename…"), m.RenameHeightsCommand, row).InputGesture = new KeyGesture(Key.F2);
+                Add(Tr("Delete"), m.DeleteHeightsCommand, row).InputGesture = new KeyGesture(Key.Delete);
                 menu.Items.Add(new Separator());
-                Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
-                Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
+                Add(row.IsShown ? Tr("Hide") : Tr("Show"), m.ToggleShownCommand, row);
+                Add(row.IsLocked ? Tr("Unlock") : Tr("Lock"), m.ToggleRowLockCommand, row);
                 menu.Items.Add(new Separator());
             }
-            else if (row.Key == HierarchyRow.ImportedKey) Add("Import again…", m.ImportHeightsCommand, null);
-            Add("New height layer…", m.NewHeightLayerCommand, null);
+            else if (row.Key == HierarchyRow.ImportedKey) Add(Tr("Import again…"), m.ImportHeightsCommand, null);
+            Add(Tr("New height layer…"), m.NewHeightLayerCommand, null);
             menu.ShowAt(Body, true);
             e.Handled = true;
             return;
@@ -222,18 +222,18 @@ public partial class HierarchyView : UserControl
         {
             if (row.Road is not null)
             {
-                Add("Show it in the scene", m.FrameRoadCommand, row);
-                Add("Rename…", m.RenameRoadCommand, row).InputGesture = new KeyGesture(Key.F2);
-                Add("Delete", m.DeleteRoadCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                Add(Tr("Show it in the scene"), m.FrameRoadCommand, row);
+                Add(Tr("Rename…"), m.RenameRoadCommand, row).InputGesture = new KeyGesture(Key.F2);
+                Add(Tr("Delete"), m.DeleteRoadCommand, row).InputGesture = new KeyGesture(Key.Delete);
                 menu.Items.Add(new Separator());
             }
-            Add("Draw a road", m.DrawRoadCommand, null);
+            Add(Tr("Draw a road"), m.DrawRoadCommand, null);
             if (row.Road is null)
             {
-                Add("Fit the ground to them again", m.FitRoadsCommand, null);
+                Add(Tr("Fit the ground to them again"), m.FitRoadsCommand, null);
                 menu.Items.Add(new Separator());
-                Add("Import shapefile…", m.ImportRoadsCommand, null);
-                Add("Export…", m.ExportRoadsCommand, null);
+                Add(Tr("Import shapefile…"), m.ImportRoadsCommand, null);
+                Add(Tr("Export…"), m.ExportRoadsCommand, null);
             }
             menu.ShowAt(Body, true);
             e.Handled = true;
@@ -241,97 +241,97 @@ public partial class HierarchyView : UserControl
         }
         if (row.Key.StartsWith("picture"))
         {
-            Add("Import or make…", m.MakePictureCommand, null);
-            Add("Export…", m.ExportPictureCommand, null);
+            Add(Tr("Import or make…"), m.MakePictureCommand, null);
+            Add(Tr("Export…"), m.ExportPictureCommand, null);
             menu.ShowAt(Body, true);
             e.Handled = true;
             return;
         }
         if (row.Kind == HierarchyKind.Ground || row.Key == "ground")
         {
-            Add("Import mask…", m.ImportMaskCommand, null);
-            Add("Export mask…", m.ExportMaskCommand, null);
+            Add(Tr("Import mask…"), m.ImportMaskCommand, null);
+            Add(Tr("Export mask…"), m.ExportMaskCommand, null);
             menu.Items.Add(new Separator());
-            Add("Add surface…", m.AddSurfaceCommand, null);
+            Add(Tr("Add surface…"), m.AddSurfaceCommand, null);
             menu.ShowAt(Body, true);
             e.Handled = true;
             return;
         }
         if (row.Zone is { } zone)
         {
-            Add("Show it in the scene", m.FrameZoneCommand, row);
+            Add(Tr("Show it in the scene"), m.FrameZoneCommand, row);
             if (!zone.KeepClear)
             {
-                Add(row.CountText == "0" ? "Fill" : "Fill again", m.FillZoneCommand, row);
-                if (row.CountText != "0") Add($"Select its {row.CountText} objects", m.SelectZoneObjectsCommand, row);
+                Add(row.CountText == "0" ? Tr("Fill") : Tr("Fill again"), m.FillZoneCommand, row);
+                if (row.CountText != "0") Add(Tr($"Select its {row.CountText} objects"), m.SelectZoneObjectsCommand, row);
             }
             menu.Items.Add(new Separator());
-            Add("Rename…", m.RenameZoneCommand, row).InputGesture = new KeyGesture(Key.F2);
-            Add(zone.KeepClear || row.CountText == "0" ? "Delete" : "Delete with its objects", m.DeleteZoneCommand, row).InputGesture = new KeyGesture(Key.Delete);
+            Add(Tr("Rename…"), m.RenameZoneCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(zone.KeepClear || row.CountText == "0" ? Tr("Delete") : Tr("Delete with its objects"), m.DeleteZoneCommand, row).InputGesture = new KeyGesture(Key.Delete);
         }
         else if (row.Line is not null)
         {
-            Add("Show it in the scene", m.FrameLineCommand, row);
-            Add("Set again", m.SetLineAgainCommand, row);
-            if (row.CountText != "0") Add($"Select its {row.CountText} objects", m.SelectLineObjectsCommand, row);
-            Add("Release its objects", m.ReleaseLineCommand, row);
+            Add(Tr("Show it in the scene"), m.FrameLineCommand, row);
+            Add(Tr("Set again"), m.SetLineAgainCommand, row);
+            if (row.CountText != "0") Add(Tr($"Select its {row.CountText} objects"), m.SelectLineObjectsCommand, row);
+            Add(Tr("Release its objects"), m.ReleaseLineCommand, row);
             menu.Items.Add(new Separator());
-            Add("Rename…", m.RenameLineCommand, row).InputGesture = new KeyGesture(Key.F2);
-            Add(row.CountText == "0" ? "Delete" : "Delete with its objects", m.DeleteLineCommand, row).InputGesture = new KeyGesture(Key.Delete);
+            Add(Tr("Rename…"), m.RenameLineCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(row.CountText == "0" ? Tr("Delete") : Tr("Delete with its objects"), m.DeleteLineCommand, row).InputGesture = new KeyGesture(Key.Delete);
         }
-        else if (row.Key == "lines") Add("Draw a line", m.DrawLineCommand, null);
+        else if (row.Key == "lines") Add(Tr("Draw a line"), m.DrawLineCommand, null);
         else if (row.Key == "zones")
         {
-            Add("Fill all zones", m.FillAllZonesCommand, null);
-            Add("Draw a zone", m.DrawZoneCommand, null);
+            Add(Tr("Fill all zones"), m.FillAllZonesCommand, null);
+            Add(Tr("Draw a zone"), m.DrawZoneCommand, null);
         }
-        else if (row.CountText != "0") Add($"Select all {row.CountText}", m.SelectRowCommand, row);
+        else if (row.CountText != "0") Add(Tr($"Select all {row.CountText}"), m.SelectRowCommand, row);
         if (row.Kind == HierarchyKind.Model)
         {
-            Add("Select it in every layer", m.SelectAllEverywhereCommand, row.Node);
+            Add(Tr("Select it in every layer"), m.SelectAllEverywhereCommand, row.Node);
             menu.Items.Add(new Separator());
-            Add($"Replace {(row.CountText == "1" ? "it" : "all " + row.CountText)} here\u2026", m.ReplaceHereCommand, row.Node);
-            Add("Replace it in every layer\u2026", m.ReplaceEverywhereCommand, row.Node);
+            Add(Tr($"Replace {(row.CountText == "1" ? Tr("it") : Tr("all ") + row.CountText)} here\u2026"), m.ReplaceHereCommand, row.Node);
+            Add(Tr("Replace it in every layer\u2026"), m.ReplaceEverywhereCommand, row.Node);
         }
         if (row.Node is { IsLayer: true } layer)
         {
-            Add("Move the selection into this layer", m.MoveSelectionHereCommand, layer);
-            Add("New objects go here", m.MakeTargetCommand, layer).IsEnabled = !row.IsTarget;
+            Add(Tr("Move the selection into this layer"), m.MoveSelectionHereCommand, layer);
+            Add(Tr("New objects go here"), m.MakeTargetCommand, layer).IsEnabled = !row.IsTarget;
             menu.Items.Add(new Separator());
-            Add("Rename…", m.RenameLayerCommand, layer).InputGesture = new KeyGesture(Key.F2);
-            Add("Delete layer…", m.DeleteLayerCommand, layer);
-            if (layer.Children.Select(c => c.Category).Distinct().Count() > 1) Add("Split by kind", m.SplitCommand, layer);
-            var merge = new MenuItem { Header = "Merge into" };
+            Add(Tr("Rename…"), m.RenameLayerCommand, layer).InputGesture = new KeyGesture(Key.F2);
+            Add(Tr("Delete layer…"), m.DeleteLayerCommand, layer);
+            if (layer.Children.Select(c => c.Category).Distinct().Count() > 1) Add(Tr("Split by kind"), m.SplitCommand, layer);
+            var merge = new MenuItem { Header = Tr("Merge into") };
             foreach (var other in m.OtherLayers(layer))
                 merge.Items.Add(new MenuItem { Header = new TextBlock { Text = other.Name }, IsEnabled = !other.Locked, Command = new RelayCommand(() => m.MergeInto(layer, other.Index)) });
             if (merge.Items.Count > 0) menu.Items.Add(merge);
-            var into = new MenuItem { Header = "Move to folder" };
+            var into = new MenuItem { Header = Tr("Move to folder") };
             foreach (var f in m.Folders.Where(f => f != layer.Folder)) into.Items.Add(new MenuItem { Header = new TextBlock { Text = f }, Command = new RelayCommand(() => m.PutInFolder(layer, f)) });
-            if (layer.Folder.Length > 0) into.Items.Add(new MenuItem { Header = "No folder", Command = new RelayCommand(() => m.PutInFolder(layer, "")) });
+            if (layer.Folder.Length > 0) into.Items.Add(new MenuItem { Header = Tr("No folder"), Command = new RelayCommand(() => m.PutInFolder(layer, "")) });
             if (into.Items.Count > 0) into.Items.Add(new Separator());
-            into.Items.Add(new MenuItem { Header = "New folder…", Command = m.NewFolderCommand, CommandParameter = layer });
+            into.Items.Add(new MenuItem { Header = Tr("New folder…"), Command = m.NewFolderCommand, CommandParameter = layer });
             menu.Items.Add(into);
         }
         if (row.Kind == HierarchyKind.Folder)
         {
             menu.Items.Add(new Separator());
-            Add("Rename folder…", m.RenameFolderCommand, row).InputGesture = new KeyGesture(Key.F2);
-            Add("Remove folder, keep its layers", m.RemoveFolderCommand, row);
+            Add(Tr("Rename folder…"), m.RenameFolderCommand, row).InputGesture = new KeyGesture(Key.F2);
+            Add(Tr("Remove folder, keep its layers"), m.RemoveFolderCommand, row);
         }
         if (row.HasSwitches)
         {
             menu.Items.Add(new Separator());
-            Add(row.IsShown ? "Hide" : "Show", m.ToggleShownCommand, row);
-            Add(row.IsLocked ? "Unlock" : "Lock", m.ToggleRowLockCommand, row);
-            if (row.Kind != HierarchyKind.Section) Add(row.Kind == HierarchyKind.Folder ? "Show only this folder" : "Show only this layer", m.ShowOnlyCommand, row);
-            Add("Show all layers", m.ShowAllCommand, null);
+            Add(row.IsShown ? Tr("Hide") : Tr("Show"), m.ToggleShownCommand, row);
+            Add(row.IsLocked ? Tr("Unlock") : Tr("Lock"), m.ToggleRowLockCommand, row);
+            if (row.Kind != HierarchyKind.Section) Add(row.Kind == HierarchyKind.Folder ? Tr("Show only this folder") : Tr("Show only this layer"), m.ShowOnlyCommand, row);
+            Add(Tr("Show all layers"), m.ShowAllCommand, null);
         }
         if (row.HasSwitches || row.Kind is HierarchyKind.Model or HierarchyKind.Category or HierarchyKind.Folder)
         {
             menu.Items.Add(new Separator());
-            if (row.Kind == HierarchyKind.Folder) Add("New layer in this folder…", m.NewLayerCommand, row);
-            else Add("New layer…", m.NewLayerCommand, null);
-            Add("New folder…", m.NewFolderCommand, null);
+            if (row.Kind == HierarchyKind.Folder) Add(Tr("New layer in this folder…"), m.NewLayerCommand, row);
+            else Add(Tr("New layer…"), m.NewLayerCommand, null);
+            Add(Tr("New folder…"), m.NewFolderCommand, null);
         }
         menu.ShowAt(Body, true);
         e.Handled = true;

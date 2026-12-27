@@ -104,8 +104,8 @@ public sealed class BrushSettings
 
     /// <summary>Why the choice of surfaces keeps everything off the ground now, or null.</summary>
     public string? SurfaceProblem(TerrainWorld world) => !AsksForSurface ? null
-        : world.Mask is not { } mask ? "The surfaces of the ground are not read yet"
-        : mask.Surfaces.Any(s => Surfaces.Contains(s.Name, StringComparer.OrdinalIgnoreCase)) ? null : "This terrain has none of the chosen surfaces";
+        : world.Mask is not { } mask ? Tr("The surfaces of the ground are not read yet")
+        : mask.Surfaces.Any(s => Surfaces.Contains(s.Name, StringComparer.OrdinalIgnoreCase)) ? null : Tr("This terrain has none of the chosen surfaces");
 
     private bool SameSurfaces(BrushSettings o) => BySurface == o.BySurface && new HashSet<string>(Surfaces, StringComparer.OrdinalIgnoreCase).SetEquals(o.Surfaces);
 

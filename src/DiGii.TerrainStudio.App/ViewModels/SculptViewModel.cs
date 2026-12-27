@@ -29,7 +29,7 @@ public sealed partial class SculptViewModel : Tool
     {
         this.session = session;
         Id = "Terrain";
-        Title = "Terrain";
+        Title = Tr("Terrain||mode");
         PaletteItem.Follow(session, Tools);
         Fill = new FillViewModel(session, Areas.AreaKind.Height);
         session.SculptChanged += Refresh;
@@ -57,10 +57,10 @@ public sealed partial class SculptViewModel : Tool
 
     public IReadOnlyList<HeightToolItem> Tools { get; } =
     [
-        new(HeightTool.Raise, "Raise and lower", Icons.Raise), new(HeightTool.Smooth, "Smooth", Icons.Smooth), new(HeightTool.Flatten, "Flatten", Icons.Flatten),
-        new(HeightTool.Ramp, "Ramp", Icons.Ramp), new(HeightTool.Roughen, "Roughen", Icons.Roughen), new(HeightTool.Erode, "Erode", Icons.Erode),
-        new(HeightTool.Terrace, "Terraces", Icons.Terrace), new(HeightTool.Restore, "Restore", Icons.Reset),
-        new(HeightTool.Area, "Fill an area", Icons.Area),
+        new(HeightTool.Raise, Tr("Raise and lower"), Icons.Raise), new(HeightTool.Smooth, Tr("Smooth"), Icons.Smooth), new(HeightTool.Flatten, Tr("Flatten"), Icons.Flatten),
+        new(HeightTool.Ramp, Tr("Ramp"), Icons.Ramp), new(HeightTool.Roughen, Tr("Roughen"), Icons.Roughen), new(HeightTool.Erode, Tr("Erode"), Icons.Erode),
+        new(HeightTool.Terrace, Tr("Terraces"), Icons.Terrace), new(HeightTool.Restore, Tr("Restore"), Icons.Reset),
+        new(HeightTool.Area, Tr("Fill an area"), Icons.Area),
     ];
 
     [RelayCommand]
@@ -79,7 +79,7 @@ public sealed partial class SculptViewModel : Tool
     public bool Raises { get => !session.SculptLowers; set { session.SculptLowers = !value; Refresh(); } }
     public bool Lowers { get => session.SculptLowers; set { session.SculptLowers = value; Refresh(); } }
 
-    public string RadiusLabel => IsRamp ? "Half width" : "Radius";
+    public string RadiusLabel => IsRamp ? Tr("Half width") : Tr("Radius");
     public string Radius { get => Text(S.Radius); set => Number(value, v => S.Radius = v); }
     public double RadiusSlider { get => S.Radius / 2; set => Slide(value, RadiusSlider, v => S.Radius = MathF.Round((float)v * 2)); }
 
@@ -101,13 +101,13 @@ public sealed partial class SculptViewModel : Tool
     public string Limit { get => Text(S.Limit); set => Number(value, v => S.Limit = v); }
     public bool LimitChanged => S.Limited || S.Limit != First.Limit;
 
-    public static IReadOnlyList<string> HeightChoices { get; } = ["Where the stroke starts", "A set height"];
+    public static IReadOnlyList<string> HeightChoices { get; } = [Tr("Where the stroke starts"), Tr("A set height")];
     public int HeightChoice { get => S.FixedHeight ? 1 : 0; set { if (value >= 0) Set(() => S.FixedHeight = value == 1); } }
     public string Height { get => S.FixedHeight ? Text(S.Height) : ""; set => Number(value, v => (S.FixedHeight, S.Height) = (true, v)); }
     public bool HeightChanged => S.FixedHeight;
     public bool Picking { get => session.IsPickingHeight; set => session.IsPickingHeight = value; }
 
-    public static IReadOnlyList<string> Ways { get; } = ["Up and down", "Only up: fill", "Only down: cut"];
+    public static IReadOnlyList<string> Ways { get; } = [Tr("Up and down"), Tr("Only up: fill"), Tr("Only down: cut")];
     public int Way { get => (int)S.Way; set { if (value >= 0) Set(() => S.Way = (FlattenWay)value); } }
     public bool WayChanged => S.Way != First.Way;
 
@@ -130,8 +130,8 @@ public sealed partial class SculptViewModel : Tool
     public string RampFrom { get => session.Ramp is { } r ? Text(r.From) : ""; set => SetRamp(value, from: true); }
     public string RampTo { get => session.Ramp is { } r ? Text(r.To) : ""; set => SetRamp(value, from: false); }
     public string RampText => session.Ramp is { } r
-        ? string.Create(Inv, $"{r.Length:0} m long, {100 * MathF.Abs(r.To - r.From) / r.Length:0.#} %")
-        : "Draw one in the scene";
+        ? Tr($"{r.Length:0} m long, {100 * MathF.Abs(r.To - r.From) / r.Length:0.#} %")
+        : Tr("Draw one in the scene");
 
     private void SetRamp(string text, bool from)
     {
@@ -155,7 +155,7 @@ public sealed partial class SculptViewModel : Tool
     public string RoadMargin { get => Text(S.Protection.RoadMargin); set => Number(value, v => S.Protection = S.Protection with { RoadMargin = v }); }
     public bool RoadsChanged => S.Protection.Roads != First.Protection.Roads || S.Protection.RoadMargin != First.Protection.RoadMargin;
     public bool HasRoads => session.Terrain?.World.Roads is not null;
-    public string RoadsTip => HasRoads ? "The ground under the roads and beside them" : "This terrain has no roads.shp";
+    public string RoadsTip => HasRoads ? Tr("The ground under the roads and beside them") : Tr("This terrain has no roads.shp");
     public bool KeepShore { get => S.Protection.Shore; set => Set(() => S.Protection = S.Protection with { Shore = value }); }
     public bool ShoreChanged => S.Protection.Shore != First.Protection.Shore;
     public bool ObjectsFollow { get => S.ObjectsFollow; set => Set(() => S.ObjectsFollow = value); }
@@ -201,10 +201,10 @@ public sealed partial class SculptViewModel : Tool
 
     public bool HasLayer => session.ActiveHeightLayer is not null;
     public bool CanChangeLayer => session.ActiveHeightLayer is { Locked: false };
-    public string LayerNote => session.ActiveHeightLayer is not { } l ? "made by the first stroke" : l.Locked ? "locked" : l.Visible ? "" : "hidden";
+    public string LayerNote => session.ActiveHeightLayer is not { } l ? Tr("made by the first stroke") : l.Locked ? Tr("locked") : l.Visible ? "" : Tr("hidden");
     public string LayerName
     {
-        get => session.ActiveHeightLayer?.Name ?? "By hand";
+        get => session.ActiveHeightLayer?.Name ?? Tr("By hand");
         set
         {
             if (session.ActiveHeightLayer is { } l && !string.IsNullOrWhiteSpace(value) && value.Trim() != l.Name) session.RenameHeightLayer(l.Id, value);
@@ -230,7 +230,7 @@ public sealed partial class SculptViewModel : Tool
     private void ResetLayerStrength() => LayerStrength = "100";
 
     public bool CanMerge => session.MergeProblem(session.ActiveHeightLayer) is null;
-    public string MergeTip => session.MergeProblem(session.ActiveHeightLayer) ?? "This layer and the one below it become one; the ground stays as it is";
+    public string MergeTip => session.MergeProblem(session.ActiveHeightLayer) ?? Tr("This layer and the one below it become one; the ground stays as it is");
     [RelayCommand]
     private void Merge() { if (session.ActiveHeightLayer is { } l) session.MergeHeightLayer(l.Id); }
     [RelayCommand]
@@ -238,7 +238,7 @@ public sealed partial class SculptViewModel : Tool
 
     // ---- The imported heights ----
 
-    public string SourceText => session.Terrain is not { } t ? "" : $"{t.World.HeightSource ?? "not known"}, {t.World.Heights.SamplesX} × {t.World.Heights.SamplesZ}";
+    public string SourceText => session.Terrain is not { } t ? "" : $"{t.World.HeightSource ?? Tr("not known")}, {t.World.Heights.SamplesX} × {t.World.Heights.SamplesZ}";
     public bool HasTerrain => session.Terrain is not null;
     [RelayCommand]
     private Task Import() => session.AskImportHeightsAsync();
@@ -266,8 +266,8 @@ public sealed partial class SculptViewModel : Tool
             int k = session.ActiveHeightIndex;
             if (k >= 0) by = HeightLayers.HeightAt(world, k, g.X, g.Z) - HeightLayers.HeightAt(world, k - 1, g.X, g.Z);
             bool imported = world.HeightLayers.All(l => l.OfRoads) || MathF.Abs(now - HeightLayers.HeightAt(world, -1, g.X, g.Z)) < 0.05f;
-            CursorHeight = string.Create(Inv, $"{now:0.0} m, ") + (MathF.Abs(by) >= 0.05f ? string.Create(Inv, $"{(by > 0 ? "+" : "−")}{MathF.Abs(by):0.0} m by this layer")
-                : imported ? "as imported" : "not by this layer");
+            CursorHeight = string.Create(Inv, $"{now:0.0} m, ") + (MathF.Abs(by) >= 0.05f ? Tr($"{(by > 0 ? "+" : "−")}{MathF.Abs(by):0.0} m by this layer")
+                : imported ? Tr("as imported") : Tr("not by this layer"));
             CursorSlope = string.Create(Inv, $"{MathF.Acos(Math.Clamp(world.Heights.Normal(g.X, g.Z).Y, -1, 1)) * 180 / MathF.PI:0.0}°");
         }
         OnPropertyChanged(nameof(CursorHeight));
@@ -311,7 +311,7 @@ public sealed partial class SculptViewModel : Tool
         try
         {
             foreach (var t in Tools) t.IsActive = session.IsSculpt && t.Tool == S.Tool;
-            var names = session.HeightLayers.Reverse().Select(l => l.Name + (l.Locked ? "  (locked)" : l.Visible ? "" : "  (hidden)")).DefaultIfEmpty("By hand").ToList();
+            var names = session.HeightLayers.Reverse().Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)"))).DefaultIfEmpty(Tr("By hand")).ToList();
             if (!names.SequenceEqual(Layers))
             {
                 Layers.Clear();

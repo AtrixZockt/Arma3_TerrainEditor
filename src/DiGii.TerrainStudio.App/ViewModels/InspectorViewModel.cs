@@ -23,7 +23,7 @@ public sealed partial class InspectorViewModel : Tool
         Template = new TemplateViewModel(session);
         Group.PickedChanged += () => { foreach (var name in new[] { nameof(KeepText), nameof(CanKeep) }) OnPropertyChanged(name); };
         Id = "Inspector";
-        Title = "Inspector";
+        Title = Tr("Inspector");
         session.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(EditorSession.SelectedObject) or nameof(EditorSession.SelectedModel) or nameof(EditorSession.Terrain))
@@ -108,9 +108,9 @@ public sealed partial class InspectorViewModel : Tool
     public bool IsLocked => LockedText.Length > 0;
 
     /// <summary>The models of several objects; one can be picked to keep only its objects.</summary>
-    public ModelListViewModel Group { get; } = new("Click to pick it");
+    public ModelListViewModel Group { get; } = new(Tr("Click to pick it"));
     public bool CanKeep => HasGroup && Group.Picked >= 0 && Group.Kinds > 1;
-    public string KeepText => CanKeep ? "Keep only " + Group.PickedName : "Keep only one model";
+    public string KeepText => CanKeep ? Tr("Keep only ") + Group.PickedName : Tr("Keep only one model");
 
     [RelayCommand]
     private void Keep()
@@ -221,28 +221,28 @@ public sealed partial class InspectorViewModel : Tool
             {
                 var delta = field == Field.X ? new Vector3((float)v - m.M41, 0, 0) : new Vector3(0, 0, (float)v - m.M43);
                 after = Placement.MoveBy(m, c, delta, world.Heights, session.StandOnGround, session.StandOnGround && session.TiltWithSlope);
-                what = "Move object";
+                what = Tr("Move object");
                 break;
             }
             case Field.Z:
                 after = Placement.SetHeightAboveGround(m, c, (float)v, world.Heights);
-                what = "Set height of object";
+                what = Tr("Set height of object");
                 break;
             case Field.Heading:
                 after = Placement.WithRotation(m, c, ((v % 360) + 360) % 360, a.Pitch, a.Roll, a.Scale);
-                what = "Rotate object";
+                what = Tr("Rotate object");
                 break;
             case Field.Pitch:
                 after = Placement.WithRotation(m, c, a.Heading, Math.Clamp(v, -89.9, 89.9), a.Roll, a.Scale);
-                what = "Tilt object";
+                what = Tr("Tilt object");
                 break;
             case Field.Roll:
                 after = Placement.WithRotation(m, c, a.Heading, a.Pitch, Math.Clamp(v, -89.9, 89.9), a.Scale);
-                what = "Tilt object";
+                what = Tr("Tilt object");
                 break;
             default:
                 after = Placement.WithRotation(m, c, a.Heading, a.Pitch, a.Roll, Math.Clamp(v, 0.05, 20));
-                what = "Scale object";
+                what = Tr("Scale object");
                 break;
         }
         if (after == m) { RefreshFields(); return; }
@@ -312,25 +312,25 @@ public sealed partial class InspectorViewModel : Tool
         if (world is null)
         {
             Heading = "";
-            Hint = "No terrain open.";
+            Hint = Tr("No terrain open.");
             return;
         }
         if (HasGroup)
         {
-            Heading = $"{selection.Count:N0} objects selected";
+            Heading = Tr($"{selection.Count:N0} objects selected");
             var layers = selection.Select(k => world.Objects[k].Layer).Distinct().ToList();
             if (layers.Count == 1) layerIndex = layers[0];
             int editable = session.EditableSelection().Length;
             CanEdit = editable > 0;
             if (editable < selection.Count)
-                LockedText = editable == 0 ? (layers.Count == 1 ? "This layer is locked." : "These layers are locked.") : $"{selection.Count - editable:N0} are in locked layers.";
-            GroupNote = Group.Kinds == 1 ? "1 model" : $"{Group.Kinds} models";
+                LockedText = editable == 0 ? (layers.Count == 1 ? Tr("This layer is locked.") : Tr("These layers are locked.")) : Tr($"{selection.Count - editable:N0} are in locked layers.");
+            GroupNote = Group.Kinds == 1 ? Tr("1 model") : Tr($"{Group.Kinds} models");
             return;
         }
         if (!HasModel)
         {
             Heading = "";
-            Hint = "Nothing selected.";
+            Hint = Tr("Nothing selected.");
             return;
         }
 
@@ -345,7 +345,7 @@ public sealed partial class InspectorViewModel : Tool
         {
             layer = layerIndex = world.Objects[session.SelectedObject].Layer;
             CanEdit = session.CanEdit(session.SelectedObject);
-            if (!CanEdit) LockedText = "This layer is locked.";
+            if (!CanEdit) LockedText = Tr("This layer is locked.");
         }
         int all = 0, here = 0;
         foreach (var o in world.Objects)
@@ -354,16 +354,16 @@ public sealed partial class InspectorViewModel : Tool
             all++;
             if (o.Layer == layer) here++;
         }
-        PlacedText = layer < 0 || here == all ? $"{all:N0}" : $"{here:N0} here, {all:N0} in all";
+        PlacedText = layer < 0 || here == all ? $"{all:N0}" : Tr($"{here:N0} here, {all:N0} in all");
         TemplateText = string.Join(", ", world.Libraries.Where(l => l.Templates.Any(t => string.Equals(ModelLibrary.Normalize(t.File), m.Path, StringComparison.OrdinalIgnoreCase))).Select(l => l.Name));
         HasLibraries = TemplateText.Length > 0;
-        if (!HasLibraries) TemplateText = "in no library";
+        if (!HasLibraries) TemplateText = Tr("in no library");
         if (m.HasBounds)
         {
             var size = m.BoundsMax!.Value - m.BoundsMin!.Value;
             SizeText = $"{size.X:0.0} × {size.Z:0.0} × {size.Y:0.0} m";
         }
-        else SizeText = m.Problem ?? "size not read";
+        else SizeText = m.Problem ?? Tr("size not read");
     }
 
     private static string Short(string path) => path.Split('\\') is { Length: > 2 } parts ? "…\\" + string.Join('\\', parts[^2..]) : path;
@@ -403,7 +403,7 @@ public sealed partial class InspectorViewModel : Tool
             EastingText = (t.M41 + world.Mapframe.Easting).ToString("0.000", Inv);
             NorthingText = (t.M43 + world.Mapframe.Northing).ToString("0.000", Inv);
             Coordinates = EastingText + ", " + NorthingText;
-            HeightNote = Math.Abs(height) < 0.005f ? "on the ground" : height > 0 ? $"{height:0.00} m above the ground" : $"{-height:0.00} m below the ground";
+            HeightNote = Math.Abs(height) < 0.005f ? Tr("on the ground") : height > 0 ? Tr($"{height:0.00} m above the ground") : Tr($"{-height:0.00} m below the ground");
         }
         foreach (var name in new[] { nameof(PosX), nameof(PosY), nameof(PosZ), nameof(HeadingValue), nameof(PitchValue), nameof(RollValue),
                      nameof(ScaleValue), nameof(Coordinates), nameof(EastingText), nameof(NorthingText), nameof(HeightNote) })

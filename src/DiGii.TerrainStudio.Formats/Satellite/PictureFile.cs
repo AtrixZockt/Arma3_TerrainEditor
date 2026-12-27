@@ -68,7 +68,7 @@ public sealed class PictureFile
                 ReadSkia(path, take);
                 break;
             case var ext:
-                throw new NotSupportedException($"{ext} files cannot be read as a picture. Use PNG, TIFF, JPG or BMP.");
+                throw new NotSupportedException(Tr($"{ext} files cannot be read as a picture. Use PNG, TIFF, JPG or BMP."));
         }
         var (pixels, small, shrunk) = take.Finish();
         if (place is null && note is null) (place, note) = WorldFile(path, pixels.Width, pixels.Height);
@@ -85,7 +85,7 @@ public sealed class PictureFile
 
         public void Start(int width, int height)
         {
-            if (width < 16 || height < 16) throw new InvalidDataException($"it has only {width} x {height} pixels");
+            if (width < 16 || height < 16) throw new InvalidDataException(Tr($"it has only {width} x {height} pixels"));
             sheet = new PixelSheet(width, height);
             writer = new PixelSheet.Writer(sheet);
             shrunk = (Math.Max(width, height) + SmallSize - 1) / SmallSize;
@@ -103,12 +103,12 @@ public sealed class PictureFile
                 int to = (row + x / shrunk) * 4;
                 sums[to] += rgb[i]; sums[to + 1] += rgb[i + 1]; sums[to + 2] += rgb[i + 2]; sums[to + 3]++;
             }
-            if (++done % 512 == 0) progress?.Report($"Reading {name}: {100L * done / sheet.Height} %");
+            if (++done % 512 == 0) progress?.Report(Tr($"Reading {name}: {100L * done / sheet.Height} %"));
         }
 
         public (PixelSheet, byte[] Small, int Shrunk) Finish()
         {
-            if (sheet is null || done < sheet.Height) throw new InvalidDataException("the file ends early");
+            if (sheet is null || done < sheet.Height) throw new InvalidDataException(Tr("the file ends early"));
             writer!.Flush();
             var small = new byte[sums.Length / 4 * 3];
             for (int i = 0; i < sums.Length / 4; i++)
@@ -119,7 +119,7 @@ public sealed class PictureFile
 
     private static void ReadSkia(string path, Taker take)
     {
-        using var codec = SKCodec.Create(path) ?? throw new InvalidDataException("it is damaged or not a picture");
+        using var codec = SKCodec.Create(path) ?? throw new InvalidDataException(Tr("it is damaged or not a picture"));
         int width = codec.Info.Width, height = codec.Info.Height;
         var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
         take.Start(width, height);
@@ -133,7 +133,7 @@ public sealed class PictureFile
                 for (int n = 0; n < height; n++)
                 {
                     int y = codec.GetOutputScanline(n);
-                    if (codec.GetScanlines(pin.AddrOfPinnedObject(), 1, info.RowBytes) != 1) throw new InvalidDataException("the file ends early");
+                    if (codec.GetScanlines(pin.AddrOfPinnedObject(), 1, info.RowBytes) != 1) throw new InvalidDataException(Tr("the file ends early"));
                     Give(y, line);
                 }
             }
@@ -141,7 +141,7 @@ public sealed class PictureFile
             return;
         }
         using var all = new SKBitmap(info);
-        if (codec.GetPixels(info, all.GetPixels()) != SKCodecResult.Success) throw new InvalidDataException("it is damaged");
+        if (codec.GetPixels(info, all.GetPixels()) != SKCodecResult.Success) throw new InvalidDataException(Tr("it is damaged"));
         for (int y = 0; y < height; y++) Give(y, all.GetPixelSpan().Slice(y * info.RowBytes, info.RowBytes));
 
         void Give(int y, ReadOnlySpan<byte> rgba)
@@ -154,9 +154,9 @@ public sealed class PictureFile
     private static (PicturePlace?, string?) ReadTiff(string path, Taker take)
     {
         GeoTiffTags.Register();
-        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException("it is not a TIFF file");
+        using var tif = Tiff.Open(path, "r") ?? throw new InvalidDataException(Tr("it is not a TIFF file"));
         int w = tif.GetField(TiffTag.IMAGEWIDTH)[0].ToInt(), h = tif.GetField(TiffTag.IMAGELENGTH)[0].ToInt();
-        if (!tif.RGBAImageOK(out var why)) throw new InvalidDataException("its colours cannot be read" + (string.IsNullOrWhiteSpace(why) ? "" : $" ({why})"));
+        if (!tif.RGBAImageOK(out var why)) throw new InvalidDataException(Tr("its colours cannot be read") + (string.IsNullOrWhiteSpace(why) ? "" : $" ({why})"));
         take.Start(w, h);
         bool tiled = tif.IsTiled();
         int pw = tiled ? tif.GetField(TiffTag.TILEWIDTH)[0].ToInt() : w;
@@ -169,7 +169,7 @@ public sealed class PictureFile
             int rows = Math.Min(ph, h - y);
             for (int x = 0; x < w; x += pw)
             {
-                if (!(tiled ? tif.ReadRGBATile(x, y, part) : tif.ReadRGBAStrip(y, part))) throw new InvalidDataException("its pixels cannot be read");
+                if (!(tiled ? tif.ReadRGBATile(x, y, part) : tif.ReadRGBAStrip(y, part))) throw new InvalidDataException(Tr("its pixels cannot be read"));
                 // Both hand the rows out from the bottom up; a tile is always full height, a strip as high as it is.
                 int bottom = tiled ? ph : rows;
                 for (int j = 0; j < rows; j++)
@@ -183,7 +183,7 @@ public sealed class PictureFile
         }
 
         var keys = GeoTiffTags.Keys(tif);
-        if (keys.TryGetValue(1024, out int model) && model == 2) return (null, "Its coordinates are in degrees, not in metres");
+        if (keys.TryGetValue(1024, out int model) && model == 2) return (null, Tr("Its coordinates are in degrees, not in metres"));
         if (GeoTiffTags.Doubles(tif, GeoTiffTags.ModelPixelScale) is not { Length: >= 2 } scale || GeoTiffTags.Doubles(tif, GeoTiffTags.ModelTiepoint) is not { Length: >= 6 } tie || scale[0] <= 0 || scale[1] <= 0) return (null, null);
         double half = keys.TryGetValue(1025, out int raster) && raster == 2 ? 0.5 : 0; // the point is the middle of its pixel, or the corner
         double west = tie[3] - (tie[0] + half) * scale[0], north = tie[4] + (tie[1] + half) * scale[1];
@@ -200,9 +200,9 @@ public sealed class PictureFile
         foreach (var line in File.ReadLines(file).Take(12))
             if (double.TryParse(line.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double n)) v.Add(n);
         var name = System.IO.Path.GetFileName(file);
-        if (v.Count < 6 || v[0] <= 0 || v[3] >= 0) return (null, $"{name} beside it could not be read");
-        if (Math.Abs(v[1]) + Math.Abs(v[2]) > 1e-6 * v[0]) return (null, $"{name} turns the picture, which is not supported");
-        if (v[0] < 0.005) return (null, $"The coordinates in {name} are degrees, not metres");
+        if (v.Count < 6 || v[0] <= 0 || v[3] >= 0) return (null, Tr($"{name} beside it could not be read"));
+        if (Math.Abs(v[1]) + Math.Abs(v[2]) > 1e-6 * v[0]) return (null, Tr($"{name} turns the picture, which is not supported"));
+        if (v[0] < 0.005) return (null, Tr($"The coordinates in {name} are degrees, not metres"));
         return (new(v[4] - v[0] / 2, v[5] - v[3] / 2 + height * v[3], width * v[0], -height * v[3]), null);
     }
 }

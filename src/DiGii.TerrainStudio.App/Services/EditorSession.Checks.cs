@@ -96,13 +96,13 @@ public sealed partial class EditorSession
             if (!quiet)
             {
                 int open = findings.Count(f => !IsIgnored(f));
-                Info($"Checked {world.LiveObjectCount:N0} objects in {clock.Elapsed.TotalSeconds:0.0} s: {(open == 0 ? "nothing found" : open == 1 ? "1 finding" : $"{open:N0} findings")}");
+                Info(Tr($"Checked {world.LiveObjectCount:N0} objects in {clock.Elapsed.TotalSeconds:0.0} s: {(open == 0 ? Tr("nothing found") : open == 1 ? Tr("1 finding") : Tr($"{open:N0} findings"))}"));
             }
         }
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            Error("The check stopped: " + e.Message);
+            Error(Tr("The check stopped: ") + e.Message);
         }
         finally
         {
@@ -183,7 +183,7 @@ public sealed partial class EditorSession
         var last = picked[^1];
         Select(picked.Select(f => f.Object));
         int layer = t.World.Objects[last.Object].Layer;
-        if (!IsLayerVisible(t.World, layer)) Warn($"{NameOf(last.Object)} is in the hidden layer {t.World.Layers[layer].Name}.");
+        if (!IsLayerVisible(t.World, layer)) Warn(Tr($"{NameOf(last.Object)} is in the hidden layer {t.World.Layers[layer].Name}."));
         Show(last);
         ObjectViewRequested?.Invoke(last.Object);
     }
@@ -204,7 +204,7 @@ public sealed partial class EditorSession
         var edit = new IgnoreFindings(t.World, picked.Select(f => new IgnoredFinding(t.World.Objects[f.Object].Id, f.Kind)), ignore);
         if (edit.Count == 0) return;
         History.Do(edit);
-        Info($"{(ignore ? "Ignored" : "Reported again")}: {Names(picked)}");
+        Info($"{(ignore ? Tr("Ignored") : Tr("Reported again"))}: {Names(picked)}");
     }
 
     /// <summary>Does something about findings, as one undo step.</summary>
@@ -217,15 +217,15 @@ public sealed partial class EditorSession
         var found = picked.Where(p => now.ContainsKey((p.Kind, p.Object))).Select(p => now[(p.Kind, p.Object)]).DistinctBy(f => f.Object).ToList();
         var list = found.Where(f => CanEdit(f.Object)).ToList();
         if (found.Count == 0) return;
-        if (list.Count == 0) { Warn(found.Count == 1 ? $"{NameOf(found[0].Object)} is in the locked layer {world.Layers[world.Objects[found[0].Object].Layer].Name}." : "The objects are in locked layers."); return; }
-        if (list.Count < found.Count) Warn("Some of the objects are in a locked layer and stay as they are.");
+        if (list.Count == 0) { Warn(found.Count == 1 ? Tr($"{NameOf(found[0].Object)} is in the locked layer {world.Layers[world.Objects[found[0].Object].Layer].Name}.") : Tr("The objects are in locked layers.")); return; }
+        if (list.Count < found.Count) Warn(Tr("Some of the objects are in a locked layer and stay as they are."));
         var objects = list.Select(f => f.Object).ToArray();
         if (fix == CheckFix.Replace) { await AskReplaceAsync(objects); LookAgain(); return; }
         string names = Names(list);
         if (fix == CheckFix.Delete)
         {
             History.Do(new DeleteObjects(objects));
-            Info("Deleted " + names);
+            Info(Tr("Deleted ") + names);
             LookAgain();
             return;
         }
@@ -235,20 +235,20 @@ public sealed partial class EditorSession
             if (CheckFixes.Place(world, f, fix, WallsOf(world.Models[world.Objects[f.Object].ModelIndex])) is { } to) moved.Add((f, to));
         if (moved.Count > 0)
         {
-            string what = moved.Count == 1 ? "object" : $"{moved.Count:N0} objects";
+            string what = moved.Count == 1 ? Tr("object") : Tr($"{moved.Count:N0} objects");
             var (step, said) = fix switch
             {
-                CheckFix.MoveOffRoad => ($"Move {what} off the road", "Moved off the road: "),
-                CheckFix.Lower => ($"Lower {what}", "Lowered "),
-                _ => ($"Put {what} on the ground", "Put on the ground: "),
+                CheckFix.MoveOffRoad => (Tr($"Move {what} off the road"), Tr("Moved off the road: ")),
+                CheckFix.Lower => (Tr($"Lower {what}"), Tr("Lowered ")),
+                _ => (Tr($"Put {what} on the ground"), Tr("Put on the ground: ")),
             };
             SetTransforms(step, moved.Select(m => m.Finding.Object).ToArray(), moved.Select(m => m.To).ToArray());
             Info(said + Names(moved.Select(m => m.Finding).ToList()));
         }
         if (moved.Count < list.Count)
-            Warn($"No free place beside the road for {Names(list.Except(moved.Select(m => m.Finding)).ToList())}. Move it by hand.");
+            Warn(Tr($"No free place beside the road for {Names(list.Except(moved.Select(m => m.Finding)).ToList())}. Move it by hand."));
         LookAgain();
     }
 
-    private string Names(IReadOnlyList<Finding> list) => list.Count == 1 ? NameOf(list[0].Object) : $"{list.Count:N0} objects";
+    private string Names(IReadOnlyList<Finding> list) => list.Count == 1 ? NameOf(list[0].Object) : Tr($"{list.Count:N0} objects");
 }

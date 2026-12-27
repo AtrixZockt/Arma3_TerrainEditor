@@ -35,7 +35,7 @@ public sealed partial class RoadViewModel : Tool
     {
         this.session = session;
         Id = "Road";
-        Title = "Road";
+        Title = Tr("Road");
         PaletteItem.Follow(session, Tools);
         session.RoadsChanged += Refresh;
         session.RoadLineChanged += QueueLine;
@@ -57,8 +57,8 @@ public sealed partial class RoadViewModel : Tool
 
     public IReadOnlyList<RoadToolItem> Tools { get; } =
     [
-        new(RoadTool.Edit, "Edit points", Icons.Select), new(RoadTool.Draw, "Draw a road", Icons.Pen),
-        new(RoadTool.Way, "Find a gentle way", Icons.Way), new(RoadTool.Cut, "Cut in two", Icons.Cut),
+        new(RoadTool.Edit, Tr("Edit points"), Icons.Select), new(RoadTool.Draw, Tr("Draw a road"), Icons.Pen),
+        new(RoadTool.Way, Tr("Find a gentle way"), Icons.Way), new(RoadTool.Cut, Tr("Cut in two"), Icons.Cut),
     ];
 
     [RelayCommand]
@@ -77,7 +77,7 @@ public sealed partial class RoadViewModel : Tool
         set
         {
             if (refreshing || R is not { } r) return;
-            if (value.Trim() is { Length: > 0 } name) { if (name != r.Title) session.ChangeRoad(o => o with { Name = name }, "Rename road"); }
+            if (value.Trim() is { Length: > 0 } name) { if (name != r.Title) session.ChangeRoad(o => o with { Name = name }, Tr("Rename road")); }
             else OnPropertyChanged();
         }
     }
@@ -96,7 +96,7 @@ public sealed partial class RoadViewModel : Tool
     /// <summary>The road picked becomes one of this kind; without one, the next to be drawn.</summary>
     internal static void SetType(EditorSession session, int kind)
     {
-        if (session.SelectedRoad is not null) session.ChangeRoad(r => EditorSession.OfType(r, kind), "Change road type");
+        if (session.SelectedRoad is not null) session.ChangeRoad(r => EditorSession.OfType(r, kind), Tr("Change road type"));
         else
         {
             session.RoadDefaults.Type = kind;
@@ -105,7 +105,7 @@ public sealed partial class RoadViewModel : Tool
     }
 
     public string TypeName => session.RoadTypeOf(Kind).Name;
-    public string WidthText => string.Create(Inv, $"{session.RoadTypeOf(Kind).Width:0.#} m wide");
+    public string WidthText => Tr($"{session.RoadTypeOf(Kind).Width:0.#} m wide");
     [RelayCommand]
     private void ShowTypes() => session.WantPanel("RoadTypes");
 
@@ -123,7 +123,7 @@ public sealed partial class RoadViewModel : Tool
 
     private Vector2[]? Points => R is { HasHandles: true } r ? r.Handles : null;
     public bool HasPoint => Points is { } p && (uint)session.SelectedRoadPoint < (uint)p.Length;
-    public string PointTitle => HasPoint ? $"Point {session.SelectedRoadPoint + 1} of {Points!.Length}" : "Point";
+    public string PointTitle => HasPoint ? Tr($"Point {session.SelectedRoadPoint + 1} of {Points!.Length}") : Tr("Point");
     public string PointX { get => HasPoint ? Points![session.SelectedRoadPoint].X.ToString("0.0", Inv) : ""; set => Move(value, (p, v) => p with { X = v }); }
     public string PointY { get => HasPoint ? Points![session.SelectedRoadPoint].Y.ToString("0.0", Inv) : ""; set => Move(value, (p, v) => p with { Y = v }); }
 
@@ -133,7 +133,7 @@ public sealed partial class RoadViewModel : Tool
         var was = Points![session.SelectedRoadPoint];
         if (!InspectorViewModel.TryParse(text, out double v) || Vector2.Distance(was, to(was, (float)v)) < 0.05f) { OnPropertyChanged(string.Empty); return; }
         session.MoveRoadPoint(to(was, (float)v));
-        session.EndRoadLine("Move road point");
+        session.EndRoadLine(Tr("Move road point"));
     }
 
     [RelayCommand]
@@ -152,7 +152,7 @@ public sealed partial class RoadViewModel : Tool
         get => R?.Fit ?? D.Fit;
         set => Change(r => r with { Fit = value }, () => D.Fit = value);
     }
-    public string FitText => Fit ? "level across, soft sides" : HasRoad ? "the road lies on the ground as it is" : "it lies on the ground as it is";
+    public string FitText => Fit ? Tr("level across, soft sides") : HasRoad ? Tr("the road lies on the ground as it is") : Tr("it lies on the ground as it is");
 
     private float SteepestNow => R?.Bed.Steepest ?? D.Steepest;
     private void SetSteepest(float v)
@@ -183,7 +183,7 @@ public sealed partial class RoadViewModel : Tool
     // ---- Plants and rocks ----
 
     public bool Clear { get => R?.Clear ?? D.Clear; set => Change(r => r with { Clear = value }, () => D.Clear = value); }
-    public string ClearText => !Clear ? "they stay where they are" : R is not { } r ? "off the road and its edges" : r.Cleared.Count > 0 ? $"{r.Cleared.Count.ToString("N0", Inv)} taken away" : "none in the way";
+    public string ClearText => !Clear ? Tr("they stay where they are") : R is not { } r ? Tr("off the road and its edges") : r.Cleared.Count > 0 ? Tr($"{r.Cleared.Count.ToString("N0", Inv)} taken away") : Tr("none in the way");
     public string Beside { get => Text(R?.Beside ?? 1.5f); set => Number(value, v => Change(r => r with { Beside = Math.Clamp(v, 0, 15) }, () => { })); }
     public double BesideSlider { get => (R?.Beside ?? 1.5f) / 0.15; set => Slide(value, BesideSlider, v => Change(r => r with { Beside = Halves(v * 0.15) }, () => { })); }
     public bool BesideChanged => R is { } r && r.Beside != 1.5f;
@@ -195,11 +195,11 @@ public sealed partial class RoadViewModel : Tool
     private async Task SetPaintAsync(bool on)
     {
         if (R is not { } r) return;
-        if (!on) { session.ChangeRoad(o => o with { Paint = null }, "Paint beside road"); return; }
+        if (!on) { session.ChangeRoad(o => o with { Paint = null }, Tr("Paint beside road")); return; }
         if (await session.EnsureMaskAsync() && R?.Id == r.Id && session.Mask is { Surfaces.Count: > 0 } mask)
         {
             var dirt = mask.Surfaces.Find(s => s.Name.Contains("dirt", StringComparison.OrdinalIgnoreCase)) ?? mask.Surfaces[Math.Clamp(session.ActiveSurface, 0, mask.Surfaces.Count - 1)];
-            session.ChangeRoad(o => o with { Paint = dirt.Name }, "Paint beside road");
+            session.ChangeRoad(o => o with { Paint = dirt.Name }, Tr("Paint beside road"));
         }
         Refresh(); // it could not be: the box is empty again
     }
@@ -209,7 +209,7 @@ public sealed partial class RoadViewModel : Tool
     public int SurfaceIndex
     {
         get => relisting ? -1 : surfaces.FindIndex(s => string.Equals(s, R?.Paint, StringComparison.OrdinalIgnoreCase));
-        set { if (!refreshing && Paints && (uint)value < (uint)surfaces.Count) session.ChangeRoad(r => r with { Paint = surfaces[value] }, "Paint beside road"); }
+        set { if (!refreshing && Paints && (uint)value < (uint)surfaces.Count) session.ChangeRoad(r => r with { Paint = surfaces[value] }, Tr("Paint beside road")); }
     }
     public string PaintWidth { get => Text(R?.PaintBeside ?? 1.5f); set => Number(value, v => Change(r => r with { PaintBeside = Math.Clamp(v, 0, 15) }, () => { })); }
     public double PaintSlider { get => (R?.PaintBeside ?? 1.5f) / 0.15; set => Slide(value, PaintSlider, v => Change(r => r with { PaintBeside = Halves(v * 0.15) }, () => { })); }
@@ -223,8 +223,8 @@ public sealed partial class RoadViewModel : Tool
     public string CountText => session.RoadList.Count == 0 ? "" : session.RoadList.Count.ToString("N0", Inv);
     public bool HasRoads => session.RoadList.Count > 0;
     public bool HasFitted => session.RoadList.Any(r => r.Fit);
-    public string FileText => session.Terrain is not { } t ? "" : session.RoadList.Count == 0 && !t.World.RoadsAreOwn ? "none yet"
-        : !t.World.RoadsAreOwn ? "roads.shp, as it is" : session.RoadFile is null ? "roads.shp, once it has a folder on the project drive" : "roads.shp, written when you pack";
+    public string FileText => session.Terrain is not { } t ? "" : session.RoadList.Count == 0 && !t.World.RoadsAreOwn ? Tr("none yet")
+        : !t.World.RoadsAreOwn ? Tr("roads.shp, as it is") : session.RoadFile is null ? Tr("roads.shp, once it has a folder on the project drive") : Tr("roads.shp, written when you pack");
     [RelayCommand]
     private Task Import() => session.AskShapesAsync(ShapeUse.Roads);
     [RelayCommand]
@@ -338,16 +338,16 @@ public sealed partial class RoadViewModel : Tool
         if (R is { } r && session.RoadProfile() is { } p)
         {
             var (from, to) = (p.Height[0], p.Height[^1]);
-            string climb = MathF.Abs(to - from) < 0.5f ? $"at {from:0} m" : $"{(to > from ? "climbs" : "falls")} from {from:0} to {to:0} m";
+            string climb = MathF.Abs(to - from) < 0.5f ? Tr($"at {from:0} m") : Tr($"{(to > from ? Tr("climbs") : Tr("falls"))} from {from:0} to {to:0} m");
             LengthText = string.Create(Inv, $"{EditorSession.RoadLength(p.Length)}, {climb}");
             float radius = RoadCurve.Tightest(r.Line);
             CurveTight = radius < (session.RoadTypeOf(r.Type).Width > Wide ? TightWide : TightNarrow);
-            CurveText = radius > 2000 ? "nearly straight" : string.Create(Inv, $"{radius:0} m radius{(CurveTight ? ", tight for this road" : "")}");
-            string End(bool start) => session.RoadAtEnd(r, start) is { } on ? $"on {on.Title}{(r.Fit ? ", at its height" : "")}" : "in the open";
+            CurveText = radius > 2000 ? Tr("nearly straight") : Tr($"{radius:0} m radius{(CurveTight ? Tr(", tight for this road") : "")}");
+            string End(bool start) => session.RoadAtEnd(r, start) is { } on ? Tr($"on {on.Title}{(r.Fit ? Tr(", at its height") : "")}") : Tr("in the open");
             (StartText, EndText) = (End(true), End(false));
             SteepestMuch = p.Steepest > 20;
-            SteepestText = string.Create(Inv, $"{p.Steepest:0} %{(r.Fit ? $", was {p.GroundSteepest:0} %" : "")}");
-            MovesText = string.Create(Inv, $"cuts to {p.Cut:0.0} m, banks to {p.Fill:0.0} m");
+            SteepestText = string.Create(Inv, $"{p.Steepest:0} %{(r.Fit ? Tr($", was {p.GroundSteepest:0} %") : "")}");
+            MovesText = Tr($"cuts to {p.Cut:0.0} m, banks to {p.Fill:0.0} m");
         }
         refreshing = true;
         try

@@ -13,12 +13,17 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageReference Include="Avalonia.Headless" Version="12.2.2" />
     <PackageReference Include="Avalonia.Skia" Version="12.2.2" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\DiGii.TerrainStudio.Formats\DiGii.TerrainStudio.Formats.csproj" />
     <ProjectReference Include="..\..\src\DiGii.TerrainStudio.Rendering\DiGii.TerrainStudio.Rendering.csproj" />
     <ProjectReference Include="..\..\src\DiGii.TerrainStudio.App\DiGii.TerrainStudio.App.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="DiGii.TerrainStudio.Texts" Static="true" />
   </ItemGroup>
 
 </Project>

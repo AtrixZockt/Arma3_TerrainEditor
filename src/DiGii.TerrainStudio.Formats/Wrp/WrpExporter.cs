@@ -59,7 +59,7 @@ public static class WrpExporter
             wrp.MaterialIndex = s.MaterialIndex;
             wrp.MatNames = s.MaterialNames;
             int bare = s.CellsWithoutMaterial();
-            if (bare > 0) warnings.Add($"{bare:N0} of {s.MaterialIndex.Length:N0} ground cells have no surface material.");
+            if (bare > 0) warnings.Add(Tr($"{bare:N0} of {s.MaterialIndex.Length:N0} ground cells have no surface material."));
         }
         else
         {
@@ -68,7 +68,7 @@ public static class WrpExporter
             wrp.CellSize = h.SizeX / n;
             wrp.MaterialIndex = new ushort[n * n];
             wrp.MatNames = [""];
-            warnings.Add("The terrain has no satellite and surface tiles yet: the ground will have no texture in the game.");
+            warnings.Add(Tr("The terrain has no satellite and surface tiles yet: the ground will have no texture in the game."));
         }
 
         int outside = 0, broken = 0;
@@ -84,11 +84,11 @@ public static class WrpExporter
             wrp.Objects.Add(new EditableWrpObject { Model = model.Path, ObjectID = o.Id, Transform = new Matrix4P(o.Transform) });
         }
         wrp.Objects.Add(EditableWrpObject.Dummy); // every WRP ends with it
-        if (broken > 0) warnings.Add($"{broken:N0} objects have no valid position and were left out.");
-        if (outside > 0) warnings.Add($"{outside:N0} objects stand outside the terrain.");
+        if (broken > 0) warnings.Add(Tr($"{broken:N0} objects have no valid position and were left out."));
+        if (outside > 0) warnings.Add(Tr($"{outside:N0} objects stand outside the terrain."));
         foreach (var (m, count) in missing.OrderByDescending(p => p.Value).Take(10))
-            warnings.Add($"Model {world.Models[m].Problem}: {world.Models[m].Path} ({count:N0} objects)");
-        if (missing.Count > 10) warnings.Add($"... and {missing.Count - 10} more models with problems.");
+            warnings.Add(Tr($"Model {world.Models[m].Problem}: {world.Models[m].Path} ({count:N0} objects)"));
+        if (missing.Count > 10) warnings.Add(Tr($"... and {missing.Count - 10} more models with problems."));
         return wrp;
     }
 

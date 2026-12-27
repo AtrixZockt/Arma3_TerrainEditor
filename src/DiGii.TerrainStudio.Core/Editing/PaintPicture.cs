@@ -79,7 +79,7 @@ public sealed class PicturePainting(TerrainWorld world, SurfaceMask mask, Pictur
         var around = changed.SelectMany(c => MaskBlocks(c.Block)).Union(shown.Keys).ToList();
         var after = mask.ShownIn(around);
         var old = around.ToDictionary(b => b, b => shownBefore.TryGetValue(b, out var was) ? was : after[b]);
-        var edit = new PaintPicture(name, world.NewSatellite ?? throw new InvalidOperationException("The terrain has no satellite picture to paint on."), store,
+        var edit = new PaintPicture(name, world.NewSatellite ?? throw new InvalidOperationException(Tr("The terrain has no satellite picture to paint on.")), store,
             [.. changed.Select(c => (c.Block, from.Raw(c.Block), made[c.Block], c.Before, c.After))], old, after);
         edit.Apply(world);
         return edit;

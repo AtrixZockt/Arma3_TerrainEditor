@@ -51,7 +51,7 @@ public sealed class V4dRaster
         var r = new BinaryReader(fs);
         var info = ReadHeader(r);
         if (!info.IsHeights)
-            throw new InvalidDataException($"{Path.GetFileName(path)} holds an image, not heights.");
+            throw new InvalidDataException(Tr($"{Path.GetFileName(path)} holds an image, not heights."));
         var heights = new float[info.Width * info.Height];
         var tile = new byte[info.TileSize * info.TileSize * 4];
         while (fs.Position < fs.Length)
@@ -86,11 +86,11 @@ public sealed class V4dRaster
         var h = new int[HeaderInts];
         for (int i = 0; i < h.Length; i++) h[i] = r.ReadInt32();
         if (h[0] != 2)
-            throw new InvalidDataException($"Unknown Terrain Builder raster version {h[0]}.");
+            throw new InvalidDataException(Tr($"Unknown Terrain Builder raster version {h[0]}."));
         var info = new V4dRaster(kind: h[7], tileSize: h[8], tilesX: h[9], tilesZ: h[10], width: h[11], height: h[12]);
         if (info.TileSize <= 0 || info.TilesX <= 0 || info.TilesZ <= 0 || info.Width <= 0 || info.Height <= 0
             || info.TileSize * info.TilesX < info.Width || info.TileSize * info.TilesZ < info.Height)
-            throw new InvalidDataException("Terrain Builder raster with an impossible size.");
+            throw new InvalidDataException(Tr("Terrain Builder raster with an impossible size."));
         return info;
     }
 

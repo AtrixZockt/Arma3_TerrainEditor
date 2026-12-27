@@ -61,27 +61,27 @@ public partial class AssetsView : UserControl
         }
         if (item.IsPrefab)
         {
-            Add("Rename\u2026", vm.RenamePrefabCommand);
-            Add("Show its file", vm.ShowPrefabFileCommand);
+            Add(Tr("Rename\u2026"), vm.RenamePrefabCommand);
+            Add(Tr("Show its file"), vm.ShowPrefabFileCommand);
             menu.Items.Add(new Separator());
-            Add("Delete\u2026", vm.DeletePrefabCommand);
+            Add(Tr("Delete\u2026"), vm.DeletePrefabCommand);
         }
         else
         {
-            Add("Add to the object brush", vm.AddToBrushCommand);
-            menu.Items.Add(new MenuItem { Header = item.Template is null ? "Add to library" : "Copy to library", ItemsSource = ToLibrary(vm, item) });
+            Add(Tr("Add to the object brush"), vm.AddToBrushCommand);
+            menu.Items.Add(new MenuItem { Header = item.Template is null ? Tr("Add to library") : Tr("Copy to library"), ItemsSource = ToLibrary(vm, item) });
             menu.Items.Add(new Separator());
             if (item.Template is not null)
             {
                 bool one = vm.Picked.Count <= 1 || !vm.Picked.Contains(item);
-                if (one) Add("Rename\u2026", vm.RenameTemplateCommand, Key.F2);
-                Add("Duplicate", vm.DuplicateTemplatesCommand);
-                if (one) Add("Another model\u2026", vm.PickModelCommand);
-                Add(one ? "Delete" : $"Delete {vm.Picked.Count} templates", vm.DeleteTemplatesCommand, Key.Delete);
+                if (one) Add(Tr("Rename\u2026"), vm.RenameTemplateCommand, Key.F2);
+                Add(Tr("Duplicate"), vm.DuplicateTemplatesCommand);
+                if (one) Add(Tr("Another model\u2026"), vm.PickModelCommand);
+                Add(one ? Tr("Delete") : Tr($"Delete {vm.Picked.Count} templates"), vm.DeleteTemplatesCommand, Key.Delete);
                 menu.Items.Add(new Separator());
             }
-            if (vm.CanReplaceSelection) Add("Replace the selected objects with it", vm.ReplaceSelectionCommand);
-            if (item is { ModelIndex: >= 0, Count: > 0 }) Add(item.Count == 1 ? "Replace the one placed\u2026" : $"Replace all {item.CountText} placed\u2026", vm.ReplaceAllCommand);
+            if (vm.CanReplaceSelection) Add(Tr("Replace the selected objects with it"), vm.ReplaceSelectionCommand);
+            if (item is { ModelIndex: >= 0, Count: > 0 }) Add(item.Count == 1 ? Tr("Replace the one placed\u2026") : Tr($"Replace all {item.CountText} placed\u2026"), vm.ReplaceAllCommand);
         }
         Open(menu, e);
     }
@@ -105,7 +105,7 @@ public partial class AssetsView : UserControl
             items.Add(entry);
         }
         if (items.Count > 0) items.Add(new Separator());
-        var fresh = new MenuItem { Header = "New library\u2026" };
+        var fresh = new MenuItem { Header = Tr("New library\u2026") };
         fresh.Click += async (_, _) => await vm.AddToLibraryAsync(null, item);
         items.Add(fresh);
         return items;
@@ -122,23 +122,23 @@ public partial class AssetsView : UserControl
             if (key != Key.None) made.InputGesture = new KeyGesture(key);
             menu.Items.Add(made);
         }
-        Add("Rename\u2026", vm.RenameLibraryCommand, key: Key.F2);
-        Add("Add a folder of models\u2026", vm.AddFolderCommand);
+        Add(Tr("Rename\u2026"), vm.RenameLibraryCommand, key: Key.F2);
+        Add(Tr("Add a folder of models\u2026"), vm.AddFolderCommand);
         int idle = vm.NotPlaced(source);
-        Add(idle == 0 ? "Delete templates not placed" : $"Delete {idle:N0} templates not placed", vm.DeleteNotPlacedCommand, idle > 0);
+        Add(idle == 0 ? Tr("Delete templates not placed") : Tr($"Delete {idle:N0} templates not placed"), vm.DeleteNotPlacedCommand, idle > 0);
         menu.Items.Add(new Separator());
-        Add(library.Path is null ? "Save as .tml\u2026" : "Save to " + System.IO.Path.GetFileName(library.Path).Replace("_", "__"), vm.SaveLibraryCommand);
+        Add(library.Path is null ? Tr("Save as .tml\u2026") : Tr("Save to ") + System.IO.Path.GetFileName(library.Path).Replace("_", "__"), vm.SaveLibraryCommand);
         if (library.Path is not null)
         {
-            Add("Save as\u2026", vm.SaveLibraryAsCommand);
-            Add("Show its file", vm.ShowLibraryFileCommand);
+            Add(Tr("Save as\u2026"), vm.SaveLibraryAsCommand);
+            Add(Tr("Show its file"), vm.ShowLibraryFileCommand);
         }
         menu.Items.Add(new Separator());
         int at = vm.Libraries.ToList().IndexOf(library);
-        Add("Move up", vm.LibraryUpCommand, at > 0);
-        Add("Move down", vm.LibraryDownCommand, at < vm.Libraries.Count - 1);
+        Add(Tr("Move up"), vm.LibraryUpCommand, at > 0);
+        Add(Tr("Move down"), vm.LibraryDownCommand, at < vm.Libraries.Count - 1);
         menu.Items.Add(new Separator());
-        Add("Take out of the terrain", vm.RemoveLibraryCommand);
+        Add(Tr("Take out of the terrain"), vm.RemoveLibraryCommand);
         return menu;
     }
 

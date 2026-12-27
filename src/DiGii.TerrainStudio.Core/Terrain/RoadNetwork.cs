@@ -37,15 +37,15 @@ public static class StandardRoads
 {
     public static IReadOnlyDictionary<int, RoadType> Types { get; } = new[]
     {
-        Of(1, "Highway", 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
-        Of(2, "Main road", 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
-        Of(3, "Asphalt road", 9, @"a3\roads_f\roads_ae\data\surf_roadtarmac_main_road", "road", 1.5f),
-        Of(4, "Town street", 8.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 1.5f),
-        Of(5, "Town lane", 5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 0),
-        Of(6, "Dirt road", 5, @"a3\roads_f\roads_ae\data\surf_roaddirt_road", "track", 2),
-        Of(7, "Dirt path", 4.5f, @"a3\roads_f\roads_ae\data\surf_roaddirt_path", "track", 2.5f),
-        Of(8, "Paved footpath", 2.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "trail", 0),
-        Of(9, "Trail", 2, @"a3\structures_f_exp\data\roads\surf_exp_traildirt_trail", "trail", 0),
+        Of(1, Tr("Highway"), 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
+        Of(2, Tr("Main road"), 12.5f, @"a3\roads_f\roads_ae\data\surf_roadtarmac_highway", "main road", 1),
+        Of(3, Tr("Asphalt road"), 9, @"a3\roads_f\roads_ae\data\surf_roadtarmac_main_road", "road", 1.5f),
+        Of(4, Tr("Town street"), 8.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 1.5f),
+        Of(5, Tr("Town lane"), 5, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "track", 0),
+        Of(6, Tr("Dirt road"), 5, @"a3\roads_f\roads_ae\data\surf_roaddirt_road", "track", 2),
+        Of(7, Tr("Dirt path"), 4.5f, @"a3\roads_f\roads_ae\data\surf_roaddirt_path", "track", 2.5f),
+        Of(8, Tr("Paved footpath"), 2.5f, @"a3\roads_f\roads_ae\data\surf_roadconcrete_city_road", "trail", 0),
+        Of(9, Tr("Trail"), 2, @"a3\structures_f_exp\data\roads\surf_exp_traildirt_trail", "trail", 0),
     }.ToDictionary(t => t.Id);
 
     private static RoadType Of(int id, string name, float width, string texture, string map, float offset) => new(id, width)

@@ -23,7 +23,7 @@ public static partial class TerrainCropper
         {
             if (hasPicture) made.NewSatellite = new NewSatellite(SatelliteMaker.Crop(world, mask, drive, colours, colour, made, s, progress, cancel), m.Tiles, m.Resolution, null);
             if (TerrainCrop.Overfull(m) is > 0 and var full)
-                notes.Add($"{full} tile{(full == 1 ? " has" : "s have")} more than {SurfaceMask.MostPerTile} surfaces, for the tiles lie elsewhere now. Ground › Surfaces › Fix all takes the rarest out.");
+                notes.Add(Tr($"{full} tile{(full == 1 ? " has" : "s have")} more than {SurfaceMask.MostPerTile} surfaces, for the tiles lie elsewhere now. Ground › Surfaces › Fix all takes the rarest out."));
         }
         cancel.ThrowIfCancellationRequested();
         if (drive is not null && world.AddonPath is { Length: > 0 } old && s.AddonPath is { Length: > 0 } fresh) TakeFiles(made, drive, old.Trim('\\') + "\\", fresh.Trim('\\') + "\\", notes);
@@ -65,10 +65,10 @@ public static partial class TerrainCropper
         if (made.HasOwnRoadTypes)
             made.SetRoads(made.RoadList, made.RoadTypes.ToDictionary(t => t.Key, t => t.Value with { Texture = Take(t.Value.Texture), EndTexture = Take(t.Value.EndTexture), Material = Take(t.Value.Material) }));
         int copied = taken.Count - missing.Count;
-        if (copied > 0) notes.Add($"Copied {copied} file{(copied == 1 ? "" : "s")} of the ground and the roads to {fresh.TrimEnd('\\')}.");
-        if (missing.Count > 0) notes.Add($"Not found, so the ground or the roads may lack them: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? ", …" : "")}");
+        if (copied > 0) notes.Add(Tr($"Copied {copied} file{(copied == 1 ? "" : "s")} of the ground and the roads to {fresh.TrimEnd('\\')}."));
+        if (missing.Count > 0) notes.Add(Tr($"Not found, so the ground or the roads may lack them: {string.Join(", ", missing.Take(5))}{(missing.Count > 5 ? ", …" : "")}"));
         int models = made.Models.Models.Count(m => m.Path.StartsWith(old, StringComparison.OrdinalIgnoreCase));
-        if (models > 0) notes.Add($"{models} model{(models == 1 ? " lies" : "s lie")} in the folder of the old terrain: the new one needs its mod for them.");
+        if (models > 0) notes.Add(Tr($"{models} model{(models == 1 ? " lies" : "s lie")} in the folder of the old terrain: the new one needs its mod for them."));
     }
 
     [GeneratedRegex("(texture\\s*=\\s*\")([^\"#]+)\"", RegexOptions.IgnoreCase)]

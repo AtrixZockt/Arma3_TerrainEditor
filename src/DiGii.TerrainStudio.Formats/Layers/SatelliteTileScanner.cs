@@ -21,7 +21,7 @@ public static class SatelliteTileScanner
 
         var placements = new Dictionary<string, TilePlacement>(StringComparer.OrdinalIgnoreCase);
         var files = Directory.GetFiles(layersFolder, "P_*.rvmat");
-        progress?.Report($"Reading {files.Length} tile materials");
+        progress?.Report(Tr($"Reading {files.Length} tile materials"));
         foreach (var file in files)
         {
             var p = ReadPlacement(File.ReadAllText(file));

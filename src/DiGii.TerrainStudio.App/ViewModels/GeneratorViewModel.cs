@@ -17,7 +17,7 @@ public enum GeneratorView { Map, Slope, Side }
 public sealed record GeneratorResult(GeneratorSettings Settings, Landscape Look, Mapframe Frame, GeneratedTerrain? Preview)
 {
     /// <summary>"Island, hills, number 32".</summary>
-    public string Text => $"{Settings.Kind}, {Look.ToString().ToLowerInvariant()}, number {Settings.Seed.ToString(CultureInfo.InvariantCulture)}";
+    public string Text => Tr($"{Tr(Settings.Kind.ToString())}, {Texts.Lower(Tr(Look.ToString()))}, number {Settings.Seed.ToString(CultureInfo.InvariantCulture)}");
 }
 
 /// <summary>A number of the generator, typed or dragged.</summary>
@@ -212,7 +212,7 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
     private void SetSize(double meters)
     {
         var m = Mapframe.Suggest(meters);
-        SetFrame(m, Math.Abs(m.SizeMeters - meters) < 0.01 ? "" : string.Create(Inv, $"Nearest possible to {meters:#,0.##} m"));
+        SetFrame(m, Math.Abs(m.SizeMeters - meters) < 0.01 ? "" : Tr($"Nearest possible to {meters:#,0.##} m"));
     }
 
     [RelayCommand] private void ApplyPreset(SizePreset preset) => SetFrame(preset.Frame, "");
@@ -230,7 +230,7 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
     private void MarkPreset()
     {
         foreach (var p in Presets) p.IsActive = Math.Abs(p.Meters - frame.SizeMeters) < 0.01;
-        Grids = [.. Mapframe.GridSizes.Select(g => new GridChoice(g, string.Create(Inv, $"{g} × {g}, every {frame.SizeMeters / g:0.##} m")))];
+        Grids = [.. Mapframe.GridSizes.Select(g => new GridChoice(g, Tr($"{g} × {g}, every {frame.SizeMeters / g:0.##} m")))];
     }
 
     // ---- The numbers ----
@@ -248,7 +248,7 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
     public GeneratorValue BeachWidth { get; }
     public GeneratorValue SeaDepth { get; }
 
-    public static IReadOnlyList<string> Directions { get; } = ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"];
+    public static IReadOnlyList<string> Directions { get; } = [Tr("North"), Tr("North-east"), Tr("East"), Tr("South-east"), Tr("South"), Tr("South-west"), Tr("West"), Tr("North-west")];
     public int SeaSide { get => (int)MathF.Round(settings.SeaSide / 45) % 8; set { if (value >= 0 && value != SeaSide) Change(settings with { SeaSide = value * 45 }); } }
 
     public bool Beaches { get => settings.Beaches; set { if (value != Beaches) Change(settings with { Beaches = value }); } }
@@ -383,7 +383,7 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
         {
             if (cancel.IsCancellationRequested) return;
             IsWorking = false;
-            Problem = "This terrain could not be drawn: " + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message);
+            Problem = Tr("This terrain could not be drawn: ") + (e is AggregateException a ? a.InnerExceptions[0].Message : e.Message);
         }
     }
 
@@ -468,7 +468,7 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
     public string PlainText => Facts is { } f ? string.Create(Inv, $"{f.Under3 * 100:0} %") : "";
     public string SteepText => Facts is { } f ? string.Create(Inv, $"{f.Over30 * 100:0.#} %") : "";
     public bool IsRunwayMissing => shown is { Airfield: null };
-    public string RunwayText => shown is null ? "" : shown.Airfield is { } a ? RunwayOf(a) : "No place is large enough";
+    public string RunwayText => shown is null ? "" : shown.Airfield is { } a ? RunwayOf(a) : Tr("No place is large enough");
 
     internal static string RunwayOf(AirfieldSite a)
     {
@@ -478,13 +478,13 @@ public sealed partial class GeneratorViewModel : ObservableObject, IDisposable
         return string.Create(Inv, $"{a.Length:#,0} m, {Math.Min(one, other):00}/{Math.Max(one, other):00}");
     }
 
-    public string CaptionText => string.Create(Inv, $"{frame.SizeMeters / 1000:0.###} × {frame.SizeMeters / 1000:0.###} km, a height every {frame.CellSize:0.##} m");
+    public string CaptionText => Tr($"{frame.SizeMeters / 1000:0.###} × {frame.SizeMeters / 1000:0.###} km, a height every {frame.CellSize:0.##} m");
 
     // ---- The end ----
 
     public string Note => IsFixed
-        ? "Goes under your height layers. Ctrl+Z takes it back."
-        : "You can still shape everything with the terrain brushes afterwards.";
+        ? Tr("Goes under your height layers. Ctrl+Z takes it back.")
+        : Tr("You can still shape everything with the terrain brushes afterwards.");
 
     [RelayCommand]
     private void Use()

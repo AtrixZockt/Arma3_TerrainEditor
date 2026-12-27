@@ -48,10 +48,10 @@ public sealed partial class EditorSession
         await d.UnpackAsync(form);
         if (form.Result is { } r)
         {
-            foreach (var p in r.Problems) Warn("Unpacking " + p);
-            if (r.Files > 0) Info($"Added {r.Files:N0} files ({UnpackViewModel.Size(r.Bytes)}) of {string.Join(", ", form.Rows.Where(m => m.IsTicked).Select(m => m.Name))} to {drive.Root}");
+            foreach (var p in r.Problems) Warn(Tr("Unpacking ") + p);
+            if (r.Files > 0) Info(Tr($"Added {r.Files:N0} files ({UnpackViewModel.Size(r.Bytes)}) of {string.Join(", ", form.Rows.Where(m => m.IsTicked).Select(m => m.Name))} to {drive.Root}"));
         }
-        else if (form.Started) Info($"Stopped adding files to {drive.Root}. Those that came already stay there.");
+        else if (form.Started) Info(Tr($"Stopped adding files to {drive.Root}. Those that came already stay there."));
         if (form.Started) await DriveGrewAsync();
         return form.Outcome;
     }
@@ -81,7 +81,7 @@ public sealed partial class EditorSession
         var came = missing.Select(m => world.Models.TryGetIndex(m, out int i) ? i : -1).ToHashSet();
         var objects = Enumerable.Range(0, world.Objects.Count).Where(k => came.Contains(world.Objects[k].ModelIndex)).ToArray();
         ObjectsChanged?.Invoke(new ObjectChange(objects, Structure: true)); // their boxes are known now
-        Info($"{missing.Count:N0} models that were missing are there now.");
+        Info(Tr($"{missing.Count:N0} models that were missing are there now."));
     }
 
     /// <summary>Keeps prefabs made from compositions, and shows them in the Assets panel.</summary>
@@ -92,15 +92,15 @@ public sealed partial class EditorSession
         {
             var stored = Prefabs.Import(made);
             foreach (var s in stored) Thumbnails.Forget(s.File);
-            Info(stored.Count == 1 ? $"Imported the composition {stored[0].Name} with {Count(stored[0].Prefab.Items.Count)}. It is in the Assets panel under Prefabs."
-                : $"Imported {stored.Count:N0} compositions. They are in the Assets panel under Prefabs.");
+            Info(stored.Count == 1 ? Tr($"Imported the composition {stored[0].Name} with {Count(stored[0].Prefab.Items.Count)}. It is in the Assets panel under Prefabs.")
+                : Tr($"Imported {stored.Count:N0} compositions. They are in the Assets panel under Prefabs."));
             PrefabSaved?.Invoke(stored[0]);
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Prefabs.Reload();
-            Error("Could not import the compositions: " + e.Message);
+            Error(Tr("Could not import the compositions: ") + e.Message);
             return false;
         }
     }

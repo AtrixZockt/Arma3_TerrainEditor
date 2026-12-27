@@ -12,8 +12,8 @@ public sealed record SavedSearch(string Name, ObjectQuery Query)
     /// <summary>Those of the first start.</summary>
     public static IReadOnlyList<SavedSearch> Ready { get; } =
     [
-        new("Trees beside roads", new() { Kind = ObjectCategory.Tree, Road = RoadRule.Near, RoadDistance = 4 }),
-        new("Trees on steep ground", new() { Kind = ObjectCategory.Tree, SlopeMin = 30 }),
+        new(Tr("Trees beside roads"), new() { Kind = ObjectCategory.Tree, Road = RoadRule.Near, RoadDistance = 4 }),
+        new(Tr("Trees on steep ground"), new() { Kind = ObjectCategory.Tree, SlopeMin = 30 }),
     ];
 }
 
@@ -43,12 +43,12 @@ public sealed partial class EditorSession
             if (world!.Models[world.Objects[k].ModelIndex].Category != kind) { kind = ObjectCategory.Other; break; }
         var (one, many) = kind switch
         {
-            ObjectCategory.Tree => ("tree", "trees"),
-            ObjectCategory.Bush => ("bush", "bushes"),
-            ObjectCategory.Rock => ("rock", "rocks"),
-            ObjectCategory.Building => ("building", "buildings"),
-            ObjectCategory.Wall => ("wall or fence", "walls and fences"),
-            _ => ("object", "objects"),
+            ObjectCategory.Tree => (Tr("tree"), Tr("trees")),
+            ObjectCategory.Bush => (Tr("bush"), Tr("bushes")),
+            ObjectCategory.Rock => (Tr("rock"), Tr("rocks")),
+            ObjectCategory.Building => (Tr("building"), Tr("buildings")),
+            ObjectCategory.Wall => (Tr("wall or fence"), Tr("walls and fences")),
+            _ => (Tr("object"), Tr("objects")),
         };
         return $"{objects.Count:N0} {(objects.Count == 1 ? one : many)}";
     }
@@ -66,9 +66,9 @@ public sealed partial class EditorSession
         Select(objects, mode);
         PickText = mode switch
         {
-            SelectMode.Add => $"Added {Named(objects)}, {selection.Count:N0} selected",
-            SelectMode.Remove => $"Took {Named(objects)} out, {selection.Count:N0} selected",
-            _ => "Selected " + Named(selection),
+            SelectMode.Add => Tr($"Added {Named(objects)}, {selection.Count:N0} selected"),
+            SelectMode.Remove => Tr($"Took {Named(objects)} out, {selection.Count:N0} selected"),
+            _ => Tr("Selected ") + Named(selection),
         };
     }
 
@@ -115,7 +115,7 @@ public sealed partial class EditorSession
         if (Terrain is null) return;
         Tool = EditTool.Select;
         IsFinding = true;
-        PanelWanted?.Invoke("Find");
+        PanelWanted?.Invoke(Tr("Find"));
         FindWanted?.Invoke();
     }
 
@@ -188,7 +188,7 @@ public sealed partial class EditorSession
         ViewChanged?.Invoke();
     }
 
-    private string? FindText => !FindsNow || Query.AsksNothing ? null : FindWaitsForSurfaces ? "Reading the surfaces of the ground…" : Found.Count == 0 ? "Nothing fits" : "Found " + Named(FoundTaken);
+    private string? FindText => !FindsNow || Query.AsksNothing ? null : FindWaitsForSurfaces ? Tr("Reading the surfaces of the ground…") : Found.Count == 0 ? Tr("Nothing fits") : Tr("Found ") + Named(FoundTaken);
 
     /// <summary>Selects what was found, adds it to the selection or takes it out.</summary>
     public void TakeFound(SelectMode mode)
@@ -247,10 +247,10 @@ public sealed partial class EditorSession
     private async Task<string?> AskNameAsync(string what, string example, IEnumerable<string> taken)
     {
         if (Dialogs is null) return null;
-        var name = (await Dialogs.AskTextAsync("Save " + what, $"Name, for example \"{example}\"", ""))?.Trim();
+        var name = (await Dialogs.AskTextAsync(Tr("Save ") + what, Tr($"Name, for example \"{example}\""), ""))?.Trim();
         if (string.IsNullOrEmpty(name)) return null;
         if (taken.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase)) is not { } other) return name;
-        return await Dialogs.ConfirmAsync("Replace saved " + what, $"A {what} \"{other}\" is saved already. Replace it with this one?", "Replace") ? name : null;
+        return await Dialogs.ConfirmAsync(Tr("Replace saved ") + what, Tr($"A {what} \"{other}\" is saved already. Replace it with this one?"), Tr("Replace")) ? name : null;
     }
 
     private static List<T> With<T>(IReadOnlyList<T> all, T made, Func<T, string> name) =>
@@ -260,9 +260,9 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || selection.Count == 0) return;
         int[] ids = [.. selection.Select(k => t.World.Objects[k].Id)];
-        if (await AskNameAsync("selection", "Harbour lamps", SavedSelections.Select(s => s.Name)) is not { } name || Terrain != t) return;
-        History?.Do(new ChangeSaved($"Save selection {name}", selections: With(SavedSelections, new SavedSelection(name, ids), s => s.Name)));
-        PickText = $"Saved {ids.Length:N0} {(ids.Length == 1 ? "object" : "objects")} as “{name}”";
+        if (await AskNameAsync(Tr("selection"), Tr("Harbour lamps"), SavedSelections.Select(s => s.Name)) is not { } name || Terrain != t) return;
+        History?.Do(new ChangeSaved(Tr($"Save selection {name}"), selections: With(SavedSelections, new SavedSelection(name, ids), s => s.Name)));
+        PickText = Tr($"Saved {ids.Length:N0} {(ids.Length == 1 ? Tr("object") : Tr("objects"))} as “{name}”");
     }
 
     public void UseSelection(string name)
@@ -272,21 +272,21 @@ public sealed partial class EditorSession
         if (IsTransformTool == false) Tool = EditTool.Select;
         Select(found);
         int gone = saved.Ids.Count - found.Count, hidden = found.Count - selection.Count;
-        PickText = (selection.Count > 0 ? $"Selected {Named(selection)} of “{name}”" : $"Nothing of “{name}” can be selected")
-            + (gone > 0 ? $", {gone:N0} {(gone == 1 ? "is" : "are")} gone" : "") + (hidden > 0 ? $", {hidden:N0} {(hidden == 1 ? "is" : "are")} in hidden layers" : "");
+        PickText = (selection.Count > 0 ? Tr($"Selected {Named(selection)} of “{name}”") : Tr($"Nothing of “{name}” can be selected"))
+            + (gone > 0 ? Tr($", {gone:N0} {(gone == 1 ? Tr("is") : Tr("are"))} gone") : "") + (hidden > 0 ? Tr($", {hidden:N0} {(hidden == 1 ? Tr("is") : Tr("are"))} in hidden layers") : "");
     }
 
     public void DeleteSelectionNamed(string name) =>
-        History?.Do(new ChangeSaved($"Delete saved selection {name}", selections: [.. SavedSelections.Where(s => s.Name != name)]));
+        History?.Do(new ChangeSaved(Tr($"Delete saved selection {name}"), selections: [.. SavedSelections.Where(s => s.Name != name)]));
 
     public async Task AskSaveViewAsync()
     {
         if (Terrain is not { } t) return;
         var c = Shared.SceneCamera;
         var made = new SavedView("", c.Position.X, c.Position.Y, c.Position.Z, c.Yaw, c.Pitch);
-        if (await AskNameAsync("view", "Harbour from the hill", SavedViews.Select(v => v.Name)) is not { } name || Terrain != t) return;
-        History?.Do(new ChangeSaved($"Save view {name}", views: With(SavedViews, made with { Name = name }, v => v.Name)));
-        PickText = $"Saved the view “{name}”";
+        if (await AskNameAsync(Tr("view"), Tr("Harbour from the hill"), SavedViews.Select(v => v.Name)) is not { } name || Terrain != t) return;
+        History?.Do(new ChangeSaved(Tr($"Save view {name}"), views: With(SavedViews, made with { Name = name }, v => v.Name)));
+        PickText = Tr($"Saved the view “{name}”");
     }
 
     public void UseView(string name)
@@ -295,5 +295,5 @@ public sealed partial class EditorSession
     }
 
     public void DeleteView(string name) =>
-        History?.Do(new ChangeSaved($"Delete saved view {name}", views: [.. SavedViews.Where(v => v.Name != name)]));
+        History?.Do(new ChangeSaved(Tr($"Delete saved view {name}"), views: [.. SavedViews.Where(v => v.Name != name)]));
 }

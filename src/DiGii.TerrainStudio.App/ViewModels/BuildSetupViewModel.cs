@@ -14,7 +14,7 @@ public sealed partial class PlayMod(ArmaMod mod, bool isOn, Action changed) : Ob
 {
     public string Name { get; } = mod.Name;
     public string Folder { get; } = mod.Folder;
-    public string KindText { get; } = mod.IsCreatorDlc ? "Creator DLC" : mod.WorkshopId > 0 ? "" : "in the game's folder";
+    public string KindText { get; } = mod.IsCreatorDlc ? "Creator DLC" : mod.WorkshopId > 0 ? "" : Tr("in the game's folder");
     [ObservableProperty] private bool isOn = isOn;
     partial void OnIsOnChanged(bool value) => changed();
 }
@@ -82,8 +82,8 @@ public sealed partial class BuildSetupViewModel : Tool
 
     public IReadOnlyList<string> PackerNames =>
     [
-        session.Packers is not { } p ? "pboProject" : p.PboProject is { } a ? "pboProject " + a.Version : "pboProject (not installed)",
-        session.Packers is not { } q ? "HEMTT" : q.Hemtt is { } b ? "HEMTT " + b.Version : "HEMTT (not installed)",
+        session.Packers is not { } p ? "pboProject" : p.PboProject is { } a ? "pboProject " + a.Version : Tr("pboProject (not installed)"),
+        session.Packers is not { } q ? "HEMTT" : q.Hemtt is { } b ? "HEMTT " + b.Version : Tr("HEMTT (not installed)"),
     ];
     public int Packer
     {
@@ -99,12 +99,12 @@ public sealed partial class BuildSetupViewModel : Tool
     }
 
     public string PackerNote => session.Packers is not { } p ? "" : Set.Hemtt
-        ? p.Hemtt is null ? "install it from hemtt.dev" : $"takes the game’s data from {p.Drive}a3"
-        : p.PboProject is not { } pbo ? "part of Mikero’s tools" : pbo.DePbo switch
+        ? p.Hemtt is null ? Tr("install it from hemtt.dev") : Tr($"takes the game’s data from {p.Drive}a3")
+        : p.PboProject is not { } pbo ? Tr("part of Mikero’s tools") : pbo.DePbo switch
         {
-            DePboState.Works => $"DePbo {pbo.DePboVersion} opens WRPs",
-            DePboState.OpensNoWrp => $"DePbo {pbo.DePboVersion} opens no WRP",
-            DePboState.Missing => "DePbo is missing",
+            DePboState.Works => Tr($"DePbo {pbo.DePboVersion} opens WRPs"),
+            DePboState.OpensNoWrp => Tr($"DePbo {pbo.DePboVersion} opens no WRP"),
+            DePboState.Missing => Tr("DePbo is missing"),
             _ => $"DePbo {pbo.DePboVersion}",
         };
     public bool PackerIsBad => session.Packers is { } p && (Set.Hemtt ? p.Hemtt is null : p.PboProject is not { DePbo: DePboState.Works or DePboState.Untried });
@@ -123,7 +123,7 @@ public sealed partial class BuildSetupViewModel : Tool
     [RelayCommand]
     private async Task ChooseMod()
     {
-        if (session.Terrain is not { } t || session.Dialogs is not { } d || await d.OpenFolderAsync("The mod to pack the terrain into") is not { } folder) return;
+        if (session.Terrain is not { } t || session.Dialogs is not { } d || await d.OpenFolderAsync(Tr("The mod to pack the terrain into")) is not { } folder) return;
         // A folder with mods in it gets one for the terrain; a mod is taken as it is.
         bool isMod = Path.GetFileName(folder.TrimEnd('\\')).StartsWith('@') || Directory.Exists(Path.Combine(folder, "addons"));
         session.ModFolder = isMod ? folder.TrimEnd('\\') : Path.Combine(folder, "@" + t.World.Name);
@@ -134,7 +134,7 @@ public sealed partial class BuildSetupViewModel : Tool
         get => Set.Sign;
         set { if (value != Set.Sign) _ = SetSignAsync(value); }
     }
-    public string SignText => Set.Sign && Set.KeyFile is { } k ? Path.GetFileName(k) : "for servers that ask for it";
+    public string SignText => Set.Sign && Set.KeyFile is { } k ? Path.GetFileName(k) : Tr("for servers that ask for it");
     public bool HasKey => Set.Sign && Set.KeyFile is not null;
 
     private async Task SetSignAsync(bool on)
@@ -146,7 +146,7 @@ public sealed partial class BuildSetupViewModel : Tool
 
     private async Task<bool> PickKeyAsync()
     {
-        if (session.Dialogs is not { } d || await d.OpenFileAsync("The key to sign with", "Private key (*.biprivatekey)", ["*.biprivatekey"]) is not { } file) return false;
+        if (session.Dialogs is not { } d || await d.OpenFileAsync(Tr("The key to sign with"), Tr("Private key (*.biprivatekey)"), ["*.biprivatekey"]) is not { } file) return false;
         Set.KeyFile = file;
         return true;
     }
@@ -167,8 +167,8 @@ public sealed partial class BuildSetupViewModel : Tool
 
     // ---- In Arma 3 ----
 
-    public static IReadOnlyList<string> Starts { get; } = ["On foot at the camera", "Open in Eden"];
-    public static IReadOnlyList<string> Weathers { get; } = ["Clear", "Cloudy", "Rain", "Fog"];
+    public static IReadOnlyList<string> Starts { get; } = [Tr("On foot at the camera"), Tr("Open in Eden")];
+    public static IReadOnlyList<string> Weathers { get; } = [Tr("Clear||weather"), Tr("Cloudy"), Tr("Rain"), Tr("Fog")];
     public int Start { get => (int)Set.Start; set { if (value < 0 || value == (int)Set.Start) return; Set.Start = (PlayStart)value; Save(); } }
     public int Weather { get => (int)Set.Weather; set { if (value < 0 || value == (int)Set.Weather) return; Set.Weather = (PlayWeather)value; Save(); } }
     public string Time
@@ -188,7 +188,7 @@ public sealed partial class BuildSetupViewModel : Tool
         get
         {
             var on = Mods.Where(m => m.IsOn).Select(m => m.Name).ToList();
-            return Set.PlayWith.Count == 0 ? "none" : on.Count == 0 ? $"{Set.PlayWith.Count}" : string.Join(", ", on);
+            return Set.PlayWith.Count == 0 ? Tr("none") : on.Count == 0 ? $"{Set.PlayWith.Count}" : string.Join(", ", on);
         }
     }
     [ObservableProperty] private string modsNote = "";
@@ -201,7 +201,7 @@ public sealed partial class BuildSetupViewModel : Tool
             var found = await session.Arma.InstalledAsync();
             Mods.Clear();
             foreach (var m in found) Mods.Add(new PlayMod(m, Set.PlayWith.Contains(m.Folder, StringComparer.OrdinalIgnoreCase), OnModChanged));
-            ModsNote = found.Count == 0 ? "No mods are installed." : "";
+            ModsNote = found.Count == 0 ? Tr("No mods are installed.") : "";
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ModsNote = e.Message; }
         finally { filling = false; }
@@ -220,7 +220,7 @@ public sealed partial class BuildSetupViewModel : Tool
     [RelayCommand]
     private async Task UseTerrainMods()
     {
-        ModsNote = "Looking…";
+        ModsNote = Tr("Looking…");
         try
         {
             var used = await session.ModsInUseAsync();
@@ -229,7 +229,7 @@ public sealed partial class BuildSetupViewModel : Tool
             foreach (var m in Mods) if (used.Contains(m.Folder, StringComparer.OrdinalIgnoreCase)) { m.IsOn = true; there++; }
             filling = false;
             OnModChanged();
-            ModsNote = there == 0 ? "The terrain uses none of these." : there == 1 ? "1 is used by the terrain." : $"{there} are used by the terrain.";
+            ModsNote = there == 0 ? Tr("The terrain uses none of these.") : there == 1 ? Tr("1 is used by the terrain.") : Tr($"{there} are used by the terrain.");
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { ModsNote = e.Message; }
         finally { filling = false; }
@@ -248,10 +248,10 @@ public sealed partial class BuildSetupViewModel : Tool
     }
     public string ConfigText => session.Terrain is null ? "" : ConfigState switch
     {
-        null => "no folder on the project drive",
-        GameFileState.ToWrite => "not there yet",
-        GameFileState.Yours => "yours, stays as it is",
-        _ => "written by the editor",
+        null => Tr("no folder on the project drive"),
+        GameFileState.ToWrite => Tr("not there yet"),
+        GameFileState.Yours => Tr("yours, stays as it is"),
+        _ => Tr("written by the editor"),
     };
     public bool ConfigIsMissing => session.Terrain is not null && ConfigState is null or GameFileState.ToWrite;
 

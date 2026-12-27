@@ -11,6 +11,7 @@ public partial class FirstStartWindow : Window
     {
         InitializeComponent();
         Closed += (_, _) => (DataContext as FirstStartViewModel)?.Finish();
+        DataContextChanged += (_, _) => { if (DataContext is FirstStartViewModel m) m.Leave += Close; };
     }
 
     private void OnStart(object? sender, RoutedEventArgs e) => Close();

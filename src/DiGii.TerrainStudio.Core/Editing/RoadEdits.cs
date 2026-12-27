@@ -144,7 +144,7 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
         var others = new RoadNetwork([.. list.Where(r => !r.Fit).Select(r => new RoadLine(r.Line, 2, r.Type))]);
         var guard = new HeightGuard(world, index, new HeightProtection { Buildings = true, BuildingMargin = 0, Walls = false, Roads = false });
         int at = HeightLayers.OfRoads(world);
-        var layer = at >= 0 ? world.HeightLayers[at] : new HeightLayer { Id = world.HeightLayers.Count == 0 ? 1 : world.HeightLayers.Max(l => l.Id) + 1, Name = "Roads", OfRoads = true };
+        var layer = at >= 0 ? world.HeightLayers[at] : new HeightLayer { Id = world.HeightLayers.Count == 0 ? 1 : world.HeightLayers.Max(l => l.Id) + 1, Name = Tr("Roads"), OfRoads = true };
         var tiles = RoadBed.Renew(h, [.. fitted.Select(r => (r.Line, width(r), r.Bed))], changed, gone, layer.Tiles, out var area,
             p => others.IsNear(p.X, p.Y, 0) ? h.Sample(p.X, p.Y) : null, (i, j) => guard[i, j]);
         if (area.IsEmpty) return null;

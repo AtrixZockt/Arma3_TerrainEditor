@@ -44,7 +44,7 @@ public sealed partial class ModelAssetReader : IModelAssets
     private RawModel ReadModel(string modelPath)
     {
         var file = drive.Resolve(modelPath);
-        if (!File.Exists(file)) throw new FileNotFoundException("not found on " + drive.Root, file);
+        if (!File.Exists(file)) throw new FileNotFoundException(Tr("not found on ") + drive.Root, file);
         // One sequential read: kind to hard disks, and the parser seeks a lot.
         using var stream = new MemoryStream(File.ReadAllBytes(file), writable: false);
         var p3d = new P3D();
@@ -54,11 +54,11 @@ public sealed partial class ModelAssetReader : IModelAssets
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            throw new InvalidDataException("unreadable P3D: " + e.Message, e);
+            throw new InvalidDataException(Tr("unreadable P3D: ") + e.Message, e);
         }
         if (p3d.ODOL is { } odol) return FromOdol(odol);
         if (p3d.MLOD is { } mlod) return FromMlod(mlod);
-        throw new InvalidDataException("neither a binarized nor an editable P3D");
+        throw new InvalidDataException(Tr("neither a binarized nor an editable P3D"));
     }
 
     public TextureImage LoadTexture(string texturePath, int maxSize) => ReadTexture(drive.Resolve(texturePath), maxSize);
@@ -66,7 +66,7 @@ public sealed partial class ModelAssetReader : IModelAssets
     /// <summary>Reads a PAA, leaving out mip levels larger than <paramref name="maxSize"/> (they are not even read from disk).</summary>
     public static TextureImage ReadTexture(string file, int maxSize)
     {
-        if (!File.Exists(file)) throw new FileNotFoundException("texture not found", file);
+        if (!File.Exists(file)) throw new FileNotFoundException(Tr("texture not found"), file);
         using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16);
         var input = new BinaryReaderEx(fs);
         var paa = new PAA(input, isPac: false);
@@ -94,7 +94,7 @@ public sealed partial class ModelAssetReader : IModelAssets
                     mips.Add(PAA.GetARGB32PixelData(paa, fs, levels[m]));
                 break;
         }
-        if (mips.Count == 0) throw new InvalidDataException("texture has no usable mip level");
+        if (mips.Count == 0) throw new InvalidDataException(Tr("texture has no usable mip level"));
         return new TextureImage(format, levels[first].Width, levels[first].Height, mips);
     }
 

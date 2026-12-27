@@ -24,13 +24,13 @@ public static class BuildLook
     public static readonly IValueConverter IsRemedy = new FuncValueConverter<BuildAction, bool>(a => a is BuildAction.PackWithHemtt or BuildAction.MountDrive);
     public static readonly IValueConverter Button = new FuncValueConverter<BuildAction, string>(a => a switch
     {
-        BuildAction.PackWithHemtt => "Pack with HEMTT",
-        BuildAction.MountDrive => "Set up the drive",
-        BuildAction.TerrainSettings => "Terrain settings…",
-        BuildAction.UsedContent => "Mods used…",
-        BuildAction.ShowInstaller => "Show the installer",
-        BuildAction.ShowTarget => "Show the file",
-        _ => "Show",
+        BuildAction.PackWithHemtt => Tr("Pack with HEMTT"),
+        BuildAction.MountDrive => Tr("Set up the drive"),
+        BuildAction.TerrainSettings => Tr("Terrain settings…"),
+        BuildAction.UsedContent => Tr("Mods used…"),
+        BuildAction.ShowInstaller => Tr("Show the installer"),
+        BuildAction.ShowTarget => Tr("Show the file"),
+        _ => Tr("Show"),
     });
 }
 
@@ -145,7 +145,7 @@ public sealed partial class BuildViewModel : Tool
             case BuildAction.MountDrive when !session.IsBuilding && m.Target is { } folder:
                 var tools = await session.FindPackersAsync(again: true);
                 if (tools.HasDrive || await tools.MountAsync(folder)) await session.BuildAsync(Run?.Wish ?? BuildWish.Pack);
-                else session.Error($"Windows could not make {folder} the drive {tools.Drive[..2]}.");
+                else session.Error(Tr($"Windows could not make {folder} the drive {tools.Drive[..2]}."));
                 break;
             case BuildAction.TerrainSettings:
                 await session.AskTerrainSettingsAsync();

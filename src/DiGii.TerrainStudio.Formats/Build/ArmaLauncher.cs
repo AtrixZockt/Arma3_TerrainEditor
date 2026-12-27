@@ -141,7 +141,7 @@ public static class ArmaLauncher
     /// <returns>Null when it runs; else what went wrong.</returns>
     public static async Task<string?> StartAsync(BuildTools tools, PlayJob job, string work, Action<string> line, CancellationToken stop, int patience = 6000)
     {
-        if (tools.Game is not { } game) return "Arma 3 was not found on this computer.";
+        if (tools.Game is not { } game) return Tr("Arma 3 was not found on this computer.");
         var mission = Path.Combine(work, "play", $"DTS_Test.{job.World}", "mission.sqm");
         if (job.Start == PlayStart.Eden)
         {
@@ -154,14 +154,14 @@ public static class ArmaLauncher
         try
         {
             using var p = Process.Start(start);
-            if (p is null) return "Windows did not start it.";
+            if (p is null) return Tr("Windows did not start it.");
             using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
             wait.CancelAfter(patience);
             try { await p.WaitForExitAsync(wait.Token); }
             catch (OperationCanceledException) { return null; } // it runs
             // Steam may have started it anew under itself.
             await Task.Delay(patience / 3, CancellationToken.None);
-            return tools.IsGameRunning() ? null : string.Create(CultureInfo.InvariantCulture, $"It ended again at once (code {p.ExitCode}). Is Steam running?");
+            return tools.IsGameRunning() ? null : Tr($"It ended again at once (code {p.ExitCode}). Is Steam running?");
         }
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { return e.Message; }
     }

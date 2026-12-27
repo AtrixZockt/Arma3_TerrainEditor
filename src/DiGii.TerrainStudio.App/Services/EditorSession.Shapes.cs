@@ -80,7 +80,7 @@ public sealed partial class EditorSession
     public async Task AskShapesAsync(ShapeUse? use = null, ShapeOutput? output = null, bool export = false)
     {
         if (Dialogs is not { } d || IsLoading || IsBuilding || IsGroundWorking || Terrain is null) return;
-        IReadOnlyList<string> files = use is null ? [] : await d.OpenFilesAsync("Import shapefiles", "Shapefiles", ["*.shp"]);
+        IReadOnlyList<string> files = use is null ? [] : await d.OpenFilesAsync(Tr("Import shapefiles"), Tr("Shapefiles"), ["*.shp"]);
         if (use is not null && files.Count == 0 || Terrain is null) return;
         FinishPending();
         if (Mask is null && readingMask is null) // the names of the surfaces; a terrain without them can still take the rest
@@ -121,38 +121,38 @@ public sealed partial class EditorSession
     /// <summary>How many things a file would make, and what is wrong with it. Nothing is changed.</summary>
     public (int Count, string? Problem) CheckShapes(ShapeJob job, ShapeOrigin origin)
     {
-        if (Terrain is not { } t) return (0, "No terrain open");
+        if (Terrain is not { } t) return (0, Tr("No terrain open"));
         var lying = Lying(job, origin);
         var (layer, world) = (job.Layer, t.World);
 
         // Values of a column that say nothing here, each once.
         List<string> Strange(int column, Func<string, bool> known) =>
-            column < 0 ? [] : [.. lying.Select(p => layer.Of(p.Part, column)).Distinct(StringComparer.OrdinalIgnoreCase).Where(v => !known(v)).Select(v => v.Length == 0 ? "nothing" : v)];
+            column < 0 ? [] : [.. lying.Select(p => layer.Of(p.Part, column)).Distinct(StringComparer.OrdinalIgnoreCase).Where(v => !known(v)).Select(v => v.Length == 0 ? Tr("nothing") : v)];
         string? Say(List<string> strange, string what, string then) =>
-            strange.Count == 0 ? null : $"{what}: {string.Join(", ", strange.Take(3))}{(strange.Count > 3 ? $" and {strange.Count - 3} more" : "")}{then}";
+            strange.Count == 0 ? null : $"{what}: {string.Join(", ", strange.Take(3))}{(strange.Count > 3 ? Tr($" and {strange.Count - 3} more") : "")}{then}";
 
         switch (job.Use)
         {
             case ShapeUse.Heights:
-                return (lying.Count(p => IsOutside(p.Part)), ActiveHeightLayer is { } h && (h.Locked || !h.Visible || h.Strength <= 0) ? $"Height layer {h.Name} is {(h.Locked ? "locked" : "hidden")}"
-                    : Say(Strange(job.Height.Column, v => ShapeTable.Number(v) is not null), "No height", job.Way == AreaWay.Level ? ", the average of the edge is taken" : ", left as it is"));
+                return (lying.Count(p => IsOutside(p.Part)), ActiveHeightLayer is { } h && (h.Locked || !h.Visible || h.Strength <= 0) ? Tr($"Height layer {h.Name} is {(h.Locked ? Tr("locked") : Tr("hidden"))}")
+                    : Say(Strange(job.Height.Column, v => ShapeTable.Number(v) is not null), Tr("No height"), job.Way == AreaWay.Level ? Tr(", the average of the edge is taken") : Tr(", left as it is")));
             case ShapeUse.Ground:
-                if (Mask is not { } mask) return (0, "The surfaces of the ground are not known");
+                if (Mask is not { } mask) return (0, Tr("The surfaces of the ground are not known"));
                 var ground = lying.Where(p => IsOutside(p.Part)).ToList();
-                return (ground.Count(p => SurfaceNamed(mask, Value(job.Surface, layer, p.Part)) >= 0), Say(Strange(job.Surface.Column, v => SurfaceNamed(mask, v) >= 0), "No surface", ", left out"));
+                return (ground.Count(p => SurfaceNamed(mask, Value(job.Surface, layer, p.Part)) >= 0), Say(Strange(job.Surface.Column, v => SurfaceNamed(mask, v) >= 0), Tr("No surface"), Tr(", left out")));
             case ShapeUse.Zones:
-                return (lying.Count, Say(Strange(job.Recipe.Column, v => v.Length == 0 || FindRecipe(v) is not null), "No recipe", ", stays empty"));
+                return (lying.Count, Say(Strange(job.Recipe.Column, v => v.Length == 0 || FindRecipe(v) is not null), Tr("No recipe"), Tr(", stays empty")));
             case ShapeUse.Lines:
-                return (lying.Count, Say(Strange(job.Recipe.Column, v => FindLineRecipe(v) is not null), "No recipe", ", " + (LineRecipeInUse.Name is { Length: > 0 } n ? n : "the one in use") + " is taken"));
+                return (lying.Count, Say(Strange(job.Recipe.Column, v => FindLineRecipe(v) is not null), Tr("No recipe"), ", " + (LineRecipeInUse.Name is { Length: > 0 } n ? n : Tr("the one in use")) + Tr(" is taken")));
             case ShapeUse.Roads:
-                return (lying.Count, Say(Strange(job.RoadType.Column, v => ShapeTable.Number(v) is { } k && (RoadTypes.ContainsKey((int)k) || (LibraryBeside(layer)?.ContainsKey((int)k) ?? false))), "No road type", ""));
+                return (lying.Count, Say(Strange(job.RoadType.Column, v => ShapeTable.Number(v) is { } k && (RoadTypes.ContainsKey((int)k) || (LibraryBeside(layer)?.ContainsKey((int)k) ?? false))), Tr("No road type"), ""));
             case ShapeUse.Objects:
-                if (job.Model.Column < 0) return job.Model.All.Length == 0 ? (0, "Choose a model") : (lying.Count, null);
+                if (job.Model.Column < 0) return job.Model.All.Length == 0 ? (0, Tr("Choose a model")) : (lying.Count, null);
                 var missing = TbObjectExchange.ResolveNames(world, lying.Select(p => layer.Of(p.Part, job.Model.Column))).Missing.ToHashSet(StringComparer.OrdinalIgnoreCase);
-                return (lying.Count(p => !missing.Contains(layer.Of(p.Part, job.Model.Column))), Say([.. missing.Select(m => m.Length == 0 ? "nothing" : m)], "No model", ", left out"));
+                return (lying.Count(p => !missing.Contains(layer.Of(p.Part, job.Model.Column))), Say([.. missing.Select(m => m.Length == 0 ? Tr("nothing") : m)], Tr("No model"), Tr(", left out")));
             default:
                 int unnamed = job.Name < 0 ? lying.Count : lying.Count(p => layer.Of(p.Part, job.Name).Length == 0);
-                return (lying.Count - unnamed, job.Name < 0 ? "Choose the column with the names" : unnamed > 0 ? $"{unnamed:N0} without a name, left out" : null);
+                return (lying.Count - unnamed, job.Name < 0 ? Tr("Choose the column with the names") : unnamed > 0 ? Tr($"{unnamed:N0} without a name, left out") : null);
         }
     }
 
@@ -181,7 +181,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null || jobs.Count == 0) return false;
         var world = t.World;
         jobs = [.. jobs.OrderBy(j => j.Use)];
-        if (jobs.Any(j => j.Use == ShapeUse.Ground) && !await EnsureMaskAsync()) { Warn("The surfaces of the ground could not be read."); return false; }
+        if (jobs.Any(j => j.Use == ShapeUse.Ground) && !await EnsureMaskAsync()) { Warn(Tr("The surfaces of the ground could not be read.")); return false; }
 
         if (jobs.Any(j => j.Use == ShapeUse.Zones && j.FillZones) && readingMask is { } reading) await reading; // recipes can ask for surfaces
 
@@ -200,14 +200,14 @@ public sealed partial class EditorSession
         recordingArea = true;
         try
         {
-            Record(jobs.Count == 1 ? "Import " + jobs[0].Layer.Name : $"Import {jobs.Count} shapefiles", steps =>
+            Record(jobs.Count == 1 ? Tr("Import ") + jobs[0].Layer.Name : Tr($"Import {jobs.Count} shapefiles"), steps =>
             {
                 foreach (var j in jobs)
                 {
                     var lying = Lying(j, origin);
-                    if (j.Layer.Parts.Count > lying.Count) Warn($"{j.Layer.Parts.Count - lying.Count:N0} shapes of {j.Layer.Name} lie outside the terrain and were left out.");
+                    if (j.Layer.Parts.Count > lying.Count) Warn(Tr($"{j.Layer.Parts.Count - lying.Count:N0} shapes of {j.Layer.Name} lie outside the terrain and were left out."));
                     if (lying.Count == 0) continue;
-                    if (j.Use is ShapeUse.Heights or ShapeUse.Ground && lying.Count(p => !IsOutside(p.Part)) is > 0 and var holes) Warn($"{j.Layer.Name} has {holes:N0} holes in its areas; they are filled as well.");
+                    if (j.Use is ShapeUse.Heights or ShapeUse.Ground && lying.Count(p => !IsOutside(p.Part)) is > 0 and var holes) Warn(Tr($"{j.Layer.Name} has {holes:N0} holes in its areas; they are filled as well."));
                     if (j.Use switch
                     {
                         ShapeUse.Zones => ZonesOf(steps, world, j, lying),
@@ -221,10 +221,10 @@ public sealed partial class EditorSession
             });
         }
         finally { recordingArea = false; }
-        if (made.Count == 0) { Warn("Nothing was imported."); return false; }
+        if (made.Count == 0) { Warn(Tr("Nothing was imported.")); return false; }
         TakeArea(area?.Id ?? 0);
         AreasChanged?.Invoke();
-        Info($"Imported {string.Join(", ", made)} from {(jobs.Count == 1 ? jobs[0].Layer.Name : $"{jobs.Count} shapefiles")}.");
+        Info(Tr($"Imported {string.Join(", ", made)} from {(jobs.Count == 1 ? jobs[0].Layer.Name : Tr($"{jobs.Count} shapefiles"))}."));
         if (jobs.Select(j => j.Use).Distinct().Count() == 1) ShowImported(jobs[0].Use, newest);
         return true;
     }
@@ -244,7 +244,7 @@ public sealed partial class EditorSession
         }
     }
 
-    private static string Some(int n, string one, string? many = null) => $"{n.ToString("N0", Inv)} {(n == 1 ? one : many ?? one + "s")}";
+    private static string Some(int n, string one, string? many = null) => Texts.Some(n, one, many);
 
     /// <summary>The name a shape has in the file, else the file's own with a number.</summary>
     private static string NameOf(ShapeJob j, ShapePart p, int number) => j.Layer.Of(p, j.Name) is { Length: > 0 } name ? name : $"{Path.GetFileNameWithoutExtension(j.Layer.File)} {number}";
@@ -261,7 +261,7 @@ public sealed partial class EditorSession
             added.Add(new Zone
             {
                 Id = id++, Points = points, KeepClear = hole, Seed = (ulong)Random.Shared.Next(1, 1000), Recipe = recipe?.Copy() ?? new ZoneRecipe(),
-                Name = hole && j.Layer.Of(part, j.Name).Length == 0 ? $"{Path.GetFileNameWithoutExtension(j.Layer.File)} clearing {number}" : NameOf(j, part, number),
+                Name = hole && j.Layer.Of(part, j.Name).Length == 0 ? Tr($"{Path.GetFileNameWithoutExtension(j.Layer.File)} clearing {number}") : NameOf(j, part, number),
             });
         }
         steps.Do(new ChangeZones("", world.Zones.ToArray(), [.. world.Zones, .. added]));
@@ -279,13 +279,13 @@ public sealed partial class EditorSession
             }
         if (problem is not null) Warn(problem + ".");
         var clearings = added.Count(z => z.KeepClear);
-        return Some(added.Count - clearings, "zone") + (clearings > 0 ? " and " + Some(clearings, "clearing") : "") + (placed > 0 ? $" with {Some(placed, "object")}" : "");
+        return Some(added.Count - clearings, "zone") + (clearings > 0 ? Tr(" and ") + Some(clearings, "clearing") : "") + (placed > 0 ? Tr($" with {Some(placed, "object")}") : "");
     }
 
     private string? AreasOf(Steps steps, TerrainWorld world, ShapeJob j, List<(ShapePart Part, Vector2[] Points)> lying)
     {
         var kind = j.Use == ShapeUse.Heights ? AreaKind.Height : AreaKind.Surface;
-        HeightLayer? create = kind == AreaKind.Height && ActiveHeightLayer is null ? new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = "By hand" } : null;
+        HeightLayer? create = kind == AreaKind.Height && ActiveHeightLayer is null ? new HeightLayer { Id = world.HeightLayers.Select(l => l.Id).DefaultIfEmpty().Max() + 1, Name = Tr("By hand") } : null;
         int id = world.FilledAreas.Select(a => a.Id).DefaultIfEmpty().Max() + 1;
         var added = new List<FilledArea>();
         foreach (var (part, points) in lying.Where(p => IsOutside(p.Part)))
@@ -311,7 +311,7 @@ public sealed partial class EditorSession
         if (FillProblem(added[0], create) is { } problem) { Warn(problem + "."); return null; }
         new AreaWork(world, Index, steps.Do, steps.Done).Change([.. world.FilledAreas, .. added], added.Select(a => a.Id).ToHashSet(), create: create);
         int full = added.Count(a => world.FilledAreas.First(o => o.Id == a.Id).Full.Count > 0);
-        if (full > 0) Warn($"{Some(full, "area")} of {j.Layer.Name} could not be painted everywhere: tiles there have their 6 surfaces already.");
+        if (full > 0) Warn(Tr($"{Some(full, "area")} of {j.Layer.Name} could not be painted everywhere: tiles there have their 6 surfaces already."));
         return Some(added.Count, kind == AreaKind.Height ? j.Way switch { AreaWay.Level => "levelled area", AreaWay.Raise => "raised area", _ => "evened area" } : "painted area");
     }
 
@@ -336,7 +336,7 @@ public sealed partial class EditorSession
             var line = LineWork.Beside(world, new ObjectLine
             {
                 Id = world.NewZoneId(), Points = points, Closed = closed, Recipe = recipe, Seed = (ulong)Random.Shared.Next(1, 1000), Into = into?.Name, Target = into,
-                Name = UniqueLineName(j.Layer.Of(part, j.Name) is { Length: > 0 } name ? name : recipe.Name.Length > 0 ? recipe.Name : "Line"),
+                Name = UniqueLineName(j.Layer.Of(part, j.Name) is { Length: > 0 } name ? name : recipe.Name.Length > 0 ? recipe.Name : Tr("Line")),
             });
             var work = Worker(steps);
             if (work.Problem(line) is { } why) { problem ??= why; continue; }
@@ -372,7 +372,7 @@ public sealed partial class EditorSession
         new RoadWork(world, Index).Change(RoadWork.Follow(before, after), steps.Do, steps.Done, types, refit: false);
         LinesAfterRoads(steps, before, typesBefore);
         var strange = unknown.Where(k => !world.RoadTypes.ContainsKey(k)).Order().ToList();
-        if (strange.Count > 0) Warn($"This terrain has no road type {string.Join(", ", strange)}: roadslib.cfg does not name it.");
+        if (strange.Count > 0) Warn(Tr($"This terrain has no road type {string.Join(", ", strange)}: roadslib.cfg does not name it."));
         return Some(made.Count, "road");
     }
 
@@ -406,7 +406,7 @@ public sealed partial class EditorSession
     {
         made = [];
         int layer = world.Layers.FindIndex(l => string.Equals(l.Name, j.Into, StringComparison.OrdinalIgnoreCase));
-        if (layer >= 0 && world.Layers[layer].Locked) { Warn($"Layer {world.Layers[layer].Name} is locked."); return null; }
+        if (layer >= 0 && world.Layers[layer].Locked) { Warn(Tr($"Layer {world.Layers[layer].Name} is locked.")); return null; }
         var objects = new List<WorldObject>();
         int at = layer >= 0 ? layer : world.Layers.Count;
         foreach (var (part, points) in lying)
@@ -419,7 +419,7 @@ public sealed partial class EditorSession
             var upright = ObjectRotation.Compose(Vector3.Zero, turned, 0, 0, size is > 0.01f and < 100 ? size : 1);
             objects.Add(new WorldObject(world.NewObjectId(), m, Placement.WithZeroPoint(upright, world.Models[m].Center ?? Vector3.Zero, stands), at));
         }
-        if (lying.Count > objects.Count) Warn($"{Some(lying.Count - objects.Count, "point")} of {j.Layer.Name} left out: no template or model in use has that name.");
+        if (lying.Count > objects.Count) Warn(Tr($"{Some(lying.Count - objects.Count, "point")} of {j.Layer.Name} left out: no template or model in use has that name."));
         if (objects.Count == 0) return null;
         if (layer < 0) steps.Do(new AddLayer(new ObjectLayer(UniqueLayerName(j.Into.Length > 0 ? j.Into : Path.GetFileNameWithoutExtension(j.Layer.File)))));
         var add = new AddObjects("", objects.ToArray());
@@ -506,12 +506,12 @@ public sealed partial class EditorSession
                 foreach (var (file, shapes) in made)
                     ShapeFile.Save(file, shapes.Kind, [.. shapes.Records.Select(r => r.Select(p => p.Select(q => (q.X + easting, q.Y + northing)).ToArray()).ToArray())], shapes.Table, fromCorner ? null : RoadShapes.Projection);
             });
-            Info($"Exported {Some(made.Count, "shapefile")} to {folder}.");
+            Info(Tr($"Exported {Some(made.Count, "shapefile")} to {folder}."));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            Error($"Could not export the shapefiles: {e.Message}");
+            Error(Tr($"Could not export the shapefiles: {e.Message}"));
             return false;
         }
     }

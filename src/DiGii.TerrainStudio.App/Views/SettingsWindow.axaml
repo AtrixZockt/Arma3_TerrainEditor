@@ -5,7 +5,7 @@
         xmlns:v="using:DiGii.TerrainStudio.App.Views"
         x:Class="DiGii.TerrainStudio.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Title="Settings" Width="640" Height="560" MinWidth="560" MinHeight="360" ShowInTaskbar="False"
+        Title="{Tr 'Settings'}" Width="640" Height="560" MinWidth="560" MinHeight="360" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
   <Window.Styles>
     <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="134" /></Style>
@@ -25,34 +25,41 @@
 
       <ScrollViewer IsVisible="{Binding IsGeneral}">
         <StackPanel>
-          <c:Section Title="Folders">
+          <c:Section Title="{Tr 'Language'}">
             <StackPanel>
-              <c:PropertyRow Label="Project drive" IsChanged="{Binding ProjectDriveChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="drive">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="Where the unpacked files of the game are, usually P:. Terrains opened from now on use it; until one is chosen here, it is the drive of the last terrain."><c:NumberField x:Name="DriveField" Text="{Binding ProjectDrive, Mode=TwoWay}" /><Button x:Name="ChooseDrive" Grid.Column="1" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="drive" /></Grid>
+              <c:PropertyRow Label="{Tr 'Language'}" IsChanged="{Binding LanguageChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="language"><ComboBox x:Name="LanguageBox" ItemsSource="{x:Static vm:SettingsViewModel.Languages}" SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+              <c:PropertyRow Label=""><TextBlock Classes="muted" Text="{Tr 'Names of models, surfaces and files stay as they are.'}" TextWrapping="Wrap" /></c:PropertyRow>
+              <c:PropertyRow Label="" IsVisible="{Binding LanguageWaits}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="4"><TextBlock x:Name="LanguageNote" Classes="warn" Text="{Tr 'It counts from the next start.'}" VerticalAlignment="Center" /><Button x:Name="RestartButton" Grid.Column="1" Content="{Tr 'Restart now'}" Command="{Binding RestartNowCommand}" /></Grid></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+          <c:Section Title="{Tr 'Folders'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'Project drive'}" IsChanged="{Binding ProjectDriveChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="drive">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="{Tr 'Where the unpacked files of the game are, usually P:. Terrains opened from now on use it; until one is chosen here, it is the drive of the last terrain.'}"><c:NumberField x:Name="DriveField" Text="{Binding ProjectDrive, Mode=TwoWay}" /><Button x:Name="ChooseDrive" Grid.Column="1" Content="{Tr 'Choose…'}" Command="{Binding ChooseCommand}" CommandParameter="drive" /></Grid>
               </c:PropertyRow>
               <c:PropertyRow Label="Arma 3" IsChanged="{Binding ArmaFolderChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="arma">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="The folder of the game. Found through Steam, unless one is chosen here."><c:NumberField x:Name="ArmaField" Text="{Binding ArmaFolder, Mode=TwoWay}" /><Button x:Name="ChooseArma" Grid.Column="1" Content="Choose…" Command="{Binding ChooseCommand}" CommandParameter="arma" /></Grid>
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" ToolTip.Tip="{Tr 'The folder of the game. Found through Steam, unless one is chosen here.'}"><c:NumberField x:Name="ArmaField" Text="{Binding ArmaFolder, Mode=TwoWay}" /><Button x:Name="ChooseArma" Grid.Column="1" Content="{Tr 'Choose…'}" Command="{Binding ChooseCommand}" CommandParameter="arma" /></Grid>
               </c:PropertyRow>
               <c:PropertyRow Label="" IsVisible="{Binding FolderNote, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><TextBlock Classes="warn" Text="{Binding FolderNote}" ToolTip.Tip="{Binding FolderNote}" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
-          <c:Section Title="New terrains">
+          <c:Section Title="{Tr 'New terrains'}">
             <StackPanel>
-              <c:PropertyRow Label="Author"><c:NumberField x:Name="AuthorField" Text="{Binding Author, Mode=TwoWay}" ToolTip.Tip="For the config.cpp of new terrains" /></c:PropertyRow>
-              <c:PropertyRow Label="Addon folder"><c:NumberField x:Name="AddonField" Text="{Binding AddonFolder, Mode=TwoWay}" ToolTip.Tip="Where new terrains go on the project drive, such as z\yourtag\addons" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Author'}"><c:NumberField x:Name="AuthorField" Text="{Binding Author, Mode=TwoWay}" ToolTip.Tip="{Tr 'For the config.cpp of new terrains'}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Addon folder'}"><c:NumberField x:Name="AddonField" Text="{Binding AddonFolder, Mode=TwoWay}" ToolTip.Tip="{Tr 'Where new terrains go on the project drive, such as z\\yourtag\\addons'}" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
-          <c:Section Title="Saving">
+          <c:Section Title="{Tr 'Saving'}">
             <StackPanel>
-              <c:PropertyRow Label="Safety copy every" IsChanged="{Binding SafetyChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="safety">
-                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" ToolTip.Tip="While something is not saved, a copy of the terrain is kept in a file of its own. After a crash you are asked at the next start whether to open it. Your project is never written over."><CheckBox x:Name="SafetyCheck" IsChecked="{Binding SafetyCopies, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding SafetyMinutes, Mode=TwoWay}" Slider="{Binding SafetySlider, Mode=TwoWay}" Unit="min" IsEnabled="{Binding SafetyCopies}" /></Grid>
+              <c:PropertyRow Label="{Tr 'Safety copy every'}" IsChanged="{Binding SafetyChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="safety">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="4" ToolTip.Tip="{Tr 'While something is not saved, a copy of the terrain is kept in a file of its own. After a crash you are asked at the next start whether to open it. Your project is never written over.'}"><CheckBox x:Name="SafetyCheck" IsChecked="{Binding SafetyCopies, Mode=TwoWay}" /><c:NumberField Grid.Column="1" Text="{Binding SafetyMinutes, Mode=TwoWay}" Slider="{Binding SafetySlider, Mode=TwoWay}" Unit="min" IsEnabled="{Binding SafetyCopies}" /></Grid>
               </c:PropertyRow>
-              <c:PropertyRow Label="Backups kept" IsChanged="{Binding BackupsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="backups"><c:NumberField x:Name="BackupsField" Text="{Binding BackupsKept, Mode=TwoWay}" Slider="{Binding BackupsSlider, Mode=TwoWay}" Unit="of a file" ToolTip.Tip="Before a WRP, a library, roads, names or tiles are written over, a copy is made. Older copies go when a new one is made." /></c:PropertyRow>
-              <c:PropertyRow Label=""><Button x:Name="ShowBackups" Content="Show backups" HorizontalAlignment="Left" Command="{Binding ShowBackupsCommand}" IsEnabled="{Binding HasBackups}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Backups kept'}" IsChanged="{Binding BackupsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="backups"><c:NumberField x:Name="BackupsField" Text="{Binding BackupsKept, Mode=TwoWay}" Slider="{Binding BackupsSlider, Mode=TwoWay}" Unit="{Tr 'of a file'}" ToolTip.Tip="{Tr 'Before a WRP, a library, roads, names or tiles are written over, a copy is made. Older copies go when a new one is made.'}" /></c:PropertyRow>
+              <c:PropertyRow Label=""><Button x:Name="ShowBackups" Content="{Tr 'Show backups'}" HorizontalAlignment="Left" Command="{Binding ShowBackupsCommand}" IsEnabled="{Binding HasBackups}" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
-          <c:Section Title="Starting">
-            <c:PropertyRow Label="Open the last terrain"><CheckBox x:Name="OpenLast" IsChecked="{Binding OpenLast, Mode=TwoWay}" ToolTip.Tip="Instead of the list of terrains" /></c:PropertyRow>
+          <c:Section Title="{Tr 'Starting'}">
+            <c:PropertyRow Label="{Tr 'Open the last terrain'}"><CheckBox x:Name="OpenLast" IsChecked="{Binding OpenLast, Mode=TwoWay}" ToolTip.Tip="{Tr 'Instead of the list of terrains'}" /></c:PropertyRow>
           </c:Section>
         </StackPanel>
       </ScrollViewer>
@@ -61,33 +68,33 @@
         <Border DockPanel.Dock="Bottom" Height="34" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,0">
           <Panel>
             <TextBlock Classes="muted" Text="{Binding Session.FrameText}" ToolTip.Tip="{Binding Session.GpuText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-            <TextBlock Classes="muted" Text="Open a terrain to see what the settings cost" IsVisible="{Binding Session.FrameText, Converter={x:Static StringConverters.IsNullOrEmpty}}" VerticalAlignment="Center" />
+            <TextBlock Classes="muted" Text="{Tr 'Open a terrain to see what the settings cost'}" IsVisible="{Binding Session.FrameText, Converter={x:Static StringConverters.IsNullOrEmpty}}" VerticalAlignment="Center" />
           </Panel>
         </Border>
         <UniformGrid DockPanel.Dock="Top" Columns="3" ColumnSpacing="1" Margin="12,8">
-          <Button x:Name="LowButton" Classes="seg" Classes.on="{Binding IsLow}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding LowText}" Command="{Binding PresetCommand}" CommandParameter="Low" ToolTip.Tip="For older graphics cards" />
+          <Button x:Name="LowButton" Classes="seg" Classes.on="{Binding IsLow}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding LowText}" Command="{Binding PresetCommand}" CommandParameter="Low" ToolTip.Tip="{Tr 'For older graphics cards'}" />
           <Button x:Name="MediumButton" Classes="seg" Classes.on="{Binding IsMedium}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding MediumText}" Command="{Binding PresetCommand}" CommandParameter="Medium" />
-          <Button x:Name="HighButton" Classes="seg" Classes.on="{Binding IsHigh}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding HighText}" Command="{Binding PresetCommand}" CommandParameter="High" ToolTip.Tip="Forests to the horizon; needs about four times the graphics memory of Medium" />
+          <Button x:Name="HighButton" Classes="seg" Classes.on="{Binding IsHigh}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding HighText}" Command="{Binding PresetCommand}" CommandParameter="High" ToolTip.Tip="{Tr 'Forests to the horizon; needs about four times the graphics memory of Medium'}" />
         </UniformGrid>
         <ScrollViewer>
           <StackPanel>
-            <c:Section Title="Ground">
+            <c:Section Title="{Tr 'Ground'}">
               <StackPanel>
-                <c:PropertyRow Label="Looks" IsChanged="{Binding LookChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="look"><ComboBox x:Name="LookBox" ItemsSource="{x:Static vm:SettingsViewModel.Looks}" SelectedIndex="{Binding LookIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="As in the game: with its grain, and the textures of the surfaces close up" /></c:PropertyRow>
-                <c:PropertyRow Label="Satellite picture" IsChanged="{Binding PictureChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="picture"><ComboBox x:Name="PictureBox" ItemsSource="{x:Static vm:SettingsViewModel.PictureSizes}" SelectedIndex="{Binding PictureIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="How sharp it is in the views; half the size takes a quarter of the memory. The files stay as they are." /></c:PropertyRow>
-                <c:PropertyRow Label="Far hills" IsChanged="{Binding FarHillsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="hills"><c:NumberField Text="{Binding FarHills, Mode=TwoWay}" Slider="{Binding FarHillsSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How finely the shape of the ground is drawn far away" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Looks'}" IsChanged="{Binding LookChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="look"><ComboBox x:Name="LookBox" ItemsSource="{x:Static vm:SettingsViewModel.Looks}" SelectedIndex="{Binding LookIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'As in the game: with its grain, and the textures of the surfaces close up'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Satellite picture'}" IsChanged="{Binding PictureChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="picture"><ComboBox x:Name="PictureBox" ItemsSource="{x:Static vm:SettingsViewModel.PictureSizes}" SelectedIndex="{Binding PictureIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'How sharp it is in the views; half the size takes a quarter of the memory. The files stay as they are.'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Far hills'}" IsChanged="{Binding FarHillsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="hills"><c:NumberField Text="{Binding FarHills, Mode=TwoWay}" Slider="{Binding FarHillsSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How finely the shape of the ground is drawn far away'}" /></c:PropertyRow>
               </StackPanel>
             </c:Section>
-            <c:Section Title="Objects">
+            <c:Section Title="{Tr 'Objects'}">
               <StackPanel>
-                <c:PropertyRow Label="Visible up to" IsChanged="{Binding DistanceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="distance"><c:NumberField x:Name="DistanceField" Text="{Binding Distance, Mode=TwoWay}" Slider="{Binding DistanceSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="Buildings and other large things; the rest up to a share of it" /></c:PropertyRow>
-                <c:PropertyRow Label="Small things" IsChanged="{Binding SmallThingsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="small"><c:NumberField Text="{Binding SmallThings, Mode=TwoWay}" Slider="{Binding SmallThingsSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="How far away bushes, stones and other small things are still drawn" /></c:PropertyRow>
-                <c:PropertyRow Label="Model detail" IsChanged="{Binding DetailChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="detail"><c:NumberField Text="{Binding Detail, Mode=TwoWay}" Slider="{Binding DetailSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="From how far away models are drawn at their finest" /></c:PropertyRow>
-                <c:PropertyRow Label="Model textures" IsChanged="{Binding TextureChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="textures"><ComboBox x:Name="TextureBox" ItemsSource="{x:Static vm:SettingsViewModel.TextureSizes}" SelectedIndex="{Binding TextureIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="The largest size; the models are loaded again" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Visible up to'}" IsChanged="{Binding DistanceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="distance"><c:NumberField x:Name="DistanceField" Text="{Binding Distance, Mode=TwoWay}" Slider="{Binding DistanceSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'Buildings and other large things; the rest up to a share of it'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Small things'}" IsChanged="{Binding SmallThingsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="small"><c:NumberField Text="{Binding SmallThings, Mode=TwoWay}" Slider="{Binding SmallThingsSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How far away bushes, stones and other small things are still drawn'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Model detail'}" IsChanged="{Binding DetailChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="detail"><c:NumberField Text="{Binding Detail, Mode=TwoWay}" Slider="{Binding DetailSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'From how far away models are drawn at their finest'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Model textures'}" IsChanged="{Binding TextureChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="textures"><ComboBox x:Name="TextureBox" ItemsSource="{x:Static vm:SettingsViewModel.TextureSizes}" SelectedIndex="{Binding TextureIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'The largest size; the models are loaded again'}" /></c:PropertyRow>
               </StackPanel>
             </c:Section>
-            <c:Section Title="Picture">
-              <c:PropertyRow Label="Smooth edges" IsChanged="{Binding EdgesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edges"><ComboBox x:Name="EdgesBox" ItemsSource="{x:Static vm:SettingsViewModel.EdgeKinds}" SelectedIndex="{Binding EdgesIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+            <c:Section Title="{Tr 'Picture'}">
+              <c:PropertyRow Label="{Tr 'Smooth edges'}" IsChanged="{Binding EdgesChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edges"><ComboBox x:Name="EdgesBox" ItemsSource="{x:Static vm:SettingsViewModel.EdgeKinds}" SelectedIndex="{Binding EdgesIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
             </c:Section>
           </StackPanel>
         </ScrollViewer>
@@ -95,18 +102,18 @@
 
       <ScrollViewer IsVisible="{Binding IsCamera}">
         <StackPanel>
-          <c:Section Title="Flying">
+          <c:Section Title="{Tr 'Flying'}">
             <StackPanel>
-              <c:PropertyRow Label="Speed" IsChanged="{Binding SpeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="speed"><c:NumberField x:Name="SpeedField" Text="{Binding Speed, Mode=TwoWay}" Slider="{Binding SpeedSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-              <c:PropertyRow Label="Slower near the ground" IsChanged="{Binding !SlowNearGround}" ResetCommand="{Binding ResetCommand}" ResetParameter="slow"><CheckBox x:Name="SlowCheck" IsChecked="{Binding SlowNearGround, Mode=TwoWay}" ToolTip.Tip="Slow among houses, fast high above the terrain. Off: always the same speed." /></c:PropertyRow>
-              <c:PropertyRow Label="Keep the height" IsChanged="{Binding !KeepHeight}" ResetCommand="{Binding ResetCommand}" ResetParameter="height"><CheckBox x:Name="HeightCheck" IsChecked="{Binding KeepHeight, Mode=TwoWay}" Content="{Binding KeepHeightText}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Speed'}" IsChanged="{Binding SpeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="speed"><c:NumberField x:Name="SpeedField" Text="{Binding Speed, Mode=TwoWay}" Slider="{Binding SpeedSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Slower near the ground'}" IsChanged="{Binding !SlowNearGround}" ResetCommand="{Binding ResetCommand}" ResetParameter="slow"><CheckBox x:Name="SlowCheck" IsChecked="{Binding SlowNearGround, Mode=TwoWay}" ToolTip.Tip="{Tr 'Slow among houses, fast high above the terrain. Off: always the same speed.'}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Keep the height'}" IsChanged="{Binding !KeepHeight}" ResetCommand="{Binding ResetCommand}" ResetParameter="height"><CheckBox x:Name="HeightCheck" IsChecked="{Binding KeepHeight, Mode=TwoWay}" Content="{Binding KeepHeightText}" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
-          <c:Section Title="Looking around">
+          <c:Section Title="{Tr 'Looking around'}">
             <StackPanel>
-              <c:PropertyRow Label="Mouse speed" IsChanged="{Binding MouseSpeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="mouse"><c:NumberField Text="{Binding MouseSpeed, Mode=TwoWay}" Slider="{Binding MouseSpeedSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
-              <c:PropertyRow Label="Up and down swapped" IsChanged="{Binding SwapUpDown}" ResetCommand="{Binding ResetCommand}" ResetParameter="swap"><CheckBox x:Name="SwapCheck" IsChecked="{Binding SwapUpDown, Mode=TwoWay}" ToolTip.Tip="Moving the mouse up looks down" /></c:PropertyRow>
-              <c:PropertyRow Label="Field of view" IsChanged="{Binding FieldChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="field"><c:NumberField x:Name="FieldField" Text="{Binding Field, Mode=TwoWay}" Slider="{Binding FieldSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="From the top of the picture to the bottom: more shows more and makes things look smaller" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Mouse speed'}" IsChanged="{Binding MouseSpeedChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="mouse"><c:NumberField Text="{Binding MouseSpeed, Mode=TwoWay}" Slider="{Binding MouseSpeedSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Up and down swapped'}" IsChanged="{Binding SwapUpDown}" ResetCommand="{Binding ResetCommand}" ResetParameter="swap"><CheckBox x:Name="SwapCheck" IsChecked="{Binding SwapUpDown, Mode=TwoWay}" ToolTip.Tip="{Tr 'Moving the mouse up looks down'}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Field of view'}" IsChanged="{Binding FieldChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="field"><c:NumberField x:Name="FieldField" Text="{Binding Field, Mode=TwoWay}" Slider="{Binding FieldSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'From the top of the picture to the bottom: more shows more and makes things look smaller'}" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
         </StackPanel>
@@ -116,8 +123,8 @@
         <StackPanel>
           <c:Section Title="Version">
             <StackPanel>
-              <c:PropertyRow Label="This one"><TextBlock Classes="strong" Text="{Binding ThisVersion}" VerticalAlignment="Center" /></c:PropertyRow>
-              <c:PropertyRow Label="Newest">
+              <c:PropertyRow Label="{Tr 'This one'}"><TextBlock Classes="strong" Text="{Binding ThisVersion}" VerticalAlignment="Center" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Newest'}">
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                   <TextBlock x:Name="NewestText" Classes="muted" Classes.good="{Binding IsGood}" Text="{Binding StateText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                   <Button x:Name="LookButton" Grid.Column="1" Content="{Binding ActionText}" Command="{Binding LookCommand}" />
@@ -125,11 +132,11 @@
               </c:PropertyRow>
             </StackPanel>
           </c:Section>
-          <c:Section Title="New versions">
+          <c:Section Title="{Tr 'New versions'}">
             <StackPanel>
-              <c:PropertyRow Label="When there is one" IsChanged="{Binding WishChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="wish"><ComboBox x:Name="WishBox" ItemsSource="{x:Static vm:UpdatesViewModel.Wishes}" SelectedIndex="{Binding WishIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
-              <c:PropertyRow Label="Test versions too" IsChanged="{Binding TestVersions}" ResetCommand="{Binding ResetCommand}" ResetParameter="tests"><CheckBox x:Name="TestsCheck" IsChecked="{Binding TestVersions, Mode=TwoWay}" Content="newer, less tried out" /></c:PropertyRow>
-              <c:PropertyRow Label=""><TextBlock Classes="muted" Text="The program only asks GitHub for the list of versions." VerticalAlignment="Center" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'When there is one'}" IsChanged="{Binding WishChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="wish"><ComboBox x:Name="WishBox" ItemsSource="{x:Static vm:UpdatesViewModel.Wishes}" SelectedIndex="{Binding WishIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Test versions too'}" IsChanged="{Binding TestVersions}" ResetCommand="{Binding ResetCommand}" ResetParameter="tests"><CheckBox x:Name="TestsCheck" IsChecked="{Binding TestVersions, Mode=TwoWay}" Content="{Tr 'newer, less tried out'}" /></c:PropertyRow>
+              <c:PropertyRow Label=""><TextBlock Classes="muted" Text="{Tr 'The program only asks GitHub for the list of versions.'}" VerticalAlignment="Center" /></c:PropertyRow>
             </StackPanel>
           </c:Section>
           <c:Section Title="{Binding NewsTitle}" IsVisible="{Binding HasNews}"><v:NewsList Margin="20,6,20,10" /></c:Section>
@@ -138,11 +145,11 @@
 
       <DockPanel IsVisible="{Binding IsKeys}">
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" ColumnSpacing="6" Margin="10,7">
-          <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search a command or a key" />
-          <Button x:Name="ResetKeys" Grid.Column="1" Content="Reset all" Command="{Binding ResetKeysCommand}" IsEnabled="{Binding AnyKeyChanged}" />
+          <TextBox x:Name="SearchBox" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="{Tr 'Search a command or a key'}" />
+          <Button x:Name="ResetKeys" Grid.Column="1" Content="{Tr 'Reset all'}" Command="{Binding ResetKeysCommand}" IsEnabled="{Binding AnyKeyChanged}" />
         </Grid>
         <Panel>
-          <TextBlock Classes="muted" Text="Nothing found" Margin="12,8" IsVisible="{Binding NothingFound}" />
+          <TextBlock Classes="muted" Text="{Tr 'Nothing found'}" Margin="12,8" IsVisible="{Binding NothingFound}" />
           <ScrollViewer>
             <ItemsControl ItemsSource="{Binding KeyGroups}">
               <ItemsControl.ItemTemplate>

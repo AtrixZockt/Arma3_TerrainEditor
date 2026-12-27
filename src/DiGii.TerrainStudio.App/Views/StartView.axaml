@@ -15,12 +15,12 @@
     <Border DockPanel.Dock="Bottom" Classes="status">
       <DockPanel>
         <TextBlock DockPanel.Dock="Right" Text="{Binding Start.Version}" VerticalAlignment="Center" />
-        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ToolTip.Tip="The game's unpacked files: models and textures are read from here">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" ToolTip.Tip="{Tr 'The game\'s unpacked files: models and textures are read from here'}">
           <Panel VerticalAlignment="Center">
             <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioGoodBrush}" IsVisible="{Binding Start.DriveFound}" />
             <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioWarnBrush}" IsVisible="{Binding !Start.DriveFound}" />
           </Panel>
-          <TextBlock Text="Project drive" FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" />
+          <TextBlock Text="{Tr 'Project drive'}" FontWeight="SemiBold" Foreground="{DynamicResource StudioTextBrush}" />
           <TextBlock Text="{Binding Start.DriveText}" />
         </StackPanel>
       </DockPanel>
@@ -29,41 +29,41 @@
     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="3" Margin="3,0,3,3">
       <DockPanel Background="{DynamicResource StudioPanelBrush}">
         <DockPanel DockPanel.Dock="Top" Height="52" Margin="14,0">
-          <TextBlock DockPanel.Dock="Left" Text="Terrains" FontSize="18" LineHeight="24" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" VerticalAlignment="Center" Margin="0,0,20,0" />
+          <TextBlock DockPanel.Dock="Left" Text="{Tr 'Terrains'}" FontSize="18" LineHeight="24" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" VerticalAlignment="Center" Margin="0,0,20,0" />
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-            <Button Classes="big" Content="Back to the open terrain" Command="{Binding BackToTerrainCommand}" IsVisible="{Binding CanGoBack}" />
-            <Button Classes="big" Content="Import from Terrain Builder…" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="A .tv4p project. It is only read, never changed." />
-            <Button Classes="big" Content="Open…" Command="{Binding OpenCommand}" />
+            <Button Classes="big" Content="{Tr 'Back to the open terrain'}" Command="{Binding BackToTerrainCommand}" IsVisible="{Binding CanGoBack}" />
+            <Button Classes="big" Content="{Tr 'Import from Terrain Builder…'}" Command="{Binding ImportTerrainBuilderCommand}" ToolTip.Tip="{Tr 'A .tv4p project. It is only read, never changed.'}" />
+            <Button Classes="big" Content="{Tr 'Open…'}" Command="{Binding OpenCommand}" />
             <Button Classes="big primary" Command="{Binding NewTerrainCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="12" Stroke="1.8" Data="{x:Static c:Icons.Plus}" /><TextBlock Text="New terrain" VerticalAlignment="Center" /></StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="12" Stroke="1.8" Data="{x:Static c:Icons.Plus}" /><TextBlock Text="{Tr 'New terrain'}" VerticalAlignment="Center" /></StackPanel>
             </Button>
           </StackPanel>
-          <TextBox Classes="search" Width="240" HorizontalAlignment="Left" Text="{Binding Start.Search}" PlaceholderText="Search" />
+          <TextBox Classes="search" Width="240" HorizontalAlignment="Left" Text="{Binding Start.Search}" PlaceholderText="{Tr 'Search'}" />
         </DockPanel>
 
         <Border DockPanel.Dock="Top" Height="24" Background="{DynamicResource StudioHeaderBrush}" BorderBrush="#232323" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="52,*,90,100,24,170,120" ColumnSpacing="10" Margin="8,0,14,0">
-            <TextBlock Grid.Column="1" Classes="column" Text="Name" />
-            <TextBlock Grid.Column="2" Classes="column" Text="Size" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="3" Classes="column" Text="Objects" HorizontalAlignment="Right" />
-            <TextBlock Grid.Column="5" Classes="column" Text="Kind" />
-            <TextBlock Grid.Column="6" Classes="column" Text="Opened" />
+            <TextBlock Grid.Column="1" Classes="column" Text="{Tr 'Name'}" />
+            <TextBlock Grid.Column="2" Classes="column" Text="{Tr 'Size'}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="3" Classes="column" Text="{Tr 'Objects'}" HorizontalAlignment="Right" />
+            <TextBlock Grid.Column="5" Classes="column" Text="{Tr 'Kind'}" />
+            <TextBlock Grid.Column="6" Classes="column" Text="{Tr 'Opened'}" />
           </Grid>
         </Border>
 
-        <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="Drop a .dtsproj, .wrp or .tv4p anywhere in this window to open it." Margin="14,12" />
+        <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="{Tr 'Drop a .dtsproj, .wrp or .tv4p anywhere in this window to open it.'}" Margin="14,12" />
 
         <Panel>
-          <TextBlock Classes="muted" Text="Terrains you open or make are listed here." IsVisible="{Binding !Start.HasRecent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <TextBlock Classes="muted" Text="{Tr 'Terrains you open or make are listed here.'}" IsVisible="{Binding !Start.HasRecent}" HorizontalAlignment="Center" VerticalAlignment="Center" />
           <ListBox x:Name="Terrains" Classes="terrains" ItemsSource="{Binding Start.Shown}" SelectedItem="{Binding Start.Selected, Mode=TwoWay}" IsVisible="{Binding Start.HasRecent}" DoubleTapped="OnOpenRow" KeyDown="OnListKey">
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="vm:RecentItem">
                 <Border Height="58" BorderBrush="#292929" BorderThickness="0,0,0,1" Background="Transparent">
                   <Border.ContextMenu>
                     <ContextMenu>
-                      <MenuItem Header="Open" Click="OnOpenRow" />
-                      <MenuItem Header="Show folder" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ShowFolderCommand}" />
-                      <MenuItem Header="Take off this list" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ForgetCommand}" />
+                      <MenuItem Header="{Tr 'Open'}" Click="OnOpenRow" />
+                      <MenuItem Header="{Tr 'Show folder'}" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ShowFolderCommand}" />
+                      <MenuItem Header="{Tr 'Take off this list'}" Command="{Binding $parent[ListBox].((vm:MainWindowViewModel)DataContext).Start.ForgetCommand}" />
                     </ContextMenu>
                   </Border.ContextMenu>
                   <Grid ColumnDefinitions="52,*,90,100,24,170,120" ColumnSpacing="10" Margin="8,0,14,0">
@@ -92,8 +92,8 @@
             <c:MapPreview Width="420" Height="420" Source="{Binding Start.Selected.Map}" Meters="{Binding Start.Selected.Meters}" ShowScale="True" />
             <DockPanel Margin="14,12,14,8">
               <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                <Button Classes="big" Content="Show folder" Command="{Binding Start.ShowFolderCommand}" />
-                <Button Classes="big primary" Padding="22,0" Content="Open" Command="{Binding Start.OpenRecentCommand}" />
+                <Button Classes="big" Content="{Tr 'Show folder'}" Command="{Binding Start.ShowFolderCommand}" />
+                <Button Classes="big primary" Padding="22,0" Content="{Tr 'Open'}" Command="{Binding Start.OpenRecentCommand}" />
               </StackPanel>
               <TextBlock Text="{Binding Start.Selected.Name}" FontSize="15" LineHeight="20" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             </DockPanel>

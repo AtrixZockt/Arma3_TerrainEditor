@@ -85,8 +85,8 @@ public sealed partial class EditorSession
     public (Vector3 Origin, Vector3 Direction)? CursorRay { get; set; }
 
     /// <summary>The move step as the tool options show it: free, or a step in metres (Ctrl does the other while dragging).</summary>
-    public static IReadOnlyList<string> MoveChoices { get; } = ["Free", .. MoveSteps.Select(m => $"{m:0.##} m")];
-    public static IReadOnlyList<string> TurnChoices { get; } = ["Free", .. RotationSteps.Select(r => $"{r:0.#}°")];
+    public static IReadOnlyList<string> MoveChoices { get; } = [Tr("Free"), .. MoveSteps.Select(m => $"{m:0.##} m")];
+    public static IReadOnlyList<string> TurnChoices { get; } = [Tr("Free"), .. RotationSteps.Select(r => $"{r:0.#}°")];
 
     public int MoveChoice
     {
@@ -166,8 +166,8 @@ public sealed partial class EditorSession
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
     public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
 
-    public string UndoText => History?.UndoName is { } u ? "Undo " + u : "Undo";
-    public string RedoText => History?.RedoName is { } r ? "Redo " + r : "Redo";
+    public string UndoText => History?.UndoName is { } u ? Tr("Undo ") + u : Tr("Undo");
+    public string RedoText => History?.RedoName is { } r ? Tr("Redo ") + r : Tr("Redo");
     public string UndoTip => $"{UndoText} ({Keys.Text(StudioKey.Undo)})";
     public string RedoTip => $"{RedoText} ({Keys.Text(StudioKey.Redo)})";
     public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
@@ -352,12 +352,12 @@ public sealed partial class EditorSession
 
     public void Undo()
     {
-        if (History?.Undo() == true) Info("Undone: " + (History.RedoName ?? ""));
+        if (History?.Undo() == true) Info(Tr("Undone: ") + (History.RedoName ?? ""));
     }
 
     public void Redo()
     {
-        if (History?.Redo() == true) Info("Redone: " + (History.UndoName ?? ""));
+        if (History?.Redo() == true) Info(Tr("Redone: ") + (History.UndoName ?? ""));
     }
 
     /// <summary>Records transforms that are already in the world (the end of a drag).</summary>
@@ -380,21 +380,21 @@ public sealed partial class EditorSession
     }
 
     /// <summary>Stands the selected objects upright again (pitch and roll 0).</summary>
-    public void StandUpright() => EditEach("Stand {0} upright", (m, c, _) =>
+    public void StandUpright() => EditEach(Tr("Stand {0} upright"), (m, c, _) =>
     {
         var a = ObjectRotation.Angles(m);
         return Placement.WithRotation(m, c, a.Heading, 0, 0, a.Scale);
     });
 
     /// <summary>Tilts the selected objects with the ground under them.</summary>
-    public void TiltWithGround() => EditEach("Tilt {0} with the ground", (m, c, w) => Placement.TiltWithGround(m, c, w.Heights));
+    public void TiltWithGround() => EditEach(Tr("Tilt {0} with the ground"), (m, c, w) => Placement.TiltWithGround(m, c, w.Heights));
 
     private void EditEach(string name, Func<Matrix4x4, Vector3, TerrainWorld, Matrix4x4> edit)
     {
         if (Terrain is not { } t) return;
         var objects = EditableSelection();
         if (objects.Length == 0) return;
-        SetTransforms(string.Format(name, objects.Length == 1 ? "object" : $"{objects.Length:N0} objects"), objects,
+        SetTransforms(string.Format(name, objects.Length == 1 ? Tr("object") : Tr($"{objects.Length:N0} objects")), objects,
             objects.Select(k => edit(t.World.Objects[k].Transform, CenterOf(k), t.World)).ToArray());
     }
 
@@ -406,7 +406,7 @@ public sealed partial class EditorSession
         var objects = EditableSelection();
         if (History is null || objects.Length == 0)
         {
-            if (selection.Count > 0) Warn("The selected objects are in a locked layer.");
+            if (selection.Count > 0) Warn(Tr("The selected objects are in a locked layer."));
             return;
         }
         History.Do(new DeleteObjects(objects));
@@ -426,7 +426,7 @@ public sealed partial class EditorSession
             var o = t.World.Objects[k];
             return new WorldObject(t.World.NewObjectId(), o.ModelIndex, o.Transform, o.Layer);
         }).ToArray();
-        var edit = new AddObjects(copies.Length == 1 ? "Duplicate object" : $"Duplicate {copies.Length:N0} objects", copies);
+        var edit = new AddObjects(copies.Length == 1 ? Tr("Duplicate object") : Tr($"Duplicate {copies.Length:N0} objects"), copies);
         if (record)
         {
             History!.Do(edit);
@@ -470,7 +470,7 @@ public sealed partial class EditorSession
             }).ToList();
             clipboardCentre = centre with { Y = under(centre) };
         });
-        Info(clipboard.Count == 1 ? "Copied 1 object" : $"Copied {clipboard.Count:N0} objects");
+        Info(clipboard.Count == 1 ? Tr("Copied 1 object") : Tr($"Copied {clipboard.Count:N0} objects"));
     }
 
     /// <summary>Of more objects than this the height over the ground is copied; looking under each could mean reading many models.</summary>
@@ -514,7 +514,7 @@ public sealed partial class EditorSession
             }).ToArray();
         });
         for (int i = 0; i < copies.Length; i++) copies[i].Id = world.NewObjectId();
-        var edit = new AddObjects(copies.Length == 1 ? "Paste object" : $"Paste {copies.Length:N0} objects", copies);
+        var edit = new AddObjects(copies.Length == 1 ? Tr("Paste object") : Tr($"Paste {copies.Length:N0} objects"), copies);
         History.Do(edit);
         Select(Enumerable.Range(edit.First, edit.Count));
     }
@@ -574,8 +574,8 @@ public sealed partial class EditorSession
     public void AddFolder(string name)
     {
         if (Terrain is not { } t || History is null) return;
-        if (LayerFolders.Of(t.World.Layers).Concat(t.World.Folders).Contains(name, StringComparer.OrdinalIgnoreCase)) { Warn($"There is already a folder {name}."); return; }
-        History.Do(new PutInFolder([], name, $"New folder {name}"));
+        if (LayerFolders.Of(t.World.Layers).Concat(t.World.Folders).Contains(name, StringComparer.OrdinalIgnoreCase)) { Warn(Tr($"There is already a folder {name}.")); return; }
+        History.Do(new PutInFolder([], name, Tr($"New folder {name}")));
     }
 
     /// <summary>Gives a folder another name; an empty name removes it. Its layers stay either way.</summary>
@@ -583,7 +583,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || History is null || folder == name) return;
         var now = LayerFolders.Of(t.World.Layers, t.World.Folders);
-        History.Do(new PutInFolder([.. t.World.Layers.Where((_, l) => now[l] == folder)], name, name.Length == 0 ? $"Remove folder {folder}" : $"Rename folder {folder}", folder));
+        History.Do(new PutInFolder([.. t.World.Layers.Where((_, l) => now[l] == folder)], name, name.Length == 0 ? Tr($"Remove folder {folder}") : Tr($"Rename folder {folder}"), folder));
     }
 
     /// <summary>Puts layers into a folder of the hierarchy; "" takes them out.</summary>
@@ -593,8 +593,8 @@ public sealed partial class EditorSession
         folder = folder.Trim();
         var now = LayerFolders.Of(t.World.Layers, t.World.Folders);
         if (layers.All(l => now[l] == folder)) return;
-        string what = layers.Count == 1 ? "layer " + t.World.Layers[layers[0]].Name : $"{layers.Count} layers";
-        History.Do(new PutInFolder(layers.Select(l => t.World.Layers[l]).ToArray(), folder, folder.Length == 0 ? $"Take {what} out of the folder" : $"Put {what} into {folder}"));
+        string what = layers.Count == 1 ? Tr("layer ") + t.World.Layers[layers[0]].Name : Tr($"{layers.Count} layers");
+        History.Do(new PutInFolder(layers.Select(l => t.World.Layers[l]).ToArray(), folder, folder.Length == 0 ? Tr($"Take {what} out of the folder") : Tr($"Put {what} into {folder}")));
     }
 
     /// <summary>Makes a layer of its own for each kind of object in a layer: trees, bushes, rocks and so on.</summary>
@@ -603,7 +603,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t || History is null || (uint)layer >= (uint)t.World.Layers.Count) return;
         var world = t.World;
         var from = world.Layers[layer];
-        if (from.Locked) { Warn($"The layer {from.Name} is locked."); return; }
+        if (from.Locked) { Warn(Tr($"The layer {from.Name} is locked.")); return; }
         var kinds = new SortedDictionary<ObjectCategory, List<int>>();
         for (int k = 0; k < world.Objects.Count; k++)
         {
@@ -613,14 +613,14 @@ public sealed partial class EditorSession
             if (!kinds.TryGetValue(kind, out var list)) kinds[kind] = list = [];
             list.Add(k);
         }
-        if (kinds.Count < 2) { Warn($"The layer {from.Name} holds a single kind of object."); return; }
+        if (kinds.Count < 2) { Warn(Tr($"The layer {from.Name} holds a single kind of object.")); return; }
         bool plain = from.Name == ObjectLayer.DefaultName;
         var parts = kinds.Select(k => (new ObjectLayer(UniqueLayerName(plain ? HierarchyViewModel.CategoryName(k.Key) : $"{from.Name}_{HierarchyViewModel.CategoryName(k.Key).ToLowerInvariant().Replace(' ', '_')}"))
             { Visible = from.Visible, Folder = from.Folder, Priority = from.Priority }, k.Value.ToArray())).ToList();
         bool target = activeLayer is null ? layer == 0 : activeLayer == from;
         History.Do(new SplitLayer(world, layer, parts));
         if (target && !world.Layers.Contains(from)) ActiveLayer = world.Layers.IndexOf((parts.Find(p => world.Models[world.Objects[p.Item2[0]].ModelIndex].Category == ObjectCategory.Building) is { Item1: not null } b ? b : parts[0]).Item1);
-        Info($"Split {from.Name} into {parts.Count} layers");
+        Info(Tr($"Split {from.Name} into {parts.Count} layers"));
     }
 
     /// <summary>Puts everything of a layer into another one; the empty layer goes.</summary>
@@ -628,12 +628,12 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || History is null || layer == into || (uint)layer >= (uint)t.World.Layers.Count || (uint)into >= (uint)t.World.Layers.Count) return;
         var (from, to) = (t.World.Layers[layer], t.World.Layers[into]);
-        if (from.Locked || to.Locked) { Warn($"The layer {(from.Locked ? from : to).Name} is locked."); return; }
+        if (from.Locked || to.Locked) { Warn(Tr($"The layer {(from.Locked ? from : to).Name} is locked.")); return; }
         bool target = ActiveLayer == layer;
         FinishPending();
         History.Do(new MergeLayer(t.World, layer, into));
         if (target) ActiveLayer = t.World.Layers.IndexOf(to);
-        Info($"Merged {from.Name} into {to.Name}");
+        Info(Tr($"Merged {from.Name} into {to.Name}"));
     }
 
     public string UniqueLayerName(string name)
@@ -668,7 +668,7 @@ public sealed partial class EditorSession
     public void DeleteLayer(int layer)
     {
         if (Terrain is not { } t || History is null || (uint)layer >= (uint)t.World.Layers.Count) return;
-        if (t.World.Layers.Count < 2) { Warn("A terrain keeps at least one layer."); return; }
+        if (t.World.Layers.Count < 2) { Warn(Tr("A terrain keeps at least one layer.")); return; }
         History.Do(new DeleteLayer(t.World, layer));
     }
 
