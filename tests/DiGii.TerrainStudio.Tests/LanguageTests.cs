@@ -231,4 +231,16 @@ public class GermanTests
         Assert.Equal("Dein erstes Terrain", Guide.Load(Texts.Language).Find("first-terrain")!.Title);
         return Task.CompletedTask;
     });
+
+    [Fact(Skip = "The tests run in English.", SkipWhen = nameof(English))]
+    public Task Panels_are_found_by_their_id_not_their_title() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var session = new SnappingTests.Yard(t).Open();
+        var asked = new List<string>();
+        session.PanelWanted += asked.Add;
+        session.StartFinding();
+        Assert.Equal("Find", Assert.Single(asked));
+        return Task.CompletedTask;
+    });
 }

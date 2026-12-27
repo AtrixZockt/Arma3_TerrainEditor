@@ -115,7 +115,7 @@ public sealed partial class EditorSession
         if (Terrain is null) return;
         Tool = EditTool.Select;
         IsFinding = true;
-        PanelWanted?.Invoke(Tr("Find"));
+        PanelWanted?.Invoke("Find");
         FindWanted?.Invoke();
     }
 
