@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -11,12 +13,31 @@ using DiGii.TerrainStudio.Formats.Images;
 using DiGii.TerrainStudio.Formats.Project;
 using Xunit;
 
+[assembly: AssemblyFixture(typeof(DiGii.TerrainStudio.Tests.AppBeforeTests))]
+
 namespace DiGii.TerrainStudio.Tests;
+
+/// <summary>
+/// Starts the app before the first test. Avalonia belongs to the thread that touches it first, and tests run side by side: one without
+/// windows could otherwise make its own thread the one of the app, or of the icons, and those with windows would fail.
+/// </summary>
+public sealed class AppBeforeTests : IAsyncLifetime
+{
+    public async ValueTask InitializeAsync() => await HeadlessUi.Run(() =>
+    {
+        const BindingFlags all = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        foreach (var type in typeof(App.App).Assembly.GetTypes())
+            if (!type.ContainsGenericParameters && type.GetFields(all).Any(f => typeof(AvaloniaObject).IsAssignableFrom(f.FieldType)))
+                RuntimeHelpers.RunClassConstructor(type.TypeHandle);
+    });
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+}
 
 /// <summary>The editor app without a screen: Skia drawing, input simulated. One per test run.</summary>
 public static class HeadlessUi
 {
-    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessUi)));
+    private static readonly Lazy<HeadlessUnitTestSession> Session = new(() => HeadlessUnitTestSession.StartNew(typeof(HeadlessUi), AvaloniaTestIsolationLevel.PerAssembly));
 
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App.App>()
