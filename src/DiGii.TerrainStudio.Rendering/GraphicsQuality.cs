@@ -1,6 +1,6 @@
 namespace DiGii.TerrainStudio.Rendering;
 
-/// <summary>What the 3D view trades for speed. The presets were measured on Meravos, see docs/DESIGN.md.</summary>
+/// <summary>What the 3D view trades for speed. The presets were measured on a 10 km terrain.</summary>
 public sealed record GraphicsQuality
 {
     /// <summary>How far the ground keeps its finest mesh, in widths of a chunk (64 height cells); each doubling halves the mesh.</summary>

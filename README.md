@@ -11,7 +11,7 @@ real model, and as a map. You shape the ground on layers, paint surfaces and the
 forest, set walls, fences and power lines along a line, place prefabs and Eden compositions, and set place names. The Build panel
 packs the terrain with pboProject or HEMTT and starts Arma 3 on it. It needs neither Terrain Builder nor GameRealisticMap.
 
-**Status:** version 0.9, the first for others to try. See [docs/DESIGN.md](docs/DESIGN.md) for the research, decisions and roadmap.
+**Status:** version 0.9, the first for others to try.
 
 ## Installing
 
@@ -93,6 +93,11 @@ dts used <file.wrp|.dtsproj|.tv4p> [--unpack folder [--whole]] [--pdrive P:\]
                                                 the mods and DLCs a terrain uses and what its config.cpp has to require;
                                                 --unpack puts the files that are missing on the project drive into a folder
 ```
+
+## Use of AI
+
+I used AI tools while making this program: for research, for writing some of the code, and for help with testing and the design of the windows.
+If something looks wrong, please [report it](../../issues/new/choose).
 
 ## Licence
 

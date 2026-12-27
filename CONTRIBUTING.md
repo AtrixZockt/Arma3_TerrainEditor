@@ -12,7 +12,6 @@ dotnet test --solution DiGii.TerrainStudio.slnx -c Release
 ```
 
 Tests that need the game's files on a project drive skip themselves without them.
-[docs/DESIGN.md](docs/DESIGN.md) says how the program is built and why.
 
 ## The manual
 
