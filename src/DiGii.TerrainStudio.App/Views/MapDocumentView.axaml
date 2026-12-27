@@ -35,6 +35,7 @@
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Names, Mode=TwoWay}" ToolTip.Tip="{Tr 'Place names. With their tool (8) they are always shown.'}"><c:Glyph Data="{x:Static c:Icons.Name}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Map.Grid, Mode=TwoWay}" ToolTip.Tip="{Tr 'Grid'}"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+          <ToggleButton x:Name="FullScreenButton" Classes="icon" IsChecked="{Binding Session.FullScreen, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[FullScreen], StringFormat={Tr 'Full screen, without the panels ({0})'}}"><c:Glyph Data="{x:Static c:Icons.FullScreen}" /></ToggleButton>
         </StackPanel>
       </Grid>
     </Border>

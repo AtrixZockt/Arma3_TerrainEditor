@@ -348,7 +348,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     private static readonly (string Title, (StudioKey, string)[] Keys)[] Commands =
     [
         (Tr("Flying"), [(StudioKey.Forward, Tr("Forward")), (StudioKey.Back, Tr("Back")), (StudioKey.Left, Tr("Left")), (StudioKey.Right, Tr("Right")), (StudioKey.Up, Tr("Up")), (StudioKey.Down, Tr("Down")), (StudioKey.Faster, Tr("Faster"))]),
-        (Tr("Views"), [(StudioKey.SwitchView, Tr("Scene or map")), (StudioKey.Focus, Tr("Go to the selection")), (StudioKey.Whole, Tr("Whole terrain"))]),
+        (Tr("Views"), [(StudioKey.SwitchView, Tr("Scene or map")), (StudioKey.Focus, Tr("Go to the selection")), (StudioKey.Whole, Tr("Whole terrain")), (StudioKey.FullScreen, Tr("Full screen"))]),
         (Tr("Modes"), [(StudioKey.Terrain, Tr("Terrain||mode")), (StudioKey.Ground, Tr("Ground")), (StudioKey.Roads, Tr("Roads"))]),
         (Tr("Tools"), [(StudioKey.Tool1, Tr("Select")), (StudioKey.Tool2, Tr("Move")), (StudioKey.Tool3, Tr("Rotate")), (StudioKey.Tool4, Tr("Scale")), (StudioKey.Tool5, Tr("Brush")), (StudioKey.Tool6, Tr("Zones")), (StudioKey.Tool7, Tr("Lines")), (StudioKey.Tool8, Tr("Place names")), (StudioKey.Tool9, Tr("Measure"))]),
         (Tr("Snapping"), [(StudioKey.VerticalMode, Tr("Vertical mode")), (StudioKey.SurfaceSnapping, Tr("Surface snapping"))]),

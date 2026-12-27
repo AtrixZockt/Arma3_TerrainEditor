@@ -1011,6 +1011,7 @@ public sealed partial class TerrainViewport : Control
             else if (Session.IsNames) Session.NamesEscape();
             else if (Session.IsMeasure) { Session.MeasureEscape(); if (Session.IsMeasure) UpdateMeasureHot(Session, lastPointer); }
             else if (Session.IsBrush) Session.Tool = EditTool.Select;
+            else if (Session.FullScreen && !Session.HasSelection) Session.FullScreen = false;
             else Session.ClearSelection();
             e.Handled = true;
             return;

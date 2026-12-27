@@ -41,6 +41,8 @@
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsSculpt}" IsChecked="{Binding Sculpt.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads around the brush'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsGround}" IsChecked="{Binding Ground.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads around the brush'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" ToolTip.Tip="{Tr 'Grid'}"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+          <Border Classes="vsep" Margin="4,0" />
+          <ToggleButton x:Name="FullScreenButton" Classes="icon" IsChecked="{Binding Session.FullScreen, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[FullScreen], StringFormat={Tr 'Full screen, without the panels ({0})'}}"><c:Glyph Data="{x:Static c:Icons.FullScreen}" /></ToggleButton>
         </StackPanel>
       </Grid>
     </Border>

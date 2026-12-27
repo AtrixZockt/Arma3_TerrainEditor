@@ -122,6 +122,10 @@ public sealed partial class EditorSession : ObservableObject
 
     [ObservableProperty] private bool showSatellite = true;
     [ObservableProperty] private bool showGrid;
+
+    /// <summary>The scene or the map fills the screen, without the panels.</summary>
+    [ObservableProperty] private bool fullScreen;
+
     [ObservableProperty] private bool showObjects = true;
     [ObservableProperty] private bool showWater = true;
     [ObservableProperty] private bool showModels = true;

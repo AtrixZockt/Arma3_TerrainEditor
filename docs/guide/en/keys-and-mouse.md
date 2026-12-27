@@ -31,6 +31,7 @@ The keys go by their place on the keyboard. This page has those of an American k
 | Wheel | towards the cursor or back |
 | <kbd>F</kbd> | go to the selection |
 | <kbd>Home</kbd> | the whole terrain |
+| <kbd>F11</kbd> | full screen, and back |
 
 ## Objects
 

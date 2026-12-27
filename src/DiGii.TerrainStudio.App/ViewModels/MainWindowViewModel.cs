@@ -46,6 +46,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         session.AreaOutlineChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
         session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
+        Factory.PanelsNeeded += () => session.FullScreen = false;
         session.BeforeReplacingTerrain = ConfirmDiscardAsync;
         Start = new StartViewModel(session, dialogs);
         Start.NewTerrain.Created += () => StartRequested = false;
@@ -56,8 +57,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 if (e.PropertyName == nameof(EditorSession.IsLoading) && session.IsLoading) StartRequested = false;
                 OnPropertyChanged(nameof(ShowStart));
                 OnPropertyChanged(nameof(ShowEditor));
+                OnPropertyChanged(nameof(ShowBars));
                 OnPropertyChanged(nameof(CanGoBack));
                 if (ShowEditor && windowsWait is { } wait) UseLayout(wait);
+                if (ShowStart) session.FullScreen = false;
                 SaveCommand.NotifyCanExecuteChanged();
                 SaveAsCommand.NotifyCanExecuteChanged();
                 CloseTerrainCommand.NotifyCanExecuteChanged();
@@ -80,6 +83,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
                 GenerateHeightsCommand.NotifyCanExecuteChanged();
                 ExportHeightsCommand.NotifyCanExecuteChanged();
                 foreach (var c in new IRelayCommand[] { SwitchGroundCommand, GroundModeCommand, SwitchRoadsCommand, RoadsModeCommand, RoadToolCommand, AddSurfaceCommand, SatelliteCommand, CropCommand, ExportSatelliteCommand, ImportMaskCommand, ExportMaskCommand, PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
+            }
+            if (e.PropertyName == nameof(EditorSession.FullScreen))
+            {
+                FillScreen(session.FullScreen);
+                OnPropertyChanged(nameof(ShowBars));
+                OnPropertyChanged(nameof(Hints));
             }
             if (e.PropertyName == nameof(EditorSession.IsBuilding))
                 foreach (var c in new IRelayCommand[] { PackCommand, PlayCommand, OnlyStartCommand, TerrainSettingsCommand }) c.NotifyCanExecuteChanged();
@@ -239,11 +248,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     /// <summary>The start page was asked for (File › Terrains) while a terrain is open.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowStart), nameof(ShowEditor), nameof(CanGoBack))]
+    [NotifyPropertyChangedFor(nameof(ShowStart), nameof(ShowEditor), nameof(ShowBars), nameof(CanGoBack))]
     private bool startRequested;
 
     public bool ShowStart => StartRequested || (Session.Terrain is null && !Session.IsLoading);
     public bool ShowEditor => !ShowStart;
+
+    /// <summary>What lies above and beside the scene, which goes in full screen.</summary>
+    public bool ShowBars => ShowEditor && !Session.FullScreen;
 
     /// <summary>The start page was opened over a terrain, which is still there to go back to.</summary>
     public bool CanGoBack => ShowStart && Session.Terrain is not null;
@@ -559,7 +571,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] PlaceHints => [new(Tr("Release"), Tr("place it")), new(Tr("Ctrl"), Session.StandOnGround ? Tr("at sea level: exactly as it was built") : Tr("at terrain level: follows the slope")), new("Shift", Tr("no snapping")), new("Esc", Tr("cancel"))];
 
     /// <summary>What the mouse and the keys do with the tool in use, or with what is being dragged into the scene.</summary>
-    public IReadOnlyList<Hint> Hints => Session.IsPlacing ? PlaceHints : ForView(Session.Tool switch
+    public IReadOnlyList<Hint> Hints => Session.FullScreen ? [.. ToolHints, new(Session.Keys.Text(StudioKey.FullScreen), Tr("leave full screen"))] : ToolHints;
+
+    private Hint[] ToolHints => Session.IsPlacing ? PlaceHints : ForView(Session.Tool switch
     {
         EditTool.Move => MoveHints,
         EditTool.Rotate => RotateHints,
@@ -613,14 +627,39 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public string LayoutName => Session.Settings.LayoutName;
     public string LayoutText => LayoutName.Length > 0 ? LayoutName : Tr("Default layout");
 
-    private void UseLayout(PanelLayout wanted)
+    private void UseLayout(PanelLayout wanted, bool bare = false)
     {
         windowsWait = null;
         Factory.Leave(Layout);
-        var fresh = Factory.CreateLayout(wanted);
+        var fresh = Factory.CreateLayout(wanted, bare);
         Factory.InitLayout(fresh);
         Layout = fresh;
         Factory.ShowPanelOf(Session.Tool);
+    }
+
+    private PanelLayout? beforeFull; // where the panels were, while only the scene or the map is shown
+
+    [RelayCommand]
+    private void FullScreen() => Session.FullScreen = !Session.FullScreen && ShowEditor;
+
+    /// <summary>Leaves only the scene and the map, one behind the other; afterwards everything comes back to its place. Panels in windows of their own stay.</summary>
+    private void FillScreen(bool fill)
+    {
+        if (fill == beforeFull is not null) return;
+        var view = Session.Shared.Used;
+        if (fill)
+        {
+            var now = Factory.Capture(Layout);
+            UseLayout(StudioDockFactory.OnlyViews(now, view), bare: true);
+            beforeFull = now;
+        }
+        else
+        {
+            var was = beforeFull!;
+            beforeFull = null;
+            UseLayout(was);
+        }
+        Session.Shared.ShowView(view); // with the keyboard
     }
 
     private void LayoutChanged(string name)
@@ -636,6 +675,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private void SwitchLayout(string name)
     {
+        Session.FullScreen = false;
         var saved = Session.Settings.Layouts.Find(l => l.Name == name);
         UseLayout(saved?.Layout ?? StudioDockFactory.Default);
         LayoutChanged(saved?.Name ?? "");
@@ -665,7 +705,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void SaveLayout(string name)
     {
-        var (all, made) = (Session.Settings.Layouts, new NamedLayout(name, Factory.Capture(Layout)));
+        var (all, made) = (Session.Settings.Layouts, new NamedLayout(name, beforeFull ?? Factory.Capture(Layout)));
         if (all.FindIndex(l => l.Name == name) is >= 0 and var i) all[i] = made;
         else all.Add(made);
         LayoutChanged(name);
@@ -685,7 +725,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public void KeepLayout()
     {
         if (windowsWait is not null) return; // never shown: as it was
-        Session.Settings.Layout = Factory.Capture(Layout);
+        Session.Settings.Layout = beforeFull ?? Factory.Capture(Layout);
         Session.Settings.Save();
     }
 }

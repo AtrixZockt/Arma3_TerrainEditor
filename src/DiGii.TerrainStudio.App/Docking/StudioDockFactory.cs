@@ -91,8 +91,10 @@ public sealed class StudioDockFactory : Factory
     /// Places the panels as a saved layout says. What it does not know (a panel of a newer version) goes beside the inspector, or
     /// below the scene; what is not a layout gives the default one.
     /// </summary>
-    public IRootDock CreateLayout(PanelLayout saved)
+    /// <param name="bare">Panels the layout does not name stay away, also those of tools.</param>
+    public IRootDock CreateLayout(PanelLayout saved, bool bare = false)
     {
+        this.bare = bare;
         if (!saved.Main.All().Any(n => n is { Kind: LayoutKind.Views, Id: "Documents" })) saved = Default;
         homes.Clear();
         before = null;
@@ -130,11 +132,23 @@ public sealed class StudioDockFactory : Factory
         {
             if (placed.Contains(p.Id!)) continue;
             if (views.Contains(p)) { if (DocksOf(main).OfType<DocumentDock>().FirstOrDefault() is { } d) InsertDockable(d, p, d.VisibleDockables!.Count); }
-            else if (!IsOfTool(p)) Place(p, UsualDock(p, main));
+            else if (!bare && !IsOfTool(p)) Place(p, UsualDock(p, main));
         }
-        foreach (var p in ToolPanels(session.Tool)) Show(p);
+        if (!bare) foreach (var p in ToolPanels(session.Tool)) Show(p);
         return root;
     }
+
+    private bool bare;
+
+    /// <summary>A panel is asked for that is away because only the scene or the map is shown.</summary>
+    public event Action? PanelsNeeded;
+
+    /// <summary>The scene and the map one behind the other and nothing beside them, but the windows of a layout.</summary>
+    internal static PanelLayout OnlyViews(PanelLayout of, ViewKind front) => new()
+    {
+        Main = new() { Kind = LayoutKind.Row, Id = "Main", Parts = [new() { Kind = LayoutKind.Views, Id = "Documents", Tabs = ["Scene", "Map"], Front = front.ToString() }] },
+        Windows = [.. of.Windows],
+    };
 
     /// <summary>Where a window that was saved goes now: the screen it was on may be gone.</summary>
     public Func<double, double, double, double, (double X, double Y)>? PlaceOnScreen { get; set; }
@@ -308,6 +322,7 @@ public sealed class StudioDockFactory : Factory
     public void ShowPanel(string id)
     {
         if (panels.FirstOrDefault(p => p.Id == id) is not { } panel) return;
+        if (bare && !IsPlaced(panel)) PanelsNeeded?.Invoke();
         Show(panel);
         SetActiveDockable(panel);
         if (panel.Owner is IDock dock) SetFocusedDockable(dock, panel);
@@ -327,6 +342,7 @@ public sealed class StudioDockFactory : Factory
     /// </summary>
     public void ShowPanelOf(EditTool tool)
     {
+        if (bare) return;
         var now = ToolPanels(tool).ToList();
         foreach (var p in now) Show(p);
 

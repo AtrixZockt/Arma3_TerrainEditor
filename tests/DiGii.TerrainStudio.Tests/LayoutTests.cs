@@ -1,4 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.VisualTree;
 using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Docking;
@@ -18,7 +21,7 @@ public class LayoutTests
     {
         public Desk(TempFolder t, AppSettings? settings = null)
         {
-            var yard = new SnappingTests.Yard(t);
+            var yard = Yard = new SnappingTests.Yard(t);
             if (settings is not null)
             {
                 Session = new EditorSession(settings);
@@ -36,6 +39,7 @@ public class LayoutTests
             HeadlessUi.Pump(20);
         }
 
+        public SnappingTests.Yard Yard { get; }
         public EditorSession Session { get; }
         public FakeDialogs Dialogs { get; } = new();
         public MainWindowViewModel Model { get; }
@@ -246,6 +250,108 @@ public class LayoutTests
         settings.Layout = new() { Main = new() { Kind = LayoutKind.Column } };
         d = new Desk(t2, settings);
         Assert.Equal("Inspector BuildSetup", d.Tabs("Right"));
+        d.Window.Close();
+    });
+
+    [Fact]
+    public Task Full_screen_leaves_only_the_view_and_brings_the_panels_back() => HeadlessUi.Run(async () =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        ((IDock)d.Panel("Left")).Proportion = 0.3;
+        d.Use(EditTool.Zone);
+        HeadlessUi.Pump(10);
+        double left = ((IDock)d.Panel("Left")).Proportion, usual = View().Bounds.Width;
+        var bar = d.Window.GetVisualDescendants().OfType<Control>().Single(c => c.Name == "TitleBar");
+        TerrainViewport View() => d.Window.GetVisualDescendants().OfType<TerrainViewport>().Single(v => v.IsEffectivelyVisible);
+        void Press(Key key, RawInputModifiers with = RawInputModifiers.None) { d.Window.KeyPress(key, with, PhysicalKey.None, null); HeadlessUi.Pump(20); }
+        void Back(string right = "Inspector Zone BuildSetup")
+        {
+            Assert.False(d.Session.FullScreen);
+            Assert.Equal(WindowState.Normal, d.Window.WindowState);
+            Assert.True(bar.IsVisible);
+            Assert.Equal(right, d.Tabs("Right"));
+            Assert.Equal(left, ((IDock)d.Panel("Left")).Proportion, 0.01);
+        }
+
+        Press(Key.F11);
+        Assert.Equal(WindowState.FullScreen, d.Window.WindowState);
+        Assert.False(bar.IsVisible);
+        Assert.False(d.Has("Inspector"));
+        Assert.True(View().Bounds.Width > usual + 300 && View().Bounds.Width >= d.Window.Bounds.Width - 4, $"{View().Bounds}");
+        Assert.DoesNotContain(d.Window.GetVisualDescendants().OfType<Dock.Avalonia.Controls.DocumentTabStrip>(), s => s.IsEffectivelyVisible);
+        Assert.Equal("F11", d.Model.Hints[^1].Key);
+        EditorWindowTests.Shot(d.Window, "full-screen.png");
+
+        // The other view and the tools work without the panels.
+        d.Model.SwitchViewCommand.Execute(null);
+        HeadlessUi.Pump(20);
+        Assert.True(View().IsMap);
+        d.Use(EditTool.Line);
+        d.Use(EditTool.Zone);
+        Assert.False(d.Has("Zone"));
+        EditorWindowTests.Shot(d.Window, "full-screen-map.png");
+
+        // The button of the strip is the way back, to the view in use.
+        var button = d.Window.GetVisualDescendants().OfType<ToggleButton>().Single(b => b.Name == "FullScreenButton" && b.IsEffectivelyVisible);
+        Assert.True(button.IsChecked);
+        button.IsChecked = false;
+        HeadlessUi.Pump(20);
+        Back();
+        Assert.True(View().IsMap);
+
+        // Esc does it once nothing is selected.
+        d.Use(EditTool.Select);
+        Press(Key.F11);
+        d.Yard.Add(SnappingTests.House, 100, 100);
+        d.Session.SelectAll();
+        Assert.True(d.Session.HasSelection);
+        View().Focus();
+        Press(Key.Escape);
+        Assert.True(d.Session is { FullScreen: true, HasSelection: false });
+        Press(Key.Escape);
+        Back("Inspector BuildSetup");
+
+        // What is shown in a panel brings the panels.
+        Press(Key.F11);
+        d.Model.FindCommand.Execute(null);
+        HeadlessUi.Pump(20);
+        Back("Find Inspector BuildSetup");
+        Press(Key.F11);
+        await d.Model.CheckCommand.ExecuteAsync(null);
+        HeadlessUi.Pump(20);
+        Assert.False(d.Session.FullScreen);
+        Assert.Equal("Checks", ((IDock)d.Panel("Bottom")).ActiveDockable!.Id);
+
+        // So does Windows, when it makes the window an ordinary one.
+        Press(Key.F11);
+        d.Window.WindowState = WindowState.Maximized;
+        HeadlessUi.Pump(20);
+        Assert.False(d.Session.FullScreen);
+        Assert.Equal(WindowState.Maximized, d.Window.WindowState);
+        Assert.True(d.Has("Inspector"));
+
+        // Closed in full screen: the next start has the panels.
+        Press(Key.F11);
+        Assert.False(d.Has("Inspector"));
+        d.Window.Close();
+        HeadlessUi.Pump(10);
+        Assert.Contains(AppSettings.Load(d.Session.Settings.FilePath).Layout!.Main.All(), n => n.Tabs?.Contains("Inspector") == true);
+    });
+
+    [Fact]
+    public Task Without_a_terrain_there_is_no_full_screen() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var d = new Desk(t);
+        d.Model.FullScreenCommand.Execute(null);
+        HeadlessUi.Pump(10);
+        Assert.True(d.Session.FullScreen);
+        d.Session.Terrain = null;
+        HeadlessUi.Pump(10);
+        Assert.Equal((false, WindowState.Normal), (d.Session.FullScreen, d.Window.WindowState));
+        d.Model.FullScreenCommand.Execute(null);
+        Assert.False(d.Session.FullScreen);
         d.Window.Close();
     });
 }

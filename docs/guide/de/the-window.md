@@ -40,6 +40,12 @@ Die Karte zeigt das Terrain von oben. Alle Werkzeuge arbeiten auch dort, und lan
 
 Über der Karte wählst du den Untergrund (Satellitenbild, Höhe, Neigung) und was darauf liegt: Höhenlinien, Objekte, Straßen, Namen, Raster.
 
+## Vollbild
+
+<kbd>F11</kbd> lässt nur die Szene oder die Karte auf dem Bildschirm. Der Knopf rechts in der Leiste über der Ansicht macht dasselbe. Die Werkzeuge, ihre Optionen und alle Tasten bleiben, und <kbd>M</kbd> wechselt zwischen Szene und Karte.
+
+<kbd>F11</kbd>, der Knopf oder Esc, wenn nichts ausgewählt ist, bringen die Panels an ihren Platz zurück. Das tut auch alles, was ein Panel braucht, zum Beispiel die Prüfung.
+
 ## Werte
 
 - In einem Zahlenfeld kannst du ziehen wie an einem Regler, oder es anklicken und tippen.

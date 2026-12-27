@@ -43,6 +43,29 @@ public partial class MainWindow : Window, IFileDialogs
         base.OnPropertyChanged(change);
         if (change.Property == WindowStateProperty && MaximiseGlyph is not null)
             MaximiseGlyph.Data = WindowState == WindowState.Maximized ? Icons.Restore : Icons.Maximise;
+        // Windows took it out of full screen: the panels come back, too.
+        if (change.Property == WindowStateProperty && WindowState is WindowState.Normal or WindowState.Maximized && fills && Model is { } m) m.Session.FullScreen = false;
+    }
+
+    private bool fills; // the whole screen
+    private WindowState usual; // before that
+
+    private void FillScreen(bool fill)
+    {
+        if (fill == fills) return;
+        Classes.Set("full", fill);
+        Panels.Margin = new Thickness(fill ? 0 : 3);
+        if (fill)
+        {
+            usual = WindowState;
+            WindowState = WindowState.FullScreen;
+            fills = true;
+        }
+        else
+        {
+            fills = false;
+            if (WindowState == WindowState.FullScreen) WindowState = usual;
+        }
     }
 
     private void OnKeys(object? sender, RoutedEventArgs e) => _ = new KeysWindow(Model?.Session.Keys ?? KeyMap.Default).ShowDialog(this);
@@ -80,6 +103,7 @@ public partial class MainWindow : Window, IFileDialogs
             keys.Is(StudioKey.New, e) ? m.NewTerrainCommand : keys.Is(StudioKey.Open, e) ? m.OpenCommand : keys.Is(StudioKey.Save, e) ? m.SaveCommand : keys.Is(StudioKey.SaveAs, e) ? m.SaveAsCommand
             : m.ShowEditor && keys.Is(StudioKey.Check, e) ? m.CheckCommand : m.ShowEditor && keys.Is(StudioKey.Pack, e) ? m.PackCommand : m.ShowEditor && keys.Is(StudioKey.Play, e) ? m.PlayCommand
             : m.ShowEditor && keys.Is(StudioKey.Find, e) ? m.FindCommand
+            : m.ShowEditor && keys.Is(StudioKey.FullScreen, e) ? m.FullScreenCommand
             : inText ? null
             : keys.Is(StudioKey.Undo, e) ? m.UndoCommand : keys.Is(StudioKey.Redo, e) || e.Key == Key.Z && e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift) ? m.RedoCommand
             : keys.Is(StudioKey.Cut, e) ? m.CutCommand : keys.Is(StudioKey.SelectAll, e) ? m.SelectAllCommand : keys.Is(StudioKey.Invert, e) ? m.InvertSelectionCommand
@@ -267,6 +291,7 @@ public partial class MainWindow : Window, IFileDialogs
         if (Model is not { } m) return;
         m.Factory.PlaceOnScreen = PlaceOnScreen;
         m.Updates.RestartWanted += Close;
+        m.Session.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(EditorSession.FullScreen)) FillScreen(m.Session.FullScreen); };
     }
 
     /// <summary>The saved selections stand at the end of the Edit menu, the saved views at the end of the View menu.</summary>

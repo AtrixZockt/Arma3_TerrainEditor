@@ -31,6 +31,7 @@ Die Tasten richten sich nach ihrem Platz auf der Tastatur. Liest du diese Seite 
 | Mausrad | zum Mauszeiger hin oder zurück |
 | <kbd>F</kbd> | zur Auswahl gehen |
 | <kbd>Pos1</kbd> | das ganze Terrain |
+| <kbd>F11</kbd> | Vollbild und zurück |
 
 ## Objekte
 

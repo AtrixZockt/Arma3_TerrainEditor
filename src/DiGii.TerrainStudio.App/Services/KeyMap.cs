@@ -10,7 +10,7 @@ namespace DiGii.TerrainStudio.App.Services;
 public enum StudioKey
 {
     Forward, Back, Left, Right, Up, Down, Faster,
-    SwitchView, Focus, Whole,
+    SwitchView, Focus, Whole, FullScreen,
     Terrain, Ground, Roads,
     /// <summary>The nine tools for objects; in the other modes the same keys pick that mode's tools, in their order.</summary>
     Tool1, Tool2, Tool3, Tool4, Tool5, Tool6, Tool7, Tool8, Tool9,
@@ -75,7 +75,7 @@ public sealed class KeyMap
         [StudioKey.Forward] = KeyStroke.At(PhysicalKey.W), [StudioKey.Back] = KeyStroke.At(PhysicalKey.S),
         [StudioKey.Left] = KeyStroke.At(PhysicalKey.A), [StudioKey.Right] = KeyStroke.At(PhysicalKey.D),
         [StudioKey.Up] = KeyStroke.At(PhysicalKey.Q), [StudioKey.Down] = KeyStroke.At(PhysicalKey.Z), [StudioKey.Faster] = KeyStroke.At(PhysicalKey.ShiftLeft),
-        [StudioKey.SwitchView] = KeyStroke.Of(Key.M), [StudioKey.Focus] = KeyStroke.Of(Key.F), [StudioKey.Whole] = KeyStroke.Of(Key.Home),
+        [StudioKey.SwitchView] = KeyStroke.Of(Key.M), [StudioKey.Focus] = KeyStroke.Of(Key.F), [StudioKey.Whole] = KeyStroke.Of(Key.Home), [StudioKey.FullScreen] = KeyStroke.Of(Key.F11),
         [StudioKey.Terrain] = KeyStroke.Of(Key.T), [StudioKey.Ground] = KeyStroke.Of(Key.G), [StudioKey.Roads] = KeyStroke.Of(Key.R),
         [StudioKey.Tool1] = KeyStroke.At(PhysicalKey.Digit1), [StudioKey.Tool2] = KeyStroke.At(PhysicalKey.Digit2),
         [StudioKey.Tool3] = KeyStroke.At(PhysicalKey.Digit3), [StudioKey.Tool4] = KeyStroke.At(PhysicalKey.Digit4),

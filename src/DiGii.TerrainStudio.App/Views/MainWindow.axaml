@@ -31,7 +31,7 @@
 
   <DockPanel>
     <!-- Title bar: logo, menus, the open terrain in the middle, the window's buttons. -->
-    <Panel x:Name="TitleBar" DockPanel.Dock="Top" Height="28" Background="{DynamicResource StudioGapBrush}" WindowDecorationProperties.ElementRole="TitleBar">
+    <Panel x:Name="TitleBar" DockPanel.Dock="Top" Height="28" IsVisible="{Binding !Session.FullScreen}" Background="{DynamicResource StudioGapBrush}" WindowDecorationProperties.ElementRole="TitleBar">
       <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" IsVisible="{Binding ShowEditor}">
         <TextBlock Classes="strong" Text="{Binding Session.DocumentName}" />
         <TextBlock Classes="muted" Text="{Binding Session.DocumentPath}" />
@@ -121,6 +121,7 @@
             <MenuItem Header="{Binding SwitchViewText}" InputGesture="{Binding Session.Keys.Gestures[SwitchView]}" Command="{Binding SwitchViewCommand}" />
             <MenuItem Header="{Tr 'Go to the selection'}" InputGesture="{Binding Session.Keys.Gestures[Focus]}" Command="{Binding FrameSelectionCommand}" />
             <MenuItem Header="{Tr 'Whole terrain'}" InputGesture="{Binding Session.Keys.Gestures[Whole]}" Command="{Binding ViewWholeTerrainCommand}" />
+            <MenuItem Header="{Tr 'Full screen'}" InputGesture="{Binding Session.Keys.Gestures[FullScreen]}" Command="{Binding FullScreenCommand}" ToolTip.Tip="{Tr 'Only the scene or the map, without the panels'}" />
             <Separator />
             <MenuItem x:Name="SaveViewItem" Header="{Tr 'Save this view…'}" Command="{Binding SaveViewCommand}" ToolTip.Tip="{Tr 'Keeps where the camera of the scene stands under a name, in this terrain\'s project'}" />
           </MenuItem>
@@ -259,7 +260,7 @@
 
     <!-- Toolbar: files left, the way into the game in the middle, undo right. -->
     <Border DockPanel.Dock="Top" Height="34" Background="{DynamicResource StudioBarBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,0,0,1" Padding="6,0"
-            IsVisible="{Binding ShowEditor}">
+            IsVisible="{Binding ShowBars}">
       <Panel>
         <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left">
           <Button Classes="icon" Command="{Binding NewTerrainCommand}" ToolTip.Tip="{Binding Session.Keys.Texts[New], StringFormat={Tr 'New terrain ({0})'}}"><c:Glyph Data="{x:Static c:Icons.NewFile}" /></Button>
@@ -327,7 +328,7 @@
 
     <Grid>
       <!-- The dock stays alive behind the start page so the 3D view keeps its graphics device. -->
-      <dock:DockControl Layout="{Binding Layout}" InitializeLayout="False" InitializeFactory="True" Margin="3" IsVisible="{Binding ShowEditor}" />
+      <dock:DockControl x:Name="Panels" Layout="{Binding Layout}" InitializeLayout="False" InitializeFactory="True" Margin="3" IsVisible="{Binding ShowEditor}" />
       <v:StartView DataContext="{Binding}" IsVisible="{Binding ShowStart}" />
     </Grid>
   </DockPanel>

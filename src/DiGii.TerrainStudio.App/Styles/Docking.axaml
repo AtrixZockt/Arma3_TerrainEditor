@@ -75,6 +75,11 @@
     <Setter Property="Background" Value="{DynamicResource StudioStripBrush}" />
   </Style>
 
+  <!-- In full screen the tabs go, too; the key switches between scene and map. -->
+  <Style Selector="Window.full DocumentTabStrip">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
   <Style Selector="psp|ProportionalStackPanelSplitter">
     <Setter Property="Thickness" Value="3" />
   </Style>

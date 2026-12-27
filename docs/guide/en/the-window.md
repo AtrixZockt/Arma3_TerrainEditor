@@ -40,6 +40,12 @@ The map shows the terrain from above. All tools work on it, and long outlines ar
 
 Above the map you choose the ground (satellite picture, height, slope) and what lies on it: contour lines, objects, roads, names, grid.
 
+## Full screen
+
+<kbd>F11</kbd> leaves only the scene or the map on the screen. The button at the right end of the bar above the view does the same. The tools, their options and all keys stay, and <kbd>M</kbd> changes between scene and map.
+
+<kbd>F11</kbd>, the button or Esc with nothing selected bring the panels back where they were. So does anything that needs a panel, like the checks.
+
 ## Values
 
 - Drag in a number field like a slider, or click it to type.

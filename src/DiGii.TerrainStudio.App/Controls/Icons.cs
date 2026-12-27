@@ -80,6 +80,7 @@ public static class Icons
     public static Geometry Shapes { get; } = Geometry.Parse("M2.500 3h5v4.500h-5zM9.500 9h4v4.500h-4zM11.500 2.500a2.200 2.200 0 1 1-.01 0zM5 10a1.900 1.900 0 1 1-.01 0z");
     public static Geometry Name { get; } = Geometry.Parse("M3.500 13L8 3l4.500 10M5.200 9.500h5.600");
     public static Geometry Minus { get; } = Geometry.Parse("M3 8h10");
+    public static Geometry FullScreen { get; } = Geometry.Parse("M9.500 6.500l4-4M10 2.500h3.500V6M6.500 9.500l-4 4M6 13.500H2.500V10");
     public static Geometry Whole { get; } = Geometry.Parse("M2.500 6v-3.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10");
     public static Geometry Camera { get; } = Geometry.Parse("M8 8.500L5 2.500h6zM8 9.500a2 2 0 1 0 .01 0z");
     public static Geometry Stamp { get; } = Geometry.Parse("M6 9c.500-1.500-1-2.800-1-4.500a3 3 0 0 1 6 0C11 6.200 9.500 7.500 10 9h3v2.500H3V9zM3 14h10");
