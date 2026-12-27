@@ -38,6 +38,31 @@ public class ReleaseTests
     }
 
     [Fact]
+    public async Task A_connection_that_breaks_off_is_tried_again()
+    {
+        List<double> waited = [];
+        async Task<int> Try(int breaks, Exception with)
+        {
+            int asked = 0;
+            waited.Clear();
+            return await VelopackUpdates.TryAsync(() => ++asked <= breaks ? Task.FromException<int>(with) : Task.FromResult(asked), t => { waited.Add(t.TotalSeconds); return Task.CompletedTask; });
+        }
+        var cut = new HttpRequestException("The SSL connection could not be established, see inner exception.", new IOException("reset"));
+        Assert.Equal(1, await Try(0, cut));
+        Assert.Equal(4, await Try(3, cut));
+        Assert.Equal([1, 2, 3], waited);
+        Assert.Equal(2, await Try(1, new HttpIOException(HttpRequestError.ResponseEnded)));
+        Assert.Equal(2, await Try(1, new IOException("reset", new System.Net.Sockets.SocketException(10054))));
+        Assert.Same(cut, await Assert.ThrowsAsync<HttpRequestException>(() => Try(99, cut))); // gives up in the end
+        Assert.Equal(4, waited.Count);
+
+        // GitHub said no, or the disk is full: the same again would come of it.
+        await Assert.ThrowsAsync<HttpRequestException>(() => Try(1, new HttpRequestException("limit", null, System.Net.HttpStatusCode.Forbidden)));
+        await Assert.ThrowsAsync<IOException>(() => Try(1, new IOException("There is not enough space on the disk.")));
+        Assert.Empty(waited);
+    }
+
+    [Fact]
     public Task A_newer_version_is_loaded_and_installed_when_the_program_ends() => HeadlessUi.Run(async () =>
     {
         using var t = new TempFolder();

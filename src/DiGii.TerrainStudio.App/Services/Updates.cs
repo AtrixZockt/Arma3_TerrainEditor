@@ -45,11 +45,30 @@ public sealed partial class VelopackUpdates : IUpdates
     public async Task<NewVersion?> LookAsync(bool tests)
     {
         manager = new UpdateManager(new GithubSource(Project, null, tests));
-        found = await manager.CheckForUpdatesAsync();
+        found = await TryAsync(manager.CheckForUpdatesAsync);
         return found is { } f ? new(f.TargetFullRelease.Version.ToString(), NewsIn(f.TargetFullRelease.NotesMarkdown)) : null;
     }
 
-    public Task LoadAsync(Action<int> percent) => manager is { } m && found is { } f ? m.DownloadUpdatesAsync(f, percent) : Task.CompletedTask;
+    public Task LoadAsync(Action<int> percent) => manager is { } m && found is { } f ? TryAsync(async () => { await m.DownloadUpdatesAsync(f, percent); return true; }) : Task.CompletedTask;
+
+    /// <summary>Tries again when the connection breaks off, which GitHub's download servers do now and then. Not when the server
+    /// answered with a no, such as over its limit: asking again does not help there.</summary>
+    internal static async Task<T> TryAsync<T>(Func<Task<T>> what, Func<TimeSpan, Task>? wait = null)
+    {
+        for (var tried = 1; ; tried++)
+        {
+            try { return await what(); }
+            catch (Exception e) when (tried < 5 && BrokeOff(e)) { await (wait ?? Task.Delay)(TimeSpan.FromSeconds(tried)); }
+        }
+    }
+
+    private static bool BrokeOff(Exception e) => e switch
+    {
+        HttpRequestException r => r.StatusCode is null or >= System.Net.HttpStatusCode.InternalServerError,
+        HttpIOException => true,
+        IOException => e.InnerException is System.Net.Sockets.SocketException,
+        _ => false,
+    };
 
     public bool RunsTwice => AnotherRuns();
 
