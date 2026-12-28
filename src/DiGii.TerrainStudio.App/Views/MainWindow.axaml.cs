@@ -143,7 +143,7 @@ public partial class MainWindow : Window, IFileDialogs
 
     public async Task<string?> OpenFileAsync(string title, string filterName, IReadOnlyList<string> patterns)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        var files = await Front.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = title,
             AllowMultiple = false,
@@ -201,6 +201,7 @@ public partial class MainWindow : Window, IFileDialogs
     public Task NewTerrainAsync(NewTerrainViewModel form) => new NewTerrainWindow { DataContext = form }.ShowDialog(this);
 
     public Task PlantsAsync(PlantsWindowViewModel form) => new PlantsWindow { DataContext = form }.ShowDialog(this);
+    public Task MaterialAsync(MaterialFormViewModel form) => new MaterialWindow { DataContext = form }.ShowDialog(this);
     public Task SurfaceAsync(SurfaceFormViewModel form) => new SurfaceWindow { DataContext = form }.ShowDialog(this);
     public Task RoadTypeAsync(RoadTypeFormViewModel form) => new RoadTypeWindow { DataContext = form }.ShowDialog(this);
 

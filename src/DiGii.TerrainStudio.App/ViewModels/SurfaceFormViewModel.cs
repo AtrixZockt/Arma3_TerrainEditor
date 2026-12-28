@@ -31,7 +31,7 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         edited = surfaces.ElementAtOrDefault(index);
         others = [.. surfaces.Where((_, i) => i != index)];
         if (drive is not null) foreach (var s in SurfaceMaskFiles.OfTheGame(drive)) Choices.Add(new GameSurface(s));
-        var (r, g, b) = edited is { } e ? (e.Red, e.Green, e.Blue) : FreeColour();
+        var (r, g, b) = edited is { } e ? (e.Red, e.Green, e.Blue) : FreeColour(others);
         (name, red, green, blue) = (edited?.Name ?? "", r.ToString(), g.ToString(), b.ToString());
         texture = edited?.Texture ?? "";
         material = edited?.Material ?? "";
@@ -65,9 +65,17 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         (Texture, Material) = (path, ""); // a material of the game's names the game's picture
         if (!suggested) return;
         var wanted = System.Text.RegularExpressions.Regex.Replace(System.IO.Path.GetFileNameWithoutExtension(made.File).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
-        if (wanted.Length == 0 || char.IsDigit(wanted[0])) wanted = "own_" + wanted;
-        Name = wanted;
-        for (int n = 2; others.Any(s => Same(s.Name, Name)); n++) Name = $"{wanted}_{n}";
+        Name = FreeName(wanted, others);
+    }
+
+    /// <summary>A material out of several pictures is wanted instead: the window closes for the one that makes it.</summary>
+    public bool WantsMaterial { get; private set; }
+
+    [RelayCommand]
+    private void OwnMaterial()
+    {
+        WantsMaterial = true;
+        Done?.Invoke();
     }
 
     public string Title => edited is null ? Tr("Add surface") : Tr("Edit surface");
@@ -108,6 +116,15 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         return made;
     }
 
+    /// <summary>A name as the game takes it that no other surface has.</summary>
+    internal static string FreeName(string wanted, IReadOnlyList<GroundSurface> others)
+    {
+        if (wanted.Length == 0 || char.IsDigit(wanted[0])) wanted = "own_" + wanted;
+        var made = wanted;
+        for (int n = 2; others.Any(s => Same(s.Name, made)); n++) made = $"{wanted}_{n}";
+        return made;
+    }
+
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 
     public Color Colour
@@ -118,7 +135,7 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
     private (byte R, byte G, byte B)? Rgb => byte.TryParse(Red, out var r) && byte.TryParse(Green, out var g) && byte.TryParse(Blue, out var b) ? (r, g, b) : null;
 
     /// <summary>A strong colour no other surface has.</summary>
-    private (byte R, byte G, byte B) FreeColour()
+    internal static (byte R, byte G, byte B) FreeColour(IReadOnlyList<GroundSurface> others)
     {
         byte[] steps = [0, 128, 255, 64, 192];
         return (from r in steps from g in steps from b in steps select (r, g, b))
@@ -133,12 +150,18 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         get
         {
             if (Name.Trim().Length == 0) return HasChoices ? Tr("Choose a surface") : Tr("It needs a name");
-            if (CanName && !System.Text.RegularExpressions.Regex.IsMatch(Name.Trim(), "^[A-Za-z_][A-Za-z0-9_]*$")) return Tr("Letters, digits and _ only: the name is a class in layers.cfg");
-            if (others.Any(s => Same(s.Name, Name.Trim()))) return Tr("There is a surface with this name");
             if (Rgb is not { } c) return Tr("The colour needs three numbers from 0 to 255");
-            if (others.FirstOrDefault(s => (s.Red, s.Green, s.Blue) == c) is { } same) return Tr($"{same.Name} has this colour in the mask");
-            return Texture.Trim().Length == 0 ? Tr("It needs a picture") : null;
+            return Wrong(Name.Trim(), CanName, c, others) ?? (Texture.Trim().Length == 0 ? Tr("It needs a picture") : null);
         }
+    }
+
+    /// <summary>What is wrong with the name or the mask colour of a surface; null when nothing is.</summary>
+    internal static string? Wrong(string name, bool isNew, (byte R, byte G, byte B) colour, IReadOnlyList<GroundSurface> others)
+    {
+        if (name.Length == 0) return Tr("It needs a name");
+        if (isNew && !System.Text.RegularExpressions.Regex.IsMatch(name, "^[A-Za-z_][A-Za-z0-9_]*$")) return Tr("Letters, digits and _ only: the name is a class in layers.cfg");
+        if (others.Any(s => Same(s.Name, name))) return Tr("There is a surface with this name");
+        return others.FirstOrDefault(s => (s.Red, s.Green, s.Blue) == colour) is { } same ? Tr($"{same.Name} has this colour in the mask") : null;
     }
     public bool HasProblem => Lacking is not null;
 

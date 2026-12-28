@@ -62,6 +62,10 @@ public static partial class TerrainCropper
         if (made.Mask is { } mask)
             for (int i = 0; i < mask.Surfaces.Count; i++)
                 mask.Surfaces[i] = mask.Surfaces[i] with { Material = Take(mask.Surfaces[i].Material), Texture = Take(mask.Surfaces[i].Texture) };
+        // What grows on a ground picture, and what it was made from, is kept by its path.
+        string Now(string key) => taken.TryGetValue(key, out var to) ? PlantSettings.Key(to) : key;
+        if (made.Plants is { } plants) made.Plants = plants with { Surfaces = plants.Surfaces.ToDictionary(p => Now(p.Key), p => p.Value) };
+        made.Materials = [.. made.Materials.Select(m => m with { Picture = Now(m.Picture) })];
         if (made.HasOwnRoadTypes)
             made.SetRoads(made.RoadList, made.RoadTypes.ToDictionary(t => t.Key, t => t.Value with { Texture = Take(t.Value.Texture), EndTexture = Take(t.Value.EndTexture), Material = Take(t.Value.Material) }));
         int copied = taken.Count - missing.Count;

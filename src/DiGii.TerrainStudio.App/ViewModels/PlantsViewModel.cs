@@ -148,6 +148,7 @@ public sealed partial class PlantsViewModel : Tool
     public bool CanGetOwnPicture => HasNote && !session.Plants.IsEmpty;
 
     [RelayCommand] private Task OwnPicture() => session.GiveOwnPictureAsync();
+    [RelayCommand] private Task OwnMaterial() => session.AskMaterialAsync(edit: true);
 
     [RelayCommand]
     private async Task Show(PlantSource source)
@@ -228,7 +229,7 @@ public sealed partial class PlantsViewModel : Tool
 
     // ---- Walking and driving on it ----
 
-    private static readonly (string Id, string Name)[] Sounds =
+    internal static readonly (string Id, string Name)[] Sounds =
     [
         ("grass", Tr("Grass")), ("drygrass", Tr("Dry grass")), ("grasstall_exp", Tr("Tall grass")), ("forest_exp", Tr("Forest")), ("dirt", Tr("Dirt")), ("gravel", Tr("Gravel")), ("sand", Tr("Sand")),
         ("stony", Tr("Stony")), ("rock", Tr("Rock")), ("concrete", Tr("Concrete")), ("asphalt_exp", Tr("Asphalt")), ("wood", Tr("Wood")), ("metal", Tr("Metal")),

@@ -23,6 +23,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The same picture in every packing OpenEXR has, made with ImageMagick. -->
+    <None Include="Exr\*.exr" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="DiGii.TerrainStudio.Texts" Static="true" />
   </ItemGroup>
 

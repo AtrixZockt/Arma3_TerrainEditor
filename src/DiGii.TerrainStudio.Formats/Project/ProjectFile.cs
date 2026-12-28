@@ -34,6 +34,9 @@ public sealed record ProjectHeader
     /// <summary>The plants on the ground, as far as they are not the game's.</summary>
     public PlantSettings? Plants { get; init; }
 
+    /// <summary>What the ground materials were made from; folders beside the project without the way there.</summary>
+    public IReadOnlyList<GroundMaterial>? Materials { get; init; }
+
     /// <summary>The project keeps the roads; else they are those of roads.shp.</summary>
     public bool OwnRoads { get; init; }
     public string? RoadsPrint { get; init; }
@@ -139,6 +142,7 @@ public static class ProjectFile
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game, Plants = world.Plants,
+                Materials = world.Materials.Count == 0 ? null : [.. world.Materials.Select(m => m with { Folder = Beside(path, m.Folder) })],
                 OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Folders = world.Folders, PictureColours = world.PictureColours,
                 Selections = world.SavedSelections.Count > 0 ? [.. world.SavedSelections.Select(PackedSelection.Of)] : null, Views = world.SavedViews.Count > 0 ? world.SavedViews : null,
             };
@@ -349,6 +353,13 @@ public static class ProjectFile
         File.Move(temp, path, overwrite: true);
     }
 
+    /// <summary>A folder below that of the project as the way from there, so both can move together; any other as it is.</summary>
+    private static string Beside(string project, string folder)
+    {
+        var way = Path.GetRelativePath(Path.GetDirectoryName(project)!, folder);
+        return Path.IsPathRooted(way) || way.StartsWith("..") ? folder : way;
+    }
+
     /// <summary>Reads a project; the returned world has no model sizes or satellite yet (see TerrainLoader).</summary>
     public static (TerrainWorld World, ProjectHeader Header) Load(string path)
     {
@@ -379,6 +390,7 @@ public static class ProjectFile
             HeightSource = header.HeightSource,
             Game = header.Game,
             Plants = header.Plants,
+            Materials = [.. (header.Materials ?? []).Select(m => m with { Folder = Path.GetFullPath(m.Folder, Path.GetDirectoryName(Path.GetFullPath(path))!) })],
             Places = header.Places,
             FilePlaces = header.FilePlaces,
         };

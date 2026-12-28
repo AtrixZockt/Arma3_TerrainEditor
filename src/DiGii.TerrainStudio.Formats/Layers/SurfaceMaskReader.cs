@@ -174,10 +174,33 @@ public static partial class SurfaceMaskReader
         }).ToList();
         int size = images.Where(i => i is not null).Select(i => i!.Width).DefaultIfEmpty(0).GroupBy(w => w).MaxBy(g => g.Count())!.Key;
         if (size == 0) return null;
-        // Larger ones start at a smaller level of theirs; smaller ones are only their colour.
-        var data = images.Select(i => i is null || i.Width < size ? null : i.Mips.Skip((int)Math.Log2(i.Width / size)).ToArray()).ToList();
+        // Larger ones start at a smaller level of theirs, smaller ones are made larger.
+        var data = images.Select(i => i is null ? null : i.Width < size ? Larger(i, size) : i.Mips.Skip((int)Math.Log2(i.Width / size)).ToArray()).ToList();
         int mips = data.Where(d => d is not null).Min(d => d!.Length);
         var mean = images.Select((i, s) => i is null ? new Vector3(mask.Surfaces[s].Red, mask.Surfaces[s].Green, mask.Surfaces[s].Blue) / 255 : BlockColours.Mean(i.Mips[^1], i.Width >> (i.Mips.Count - 1), i.Height >> (i.Mips.Count - 1), BlockFormat.Bc1)).ToList();
         return new SurfaceTextures(size, mips, data, mean, problems);
+    }
+
+    private static byte[][] Larger(PaaImage image, int size)
+    {
+        int own = image.Width;
+        var levels = image.Mips.ToList();
+        var rgba = BlockColours.Decode(image.Mips[0], own, own, BlockFormat.Bc1);
+        for (; own < size; own *= 2)
+        {
+            var (from, wide, to) = (rgba, own, new byte[own * own * 16]);
+            // Between two pixels their mean, across the edges too: the picture is repeated.
+            Parallel.For(0, wide * 2, y =>
+            {
+                for (int x = 0; x < wide * 2; x++)
+                {
+                    int x0 = x / 2, y0 = y / 2 * wide, x1 = (x0 + x % 2) % wide, y1 = (y / 2 + y % 2) % wide * wide, o = (y * wide * 2 + x) * 4;
+                    for (int k = 0; k < 4; k++) to[o + k] = (byte)((from[(y0 + x0) * 4 + k] + from[(y0 + x1) * 4 + k] + from[(y1 + x0) * 4 + k] + from[(y1 + x1) * 4 + k] + 2) / 4);
+                }
+            });
+            rgba = to;
+            levels.Insert(0, BlockEncoder.Encode(rgba, wide * 2, wide * 2, BlockFormat.Bc1));
+        }
+        return [.. levels];
     }
 }

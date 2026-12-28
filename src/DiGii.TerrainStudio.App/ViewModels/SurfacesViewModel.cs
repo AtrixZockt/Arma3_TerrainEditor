@@ -97,6 +97,8 @@ public sealed partial class SurfacesViewModel : Tool
     [RelayCommand]
     private Task Add() => session.AskSurfaceAsync(edit: false);
     [RelayCommand]
+    private Task AddMaterial() => session.AskMaterialAsync(edit: false);
+    [RelayCommand]
     private Task Edit() => session.AskSurfaceAsync(edit: true);
 
     // ---- The tiles ----

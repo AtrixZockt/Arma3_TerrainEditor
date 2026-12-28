@@ -16,7 +16,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Picture">The blocks of the satellite picture that were painted (see Terrain.PixelSheet); empty when the views show them already.</param>
 /// <param name="Areas">The filled areas changed: outlines, settings, or which there are.</param>
 /// <param name="Plants">What grows on the ground changed.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false, IReadOnlyCollection<int>? Picture = null, bool Areas = false, bool Plants = false)
+/// <param name="GroundPictures">A picture of a surface looks different under the same name.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false, IReadOnlyCollection<int>? Picture = null, bool Areas = false, bool Plants = false, bool GroundPictures = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }

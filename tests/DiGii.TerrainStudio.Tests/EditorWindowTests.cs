@@ -130,6 +130,9 @@ public sealed class FakeDialogs : IFileDialogs
     /// <summary>What a test does in the window that adds or changes a ground surface.</summary>
     public Action<SurfaceFormViewModel>? OnSurface { get; set; }
     public Task SurfaceAsync(SurfaceFormViewModel form) { OnSurface?.Invoke(form); return Task.CompletedTask; }
+    /// <summary>What a test does in the window that makes a ground material.</summary>
+    public Func<MaterialFormViewModel, Task>? OnMaterial { get; set; }
+    public Task MaterialAsync(MaterialFormViewModel form) => OnMaterial?.Invoke(form) ?? Task.CompletedTask;
     /// <summary>What a test does in the window with the mixes and plants.</summary>
     public Action<PlantsWindowViewModel>? OnPlants { get; set; }
     public Task PlantsAsync(PlantsWindowViewModel form) { OnPlants?.Invoke(form); return Task.CompletedTask; }

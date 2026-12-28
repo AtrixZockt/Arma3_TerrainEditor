@@ -30,7 +30,10 @@
         </UniformGrid>
         <StackPanel Margin="10,0,10,9" Spacing="6" IsVisible="{Binding HasNote}">
           <TextBlock x:Name="NoteLine" Classes="muted" Text="{Binding Note}" TextWrapping="Wrap" />
-          <Button Content="{Tr 'Own picture…'}" Command="{Binding OwnPictureCommand}" IsVisible="{Binding CanGetOwnPicture}" ToolTip.Tip="{Tr 'A PNG, JPG, TIFF or BMP of yours becomes the ground picture of this surface. It covers a few metres and is repeated.'}" />
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding CanGetOwnPicture}">
+          <Button Content="{Tr 'Own picture…'}" Command="{Binding OwnPictureCommand}" ToolTip.Tip="{Tr 'A PNG, JPG, TIFF or BMP of yours becomes the ground picture of this surface. It covers a few metres and is repeated.'}" />
+          <Button Content="{Tr 'Custom material…'}" Command="{Binding OwnMaterialCommand}" ToolTip.Tip="{Tr 'A ground of your own out of the pictures of a texture: colour, relief and height, with a preview'}" />
+          </StackPanel>
         </StackPanel>
 
         <c:Section Title="{Tr 'What grows'}" Note="{Binding CoveredText}">

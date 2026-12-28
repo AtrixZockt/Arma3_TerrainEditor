@@ -16,7 +16,12 @@ public static class GroundPictures
     public static string Add(ProjectDrive drive, string addon, string terrain, string name, PictureFile picture)
     {
         var (rgba, size) = Make(picture.Small, picture.SmallWidth, picture.SmallHeight);
-        var paa = PaaWriter.Encode(rgba, size, alpha: false);
+        return Write(drive, addon, terrain, name, PaaWriter.Encode(rgba, size, alpha: false));
+    }
+
+    /// <summary>Writes the finished ground picture, and its relief beside it, under a name that is free.</summary>
+    public static string Write(ProjectDrive drive, string addon, string terrain, string name, byte[] colour, byte[]? relief = null)
+    {
         // A surface is found by the start of a name: with dry_* there could be no dry_grass_*. So each has only one _, after the terrain's.
         var (tag, own) = (Plain(terrain), Plain(Regex.Replace(name, "^gdt_", "", RegexOptions.IgnoreCase)));
         if (own.Length > tag.Length && own.StartsWith(tag)) own = own[tag.Length..];
@@ -27,10 +32,14 @@ public static class GroundPictures
         {
             var path = $@"{folder}\{stem}{(n == 1 ? "" : n)}_co.paa";
             if (File.Exists(drive.Resolve(path))) continue;
-            File.WriteAllBytes(drive.Resolve(path), paa);
+            File.WriteAllBytes(drive.Resolve(path), colour);
+            if (relief is not null) File.WriteAllBytes(drive.Resolve(ReliefBeside(path)), relief);
             return path;
         }
     }
+
+    /// <summary>The game path of the relief that belongs to a ground picture (_co.paa).</summary>
+    public static string ReliefBeside(string picture) => picture[..^7] + "_nopx.paa";
 
     private static string Plain(string name) => Regex.Replace(name.ToLowerInvariant(), "[^a-z0-9]+", "");
 
@@ -38,49 +47,70 @@ public static class GroundPictures
     public static (byte[] Rgba, int Size) Make(byte[] rgb, int width, int height)
     {
         int side = Math.Min(width, height), left = (width - side) / 2, top = (height - side) / 2;
-        var part = new float[side * side * 3];
-        for (int y = 0; y < side; y++)
-            for (int i = 0; i < side * 3; i++) part[y * side * 3 + i] = rgb[((top + y) * width + left) * 3 + i];
-        int w = Close(ref part, side, side, across: true), h = Close(ref part, w, side, across: false);
+        var planes = new float[3][];
+        for (int k = 0; k < 3; k++)
+        {
+            var plane = planes[k] = new float[side * side];
+            for (int y = 0; y < side; y++)
+                for (int x = 0; x < side; x++) plane[y * side + x] = rgb[((top + y) * width + left + x) * 3 + k];
+        }
+        var (done, size) = Repeating(planes, side);
+        var made = new byte[size * size * 4];
+        for (int i = 0; i < size * size; i++)
+            (made[i * 4], made[i * 4 + 1], made[i * 4 + 2], made[i * 4 + 3]) = ((byte)Math.Round(done[0][i]), (byte)Math.Round(done[1][i]), (byte)Math.Round(done[2][i]), 255);
+        return (made, size);
+    }
 
+    /// <summary>
+    /// Brings the layers of a square picture to a side the game takes, and makes their edges run into each other. The first three
+    /// are its colours, 0 to 255, by which it is told whether the edges do so already; the others go the same way.
+    /// </summary>
+    internal static (float[][] Planes, int Size) Repeating(float[][] planes, int side)
+    {
+        planes = [.. planes];
+        int w = Close(planes, side, side, across: true), h = Close(planes, w, side, across: false);
         int size = Least;
         while (size < Most && size * 2 <= side) size *= 2;
-        var made = new byte[size * size * 4];
-        for (int y = 0; y < size; y++)
+        return ([.. planes.Select(p => w == size && h == size ? p : Resized(p, w, h, size))], size);
+    }
+
+    /// <summary>A layer in another size: the mean of what lies below a pixel; a small picture made larger runs from pixel to pixel.</summary>
+    internal static float[] Resized(float[] plane, int w, int h, int size)
+    {
+        var made = new float[size * size];
+        Parallel.For(0, size, y =>
+        {
             for (int x = 0; x < size; x++)
             {
-                // The mean of what lies below a pixel; a small picture made larger runs from pixel to pixel.
                 double x0 = (double)x * w / size, x1 = (double)(x + 1) * w / size, y0 = (double)y * h / size, y1 = (double)(y + 1) * h / size;
                 if (x1 - x0 < 1) (x0, x1) = ((x0 + x1 - 1) / 2, (x0 + x1 + 1) / 2);
                 if (y1 - y0 < 1) (y0, y1) = ((y0 + y1 - 1) / 2, (y0 + y1 + 1) / 2);
-                double r = 0, g = 0, b = 0, all = 0;
+                double sum = 0, all = 0;
                 for (int j = (int)Math.Floor(y0); j < y1; j++)
                     for (int i = (int)Math.Floor(x0); i < x1; i++)
                     {
                         double share = (Math.Min(x1, i + 1) - Math.Max(x0, i)) * (Math.Min(y1, j + 1) - Math.Max(y0, j));
                         if (share <= 0) continue;
-                        int from = ((i + w) % w + (j + h) % h * w) * 3;
-                        r += part[from] * share; g += part[from + 1] * share; b += part[from + 2] * share; all += share;
+                        sum += plane[(i + w) % w + (j + h) % h * w] * share; all += share;
                     }
-                int to = (x + y * size) * 4;
-                (made[to], made[to + 1], made[to + 2], made[to + 3]) = ((byte)Math.Round(r / all), (byte)Math.Round(g / all), (byte)Math.Round(b / all), 255);
+                made[x + y * size] = (float)(sum / all);
             }
-        return (made, size);
+        });
+        return made;
     }
 
     /// <summary>
     /// Makes the last pixels run into the first where they do not yet: an eighth of the picture is laid over its other end.
     /// Returns the pixels that are left that way.
     /// </summary>
-    private static int Close(ref float[] rgb, int width, int height, bool across)
+    private static int Close(float[][] planes, int width, int height, bool across)
     {
-        var from = rgb;
         int length = across ? width : height, lines = across ? height : width;
-        int At(int along, int line) => (across ? along + line * width : line + along * width) * 3;
+        int At(int along, int line) => across ? along + line * width : line + along * width;
         double Step(int a, int b)
         {
             double sum = 0;
-            for (int l = 0; l < lines; l++) for (int k = 0; k < 3; k++) sum += Math.Abs(from[At(a, l) + k] - from[At(b, l) + k]);
+            for (int l = 0; l < lines; l++) for (int k = 0; k < 3; k++) sum += Math.Abs(planes[k][At(a, l)] - planes[k][At(b, l)]);
             return sum / lines / 3;
         }
         double inside = 0;
@@ -88,16 +118,20 @@ public static class GroundPictures
         if (Step(length - 1, 0) <= inside * 1.6 + 1) return length;
 
         int lap = length / 8, left = length - lap;
-        var made = new float[left * lines * 3];
-        for (int l = 0; l < lines; l++)
-            for (int a = 0; a < left; a++)
-                for (int k = 0; k < 3; k++)
+        for (int k = 0; k < planes.Length; k++)
+        {
+            var (from, made) = (planes[k], new float[left * lines]);
+            Parallel.For(0, lines, l =>
+            {
+                for (int a = 0; a < left; a++)
                 {
-                    float v = from[At(a, l) + k];
-                    if (a < lap) v = float.Lerp(from[At(a + left, l) + k], v, (float)a / lap);
-                    made[(across ? a + l * left : l + a * width) * 3 + k] = v;
+                    float v = from[At(a, l)];
+                    if (a < lap) v = float.Lerp(from[At(a + left, l)], v, (float)a / lap);
+                    made[across ? a + l * left : l + a * width] = v;
                 }
-        rgb = made;
+            });
+            planes[k] = made;
+        }
         return left;
     }
 }

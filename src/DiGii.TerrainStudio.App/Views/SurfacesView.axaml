@@ -29,6 +29,7 @@
         <DockPanel>
           <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" IsEnabled="{Binding HasMask}">
             <Button Content="{Tr 'Add surface…'}" Command="{Binding AddCommand}" ToolTip.Tip="{Tr 'One of the game\'s, or your own'}" />
+            <Button x:Name="MaterialButton" Content="{Tr 'Custom material…'}" Command="{Binding AddMaterialCommand}" ToolTip.Tip="{Tr 'A new surface with a ground of your own, out of the pictures of a texture'}" />
             <Button Content="{Tr 'Edit…'}" Command="{Binding EditCommand}" ToolTip.Tip="{Tr 'Another picture, material or mask colour for the selected surface'}" />
           </StackPanel>
           <TextBlock Classes="muted" Text="{Binding About}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,4,0" TextTrimming="CharacterEllipsis" />

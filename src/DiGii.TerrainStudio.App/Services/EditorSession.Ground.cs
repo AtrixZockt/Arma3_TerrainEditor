@@ -13,7 +13,7 @@ public sealed partial class EditorSession
 {
     private SurfaceStroke? paint;
     private SurfaceTool paintTool;
-    private bool paintUnsaved, texturesReading;
+    private bool paintUnsaved, texturesReading, texturesStale;
     private Task<bool>? readingMask;
     private bool maskFailed; // it cannot be read: do not try again with every move of the mouse
     private int paintVersion; // counts what changed the mask, for work on a copy of it
@@ -192,6 +192,11 @@ public sealed partial class EditorSession
                 SurfacesLoaded?.Invoke();
                 if (list) _ = ReadTexturesAsync();
             }
+            if (change.GroundPictures)
+            {
+                texturesStale = texturesReading;
+                _ = ReadTexturesAsync();
+            }
         }
         GroundText = "";
         SurfacesChanged?.Invoke();
@@ -208,7 +213,7 @@ public sealed partial class EditorSession
             var read = await Task.Run(() => SurfaceMaskReader.ReadTextures(asked, drive));
             texturesReading = false;
             if (Terrain != t || Mask is not { } now) return;
-            if (!now.Surfaces.SequenceEqual(asked.Surfaces)) { await ReadTexturesAsync(); return; }
+            if (texturesStale || !now.Surfaces.SequenceEqual(asked.Surfaces)) { texturesStale = false; await ReadTexturesAsync(); return; }
             SurfaceTextures = read;
             SatelliteColours = SurfaceMaskFiles.Colours(measuredColours, now, read);
             foreach (var p in read?.Problems ?? []) Warn(Tr("Surface ") + p);
@@ -447,10 +452,12 @@ public sealed partial class EditorSession
     public async Task AskSurfaceAsync(bool edit)
     {
         if (Dialogs is null || !await EnsureMaskAsync() || Terrain is not { } t || Mask is not { } mask) return;
+        if (edit && t.World.MaterialOf(mask.Surfaces.ElementAtOrDefault(ActiveSurface)?.Texture) is not null) { await AskMaterialAsync(edit: true); return; }
         var form = new ViewModels.SurfaceFormViewModel(mask.Surfaces, edit ? ActiveSurface : -1, t.Drive) { AskPicture = AskGroundPictureAsync };
         await Dialogs.SurfaceAsync(form);
         // Pictures made in the window but not taken leave nothing behind.
         foreach (var made0 in form.Made.Where(p => form.Result?.Texture != p)) File.Delete(t.Drive!.Resolve(made0));
+        if (form.WantsMaterial) { await AskMaterialAsync(edit); return; }
         if (form.Result is not { } made || Mask is not { } now) return;
         if (edit) ChangeSurface(now.Surfaces.FindIndex(s => s.Name == made.Name), made);
         else AddSurface(made);

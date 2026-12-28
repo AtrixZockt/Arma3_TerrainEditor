@@ -11,7 +11,15 @@ public static class PaaWriter
 
     /// <param name="rgba">The picture as R, G, B, A; its sides are powers of two.</param>
     /// <param name="alpha">DXT5, with the alpha channel; else DXT1.</param>
-    public static byte[] Encode(byte[] rgba, int width, int height, bool alpha)
+    public static byte[] Encode(byte[] rgba, int width, int height, bool alpha) => Encode(rgba, width, height, alpha, relief: false);
+
+    /// <summary>
+    /// A relief with the height in its alpha channel (_nopx), as the game's grounds have: R points right, G down, B up. The channels
+    /// are kept in another order, which the file says: the alpha of DXT5 is finer, so R lies there, turned round, and the height in R.
+    /// </summary>
+    public static byte[] EncodeRelief(byte[] rgba, int size) => Encode(rgba, size, size, alpha: true, relief: true);
+
+    private static byte[] Encode(byte[] rgba, int width, int height, bool alpha, bool relief)
     {
         foreach (int side in new[] { width, height })
             if (side < 4 || (side & side - 1) != 0) throw new ArgumentException($"A texture is a power of two wide and high, not {side} pixels.");
@@ -28,7 +36,14 @@ public static class PaaWriter
         made.Write([(byte)(alpha ? 5 : 1), 0xFF]);
         Tag("GGATCGVA", [(byte)(b / n), (byte)(g / n), (byte)(r / n), alpha ? (byte)(a / n) : (byte)255]);
         Tag("GGATCXAM", [255, 255, 255, 255]);
-        if (alpha && seeThrough) Tag("GGATGALF", [1, 0, 0, 0]);
+        if (alpha && seeThrough || relief) Tag("GGATGALF", [1, 0, 0, 0]);
+        if (relief)
+        {
+            Tag("GGATZIWS", [5, 0, 2, 3]);
+            var stored = new byte[rgba.Length];
+            for (int i = 0; i < rgba.Length; i += 4) (stored[i], stored[i + 1], stored[i + 2], stored[i + 3]) = (rgba[i + 3], rgba[i + 1], rgba[i + 2], (byte)(255 - rgba[i]));
+            rgba = stored;
+        }
         int table = (int)made.Length + 12;
         Tag("GGATSFFO", new byte[64]);
         made.Write([0, 0]); // no palette

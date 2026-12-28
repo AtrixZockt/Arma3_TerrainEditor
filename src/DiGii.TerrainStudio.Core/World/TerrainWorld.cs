@@ -191,7 +191,7 @@ public sealed class TerrainWorld
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
-            SavedMask = SavedMask, Game = Game, Plants = Plants, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
+            SavedMask = SavedMask, Game = Game, Plants = Plants, Materials = Materials, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };
         copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);
@@ -239,6 +239,10 @@ public sealed class TerrainWorld
 
     /// <summary>The grass and other plants on the ground; null as long as they are the game's. Changed only by <see cref="Editing.ChangePlants"/>.</summary>
     public PlantSettings? Plants { get; set; }
+
+    /// <summary>What the ground materials made here were made from.</summary>
+    public IReadOnlyList<GroundMaterial> Materials { get; set; } = [];
+    public GroundMaterial? MaterialOf(string? texture) => texture is null ? null : Materials.FirstOrDefault(m => m.Picture == PlantSettings.Key(texture));
 
     /// <summary>The folder with the satellite and mask tiles (data\layers), when the terrain has some.</summary>
     public string? LayersFolder { get; set; }

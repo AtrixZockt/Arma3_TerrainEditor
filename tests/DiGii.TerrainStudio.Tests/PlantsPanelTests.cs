@@ -20,7 +20,7 @@ namespace DiGii.TerrainStudio.Tests;
 public class PlantsPanelTests
 {
     /// <summary>The editor window on a flat terrain with grass of its own in the west and the game's in the east.</summary>
-    private sealed class Desk
+    internal sealed class Desk
     {
         public static async Task<Desk> Open(TempFolder t, ProjectDrive? drive = null, string? config = null, string game = PlantTests.GameGrass)
         {

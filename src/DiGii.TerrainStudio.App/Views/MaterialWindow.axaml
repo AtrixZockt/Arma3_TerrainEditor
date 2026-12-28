@@ -1,0 +1,161 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+        x:Class="DiGii.TerrainStudio.App.Views.MaterialWindow"
+        x:DataType="vm:MaterialFormViewModel"
+        Title="{Binding Title}" Width="1040" Height="736" MinWidth="900" MinHeight="620" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}" DragDrop.AllowDrop="True">
+  <Window.Styles>
+    <Style Selector="c|PropertyRow"><Setter Property="LabelWidth" Value="122" /></Style>
+    <Style Selector="Button.seg"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+    <Style Selector="Border.plate"><Setter Property="Background" Value="#D9262626" /><Setter Property="CornerRadius" Value="3" /><Setter Property="Padding" Value="8,3" /><Setter Property="Margin" Value="10" /><Setter Property="VerticalAlignment" Value="Top" /></Style>
+    <Style Selector="Button.small"><Setter Property="MinHeight" Value="22" /><Setter Property="MinWidth" Value="24" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalContentAlignment" Value="Center" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Content="{Tr 'Cancel'}" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button x:Name="Ok" Classes="primary" Content="{Binding OkText}" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding ApplyCommand}" />
+        </StackPanel>
+        <TextBlock x:Name="FooterText" Classes="muted" Classes.warn="{Binding HasTrouble}" Text="{Binding Footer}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Footer}" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,418">
+      <DockPanel>
+        <Border DockPanel.Dock="Top" Height="34" BorderBrush="#232323" BorderThickness="0,0,0,1" Padding="8,0">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasGame}">
+              <TextBlock Classes="muted" Text="{Tr 'Beside it'}" VerticalAlignment="Center" />
+              <ComboBox x:Name="BesideBox" Width="150" ItemsSource="{Binding Beside}" SelectedIndex="{Binding BesideIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'A ground of the game in the same light, to compare'}" VerticalAlignment="Center" />
+            </StackPanel>
+            <UniformGrid Columns="2" ColumnSpacing="1" Width="236" HorizontalAlignment="Left" VerticalAlignment="Center">
+              <Button Classes="seg" Classes.on="{Binding IsStanding}" CornerRadius="3,0,0,3" Content="{Tr 'Standing on it'}" Command="{Binding StandCommand}" />
+              <Button Classes="seg" Classes.on="{Binding IsAbove}" CornerRadius="0,3,3,0" Content="{Tr 'From above'}" Command="{Binding FromAboveCommand}" />
+            </UniformGrid>
+          </DockPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom" Margin="12,8,12,12" Spacing="8" IsEnabled="{Binding CanEdit}">
+          <DockPanel Height="24">
+            <Button x:Name="AnotherFolder" DockPanel.Dock="Right" Content="{Tr 'Another folder…'}" Command="{Binding ChooseFolderCommand}" IsVisible="{Binding HasPictures}" VerticalAlignment="Center" />
+            <TextBlock Classes="strong" Text="{Tr 'Pictures'}" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <ComboBox x:Name="TextureBox" ItemsSource="{Binding Textures}" SelectedItem="{Binding Texture, Mode=TwoWay}" IsVisible="{Binding HasTextures}" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="{Tr 'The folder has several textures: which one?'}">
+              <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FoundTexture"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          </DockPanel>
+          <ItemsControl x:Name="Tiles" ItemsSource="{Binding Tiles}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" ColumnSpacing="8" RowSpacing="8" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MaterialTile">
+                <Border Height="54" CornerRadius="3" Background="#383838" Padding="5" ToolTip.Tip="{Binding Tip}">
+                  <DockPanel>
+                    <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="2" Background="#2A2A2A" ClipToBounds="True" Margin="0,0,9,0"><Image Source="{Binding Picture}" Stretch="Fill" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center" Margin="6,0,2,0">
+                      <Button Classes="small" Content="×" Command="{Binding RemoveCommand}" IsVisible="{Binding CanRemove}" ToolTip.Tip="{Tr 'Do without it'}" />
+                      <Button Classes="small" Content="…" Command="{Binding ChooseCommand}" IsVisible="{Binding CanChoose}" ToolTip.Tip="{Tr 'Choose a picture'}" />
+                    </StackPanel>
+                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                      <StackPanel Orientation="Horizontal" Spacing="7">
+                        <TextBlock Text="{Binding Title}" Foreground="{DynamicResource StudioStrongBrush}" />
+                        <TextBlock Classes="muted" Classes.warn="{Binding IsNeeded}" Text="{Binding Need}" />
+                      </StackPanel>
+                      <TextBlock Classes="muted" Text="{Binding Line}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Line}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <Panel x:Name="Stage" Background="#262626" ClipToBounds="True">
+          <Image x:Name="View" Source="{Binding View}" Stretch="Fill" IsVisible="{Binding HasPictures}" />
+          <Panel IsVisible="{Binding HasPictures}">
+            <Border Classes="plate" HorizontalAlignment="Left" IsVisible="{Binding HasBeside}"><TextBlock Text="{Tr 'Yours'}" /></Border>
+            <Border Classes="plate" HorizontalAlignment="Right" IsVisible="{Binding HasBeside}"><TextBlock Text="{Binding BesideText}" /></Border>
+            <Border Classes="plate" HorizontalAlignment="Left" VerticalAlignment="Bottom" IsVisible="{Binding IsAbove}"><TextBlock Text="{Tr '12 m of ground'}" /></Border>
+          </Panel>
+          <Panel x:Name="Begin" IsVisible="{Binding IsEmpty}">
+            <Rectangle Margin="14" Stroke="#5A5A5A" StrokeThickness="1" StrokeDashArray="4,3" />
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="12" Width="430">
+              <TextBlock Text="{Tr 'Drop a texture folder or a picture here'}" FontSize="15" Foreground="{DynamicResource StudioStrongBrush}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
+                <Button x:Name="FolderButton" Classes="primary" MinHeight="24" Content="{Tr 'Choose a folder…'}" Command="{Binding ChooseFolderCommand}" />
+                <Button x:Name="PictureButton" MinHeight="24" Content="{Tr 'Choose a picture…'}" Command="{Binding ChoosePictureCommand}" />
+              </StackPanel>
+              <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" LineHeight="18" Text="{Tr 'All it takes is one colour picture: the ground from above, for example a photo. The relief and the height are made from it. With files of their own (normal map and displacement) the ground looks better.'}" />
+              <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" LineHeight="18" Text="{Tr 'A folder from Poly Haven or ambientCG works as it is: the names of the files tell which picture is which.'}" />
+            </StackPanel>
+          </Panel>
+          <TextBlock Classes="muted" Text="{Tr 'Reading the pictures…'}" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsFirstReading}" />
+        </Panel>
+      </DockPanel>
+      <Border Grid.Column="1" BorderBrush="#232323" BorderThickness="1,0,0,0" IsEnabled="{Binding CanEdit}">
+        <ScrollViewer>
+          <StackPanel>
+            <c:Section Title="{Tr 'Surface'}">
+              <StackPanel>
+                <c:PropertyRow Label="{Tr 'Name'}"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" IsEnabled="{Binding CanName}" ToolTip.Tip="{Tr 'Its class in layers.cfg'}" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Mask colour'}">
+                  <StackPanel Orientation="Horizontal" Spacing="7"><c:ColourButton Width="28" Colour="{Binding Colour, Mode=TwoWay}" /><TextBlock Classes="muted" Text="{Binding ColourText}" VerticalAlignment="Center" /></StackPanel>
+                </c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="{Tr 'Colour'}">
+              <StackPanel>
+                <c:PropertyRow Label="{Tr 'Brightness'}"><c:NumberField x:Name="BrightnessField" Text="{Binding Brightness, Mode=TwoWay}" Slider="{Binding BrightnessSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Colourfulness'}"><c:NumberField x:Name="ColourfulnessField" Text="{Binding Colourfulness, Mode=TwoWay}" Slider="{Binding ColourfulnessSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Match the game\'s'}" IsVisible="{Binding HasGame}">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                    <ComboBox x:Name="MatchBox" ItemsSource="{Binding GameNames}" SelectedIndex="{Binding MatchIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <Button x:Name="MatchButton" Grid.Column="1" MinWidth="76" HorizontalContentAlignment="Center" Content="{Binding MatchText}" Command="{Binding MatchCommand}" IsEnabled="{Binding HasPictures}" ToolTip.Tip="{Tr 'Sets brightness and colourfulness so that it goes with this ground of the game'}" />
+                  </Grid>
+                </c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="{Tr 'Relief'}">
+              <StackPanel>
+                <c:PropertyRow Label="{Tr 'Strength'}"><c:NumberField x:Name="StrengthField" Text="{Binding Strength, Mode=TwoWay}" Slider="{Binding StrengthSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                <StackPanel IsVisible="{Binding HasDirection}">
+                  <c:PropertyRow Label="{Tr 'Made for'}">
+                    <UniformGrid Columns="2" ColumnSpacing="1" ToolTip.Tip="{Tr 'Reliefs come in two kinds. With the wrong one bumps look like dents.'}">
+                      <Button x:Name="OpenGlButton" Classes="seg" Classes.on="{Binding IsOpenGl}" CornerRadius="3,0,0,3" Content="OpenGL" Command="{Binding OpenGlCommand}" />
+                      <Button x:Name="DirectXButton" Classes="seg" Classes.on="{Binding IsDirectX}" CornerRadius="0,3,3,0" Content="DirectX" Command="{Binding DirectXCommand}" />
+                    </UniformGrid>
+                  </c:PropertyRow>
+                  <c:PropertyRow Label=""><TextBlock Classes="muted" Text="{Binding DirectionText}" VerticalAlignment="Center" /></c:PropertyRow>
+                </StackPanel>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="{Tr 'On the ground'}">
+              <StackPanel>
+                <c:PropertyRow Label="{Tr 'One picture covers'}">
+                  <UniformGrid Columns="3" ColumnSpacing="1">
+                    <Button Classes="seg" Classes.on="{Binding Is4}" CornerRadius="3,0,0,3" Content="4 m" Command="{Binding CoverCommand}" CommandParameter="4" />
+                    <Button x:Name="Cover2" Classes="seg" Classes.on="{Binding Is2}" Content="2 m" Command="{Binding CoverCommand}" CommandParameter="2" />
+                    <Button Classes="seg" Classes.on="{Binding Is1}" CornerRadius="0,3,3,0" Content="1 m" Command="{Binding CoverCommand}" CommandParameter="1" />
+                  </UniformGrid>
+                </c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Even out patches'}"><CheckBox x:Name="EvenBox" IsChecked="{Binding Even, Mode=TwoWay}" Content="{Tr 'so it repeats less visibly'}" /></c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <c:Section Title="{Tr 'Walking, driving, plants'}">
+              <Panel>
+                <TextBlock Classes="muted" Margin="14,4,14,8" TextWrapping="Wrap" Text="{Binding PlantNote}" IsVisible="{Binding HasNoPlants}" />
+                <StackPanel IsVisible="{Binding HasPlants}">
+                  <c:PropertyRow Label="{Tr 'Footsteps'}"><ComboBox x:Name="FootstepsBox" ItemsSource="{Binding Footsteps}" SelectedIndex="{Binding FootstepsIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Dust'}"><c:NumberField Text="{Binding Dust, Mode=TwoWay}" Slider="{Binding DustSlider, Mode=TwoWay}" Unit="%" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Plants'}">
+                    <ComboBox x:Name="MixBox" ItemsSource="{Binding Mixes}" SelectedItem="{Binding Mix, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'Each plant of it can be changed later in the Plants panel'}">
+                      <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:GroundPlants"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </c:PropertyRow>
+                </StackPanel>
+              </Panel>
+            </c:Section>
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

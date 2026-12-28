@@ -37,6 +37,9 @@ public interface IFileDialogs
     Task SurfaceAsync(ViewModels.SurfaceFormViewModel form);
     Task PlantsAsync(ViewModels.PlantsWindowViewModel form);
 
+    /// <summary>The window that makes a ground material out of the pictures of a texture; what came of it is in its Result.</summary>
+    Task MaterialAsync(ViewModels.MaterialFormViewModel form);
+
     /// <summary>Adds a kind of road, or changes one.</summary>
     Task RoadTypeAsync(ViewModels.RoadTypeFormViewModel form);
 
