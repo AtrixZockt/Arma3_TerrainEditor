@@ -104,31 +104,13 @@ public sealed class BrushOverlay : Control
 
     private static void DrawRing(DrawingContext context, Vector3 ground, EditorSession session, TerrainViewport v, HeightField heights, Camera camera, float w, float h)
     {
-        var ring = new StreamGeometry();
-        bool whole = true;
-        using (var g = ring.Open())
-        {
-            const int parts = 96;
-            bool open = false;
-            for (int i = 0; i <= parts; i++)
-            {
-                float a = i % parts * MathF.Tau / parts, x = ground.X + MathF.Cos(a) * session.Brush.Radius, z = ground.Z + MathF.Sin(a) * session.Brush.Radius;
-                var at = camera.WorldToScreen(new Vector3(x, heights.Sample(x, z) + 0.2f, z), w, h);
-                if (at is not { } q)
-                {
-                    // Behind the camera: the line breaks there.
-                    if (open) g.EndFigure(false);
-                    open = whole = false;
-                    continue;
-                }
-                if (!open) g.BeginFigure(new Point(q.X, q.Y), true);
-                else g.LineTo(new Point(q.X, q.Y));
-                open = true;
-            }
-            if (open) g.EndFigure(whole);
-        }
+        const int parts = 96;
+        float radius = session.Brush.Radius;
+        var ring = ScreenShape.Of(Enumerable.Range(0, parts).Select(i => i * MathF.Tau / parts).Select(a => At(ground.X + MathF.Cos(a) * radius, ground.Z + MathF.Sin(a) * radius)), new(w, h), true, out bool whole);
         bool erase = v.BrushMode != BrushMode.Paint;
         context.DrawGeometry(null, Shadow, ring);
         context.DrawGeometry(erase && whole ? EraseFill : null, session.BrushProblem(v.BrushMode) is not null ? BlockedRing : erase ? EraseRing : PaintRing, ring);
+
+        Point? At(float x, float z) => camera.WorldToScreen(new Vector3(x, heights.Sample(x, z) + 0.2f, z), w, h) is { } q ? new Point(q.X, q.Y) : null;
     }
 }

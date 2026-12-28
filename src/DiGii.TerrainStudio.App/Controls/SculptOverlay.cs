@@ -147,50 +147,13 @@ public sealed class SculptOverlay : Control
     private static StreamGeometry Ring(Sheet sheet, Vector2 at, float radius, out bool whole)
     {
         const int parts = 96;
-        var ring = new StreamGeometry();
-        whole = true;
-        using var g = ring.Open();
-        bool open = false;
-        for (int i = 0; i <= parts; i++)
-        {
-            float a = i % parts * MathF.Tau / parts;
-            if (sheet.At(at.X + MathF.Cos(a) * radius, at.Y + MathF.Sin(a) * radius) is not { } q)
-            {
-                // Behind the camera: the line breaks there.
-                if (open) g.EndFigure(false);
-                open = whole = false;
-                continue;
-            }
-            if (!open) g.BeginFigure(q, true);
-            else g.LineTo(q);
-            open = true;
-        }
-        if (open) g.EndFigure(whole);
-        return ring;
+        return ScreenShape.Of(Enumerable.Range(0, parts).Select(i => i * MathF.Tau / parts).Select(a => sheet.At(at.X + MathF.Cos(a) * radius, at.Y + MathF.Sin(a) * radius)), new(sheet.Width, sheet.Height), true, out whole);
     }
 
     private static void DrawLine(DrawingContext context, Sheet sheet, Vector2 from, Vector2 to)
     {
         int steps = Math.Clamp((int)(Vector2.Distance(from, to) / sheet.Heights.CellSize), 1, 400);
-        var line = new StreamGeometry();
-        using (var g = line.Open())
-        {
-            bool open = false;
-            for (int i = 0; i <= steps; i++)
-            {
-                var p = Vector2.Lerp(from, to, i / (float)steps);
-                if (sheet.At(p.X, p.Y) is not { } q)
-                {
-                    if (open) g.EndFigure(false);
-                    open = false;
-                    continue;
-                }
-                if (!open) g.BeginFigure(q, false);
-                else g.LineTo(q);
-                open = true;
-            }
-            if (open) g.EndFigure(false);
-        }
+        var line = ScreenShape.Line(Enumerable.Range(0, steps + 1).Select(i => Vector2.Lerp(from, to, i / (float)steps)).Select(p => sheet.At(p.X, p.Y)), new(sheet.Width, sheet.Height));
         context.DrawGeometry(null, Shadow, line);
         context.DrawGeometry(null, Along, line);
     }

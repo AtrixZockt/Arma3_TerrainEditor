@@ -79,16 +79,13 @@ public sealed class MeasureOverlay : Control
             int steps = Math.Clamp((int)MathF.Ceiling(Vector2.Distance(a.At, b.At) / 12), 1, 80);
             sides.Add((a, b, [.. Enumerable.Range(0, steps + 1).Select(k => k / (float)steps).Select(t => v.OnScreen(Vector2.Lerp(a.At, b.At, t), h, from is null ? null : float.Lerp(from.Value, to!.Value, t)))]));
         }
-        if (area && Shape(sides.SelectMany(e => e.On), true) is { } inside) context.DrawGeometry(Inside, null, inside);
+        if (area && ScreenShape.Of(sides.SelectMany(e => e.On), Bounds.Size, true, out bool whole) is var inside && whole) context.DrawGeometry(Inside, null, inside);
         for (int i = 0; i < sides.Count; i++)
         {
             bool open = i >= set - 1 && !s.MeasureEnded; // to the mouse, or back to the first point
-            foreach (var part in Parts(sides[i].On))
-            {
-                var line = Shape(part.Select(p => (Point?)p), false)!;
-                if (!open) context.DrawGeometry(null, Shadow, line);
-                context.DrawGeometry(null, open ? Dashes : Line, line);
-            }
+            var line = ScreenShape.Line(sides[i].On, Bounds.Size);
+            if (!open) context.DrawGeometry(null, Shadow, line);
+            context.DrawGeometry(null, open ? Dashes : Line, line);
         }
 
         for (int i = 0; i < set; i++)
@@ -126,36 +123,6 @@ public sealed class MeasureOverlay : Control
         if (area) { if (middle is { } m) Write(context, EditorSession.SquareMetres(new Zone { Id = 0, Points = [.. points.Select(p => p.At)] }.Area), 16, Strong, m, null); }
         else if (At(points[^1]) is { } end)
             Write(context, EditorSession.Metres(sides.Take(n - 1).Sum(e => Measurement.Between(e.From, e.To, h, s.MeasureOnGround)), whole: true), 15, Strong, end + new Point(0, -12), new Point(1, 0));
-    }
-
-    /// <summary>What of a line is in front of the camera.</summary>
-    private static IEnumerable<List<Point>> Parts(List<Point?> line)
-    {
-        var part = new List<Point>();
-        foreach (var p in line)
-        {
-            if (p is { } q) { part.Add(q); continue; }
-            if (part.Count > 1) yield return part;
-            part = [];
-        }
-        if (part.Count > 1) yield return part;
-    }
-
-    /// <summary>Null when a point of it is behind the camera.</summary>
-    private static StreamGeometry? Shape(IEnumerable<Point?> points, bool filled)
-    {
-        var shape = new StreamGeometry();
-        using var g = shape.Open();
-        bool begun = false;
-        foreach (var p in points)
-        {
-            if (p is not { } q) { if (begun) g.EndFigure(false); return null; }
-            if (!begun) g.BeginFigure(q, filled);
-            else g.LineTo(q);
-            begun = true;
-        }
-        if (begun) g.EndFigure(filled);
-        return shape;
     }
 
     /// <param name="beside">The way from the place the text goes to, so that it does not lie on it; null: in the middle of it.</param>

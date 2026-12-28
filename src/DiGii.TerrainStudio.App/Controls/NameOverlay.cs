@@ -110,7 +110,7 @@ public sealed class NameOverlay : Control
     private void DrawArea(DrawingContext context, TerrainViewport v, HeightField heights, PlaceName p, IBrush fill, IPen edge)
     {
         const int steps = 72;
-        var points = new Point[steps];
+        var points = new Point?[steps];
         float turn = p.Angle * MathF.PI / 180, size = (heights.SamplesX - 1) * heights.CellSize;
         for (int i = 0; i < steps; i++)
         {
@@ -121,9 +121,8 @@ public sealed class NameOverlay : Control
             if (v.OnScreen(at, heights) is not { } s) return; // partly behind the camera
             points[i] = s;
         }
-        if (points.All(q => q.X < 0) || points.All(q => q.Y < 0) || points.All(q => q.X > Bounds.Width) || points.All(q => q.Y > Bounds.Height)) return;
+        if (points.All(q => q!.Value.X < 0) || points.All(q => q!.Value.Y < 0) || points.All(q => q!.Value.X > Bounds.Width) || points.All(q => q!.Value.Y > Bounds.Height)) return;
         Areas++;
-        context.DrawGeometry(fill, edge, new PolylineGeometry(points, true) { });
-        context.DrawLine(edge, points[^1], points[0]);
+        context.DrawGeometry(fill, edge, ScreenShape.Of(points, Bounds.Size, true, out _));
     }
 }

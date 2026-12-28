@@ -102,26 +102,6 @@ public sealed class FillOverlay : Control
     }
 
     /// <summary>The outline laid on the ground. Where it passes behind the camera it breaks, and is no longer whole.</summary>
-    private static StreamGeometry Outline(TerrainViewport v, HeightField heights, IReadOnlyList<Vector2> points, bool closed, out bool whole)
-    {
-        var line = new StreamGeometry();
-        whole = true;
-        using var g = line.Open();
-        bool open = false;
-        for (int i = 0; i < (closed ? points.Count : points.Count - 1); i++)
-            foreach (var p in v.EdgeOnScreen(points[i], points[(i + 1) % points.Count], heights))
-            {
-                if (p is not { } q)
-                {
-                    if (open) g.EndFigure(false);
-                    open = whole = false;
-                    continue;
-                }
-                if (!open) g.BeginFigure(q, closed);
-                else g.LineTo(q);
-                open = true;
-            }
-        if (open) g.EndFigure(whole && closed);
-        return line;
-    }
+    private static StreamGeometry Outline(TerrainViewport v, HeightField heights, IReadOnlyList<Vector2> points, bool closed, out bool whole) =>
+        ScreenShape.Of(Enumerable.Range(0, closed ? points.Count : points.Count - 1).SelectMany(i => v.EdgeOnScreen(points[i], points[(i + 1) % points.Count], heights)), v.Bounds.Size, closed, out whole);
 }

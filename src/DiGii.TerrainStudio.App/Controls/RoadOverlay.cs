@@ -142,24 +142,10 @@ public sealed class RoadOverlay : Control
     /// <summary>A line laid on the ground. Where it passes behind the camera it breaks; points closer together than a pixel are left out.</summary>
     internal static StreamGeometry OnGround(TerrainViewport v, HeightField h, IReadOnlyList<Vector2> points)
     {
-        var line = new StreamGeometry();
-        using var g = line.Open();
-        bool open = false;
-        Point last = default;
+        var line = new List<Point?>();
         for (int i = 1; i < points.Count; i++)
             foreach (var p in v.EdgeOnScreen(points[i - 1], points[i], h))
-            {
-                if (p is not { } q)
-                {
-                    if (open) g.EndFigure(false);
-                    open = false;
-                    continue;
-                }
-                if (!open) { g.BeginFigure(q, false); last = q; }
-                else if (Point.Distance(q, last) >= 1 || i == points.Count - 1) { g.LineTo(q); last = q; }
-                open = true;
-            }
-        if (open) g.EndFigure(false);
-        return line;
+                if (p is not { } q || line.Count == 0 || line[^1] is not { } last || Point.Distance(q, last) >= 1 || i == points.Count - 1) line.Add(p);
+        return ScreenShape.Line(line, v.Bounds.Size);
     }
 }
