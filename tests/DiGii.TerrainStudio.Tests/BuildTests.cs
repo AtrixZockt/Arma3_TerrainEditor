@@ -116,10 +116,13 @@ public class PackerTests
         Assert.Equal("the good one", File.ReadAllText(f.Pbo));
 
         // Stopped in the middle: config.cpp has its name again too.
-        f.Pack("echo half > \"%~1\\addons\\yard.pbo\"\nping -n 30 127.0.0.1 > nul");
+        var begun = Path.Combine(f.Work, "begun.txt");
+        f.Pack($"echo half > \"%~1\\addons\\yard.pbo\"\necho yes > \"{begun}\"\nping -n 30 127.0.0.1 > nul");
         using var stop = new CancellationTokenSource();
         var running = Pack(f, stop: stop.Token);
-        for (int i = 0; i < 100 && !Begun(); i++) await Task.Delay(50, TestContext.Current.CancellationToken);
+        // The mod file itself must not be opened to look: the packer would find it in use and not begin.
+        for (int i = 0; i < 600 && !File.Exists(begun) && !running.IsCompleted; i++) await Task.Delay(50, TestContext.Current.CancellationToken);
+        Assert.True(File.Exists(begun), running.IsCompleted ? (await running).Result.ToString() : "The packer did not begin.");
         Assert.False(File.Exists(Path.Combine(f.Source, "config.cpp")));
         var clock = Stopwatch.StartNew();
         stop.Cancel();
@@ -127,13 +130,6 @@ public class PackerTests
         Assert.InRange(clock.Elapsed.TotalSeconds, 0, 10);
         Assert.Equal("the good one", File.ReadAllText(f.Pbo));
         Assert.Equal("mine", File.ReadAllText(Path.Combine(f.Source, "config.cpp")));
-
-        // The packer may be writing it at this very moment.
-        bool Begun()
-        {
-            try { return File.ReadAllText(f.Pbo).StartsWith("half"); }
-            catch (IOException) { return false; }
-        }
     }
 
     [Fact]
