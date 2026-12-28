@@ -39,7 +39,12 @@
           </ListBox>
         </DockPanel>
       </Border>
-      <Panel Grid.Column="1">
+      <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" BorderBrush="#232323" BorderThickness="0,0,0,1" Padding="8,7">
+        <TextBox x:Name="SearchBox" Classes="search" Width="280" HorizontalAlignment="Left" Text="{Binding Search}" PlaceholderText="{Binding SearchHint}" />
+      </Border>
+      <Panel>
+        <TextBlock Classes="muted" Text="{Tr 'Nothing found'}" IsVisible="{Binding NothingFound}" HorizontalAlignment="Center" Margin="0,40" />
         <ListBox x:Name="MixList" Classes="tiles" ItemsSource="{Binding Mixes}" SelectedItem="{Binding Mix, Mode=TwoWay}" IsVisible="{Binding IsMixes}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
           <ListBox.ItemTemplate>
@@ -73,6 +78,7 @@
           </ListBox.ItemTemplate>
         </ListBox>
       </Panel>
+      </DockPanel>
     </Grid>
   </DockPanel>
 </Window>

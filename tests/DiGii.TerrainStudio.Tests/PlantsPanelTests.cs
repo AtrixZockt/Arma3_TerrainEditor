@@ -222,6 +222,30 @@ public class PlantsPanelTests
             list.SelectedItems.Add(f.Plants.Single(p => p.Name == "Thistle"));
             Assert.Contains("2 plants chosen", f.AboutText);
             Assert.Contains("does not know 1 of them", f.AboutText);
+
+            // Looking for one keeps what is chosen, and shows it as chosen when it is in the list again.
+            f.Origin = f.From[0];
+            f.Search = "dry grass";
+            Assert.Equal(["Grass dry"], f.Plants.Select(p => p.Name));
+            Assert.Equal([1, 1, 0], f.From.Select(o => o.Count));
+            Assert.Equal(2, f.Chosen.Count);
+            f.Search = "nothing like it";
+            Assert.True(f.NothingFound);
+            f.Search = "";
+            HeadlessUi.Pump(3);
+            Assert.Equal(2, list.SelectedItems.Count);
+            list.SelectedItems.Remove(f.Plants.Single(p => p.Name == "Thistle"));
+            Assert.Equal("Fern big", Assert.Single(f.Chosen).Name);
+            list.SelectedItems.Add(f.Plants.Single(p => p.Name == "Thistle"));
+            f.ShowMixesCommand.Execute(null);
+            f.Search = "thistle"; // a mix is found by what is in it
+            Assert.Equal(["Dry grass", "Thorns"], f.Mixes.Select(m => m.Name).Order());
+            f.Mix = f.Mixes[0];
+            f.Search = "thist";
+            Assert.NotNull(f.Mix);
+            f.Search = "";
+            f.ShowSingleCommand.Execute(null);
+            Assert.Equal(2, f.Chosen.Count);
             f.TakeCommand.Execute(null);
             HeadlessUi.Pump(5);
             Assert.False(w.IsVisible);
@@ -284,6 +308,7 @@ public class PlantsPanelTests
         }
         await Look(true, "plants-mixes.png", f => f.Mix = f.Mixes.First(m => m.Mix.Name == "ThornClutter"));
         await Look(false, "plants-single.png", f => f.Origin = f.From.First(o => o.Name == "Tanoa"));
+        await Look(false, "plants-search.png", f => f.Search = "thistle");
         d.Session.SetPlantsOn(d.Session.Mask!.Surfaces[0], new SurfacePlants { Plants = [.. d.Session.Plants.Mix("GrassGreenClutter")!.Plants, new("c_Grass_Tropic", 0.03f)], Footsteps = "grass" }, "x");
         HeadlessUi.Pump(20);
         d.Session.Thumbnails.Paused = false;

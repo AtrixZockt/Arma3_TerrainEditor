@@ -24,7 +24,7 @@ This works on surfaces with a ground picture of your own. The game knows a surfa
 
 **Own picture…** turns a PNG, JPG, TIFF or BMP of yours into one: a photo of grass from above, for example. It covers a few metres of ground and is repeated, and its edges are made to fit each other. It is saved in `data\gdt` of your terrain. What grew on the surface stays, and from then on you can change it. The same button is in the window for a new surface. Sites like ambientCG and Poly Haven have ground textures that anyone may use.
 
-**Take a mix…** starts with what grows on one of the game's surfaces. **Add plants…** adds single ones out of all maps. Then drag the shares. Click a plant's name to change its size and how much the wind moves it.
+**Take a mix…** starts with what grows on one of the game's surfaces. **Add plants…** adds single ones out of all maps. The search at the top finds plants by name, and mixes by what is in them. Then drag the shares. Click a plant's name to change its size and how much the wind moves it.
 
 Below that you set how steps sound, how much dust rises and how fast vehicles drive there.
 

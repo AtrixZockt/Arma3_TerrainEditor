@@ -72,7 +72,7 @@ public sealed partial class PlantsWindowViewModel : ObservableObject
 
     // ---- The two pages ----
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSingle), nameof(OkText))] private bool isMixes;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSingle), nameof(OkText), nameof(SearchHint))] private bool isMixes;
     public bool IsSingle => !IsMixes;
     [RelayCommand] private void ShowMixes() { IsMixes = true; List(); }
     [RelayCommand] private void ShowSingle() { IsMixes = false; List(); }
@@ -80,6 +80,25 @@ public sealed partial class PlantsWindowViewModel : ObservableObject
     public ObservableCollection<PlantOrigin> From { get; } = [];
     [ObservableProperty] private PlantOrigin? origin;
     partial void OnOriginChanged(PlantOrigin? value) { if (value is not null) Fill(); }
+
+    // ---- Looking for some ----
+
+    [ObservableProperty] private string search = "";
+    partial void OnSearchChanged(string value) => List();
+    private string[] Words => Search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static bool Has(PlantTile p, string word) => p.Name.Contains(word, StringComparison.OrdinalIgnoreCase) || p.Plant.Name.Contains(word, StringComparison.OrdinalIgnoreCase);
+    private IEnumerable<PlantTile> FoundPlants => plants.Where(p => Words.All(w => Has(p, w)));
+
+    /// <summary>A mix is found by its name, and by the plants in it.</summary>
+    private IEnumerable<MixTile> FoundMixes => mixes.Where(m => Words.All(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || m.Mix.Name.Contains(w, StringComparison.OrdinalIgnoreCase)
+        || m.Mix.Plants.Any(p => p.Plant.Contains(w, StringComparison.OrdinalIgnoreCase) || PlantNames.OfPlant(p.Plant).Contains(w, StringComparison.OrdinalIgnoreCase))));
+
+    public string SearchHint => IsMixes ? Tr("Search mixes and what is in them") : Tr("Search plants");
+    public bool NothingFound => (IsMixes ? Mixes.Count : Plants.Count) == 0;
+
+    /// <summary>Other plants are in the list: those chosen have to be marked again.</summary>
+    public event Action? Listed;
 
     public ObservableCollection<MixTile> Mixes { get; } = [];
     public ObservableCollection<PlantTile> Plants { get; } = [];
@@ -89,12 +108,14 @@ public sealed partial class PlantsWindowViewModel : ObservableObject
 
     private void List()
     {
-        var groups = IsMixes ? mixes.Select(m => m.Group) : plants.Select(p => p.Group);
+        var groups = IsMixes ? FoundMixes.Select(m => m.Group) : FoundPlants.Select(p => p.Group);
         var counts = groups.GroupBy(g => g).ToDictionary(g => g.Key, g => g.Count());
         int was = Origin?.Group ?? -1;
         From.Clear();
         From.Add(new(Tr("All"), counts.Values.Sum(), -1));
-        for (int g = 0; g < Origins.Length; g++) if (counts.TryGetValue(g, out int n)) From.Add(new(Origins[g], n, g));
+        // A map without any that match stays in the list, or it would jump while one types.
+        var there = (IsMixes ? mixes.Select(m => m.Group) : plants.Select(p => p.Group)).ToHashSet();
+        for (int g = 0; g < Origins.Length; g++) if (there.Contains(g)) From.Add(new(Origins[g], counts.GetValueOrDefault(g), g));
         Origin = From.FirstOrDefault(f => f.Group == was) ?? From[0];
         Judge();
     }
@@ -102,8 +123,12 @@ public sealed partial class PlantsWindowViewModel : ObservableObject
     private void Fill()
     {
         int g = Origin?.Group ?? -1;
-        if (IsMixes) Put(Mixes, mixes.Where(m => g < 0 || m.Group == g));
-        else Put(Plants, plants.Where(p => g < 0 || p.Group == g));
+        var kept = Mix;
+        if (IsMixes) Put(Mixes, FoundMixes.Where(m => g < 0 || m.Group == g));
+        else Put(Plants, FoundPlants.Where(p => g < 0 || p.Group == g));
+        if (IsMixes) Mix = kept is not null && Mixes.Contains(kept) ? kept : null;
+        OnPropertyChanged(nameof(NothingFound));
+        Listed?.Invoke();
         // Those in the list first, then the rest.
         var wanted = (IsMixes ? Mixes.SelectMany(m => m.Pictures) : Plants).Concat(plants).ToList();
         foreach (var p in wanted) if (p.Picture is null && session.Thumbnails.TryGet(p.Plant.Model, out var there)) p.Picture = PlantPictures.Of(there);

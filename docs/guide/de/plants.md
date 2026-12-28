@@ -24,7 +24,7 @@ Das geht auf Oberflächen mit einem eigenen Bodenbild. Das Spiel erkennt eine Ob
 
 **Eigenes Bild…** macht aus einem PNG, JPG, TIFF oder BMP von dir eines, zum Beispiel aus einem Foto von Gras von oben. Es bedeckt ein paar Meter Boden und wird wiederholt; seine Ränder werden aneinander angepasst. Gespeichert wird es in `data\gdt` deines Terrains. Was auf der Oberfläche wuchs, bleibt, und von da an kannst du es ändern. Derselbe Knopf ist im Fenster für eine neue Oberfläche. Auf Seiten wie ambientCG und Poly Haven gibt es Bodentexturen, die jeder verwenden darf.
 
-**Mischung…** beginnt mit dem, was auf einer Oberfläche des Spiels wächst. **Hinzufügen…** fügt einzelne Pflanzen aus allen Karten hinzu. Danach ziehst du die Anteile. Klicke auf den Namen einer Pflanze, um ihre Größe zu ändern und wie stark der Wind sie bewegt.
+**Mischung…** beginnt mit dem, was auf einer Oberfläche des Spiels wächst. **Hinzufügen…** fügt einzelne Pflanzen aus allen Karten hinzu. Die Suche oben findet Pflanzen nach dem Namen und Mischungen nach dem, was in ihnen ist. Danach ziehst du die Anteile. Klicke auf den Namen einer Pflanze, um ihre Größe zu ändern und wie stark der Wind sie bewegt.
 
 Darunter legst du fest, wie Schritte klingen, wie viel Staub aufsteigt und wie schnell Fahrzeuge dort fahren.
 
