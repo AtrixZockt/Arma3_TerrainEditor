@@ -119,7 +119,9 @@ float4 PaintedSatellite(float3 p)
 
 // The surface below a point. From far out several pixels of the mask lie in one of the screen: their mean, or it would
 // flicker. Close up the pictures of the surfaces run into each other over one pixel of the mask, as in the game.
-float3 SurfaceGround(float3 p, bool pictures)
+// "plain" is the same with the mean colour of every surface in place of its picture, blended alike: divided by it, the
+// brightness of a picture is that of its details alone. Blended otherwise, borders get light and dark rims.
+float3 SurfaceGround(float3 p, bool pictures, out float3 plain)
 {
     float2 m = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.y;
     float2 mx = ddx(m), my = ddy(m);
@@ -128,11 +130,12 @@ float3 SurfaceGround(float3 p, bool pictures)
     [unroll] for (int j = 0; j < 4; j++)
         [unroll] for (int i = 0; i < 4; i++)
             far_ += SurfaceColour[SurfaceAt((int2)floor(m + mx * ((i + 0.5) / 4 - 0.5) + my * ((j + 0.5) / 4 - 0.5)))].rgb / 16;
+    plain = far_;
     if (!pictures || footprint > 6) return far_;
 
     float2 uv = p.xz / SurfaceMap.z, dx = ddx(uv), dy = ddy(uv);
     float2 corner = floor(m - 0.5), t = m - 0.5 - corner;
-    float3 near_ = 0;
+    float3 near_ = 0, flat_ = 0;
     [unroll] for (int k = 0; k < 4; k++)
     {
         int2 o = int2(k & 1, k >> 1);
@@ -141,8 +144,11 @@ float3 SurfaceGround(float3 p, bool pictures)
         float3 c = SurfaceColour[s].rgb;
         if (SurfaceColour[s].a > 0.5) c = SurfaceTex.SampleGrad(Tiling, float3(uv, s), dx, dy).rgb;
         near_ += c * w;
+        flat_ += SurfaceColour[s].rgb * w;
     }
-    return lerp(near_, far_, saturate(footprint / 3 - 1));
+    float out_ = saturate(footprint / 3 - 1);
+    plain = lerp(flat_, far_, out_);
+    return lerp(near_, far_, out_);
 }
 
 float4 PSMain(PSIn input) : SV_Target
@@ -200,14 +206,15 @@ float4 PSMain(PSIn input) : SV_Target
         albedo *= MiddleTex.Sample(Tiling, p.xz / (SurfaceMap.z * 10)).rgb / max(MiddleTex.SampleLevel(Tiling, 0.5, 20).rgb, 0.05);
         [branch] if (Map.x == 0 && away < Painted.w)
         {
-            float3 ground = SurfaceGround(p, true);
-            ground *= clamp(light / max(dot(SurfaceGround(p, false), grey), 0.02), 0.15, 1.15);
+            float3 plain, ground = SurfaceGround(p, true, plain);
+            ground *= clamp(light / max(dot(plain, grey), 0.02), 0.15, 1.15);
             albedo = lerp(albedo, ground, 1 - smoothstep(Painted.z, Painted.w, away));
         }
     }
 
-    if (Map.w > 3.5) albedo = SurfaceGround(p, true);
-    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p, false), 0.42); // the colours of the mask over the picture
+    float3 mean;
+    if (Map.w > 3.5) albedo = SurfaceGround(p, true, mean);
+    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p, false, mean), 0.42); // the colours of the mask over the picture
 
     float3 color;
     if (Map.w > 0.5 && Map.w < 2.5)

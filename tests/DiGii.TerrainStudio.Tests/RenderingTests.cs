@@ -106,4 +106,34 @@ public class RenderingTests
             Assert.True(colours.Count > 200, $"only {colours.Count} colours: the terrain is not shaded");
         }
     }
+
+    /// <summary>Where two surfaces meet, their pictures run into each other without light or dark rims.</summary>
+    [Fact]
+    public void Borders_of_surfaces_have_no_rims()
+    {
+        GpuDevice gpu;
+        try { gpu = GpuDevice.Create(); }
+        catch (Exception e) { Assert.Skip("No Direct3D 11 device: " + e.Message); return; }
+        using (gpu)
+        {
+            var world = new TerrainWorld("flat", new HeightField(64, 64, 10, [.. Enumerable.Repeat(5f, 64 * 64)]));
+            var pixels = new byte[640 * 640];
+            for (int i = 0; i < pixels.Length; i++) pixels[i] = (byte)(i % 640 < 320 ? 0 : 1);
+            var mask = new SurfaceMask(640, 1, new TileLayout(512, 32, 480, 2, 0), [new("dark", null, "a", 1, 0, 0), new("light", null, "b", 2, 0, 0)], pixels);
+            // Two pictures of one colour each, one much brighter than the other.
+            static byte[][] Plain(byte v) { var p = new byte[16 * 16 * 4]; Array.Fill(p, v); return [BlockEncoder.Encode(p, 16, 16, BlockFormat.Bc1)]; }
+            var textures = new SurfaceTextures(16, 1, [Plain(140), Plain(250)], [new Vector3(140 / 255f), new Vector3(250 / 255f)], []);
+            using var scene = new TerrainScene(gpu, world, null);
+            scene.SetSurfaces(mask, textures);
+            scene.SetMiddle(16, Plain(128)); // without the grain nothing looks as in the game
+            using var renderer = new SceneRenderer(gpu);
+            using var target = RenderTarget.Create(gpu, 400, 60);
+            var camera = new Camera();
+            camera.LookAt(new Vector3(320, 5, 320), 0, -1.5f, 6);
+            renderer.Render(target, camera, scene, new ViewSettings { AsInGame = true });
+            var shown = target.ReadPixels(gpu);
+            var row = Enumerable.Range(0, 400).Select(x => (int)shown[(x + 30 * 400) * 4 + 1]).ToArray();
+            Assert.InRange(row.Max() - row.Min(), 0, 12); // both as bright as the ground below them, and so is all between
+        }
+    }
 }
