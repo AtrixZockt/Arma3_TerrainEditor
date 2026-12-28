@@ -28,6 +28,7 @@ public static class BuildLook
         BuildAction.MountDrive => Tr("Set up the drive"),
         BuildAction.TerrainSettings => Tr("Terrain settings…"),
         BuildAction.UsedContent => Tr("Mods used…"),
+        BuildAction.Airfields => Tr("Airfields"),
         BuildAction.ShowInstaller => Tr("Show the installer"),
         BuildAction.ShowTarget => Tr("Show the file"),
         _ => Tr("Show"),
@@ -149,6 +150,9 @@ public sealed partial class BuildViewModel : Tool
                 break;
             case BuildAction.TerrainSettings:
                 await session.AskTerrainSettingsAsync();
+                break;
+            case BuildAction.Airfields:
+                session.Tool = EditTool.Airfields;
                 break;
             case BuildAction.UsedContent:
                 await session.ShowUsedContentAsync();

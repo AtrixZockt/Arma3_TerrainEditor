@@ -12,8 +12,8 @@ public enum StudioKey
     Forward, Back, Left, Right, Up, Down, Faster,
     SwitchView, Focus, Whole, FullScreen,
     Terrain, Ground, Roads,
-    /// <summary>The nine tools for objects; in the other modes the same keys pick that mode's tools, in their order.</summary>
-    Tool1, Tool2, Tool3, Tool4, Tool5, Tool6, Tool7, Tool8, Tool9,
+    /// <summary>The ten tools for objects; in the other modes the same keys pick that mode's tools, in their order.</summary>
+    Tool1, Tool2, Tool3, Tool4, Tool5, Tool6, Tool7, Tool8, Tool9, Tool10,
     VerticalMode, SurfaceSnapping,
     Undo, Redo, Cut, Copy, Paste, Duplicate, Replace, SelectAll, Invert, Find,
     New, Open, Save, SaveAs, Check, Pack, Play,
@@ -81,7 +81,7 @@ public sealed class KeyMap
         [StudioKey.Tool3] = KeyStroke.At(PhysicalKey.Digit3), [StudioKey.Tool4] = KeyStroke.At(PhysicalKey.Digit4),
         [StudioKey.Tool5] = KeyStroke.At(PhysicalKey.Digit5), [StudioKey.Tool6] = KeyStroke.At(PhysicalKey.Digit6),
         [StudioKey.Tool7] = KeyStroke.At(PhysicalKey.Digit7), [StudioKey.Tool8] = KeyStroke.At(PhysicalKey.Digit8),
-        [StudioKey.Tool9] = KeyStroke.At(PhysicalKey.Digit9),
+        [StudioKey.Tool9] = KeyStroke.At(PhysicalKey.Digit9), [StudioKey.Tool10] = KeyStroke.At(PhysicalKey.Digit0),
         [StudioKey.VerticalMode] = KeyStroke.At(PhysicalKey.Quote), [StudioKey.SurfaceSnapping] = KeyStroke.At(PhysicalKey.Backslash),
         [StudioKey.Undo] = KeyStroke.Of(Key.Z, KeyModifiers.Control), [StudioKey.Redo] = KeyStroke.Of(Key.Y, KeyModifiers.Control),
         [StudioKey.Cut] = KeyStroke.Of(Key.X, KeyModifiers.Control), [StudioKey.SelectAll] = KeyStroke.Of(Key.A, KeyModifiers.Control),
@@ -147,7 +147,7 @@ public sealed class KeyMap
     /// <summary>The place (from 0) in the palette of the tool this key picks, or -1.</summary>
     public int ToolIndex(KeyEventArgs e)
     {
-        for (var k = StudioKey.Tool1; k <= StudioKey.Tool9; k++)
+        for (var k = StudioKey.Tool1; k <= StudioKey.Tool10; k++)
             if (Is(k, e)) return k - StudioKey.Tool1;
         return -1;
     }

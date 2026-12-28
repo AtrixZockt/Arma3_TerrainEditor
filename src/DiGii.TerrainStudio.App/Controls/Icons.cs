@@ -45,6 +45,7 @@ public static class Icons
     public static Geometry AddToDrive { get; } = Geometry.Parse("M8 2.500v7M5 6.500l3 3 3-3M2.500 11v2.500h11V11");
     public static Geometry Copy { get; } = Geometry.Parse("M6 6h7.500v7.500H6zM10 6V2.500H2.500V10H6");
     public static Geometry Right { get; } = Geometry.Parse("M6 4l4 4-4 4");
+    public static Geometry Left { get; } = Geometry.Parse("M10 4L6 8l4 4");
     public static Geometry Eye { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM8 6.200a1.800 1.800 0 1 0 0 3.600 1.800 1.800 0 0 0 0-3.600z");
     public static Geometry List { get; } = Geometry.Parse("M2.500 4h1M6 4h7.500M2.500 8h1M6 8h7.500M2.500 12h1M6 12h7.500");
     public static Geometry Lock { get; } = Geometry.Parse("M4 7.500h8v6H4zM5.500 7.500V5a2.500 2.500 0 0 1 5 0v2.500");
@@ -98,6 +99,8 @@ public static class Icons
     public static Geometry EyeOff { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM3 13L13 3");
     public static Geometry PlaceName { get; } = Geometry.Parse("M2 3h12v7.500H9.800L8 13.500l-1.800-3H2zM5 6.800h6");
     public static Geometry Ruler { get; } = Geometry.Parse("M1.800 10.500L10.500 1.800l3.700 3.700-8.700 8.700zM4.300 8l1.500 1.500M6.500 5.800L8.700 8M8.700 3.600l1.500 1.500");
+    public static Geometry Airfield { get; } = Geometry.Parse("M8 1.800c.7 0 1.100.8 1.100 1.700v2.900l5 3v1.400l-5-1.500v2.700l1.600 1.200v1L8 13.500l-2.700.7v-1L6.900 12V9.300l-5 1.500V9.400l5-3V3.500C6.900 2.600 7.300 1.800 8 1.800z");
+    public static Geometry FlightPath { get; } = Geometry.Parse("M1.500 3.500L10 11M10 11L6.800 10.600M10 11L9.600 7.800M8 13.500h6.500");
     public static Geometry Area { get; } = Geometry.Parse("M3.500 4.500L10 3l3.500 5.500-3 4.500-7-1.500zM5.500 7.500l3-1M6 10l4.500-1.500");
     public static Geometry Oval { get; } = Geometry.Parse("M8 4c3.600 0 6 1.800 6 4s-2.400 4-6 4-6-1.800-6-4 2.400-4 6-4z");
     public static Geometry Peak { get; } = Geometry.Parse("M1.500 13L6 5l3 4.500L10.500 7l4 6zM12.500 1.500v4M10.500 3.500h4");

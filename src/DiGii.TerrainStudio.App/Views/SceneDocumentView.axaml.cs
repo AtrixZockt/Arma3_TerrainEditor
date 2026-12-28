@@ -20,6 +20,7 @@ public partial class SceneDocumentView : UserControl
         Roads.Viewport = Viewport;
         Names.Viewport = Viewport;
         Measuring.Viewport = Viewport;
+        Airfields.Viewport = Viewport;
         Ball.Viewport = Viewport;
     }
 

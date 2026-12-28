@@ -8,6 +8,7 @@ using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Services;
 using DiGii.TerrainStudio.App.ViewModels;
 using DiGii.TerrainStudio.App.Views;
+using DiGii.TerrainStudio.Terrain;
 using Xunit;
 
 namespace DiGii.TerrainStudio.Tests;
@@ -62,6 +63,7 @@ public class ScreenShapeTests
         using var t = new TempFolder();
         var y = new SnappingTests.Yard(t, height: (_, _) => 8);
         Vector2[] square = [new(300, 640), new(1000, 640), new(1000, 900), new(300, 900)];
+        y.World.Airfields = [new Airfield { Id = 1, Name = "Field", Width = 30 }.Between(square[0], square[1]).WithSuggestedTaxiways()];
         y.World.Zones.Add(new() { Id = 1, Points = square, KeepClear = true });
         var s = y.Open();
         var dialogs = new FakeDialogs();
@@ -71,11 +73,12 @@ public class ScreenShapeTests
         HeadlessUi.Pump(20);
         var view = window.GetVisualDescendants().OfType<TerrainViewport>().Single();
         double furthest = 0;
-        foreach (var tool in new[] { EditTool.Zone })
+        foreach (var tool in new[] { EditTool.Airfields, EditTool.Zone })
         {
             s.Tool = tool;
-            s.SelectZone(1);
-            var corner = square[1];
+            if (tool == EditTool.Zone) s.SelectZone(1);
+            else s.SelectAirfield(1);
+            var corner = tool == EditTool.Zone ? square[1] : y.World.Airfields[0].TaxiIn[^1];
             HeadlessUi.Pump(3);
             var clock = Stopwatch.StartNew();
             for (float yaw = 0; yaw < 6.2f; yaw += MathF.PI / 4)

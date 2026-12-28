@@ -1,6 +1,9 @@
 using System.Globalization;
 using DiGii.TerrainStudio.App.ViewModels;
+using DiGii.TerrainStudio.Checks;
+using DiGii.TerrainStudio.Objects;
 using DiGii.TerrainStudio.Terrain;
+using DiGii.TerrainStudio.World;
 
 namespace DiGii.TerrainStudio.App.Services;
 
@@ -48,6 +51,17 @@ public sealed partial class EditorSession
     }
 
     internal static string SourceOf(GeneratorResult what) => Tr($"generated ({what.Text})");
+
+    /// <summary>An airfield on the ground the generator made level.</summary>
+    internal static Airfield RunwayOn(TerrainWorld world, AirfieldSite site)
+    {
+        float length = MathF.Round(site.Length / 10) * 10, width = length < 1000 ? 30 : 40;
+        var (sin, cos) = Math.SinCos(site.Heading % 180 * Math.PI / 180);
+        var half = new System.Numerics.Vector2((float)sin, (float)cos) * (length / 2);
+        var middle = new System.Numerics.Vector2(site.X, site.Z);
+        var made = new Airfield { Id = 1, Name = Tr("Airfield"), Width = width, EvenSlope = false, Touch = MathF.Min(90, MathF.Round(length / 8)) }.Between(middle - half, middle + half);
+        return AirfieldCheck.Suggest(world, new ObjectIndex(world), made);
+    }
 
     private void TellAirfield(GeneratorSettings s, AirfieldSite? site)
     {

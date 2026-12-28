@@ -32,6 +32,7 @@
 * [Roads](roads.md)
 * [Place names](place-names.md)
 * [Measuring](measuring.md)
+* [Airfields](airfields.md)
 
 ## Into the game
 

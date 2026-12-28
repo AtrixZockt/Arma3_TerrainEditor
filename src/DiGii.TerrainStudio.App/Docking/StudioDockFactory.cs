@@ -46,6 +46,8 @@ public sealed class StudioDockFactory : Factory
         var place = new PlaceViewModel(session);
         var measure = new MeasureViewModel(session);
         var heights = new MeasureProfileViewModel(session);
+        var airfield = new AirfieldViewModel(session);
+        var paths = new FlightPathsViewModel(session);
         var assets = new AssetsViewModel(session);
         var checks = new ChecksViewModel(session);
         var build = new BuildViewModel(session);
@@ -54,10 +56,10 @@ public sealed class StudioDockFactory : Factory
         var scene = new SceneDocumentViewModel(session, brush, line, sculpt, ground, road);
         var map = new MapDocumentViewModel(session, brush, line, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, find, inspector, brush, zone, line, place, measure, sculpt, ground, plants, road, setup, assets, surfaces, colours, profile, types, recipes, heights, checks, build, console];
+        panels = [hierarchy, find, inspector, brush, zone, line, place, measure, airfield, sculpt, ground, plants, road, setup, assets, surfaces, colours, profile, types, recipes, heights, paths, checks, build, console];
         (inspectorPanel, setupPanel, findPanel, plantsPanel) = (inspector, setup, find, plants);
-        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Measure] = measure, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
-        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Measure] = [heights], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
+        ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Measure] = measure, [EditTool.Airfields] = airfield, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
+        belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Measure] = [heights], [EditTool.Airfields] = [paths], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
         foreach (var p in panels) p.CanClose = false;
         byId = panels.Concat(views).ToDictionary(p => p.Id!);
@@ -80,10 +82,10 @@ public sealed class StudioDockFactory : Factory
                     Parts =
                     [
                         new() { Kind = LayoutKind.Views, Id = "Documents", Tabs = ["Scene", "Map"] },
-                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "MeasureProfile", "Checks", "Build", "Console"] },
+                        new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "MeasureProfile", "FlightPaths", "Checks", "Build", "Console"] },
                     ],
                 },
-                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Measure", "Terrain", "Ground", "Plants", "Road", "BuildSetup"] },
+                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Measure", "Airfield", "Terrain", "Ground", "Plants", "Road", "BuildSetup"] },
             ],
         },
     };

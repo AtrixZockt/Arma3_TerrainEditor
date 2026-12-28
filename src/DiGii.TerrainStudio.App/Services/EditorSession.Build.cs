@@ -516,7 +516,7 @@ public sealed partial class EditorSession
         try
         {
             var settings = GameSettings;
-            var names = t.World.Places;
+            var (names, fields) = (t.World.Places, t.World.Airfields);
             var (plan, made) = await Task.Run(() =>
             {
                 var p = PlanGameFiles(t, settings, needed);
@@ -524,7 +524,11 @@ public sealed partial class EditorSession
             }, stop);
             foreach (var f in made) run.Say(Tr("Wrote ") + Path.Combine(folder, f));
             if (plan.Files.Any(f => f.Name == GameFiles.Names && f.State != GameFileState.Yours)) t.World.FilePlaces = names;
+            if (plan.Files.Any(f => f.Name == GameFiles.Config && f.State != GameFileState.Yours)) t.World.FileAirfields = fields;
             await SyncNamesAsync();
+            await SyncAirfieldsAsync();
+            if (plan.ConfigIsYours && AirfieldsDifferFromConfig)
+                run.Messages.Add(new(BuildLevel.Warning, Tr("config.cpp does not have the airfields as they are here"), Tr("The file is yours. The Airfield panel copies the lines for it."), BuildAction.Airfields));
             if (lacking.Count > 0 && plan.ConfigIsYours)
                 run.Messages.Add(new(BuildLevel.Warning, lacking.Count == 1 ? Tr("config.cpp does not require an addon the terrain uses") : Tr($"config.cpp does not require {lacking.Count} addons the terrain uses"),
                     string.Join(", ", lacking.Take(5)) + (lacking.Count > 5 ? Tr(" and others") : "") + Tr(". The file is yours, so add them yourself."), BuildAction.UsedContent));

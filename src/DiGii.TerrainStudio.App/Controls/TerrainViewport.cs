@@ -66,8 +66,8 @@ public sealed partial class TerrainViewport : Control
     private readonly GizmoState gizmo = new();
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
-    // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, a road's point, or a place name.
-    private enum DragKind { None, Handle, Body, Box, Lasso, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name, MeasurePoint, AreaCorner }
+    // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, a road's point, a place name, or a part of an airfield.
+    private enum DragKind { None, Handle, Body, Box, Lasso, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name, MeasurePoint, AreaCorner, Airfield }
     private DragKind dragKind;
     private GizmoHandle dragHandle;
     private TransformDrag? drag;
@@ -326,6 +326,7 @@ public sealed partial class TerrainViewport : Control
             UnsubscribeLines(subscribed);
             UnsubscribeNames(subscribed);
             UnsubscribeMeasure(subscribed);
+            UnsubscribeAirfields(subscribed);
             if (IsMap) UnsubscribeMap(subscribed);
         }
         subscribed = s;
@@ -353,6 +354,7 @@ public sealed partial class TerrainViewport : Control
             SubscribeLines(s);
             SubscribeNames(s);
             SubscribeMeasure(s);
+            SubscribeAirfields(s);
             if (IsMap) SubscribeMap(s);
             s.Shared.Attached(Kind);
             FitMap();
@@ -372,8 +374,10 @@ public sealed partial class TerrainViewport : Control
         else if (e.PropertyName == nameof(EditorSession.Tool))
         {
             if (dragKind == DragKind.Brush) dragKind = DragKind.None; // the session ended the stroke
-            if (dragKind is DragKind.Corner or DragKind.Sculpt or DragKind.Paint or DragKind.RoadPoint or DragKind.LinePoint or DragKind.Along or DragKind.MeasurePoint) dragKind = DragKind.None;
+            if (dragKind is DragKind.Corner or DragKind.Sculpt or DragKind.Paint or DragKind.RoadPoint or DragKind.LinePoint or DragKind.Along or DragKind.MeasurePoint or DragKind.Airfield) dragKind = DragKind.None;
             LeaveMeasure();
+            AirfieldHot = AirfieldSpot.None;
+            OnAirfieldsMoved();
             UpdateGizmo();
             QueueBrush();
             Cursor = Cursor.Default;
@@ -597,6 +601,7 @@ public sealed partial class TerrainViewport : Control
         else if (Session is { IsLine: true } lines) LineMovedTo(lines, lastPointer);
         else if (Session is { IsNames: true } names) NameMovedTo(names, lastPointer);
         else if (Session is { IsMeasure: true } measuring) MeasureMovedTo(measuring, lastPointer);
+        else if (Session is { IsAirfields: true } flying) AirfieldMovedTo(flying, lastPointer, false);
         else if (!leftDown) UpdateHot(lastPointer);
     }
 
@@ -708,6 +713,12 @@ public sealed partial class TerrainViewport : Control
                 e.Handled = true;
                 return;
             }
+            if (Session is { IsAirfields: true } af)
+            {
+                AirfieldPressed(af, p.Position, e.ClickCount);
+                e.Handled = true;
+                return;
+            }
             if (IsMap && e.ClickCount == 2 && GoToInScene(p.Position)) { leftDown = false; e.Pointer.Capture(null); e.Handled = true; return; }
             // A handle under the pointer starts its drag at once; anything else waits to see click or drag.
             var handle = HandleAt(p.Position);
@@ -761,6 +772,9 @@ public sealed partial class TerrainViewport : Control
                 case DragKind.MeasurePoint:
                     EndMeasurePoint(cancel: false);
                     break;
+                case DragKind.Airfield:
+                    EndAirfield(cancel: false);
+                    break;
                 case DragKind.Box:
                     dragKind = DragKind.None;
                     MarqueeChanged?.Invoke(null);
@@ -782,6 +796,7 @@ public sealed partial class TerrainViewport : Control
             }
             if (Session is { IsMeasure: true } points) UpdateMeasureHot(points, pos);
             else if (Session is { IsFill: true }) UpdateAreaHot(pos);
+            else if (Session is { IsAirfields: true } fields) UpdateAirfieldHot(fields, pos);
             else UpdateHot(pos);
         }
         if (e.InitialPressMouseButton == MouseButton.Right)
@@ -815,6 +830,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind == DragKind.Along) EndAlongRoad(cancel: false);
         if (dragKind == DragKind.Name) EndName(cancel: false);
         if (dragKind == DragKind.MeasurePoint) EndMeasurePoint(cancel: false);
+        if (dragKind == DragKind.Airfield) EndAirfield(cancel: false);
         leftDown = false;
     }
 
@@ -902,6 +918,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsLine: true } lines && !looking && !panning) { SetLineKeys(e.KeyModifiers); LineMovedTo(lines, pos); }
         if (Session is { IsNames: true } names && !looking && !panning) NameMovedTo(names, pos);
         if (Session is { IsMeasure: true } measuring) { if (looking || panning && !IsMap) LeaveMeasure(); else MeasureMovedTo(measuring, pos); }
+        if (Session is { IsAirfields: true } flying && !looking && !panning) AirfieldMovedTo(flying, pos, e.KeyModifiers.HasFlag(KeyModifiers.Shift));
         if (Session is { IsBrush: true } session)
         {
             if (dragKind == DragKind.Brush) { if (session.CursorGround is { } at) session.StrokeTo(at); }
@@ -1000,6 +1017,7 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.Along) { leftDown = false; EndAlongRoad(cancel: true); }
             else if (dragKind == DragKind.Name) { leftDown = false; EndName(cancel: true); }
             else if (dragKind == DragKind.MeasurePoint) { leftDown = false; EndMeasurePoint(cancel: true); }
+            else if (dragKind == DragKind.Airfield) { leftDown = false; EndAirfield(cancel: true); }
             else if (Session.IsPickingHeight) Session.IsPickingHeight = false;
             else if (Session.IsFill) { Session.AreaEscape(); if (Session.IsFill) UpdateAreaHot(lastPointer); }
             else if (Session.IsSculpt) Session.SwitchMode();
@@ -1010,6 +1028,7 @@ public sealed partial class TerrainViewport : Control
             else if (Session.IsLine) Session.LineEscape();
             else if (Session.IsNames) Session.NamesEscape();
             else if (Session.IsMeasure) { Session.MeasureEscape(); if (Session.IsMeasure) UpdateMeasureHot(Session, lastPointer); }
+            else if (Session.IsAirfields) { Session.AirfieldEscape(); if (Session.IsAirfields) UpdateAirfieldHot(Session, lastPointer); }
             else if (Session.IsBrush) Session.Tool = EditTool.Select;
             else if (Session.FullScreen && !Session.HasSelection) Session.FullScreen = false;
             else Session.ClearSelection();
@@ -1024,6 +1043,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsLine: true } lines && LineKey(lines, e)) { e.Handled = true; return; }
         if (Session is { IsNames: true } names && NameKey(names, e)) { e.Handled = true; return; }
         if (Session is { IsMeasure: true } measuring && MeasureKey(measuring, e)) { e.Handled = true; return; }
+        if (Session is { IsAirfields: true } flying && AirfieldKey(flying, e)) { e.Handled = true; return; }
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {

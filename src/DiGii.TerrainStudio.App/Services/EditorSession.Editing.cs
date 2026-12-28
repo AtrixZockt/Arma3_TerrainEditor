@@ -9,12 +9,12 @@ using DiGii.TerrainStudio.World;
 namespace DiGii.TerrainStudio.App.Services;
 
 /// <summary>
-/// The tool the left mouse button uses in the scene (keys 1 to 9, see <see cref="KeyMap"/>). Sculpt is the Terrain
+/// The tool the left mouse button uses in the scene (keys 1 to 9 and 0, see <see cref="KeyMap"/>). Sculpt is the Terrain
 /// mode; which of the height brushes it uses is in <see cref="SculptSettings.Tool"/>. Ground is the
 /// mode that paints surfaces, with the brush in <see cref="SurfaceSettings.Tool"/>. Roads is the mode for roads, with what a click does in
 /// <see cref="EditorSession.RoadTool"/>.
 /// </summary>
-public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Line, Names, Measure, Sculpt, Ground, Roads }
+public enum EditTool { Select, Move, Rotate, Scale, Brush, Zone, Line, Names, Measure, Airfields, Sculpt, Ground, Roads }
 
 public enum SelectMode
 {
@@ -131,12 +131,14 @@ public sealed partial class EditorSession
         LeaveZoneTool();
         LeaveLines();
         LeaveNames();
+        LeaveAirfields();
         LeaveRoads();
         OnPropertyChanged(nameof(IsBrush));
         OnPropertyChanged(nameof(IsZone));
         OnPropertyChanged(nameof(IsLine));
         OnPropertyChanged(nameof(IsNames));
         OnPropertyChanged(nameof(IsMeasure));
+        OnPropertyChanged(nameof(IsAirfields));
         OnPropertyChanged(nameof(IsSculpt));
         OnPropertyChanged(nameof(IsGround));
         OnPropertyChanged(nameof(IsPicture));
@@ -151,6 +153,7 @@ public sealed partial class EditorSession
         ViewChanged?.Invoke();
         if (IsFinding || PickText.Length > 0) FindingChanged();
         if (newValue == EditTool.Names) EnterNames();
+        if (newValue == EditTool.Airfields) EnterAirfields();
         FillToolChanged();
         if (newValue == EditTool.Ground || newValue == EditTool.Roads && RoadList.Any(r => r.Paint is not null)) _ = EnsureMaskAsync();
     }
@@ -164,13 +167,13 @@ public sealed partial class EditorSession
     public bool IsMoving => Tool is EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
-    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasAirfieldChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
 
     public string UndoText => History?.UndoName is { } u ? Tr("Undo ") + u : Tr("Undo");
     public string RedoText => History?.RedoName is { } r ? Tr("Redo ") + r : Tr("Redo");
     public string UndoTip => $"{UndoText} ({Keys.Text(StudioKey.Undo)})";
     public string RedoTip => $"{RedoText} ({Keys.Text(StudioKey.Redo)})";
-    public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
+    public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasAirfieldChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
@@ -188,6 +191,7 @@ public sealed partial class EditorSession
         ForgetLines();
         ForgetNames();
         ForgetMeasure();
+        ForgetAirfields();
         ForgetChecks();
         ForgetSurfaces();
         ForgetGrid();
@@ -227,6 +231,7 @@ public sealed partial class EditorSession
         SatelliteChangedBy(change);
         PictureChangedBy(change);
         RoadsChangedBy(change);
+        AirfieldsChangedBy(change);
         QueueLook();
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now

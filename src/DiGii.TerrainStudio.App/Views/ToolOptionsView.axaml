@@ -152,6 +152,21 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Peak}" /><TextBlock Classes="word" Text="{Tr 'Summits without a name'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
+    <StackPanel Classes="long" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsAirfields}">
+      <ToggleButton x:Name="AirfieldEdit" IsChecked="{Binding AirfieldEdits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick a runway, drag its ends or the points of its taxiways'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="word" Text="{Tr 'Pick and move'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="AirfieldDraw" IsChecked="{Binding AirfieldDraws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Drag from one end of the new runway to the other. The directions and taxiways are suggested.'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Airfield}" /><TextBlock Classes="word" Text="{Tr 'Draw a runway'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton x:Name="AirfieldPaths" IsChecked="{Binding Session.FlightPaths, Mode=TwoWay}" ToolTip.Tip="{Tr 'The way planes come in, and how high they are over the ground'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.FlightPath}" /><TextBlock Classes="word" Text="{Tr 'Flight paths'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="AirfieldTaxi" IsChecked="{Binding Session.Taxiways, Mode=TwoWay}" ToolTip.Tip="{Tr 'The ways between the runway and the parking place'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Way}" /><TextBlock Classes="word" Text="{Tr 'Taxiways'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Session.IsMeasure}">
       <c:Choice x:Name="MeasureWay" IsChecked="{Binding MeasuresWay, Mode=TwoWay}" ToolTip.Tip="{Tr 'How long a way is, and how it goes up and down'}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Way}" /><TextBlock Text="{Tr 'Way'}" VerticalAlignment="Center" /></StackPanel>

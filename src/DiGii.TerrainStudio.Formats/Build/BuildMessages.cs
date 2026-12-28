@@ -6,7 +6,7 @@ namespace DiGii.TerrainStudio.Formats.Build;
 public enum BuildLevel { Good, Info, Warning, Bad }
 
 /// <summary>What a button beside a message does.</summary>
-public enum BuildAction { None, ShowChecks, PackWithHemtt, MountDrive, TerrainSettings, ShowInstaller, ShowTarget, UsedContent }
+public enum BuildAction { None, ShowChecks, PackWithHemtt, MountDrive, TerrainSettings, ShowInstaller, ShowTarget, UsedContent, Airfields }
 
 /// <summary>Something about a build in plain words: what it is, what it means, and what can be done.</summary>
 public sealed record BuildMessage(BuildLevel Level, string Head, string Text, BuildAction Action = BuildAction.None, string? Target = null);

@@ -150,6 +150,16 @@ public static class TerrainLoader
         {
             log.Add(Tr("The place names in config.cpp could not be read: ") + e.Message);
         }
+        try
+        {
+            AirfieldConfig.Refresh(world, drive, out bool both);
+            if (both) log.Add(Tr("The airfields were changed here and in the terrain's config too, kept as they are here"));
+            if (world.Airfields.Count > 0) log.Add(Tr($"Airfields: {world.Airfields.Count:N0}"));
+        }
+        catch (Exception e) when (e is IOException or FormatException or UnauthorizedAccessException)
+        {
+            log.Add(Tr("The airfields in config.cpp could not be read: ") + e.Message);
+        }
 
         SatelliteTextures? satellite = null;
         var layers = world.LayersFolder;

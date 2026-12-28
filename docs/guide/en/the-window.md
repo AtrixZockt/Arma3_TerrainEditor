@@ -4,7 +4,7 @@
 
 - **Middle:** the scene in 3D, and the map in the tab beside it. <kbd>M</kbd> switches between them.
 - **Left edge of the scene:** the tools. Their options are in the strip above the scene.
-- **Left:** the Hierarchy, with everything on the terrain: names, roads, lines, zones and layers.
+- **Left:** the Hierarchy, with everything on the terrain: names, airfields, roads, lines, zones and layers.
 - **Right:** the Inspector with the values of what is selected. The panel of the tool in use opens beside it.
 - **Below:** the Assets, which are the models you can place, and tabs for checks, build and messages.
 - **Bottom line:** what the mouse and keys do at the moment.
@@ -17,12 +17,12 @@ The buttons at the top left change what the tools work on. Pressing the same key
 
 | Mode | Key | What it is for |
 | --- | --- | --- |
-| Objects | | placing, brush, zones, lines, names, measuring |
+| Objects | | placing, brush, zones, lines, names, measuring, airfields |
 | Terrain | <kbd>T</kbd> | [shaping the ground](shaping-the-ground.md) |
 | Ground | <kbd>G</kbd> | [surfaces](surfaces.md) and the [satellite picture](satellite-picture.md) |
 | Roads | <kbd>R</kbd> | [roads](roads.md) |
 
-In each mode the numbers <kbd>1</kbd> to <kbd>9</kbd> pick a tool.
+In each mode the numbers <kbd>1</kbd> to <kbd>9</kbd> pick a tool, and <kbd>0</kbd> the tenth.
 
 ## Flying
 

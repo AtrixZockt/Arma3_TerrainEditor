@@ -114,7 +114,7 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the status bar says: with the brush what it would place, with a zone what it holds, else the newest message.</summary>
     public string StatusText => BuildText ?? ToolText ?? LastMessage;
-    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsLine && LineText.Length > 0 ? LineText : IsNames ? NamesText : IsMeasure && MeasureText.Length > 0 ? MeasureText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : IsTransformTool ? PickText.Length > 0 ? PickText : FindText : null;
+    private string? ToolText => IsBrush && BrushText.Length > 0 ? BrushText : IsZone && ZoneText.Length > 0 ? ZoneText : IsLine && LineText.Length > 0 ? LineText : IsNames ? NamesText : IsMeasure && MeasureText.Length > 0 ? MeasureText : IsAirfields ? AirfieldText : IsSculpt && SculptText.Length > 0 ? SculptText : IsGround && GroundText.Length > 0 ? GroundText : IsRoads && RoadText.Length > 0 ? RoadText : IsTransformTool ? PickText.Length > 0 ? PickText : FindText : null;
     public bool StatusIsWarning => BuildText is null && ToolText is null && LastEntry?.IsWarning == true;
     public bool StatusIsError => BuildText is null && ToolText is null && LastIsError;
     public bool LastIsError => LastEntry?.IsError == true;
@@ -277,6 +277,7 @@ public sealed partial class EditorSession : ObservableObject
         if (IsLine && SelectedLine is { } line) { FocusLine(line); return; }
         if (IsNames && (SelectedPlace is not null || SelectedSummit is not null)) { FocusPlace(); return; }
         if (IsMeasure && Measured is { } way) { FocusMeasure(way); return; }
+        if (IsAirfields && SelectedAirfield is not null) { FocusAirfield(); return; }
         if (Terrain is null || SelectedObject < 0) return;
         if (selection.Count > 1)
         {
@@ -351,6 +352,7 @@ public sealed partial class EditorSession : ObservableObject
                     heights = HeightmapFitter.Flat(request.Frame, request.FlatHeight);
                 var t = TerrainLoader.CreateNew(request.Name, request.AddonPath, request.Frame, heights, drive);
                 t.World.HeightSource = request.HeightSource;
+                if (airfield is { } site) t.World.Airfields = [RunwayOn(t.World, site)];
                 ProjectFile.Save(request.ProjectFile, t.World, t.Drive?.Root ?? drive);
                 return (t with { ProjectPath = Path.GetFullPath(request.ProjectFile) }, fitNotes);
             });

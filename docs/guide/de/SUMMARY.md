@@ -32,6 +32,7 @@
 * [Straßen](roads.md)
 * [Ortsnamen](place-names.md)
 * [Messen](measuring.md)
+* [Flugplätze](airfields.md)
 
 ## Ins Spiel
 

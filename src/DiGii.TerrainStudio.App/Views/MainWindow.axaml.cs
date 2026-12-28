@@ -28,6 +28,8 @@ public partial class MainWindow : Window, IFileDialogs
     {
         InitializeComponent();
         KeyDown += OnKeyDown;
+        // Back from a text editor: what the config says about the airfields may be new.
+        Activated += (_, _) => { if (Model?.Session is { IsAirfields: true } s) _ = s.SyncAirfieldsAsync(); };
         AddHandler(KeyUpEvent, (_, e) => { if (Model is { } m && m.Session.Keys.IsKey(StudioKey.SwitchView, e)) m.Session.Shared.SwitchHeld = false; }, RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(DragDrop.DragOverEvent, OnDragOver);
         AddHandler(DragDrop.DropEvent, OnDrop);
@@ -372,6 +374,7 @@ public partial class MainWindow : Window, IFileDialogs
         Model?.Session.CommitZone();
         Model?.Session.CommitLine();
         Model?.Session.CommitPlace();
+        Model?.Session.CommitAirfield();
         Model?.Session.EndSculpt();
         Model?.Session.EndPaint();
         Model?.Session.SavePaint();

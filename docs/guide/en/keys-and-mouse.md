@@ -10,7 +10,7 @@ The keys go by their place on the keyboard. This page has those of an American k
 | --- | --- |
 | F1 | this manual, at the page of the tool in use |
 | <kbd>T</kbd> <kbd>G</kbd> <kbd>R</kbd> | Terrain, Ground and Roads mode, and back |
-| <kbd>1</kbd> to <kbd>9</kbd> | the tools of the mode |
+| <kbd>1</kbd> to <kbd>9</kbd>, <kbd>0</kbd> | the tools of the mode |
 | <kbd>M</kbd> | scene or map |
 | <kbd>Ctrl+S</kbd> | save |
 | <kbd>Ctrl+Z</kbd> <kbd>Ctrl+Y</kbd> | undo, redo |

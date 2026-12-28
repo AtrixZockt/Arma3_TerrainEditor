@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         session.PaintChanged += () => { if (session.IsGround) OnPropertyChanged(nameof(Hints)); };
         session.RoadsChanged += () => { if (session.IsRoads) OnPropertyChanged(nameof(Hints)); };
         session.MeasureChanged += () => { if (session.IsMeasure) OnPropertyChanged(nameof(Hints)); };
+        session.AirfieldsChanged += () => { if (session.IsAirfields) OnPropertyChanged(nameof(Hints)); };
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.AreasChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
         session.AreaOutlineChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
@@ -236,6 +237,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         else if (Session.IsLine) Session.LineDelete();
         else if (Session.IsNames) { if (Session.SelectedPlace is { } p) Session.DeletePlace(p.Id); }
         else if (Session.IsMeasure) Session.ClearMeasure();
+        else if (Session.IsAirfields) Session.AirfieldDelete();
         else Session.DeleteSelection();
     }
 
@@ -461,6 +463,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private Hint[] NameHints => [new(Tr("Drag"), Tr("move a name")), new(Tr("Double-click"), Tr("type its name")), new(Tr("Del"), Tr("remove it")), UndoHint, new("Esc", Tr("done"))];
     private static readonly Hint[] NameAddHints = [new(Tr("Click"), Tr("a name there")), new("Esc", Tr("cancel"))];
 
+    private Hint[] AirfieldHints() => Session.AirfieldMode switch
+    {
+        AirfieldMode.Draw => [new(Tr("Drag"), Tr("from one end to the other")), new("Shift", Tr("in steps of 10°")), Fly, new("Esc", Tr("cancel"))],
+        AirfieldMode.TaxiOff or AirfieldMode.TaxiIn => [new(Tr("Click"), Tr("next point")), new(Tr("Backspace"), Tr("take back the last")), new("Enter", Tr("end it here")), new("Esc", Tr("cancel"))],
+        _ when Session.SelectedAirfield is null => [new(Tr("Click"), Tr("pick a runway")), Fly, Look, new("Esc", Tr("done"))],
+        _ => [new(Tr("Drag an end"), Tr("length and direction")), new(Tr("Drag a point"), Tr("move the taxiway")), new(Tr("Click it"), Tr("add a point")), new(Tr("Del"), Session.AirfieldPoint.IsTaxiway ? Tr("remove the point") : Tr("remove it")), UndoHint, new("Esc", Tr("done"))],
+    };
+
     private Hint[] MeasureHints()
     {
         int n = Session.MeasurePoints.Count;
@@ -585,6 +595,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         EditTool.Line => Session.LineMode switch { LineMode.Draw => LineDrawHints, LineMode.AlongRoad => LineAlongHints, _ => LineHints },
         EditTool.Names => Session.NameMode == NameMode.Add ? NameAddHints : NameHints,
         EditTool.Measure => MeasureHints(),
+        EditTool.Airfields => AirfieldHints(),
         EditTool.Zone => Session.ZoneMode == ZoneMode.Edit ? ZoneHints : DrawHints,
         _ => SelectHints,
     });

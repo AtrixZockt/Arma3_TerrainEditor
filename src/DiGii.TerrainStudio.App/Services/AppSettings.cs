@@ -134,6 +134,10 @@ public sealed class AppSettings
     public bool MeasureOnGround { get; set; } = true;
     public bool MeasureLengths { get; set; } = true;
 
+    /// <summary>The airfields tool shows the way planes come in, and the taxiways.</summary>
+    public bool FlightPaths { get; set; } = true;
+    public bool Taxiways { get; set; } = true;
+
     /// <summary>The camera flies level, as in the Eden editor; off: where it looks.</summary>
     public bool KeepCameraHeight { get; set; } = true;
 

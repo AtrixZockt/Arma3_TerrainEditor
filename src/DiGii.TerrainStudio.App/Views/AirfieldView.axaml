@@ -1,0 +1,205 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.AirfieldView"
+             x:DataType="vm:AirfieldViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.value"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+    <Style Selector="Border.key"><Setter Property="Width" Value="16" /><Setter Property="Height" Value="3" /><Setter Property="CornerRadius" Value="2" /><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="Margin" Value="0,0,8,0" /></Style>
+    <Style Selector="Button.line">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="BorderThickness" Value="0" /><Setter Property="CornerRadius" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="10,5" /><Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.line:pointerover"><Setter Property="Background" Value="{DynamicResource StudioHoverBrush}" /></Style>
+  </UserControl.Styles>
+  <DockPanel IsEnabled="{Binding HasTerrain}">
+    <!-- Always in sight: what is good and what is not. -->
+    <c:Section x:Name="CheckSection" DockPanel.Dock="Bottom" Title="{Tr 'Checks'}" Note="{Binding CheckNote}" IsVisible="{Binding HasField}">
+      <ScrollViewer MaxHeight="340" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl x:Name="CheckList" ItemsSource="{Binding Checks}" Margin="0,2,0,4">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AirfieldCheckRow">
+            <DockPanel Margin="10,3">
+              <Panel DockPanel.Dock="Left" Width="16" Margin="0,2,8,0" VerticalAlignment="Top">
+                <c:Glyph Data="{x:Static c:Icons.Check}" Foreground="#97CC64" IsVisible="{Binding IsGood}" />
+                <c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsWarning}" />
+                <c:Glyph Data="{x:Static c:Icons.Info}" Foreground="#A8A8A8" IsVisible="{Binding IsHint}" />
+              </Panel>
+              <Button DockPanel.Dock="Right" Classes="fill" Content="{Binding FixText}" Command="{Binding Fix}" IsVisible="{Binding HasFix}" VerticalAlignment="Center" Margin="8,0,0,0" Focusable="False" />
+              <StackPanel>
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      </ScrollViewer>
+    </c:Section>
+
+    <Panel>
+      <!-- None picked: all there are, and a new one. -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasNone}">
+        <c:Section Title="{Tr 'Airfields'}" Note="{Binding FieldsNote}">
+          <StackPanel>
+            <ItemsControl x:Name="FieldList" ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:AirfieldRow">
+                  <Button Classes="line" Command="{Binding $parent[ItemsControl].((vm:AirfieldViewModel)DataContext).PickCommand}" CommandParameter="{Binding}">
+                    <DockPanel>
+                      <c:Glyph DockPanel.Dock="Left" Size="16" Data="{Binding Source={x:Static c:MapSymbol.Plane}, Path=Shape}" Fill="{Binding Source={x:Static c:MapSymbol.Plane}, Path=Colour}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                      <c:Glyph DockPanel.Dock="Right" Size="14" Data="{x:Static c:Icons.Right}" Foreground="#8F8F8F" Margin="8,0,0,0" VerticalAlignment="Center" />
+                      <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Tr 'Main airfield'}" IsVisible="{Binding IsMain}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                      <StackPanel>
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="muted" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                    </DockPanel>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <StackPanel Margin="10,8" Spacing="8">
+              <ToggleButton x:Name="NewField" Classes="fill" Foreground="{DynamicResource StudioStrongBrush}" IsChecked="{Binding DrawsNew, Mode=TwoWay}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" ToolTip.Tip="{Tr 'Drag from one end of the new runway to the other. The directions and taxiways are suggested.'}">
+                <StackPanel Orientation="Horizontal" Spacing="6"><c:Glyph Size="14" Data="{x:Static c:Icons.Plus}" /><TextBlock Text="{Tr 'New airfield'}" VerticalAlignment="Center" /></StackPanel>
+              </ToggleButton>
+              <TextBlock x:Name="NeedText" Classes="muted" Text="{Binding NeedText}" TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </c:Section>
+      </ScrollViewer>
+      <DockPanel IsVisible="{Binding HasField}">
+      <Border DockPanel.Dock="Top" Classes="strip">
+        <DockPanel>
+          <ToggleButton x:Name="NewBeside" Foreground="{DynamicResource StudioStrongBrush}" DockPanel.Dock="Right" IsChecked="{Binding DrawsNew, Mode=TwoWay}" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Drag from one end of the new runway to the other. The directions and taxiways are suggested.'}">
+            <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="14" Data="{x:Static c:Icons.Plus}" /><TextBlock Text="{Tr 'New airfield'}" VerticalAlignment="Center" /></StackPanel>
+          </ToggleButton>
+          <Button x:Name="AllFields" Command="{Binding ShowAllCommand}" HorizontalAlignment="Left" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Back to the list (Esc)'}">
+            <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Size="14" Data="{x:Static c:Icons.Left}" /><TextBlock Text="{Tr 'All airfields'}" VerticalAlignment="Center" /></StackPanel>
+          </Button>
+        </DockPanel>
+      </Border>
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+          <c:Section Title="{Tr 'Airfield'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'Name'}"><TextBox x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" ToolTip.Tip="{Tr 'Only for you: the game knows airfields by their number'}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Kind'}">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <c:Choice x:Name="MainChoice" Classes="fill" Content="{Tr 'Main airfield'}" IsChecked="{Binding IsMain, Mode=TwoWay}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'The one planes use when nothing else is said'}" />
+                  <c:Choice x:Name="OtherChoice" Classes="fill" Content="{Tr 'Another one'}" IsChecked="{Binding IsOther, Mode=TwoWay}" IsEnabled="{Binding CanBeOther}" HorizontalAlignment="Stretch" ToolTip.Tip="{Tr 'One of SecondaryAirports in the config. A terrain has one main airfield.'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'In scripts'}"><SelectableTextBlock Classes="value" Text="{Binding ScriptText}" VerticalAlignment="Center" ToolTip.Tip="{Tr 'Sends a computer pilot to land here'}" /></c:PropertyRow>
+              <c:PropertyRow Label="">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <Button Classes="fill" Content="{Tr 'Show in 3D'}" Command="{Binding ShowCommand}" />
+                  <Button x:Name="DeleteAirfield" Classes="fill" Content="{Tr 'Delete'}" Command="{Binding DeleteCommand}" ToolTip.Tip="{Tr 'Takes the airfield off the terrain (Del). The ground and the objects stay.'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="{Tr 'Runway'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'Size'}">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <c:NumberField x:Name="LengthField" Text="{Binding Length, Mode=TwoWay}" Unit="{Tr 'm long'}" />
+                  <c:NumberField x:Name="WidthField" Text="{Binding Width, Mode=TwoWay}" Unit="{Tr 'm wide'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Direction'}">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <c:NumberField x:Name="HeadingField" Text="{Binding Heading, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'Clockwise from north. It turns about its middle.'}" />
+                  <TextBlock Classes="value muted" Text="{Binding NamedText}" ToolTip.Tip="{Tr 'What is painted on its ends: the direction in tens of degrees'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="{Tr 'Landing'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'Come in'}">
+                <DockPanel>
+                  <Border Classes="key" Background="{x:Static c:AirfieldOverlay.Land}" />
+                  <UniformGrid Columns="2" ColumnSpacing="4">
+                    <c:Choice x:Name="FromStart" Classes="fill" Content="{Binding FromStartText}" IsChecked="{Binding LandsFromStart, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                    <c:Choice x:Name="FromEnd" Classes="fill" Content="{Binding FromEndText}" IsChecked="{Binding LandsFromEnd, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                  </UniformGrid>
+                </DockPanel>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Glide path'}"><c:NumberField x:Name="GlideField" Text="{Binding Glide, Mode=TwoWay}" Slider="{Binding GlideSlider, Mode=TwoWay}" Unit="°" ToolTip.Tip="{Tr 'How steeply planes come down. The game\'s own airports have 3 to 4.6 degrees.'}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Touch down'}"><c:NumberField x:Name="TouchField" Text="{Binding Touch, Mode=TwoWay}" Unit="{Tr 'm after the start'}" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="{Tr 'Take-off'}">
+            <c:PropertyRow Label="{Tr 'Leave'}">
+              <DockPanel>
+                <Border Classes="key" Background="{x:Static c:AirfieldOverlay.Leave}" />
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <c:Choice x:Name="ToStart" Classes="fill" Content="{Binding ToStartText}" IsChecked="{Binding LeavesToStart, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                  <c:Choice x:Name="ToEnd" Classes="fill" Content="{Binding ToEndText}" IsChecked="{Binding LeavesToEnd, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                </UniformGrid>
+              </DockPanel>
+            </c:PropertyRow>
+          </c:Section>
+
+          <c:Section Title="{Tr 'Taxiways'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'After landing'}">
+                <DockPanel>
+                  <Border Classes="key" Background="{x:Static c:AirfieldOverlay.Land}" />
+                  <ToggleButton x:Name="DrawOff" DockPanel.Dock="Right" Classes="fill" Content="{Tr 'Draw anew'}" IsChecked="{Binding DrawsOff, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click point after point, from the runway to the parking place. Enter ends it.'}" />
+                  <TextBlock x:Name="OffText" Classes="value" Text="{Binding OffText}" />
+                </DockPanel>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Before take-off'}">
+                <DockPanel>
+                  <Border Classes="key" Background="{x:Static c:AirfieldOverlay.Leave}" />
+                  <ToggleButton x:Name="DrawIn" DockPanel.Dock="Right" Classes="fill" Content="{Tr 'Draw anew'}" IsChecked="{Binding DrawsIn, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click point after point, from the parking place to where planes line up. Enter ends it.'}" />
+                  <TextBlock x:Name="InText" Classes="value" Text="{Binding InText}" />
+                </DockPanel>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Turns'}">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <c:NumberField x:Name="TurnField" Text="{Binding TurnRadius, Mode=TwoWay}" Unit="{Tr 'm radius'}" ToolTip.Tip="{Tr 'Of the taxiways that are suggested or drawn from now on'}" />
+                  <Button x:Name="SuggestBoth" Classes="fill" Content="{Tr 'Suggest both'}" Command="{Binding SuggestCommand}" ToolTip.Tip="{Tr 'Taxiways as the game\'s airports have them. Once more: on the other side of the runway.'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="{Tr 'Ground'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Tr 'Level to'}">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <ComboBox x:Name="LevelKind" ItemsSource="{Binding LevelKinds}" SelectedIndex="{Binding LevelKind, Mode=TwoWay}" HorizontalAlignment="Stretch" />
+                  <c:NumberField x:Name="BorderField" Text="{Binding Border, Mode=TwoWay}" Unit="{Tr 'm border'}" ToolTip.Tip="{Tr 'How far the level ground goes over into the ground around it'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'Taxiways too'}"><CheckBox x:Name="LevelTaxiways" Content="{Tr '12 m to each side'}" IsChecked="{Binding LevelTaxiways, Mode=TwoWay}" /></c:PropertyRow>
+              <c:PropertyRow Label="">
+                <UniformGrid Columns="2" ColumnSpacing="4">
+                  <Button x:Name="LevelButton" Classes="fill" Content="{Binding LevelText}" Command="{Binding LevelCommand}" ToolTip.Tip="{Tr 'In a height layer of its own. Done again after a change it starts from the ground as it was.'}" />
+                  <Button x:Name="ClearButton" Classes="fill" Content="{Binding ClearText}" Command="{Binding ClearCommand}" IsEnabled="{Binding CanClear}" ToolTip.Tip="{Tr 'Deletes the plants and stones on and close to the runway and the taxiways. What is built there stays.'}" />
+                </UniformGrid>
+              </c:PropertyRow>
+              <c:PropertyRow Label="" IsVisible="{Binding HasEarth}"><TextBlock x:Name="EarthText" Classes="value muted" Text="{Binding EarthText}" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+
+          <c:Section Title="{Tr 'In the game'}">
+            <StackPanel>
+              <c:PropertyRow Label="{Binding ConfigLabel}"><TextBlock x:Name="ConfigText" Classes="value muted" Text="{Binding ConfigText}" /></c:PropertyRow>
+              <c:PropertyRow Label="{Tr 'After a change'}" IsVisible="{Binding IsOwnConfig}"><Button x:Name="CopyAirfieldLines" Classes="fill" Content="{Tr 'Copy the lines for it'}" Command="{Binding CopyLinesCommand}" HorizontalAlignment="Left" ToolTip.Tip="{Tr 'The lines about all airfields, to paste into the class of the terrain'}" /></c:PropertyRow>
+            </StackPanel>
+          </c:Section>
+        </StackPanel>
+      </ScrollViewer>
+      </DockPanel>
+    </Panel>
+  </DockPanel>
+</UserControl>

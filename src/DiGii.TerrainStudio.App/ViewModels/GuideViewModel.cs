@@ -92,6 +92,7 @@ public sealed partial class GuideViewModel : ObservableObject
             EditTool.Line => "lines",
             EditTool.Names => "place-names",
             EditTool.Measure => "measuring",
+            EditTool.Airfields => "airfields",
             EditTool.Sculpt => "shaping-the-ground",
             EditTool.Ground => "surfaces",
             EditTool.Roads => "roads",

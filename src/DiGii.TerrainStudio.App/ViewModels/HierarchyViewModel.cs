@@ -77,7 +77,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area }
+public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area, Airfield }
 
 /// <summary>
 /// A row as the hierarchy shows it, or the heading of a section. The eye and the lock of a folder are those of all
@@ -131,6 +131,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The place name the row stands for.</summary>
     public PlaceName? Place { get; set; }
+
+    /// <summary>The airfield the row stands for.</summary>
+    public Airfield? Airfield { get; set; }
 
     /// <summary>The summit without a name the row stands for.</summary>
     public Summit? Summit { get; set; }
@@ -236,6 +239,11 @@ public sealed partial class HierarchyViewModel : Tool
         session.PlacesChanged += () =>
         {
             byPlace = session.IsNames;
+            if (!rebuildPosted) BuildRows();
+        };
+        session.AirfieldsChanged += () =>
+        {
+            byAirfield = session.IsAirfields;
             if (!rebuildPosted) BuildRows();
         };
         session.ZoneChanged += () =>
@@ -458,8 +466,9 @@ public sealed partial class HierarchyViewModel : Tool
     private bool byRoad; // roads are worked on: the one picked is the row marked
     private bool byPlace; // names are worked on: so is the one picked, or the summit
     private bool byLine; // so is the line of the line tool
+    private bool byAirfield; // and the airfield
 
-    private string? SectionOfTool => session.IsSculpt ? "heights" : session.IsPicture ? "picture" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : null;
+    private string? SectionOfTool => session.IsSculpt ? "heights" : session.IsPicture ? "picture" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : session.IsAirfields ? "airfields" : null;
     private bool Unfolded(string key) => key == toolSection ? !toolFolded : open.Contains(key) || revealed.Contains(key);
 
     /// <summary>A key that stays with the layer when others come and go.</summary>
@@ -512,6 +521,12 @@ public sealed partial class HierarchyViewModel : Tool
                 session.SelectPlace(place.Id);
                 return;
             }
+            if (value.Airfield is { } runway)
+            {
+                session.Tool = EditTool.Airfields;
+                session.SelectAirfield(runway.Id);
+                return;
+            }
             if (value.Summit is { } summit)
             {
                 session.SelectSummit(summit);
@@ -532,7 +547,7 @@ public sealed partial class HierarchyViewModel : Tool
                 return;
             }
             if (value.Node is not { } n) { markedKey = value.Key; return; }
-            byZone = byHeights = byRoad = byLine = byPlace = false;
+            byZone = byHeights = byRoad = byLine = byPlace = byAirfield = false;
             open.UnionWith(revealed); // what is worked in stays open
             Selected = n;
         }
@@ -549,6 +564,7 @@ public sealed partial class HierarchyViewModel : Tool
             : byRoad && session.IsRoads ? session.SelectedRoad is { } road ? Rows.FirstOrDefault(r => r.Road?.Id == road.Id) : null
             : byPlace && session.IsNames ? session.SelectedPlace is { } place ? Rows.FirstOrDefault(r => r.Place?.Id == place.Id)
                 : session.SelectedSummit is { } summit ? Rows.FirstOrDefault(r => r.Summit == summit) : null
+            : byAirfield && session.IsAirfields ? session.SelectedAirfield is { } field ? Rows.FirstOrDefault(r => r.Airfield?.Id == field.Id) : null
             : byLine && session.SelectedLine is { } line ? Rows.FirstOrDefault(r => r.Line?.Id == line.Id)
             : byZone && session.SelectedZone is { } zone ? Rows.FirstOrDefault(r => r.Zone?.Id == zone.Id)
             : selected is null ? null : Rows.FirstOrDefault(r => r.Node == selected);
@@ -719,6 +735,33 @@ public sealed partial class HierarchyViewModel : Tool
     {
         session.Tool = EditTool.Names;
         session.NameMode = NameMode.Add;
+    }
+
+    // ---- The menu of airfields ----
+
+    [RelayCommand]
+    private void ShowAirfield(HierarchyRow? row)
+    {
+        if (row is null) return;
+        SelectedRow = row;
+        session.FocusAirfield();
+    }
+    [RelayCommand]
+    private void ShowAirfieldInScene(HierarchyRow? row)
+    {
+        if (row is null) return;
+        SelectedRow = row;
+        session.ShowAirfieldInScene();
+    }
+    [RelayCommand]
+    private void MakeMainAirfield(HierarchyRow? row) { if (row?.Airfield is { } f) session.MakeMainAirfield(f.Id); }
+    [RelayCommand]
+    private void DeleteAirfield(HierarchyRow? row) { if (row?.Airfield is { } f) session.DeleteAirfield(f.Id); }
+    [RelayCommand]
+    private void DrawRunway()
+    {
+        session.Tool = EditTool.Airfields;
+        session.AirfieldMode = AirfieldMode.Draw;
     }
 
     // ---- The menu of lines ----
@@ -930,6 +973,13 @@ public sealed partial class HierarchyViewModel : Tool
                 return list;
             });
 
+            Fill(Section("airfields", Tr("Airfields"), MapSymbol.Plane, Tr("Draw a runway"), DrawRunwayCommand), N(session.AirfieldList.Count), session.AirfieldList.Count == 0, () => session.AirfieldList.Select((f, i) => (Field: f, IsMain: i == 0)).Where(f => !searching || Hit(f.Field.Name)).Select(f =>
+            {
+                var r = Row("airfield " + f.Field.Id, HierarchyKind.Airfield, 0);
+                (r.Airfield, r.Name, r.CountText, r.Symbol, r.Tip) = (f.Field, f.Field.Name, f.IsMain ? Tr("main") : "", MapSymbol.Plane, Tr($"Runway {f.Field.StartNumber} / {f.Field.EndNumber}, {f.Field.Length:0} m"));
+                return r;
+            }).ToList());
+
             Fill(Section("roads", Tr("Roads"), MapSymbol.Road, Tr("Draw a road"), DrawRoadCommand), N(session.RoadList.Count), session.RoadList.Count == 0, () =>
             {
                 var list = new List<HierarchyRow>();
@@ -1089,7 +1139,7 @@ public sealed partial class HierarchyViewModel : Tool
     private void OnSession(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(EditorSession.Terrain)) Rebuild();
-        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsPicture) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames)
+        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsPicture) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames) or nameof(EditorSession.IsAirfields)
             or nameof(EditorSession.IsLine) or nameof(EditorSession.IsZone))
         {
             byHeights = session.IsSculpt;

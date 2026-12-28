@@ -45,6 +45,10 @@ public sealed record ProjectHeader
     public IReadOnlyList<PlaceName> Places { get; init; } = [];
     public IReadOnlyList<PlaceName>? FilePlaces { get; init; }
 
+    /// <summary>The airfields, the main one first, and those the terrain's config had when it was last read or written.</summary>
+    public IReadOnlyList<Airfield>? Airfields { get; init; }
+    public IReadOnlyList<Airfield>? FileAirfields { get; init; }
+
     /// <summary>The folders of the layer list, empty ones too.</summary>
     public IReadOnlyList<string>? Folders { get; init; }
 
@@ -143,7 +147,7 @@ public static class ProjectFile
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
                 SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game, Plants = world.Plants,
                 Materials = world.Materials.Count == 0 ? null : [.. world.Materials.Select(m => m with { Folder = Beside(path, m.Folder) })],
-                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Folders = world.Folders, PictureColours = world.PictureColours,
+                OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Airfields = world.Airfields.Count > 0 ? world.Airfields : null, FileAirfields = world.FileAirfields, Folders = world.Folders, PictureColours = world.PictureColours,
                 Selections = world.SavedSelections.Count > 0 ? [.. world.SavedSelections.Select(PackedSelection.Of)] : null, Views = world.SavedViews.Count > 0 ? world.SavedViews : null,
             };
             using (var cmd = Command(db, tx, "INSERT INTO meta(key, value) VALUES($k, $v)", "$k", "$v"))
@@ -393,6 +397,8 @@ public static class ProjectFile
             Materials = [.. (header.Materials ?? []).Select(m => m with { Folder = Path.GetFullPath(m.Folder, Path.GetDirectoryName(Path.GetFullPath(path))!) })],
             Places = header.Places,
             FilePlaces = header.FilePlaces,
+            Airfields = header.Airfields ?? [],
+            FileAirfields = header.FileAirfields,
         };
 
         if (version >= 6) LoadHeightLayers(db, world);

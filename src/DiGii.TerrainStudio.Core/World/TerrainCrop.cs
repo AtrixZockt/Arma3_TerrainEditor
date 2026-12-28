@@ -266,6 +266,7 @@ public static class TerrainCrop
         // The selections go by the objects' ids, which stay; the views move with the ground.
         made.SavedViews = [.. world.SavedViews.Where(v => box.Has(v.X, v.Z)).Select(v => v with { X = (float)(v.X - s.West), Z = (float)(v.Z - s.South) })];
         if (s.Places) made.Places = [.. world.Places.Where(p => box.Has(p.X, p.Z)).Select(p => p with { X = (float)(p.X - s.West), Z = (float)(p.Z - s.South) })];
+        made.Airfields = [.. world.Airfields.Where(f => box.Has(f.Start.X, f.Start.Y) && box.Has(f.End.X, f.End.Y)).Select(f => f.MovedBy(new((float)-s.West, (float)-s.South)))];
         var whole = s.Roads ? Roads(world, made, box) : [];
         if (s.Objects)
         {

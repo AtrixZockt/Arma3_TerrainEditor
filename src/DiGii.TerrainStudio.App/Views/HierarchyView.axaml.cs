@@ -82,6 +82,7 @@ public partial class HierarchyView : UserControl
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Area) Model?.FrameAreaCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit) Model?.ShowPlaceCommand.Execute(row);
+        else if (row.Kind is HierarchyKind.Airfield) Model?.ShowAirfieldCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
         else Model?.ToggleOpenCommand.Execute(row);
     }
@@ -106,6 +107,9 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.F2 when row.Place is not null || row.Summit is not null:
                 m.NamePlaceCommand.Execute(row);
+                break;
+            case Key.Delete when row.Airfield is not null:
+                m.DeleteAirfieldCommand.Execute(row);
                 break;
             case Key.Delete when row.Place is not null:
                 m.DeletePlaceCommand.Execute(row);
@@ -168,6 +172,7 @@ public partial class HierarchyView : UserControl
             Add(Tr("Draw a line"), m.DrawLineCommand, null);
             Add(Tr("Draw a road"), m.DrawRoadCommand, null);
             Add(Tr("Add a place name"), m.AddNameCommand, null);
+            Add(Tr("Draw a runway"), m.DrawRunwayCommand, null);
             Add(Tr("New height layer…"), m.NewHeightLayerCommand, null);
             Show();
             return;
@@ -184,6 +189,21 @@ public partial class HierarchyView : UserControl
                 menu.Items.Add(new Separator());
             }
             Add(Tr("Add a name"), m.AddNameCommand, null);
+            Show();
+            return;
+        }
+        if (row.Kind is HierarchyKind.Airfield || row.Key == "airfields")
+        {
+            if (row.Airfield is not null)
+            {
+                Add(Tr("Show it"), m.ShowAirfieldCommand, row);
+                Add(Tr("Show it in 3D"), m.ShowAirfieldInSceneCommand, row);
+                menu.Items.Add(new Separator());
+                if (row.CountText.Length == 0) Add(Tr("Make it the main airfield"), m.MakeMainAirfieldCommand, row);
+                Add(Tr("Delete"), m.DeleteAirfieldCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+            }
+            Add(Tr("Draw a runway"), m.DrawRunwayCommand, null);
             Show();
             return;
         }

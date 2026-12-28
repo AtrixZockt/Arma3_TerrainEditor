@@ -215,12 +215,7 @@ public sealed partial class GameFiles
                     startDate = {{Quoted(s.StartDate)}};
                     startTime = {{Quoted(s.StartTime)}};
                     newRoadsShape = "{{(roads ? addon + "\\" + Roads : "")}}";
-                    ilsPosition[] = { 0, 0 };
-                    ilsDirection[] = { 0, 0.08, 1 };
-                    ilsTaxiIn[] = {};
-                    ilsTaxiOff[] = {};
-                    drawTaxiway = 0;
-                    class SecondaryAirports {};
+                    {{AirfieldConfig.Text(world.Airfields, "        ")}}
                     class ReplaceObjects {};
                     class Sounds
                     {

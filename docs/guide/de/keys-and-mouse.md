@@ -10,7 +10,7 @@ Die Tasten richten sich nach ihrem Platz auf der Tastatur. Liest du diese Seite 
 | --- | --- |
 | F1 | dieses Handbuch, auf der Seite des benutzten Werkzeugs |
 | <kbd>T</kbd> <kbd>G</kbd> <kbd>R</kbd> | Gelände-, Boden- und Straßenmodus, und zurück |
-| <kbd>1</kbd> bis <kbd>9</kbd> | die Werkzeuge des Modus |
+| <kbd>1</kbd> bis <kbd>9</kbd>, <kbd>0</kbd> | die Werkzeuge des Modus |
 | <kbd>M</kbd> | Szene oder Karte |
 | <kbd>Strg+S</kbd> | speichern |
 | <kbd>Strg+Z</kbd> <kbd>Strg+Y</kbd> | rückgängig, wiederholen |

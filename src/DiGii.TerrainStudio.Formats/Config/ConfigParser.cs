@@ -126,6 +126,13 @@ public static class ConfigParser
                 continue;
             }
 
+            if (tok.Equals("enum", StringComparison.OrdinalIgnoreCase) && t.Accept("{")) // at the top of configs that were unpacked
+            {
+                while (t.Expect() != "}") { }
+                t.Accept(";");
+                continue;
+            }
+
             var key = tok;
             bool isArray = false;
             if (t.Accept("["))

@@ -60,6 +60,7 @@
       <c:RoadOverlay x:Name="Roads" />
       <c:NameOverlay x:Name="Names" />
       <c:MeasureOverlay x:Name="Measuring" />
+      <c:AirfieldOverlay x:Name="Airfields" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">

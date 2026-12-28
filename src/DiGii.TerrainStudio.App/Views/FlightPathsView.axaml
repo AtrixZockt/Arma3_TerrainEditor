@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.FlightPathsView"
+             x:DataType="vm:FlightPathsViewModel">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.key"><Setter Property="Orientation" Value="Horizontal" /><Setter Property="Spacing" Value="6" /></Style>
+    <Style Selector="StackPanel.key > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="strip">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="14" Margin="6,0,0,0">
+          <StackPanel Classes="key"><Border Width="16" Height="2" Background="#A08A63" /><TextBlock Text="{Tr 'Ground'}" /></StackPanel>
+          <StackPanel Classes="key"><Border Width="16" Height="3" Background="White" /><TextBlock Text="{Tr 'Runway'}" /></StackPanel>
+          <StackPanel Classes="key"><Border Width="16" Height="2" Background="{x:Static c:AirfieldOverlay.Land}" /><TextBlock Text="{Tr 'Way in'}" /></StackPanel>
+          <StackPanel Classes="key" ToolTip.Tip="{Tr 'Planes have to climb at least this steeply'}">
+            <Line StartPoint="0,0" EndPoint="16,0" Stroke="{x:Static c:AirfieldOverlay.Leave}" StrokeThickness="2" StrokeDashArray="4,3" VerticalAlignment="Center" />
+            <TextBlock Text="{Tr 'Way out, at least'}" />
+          </StackPanel>
+        </StackPanel>
+        <TextBlock x:Name="ReadText" Text="{Binding ReadText}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,6,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+    <Panel>
+      <c:FlightPathChart x:Name="Chart" View="{Binding View}" Hover="{Binding Hover, Mode=TwoWay}" />
+      <TextBlock Classes="muted" Text="{Tr 'Pick or draw a runway to see it from the side.'}" IsVisible="{Binding !HasView}" Margin="12,10" IsHitTestVisible="False" />
+    </Panel>
+  </DockPanel>
+</UserControl>

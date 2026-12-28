@@ -103,6 +103,14 @@ public sealed class TerrainWorld
     /// <summary>The names as the terrain's config had them when it was last read or written; null while there is none.</summary>
     public IReadOnlyList<PlaceName>? FilePlaces { get; set; }
 
+    private IReadOnlyList<Airfield> airfields = [];
+
+    /// <summary>The airfields, the main one first. Changed only by <see cref="Editing.ChangeAirfields"/>.</summary>
+    public IReadOnlyList<Airfield> Airfields { get => airfields; set => airfields = Airfield.Numbered(value); }
+
+    /// <summary>The airfields as the terrain's config had them when it was last read or written; null while that did not happen.</summary>
+    public IReadOnlyList<Airfield>? FileAirfields { get; set; }
+
     /// <summary>The folders of the layer list that stay when they are empty. Changed only by <see cref="Editing.PutInFolder"/>.</summary>
     public IReadOnlyList<string> Folders { get; set; } = [];
 
@@ -189,7 +197,7 @@ public sealed class TerrainWorld
     {
         var copy = new TerrainWorld(Name, BaseHeights is null ? Heights : Heights.Copy())
         {
-            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Airfields = Airfields, FileAirfields = FileAirfields, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
             SavedMask = SavedMask, Game = Game, Plants = Plants, Materials = Materials, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };

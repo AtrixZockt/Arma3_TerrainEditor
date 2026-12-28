@@ -4,7 +4,7 @@
 
 - **Mitte:** die Szene in 3D, und im Tab daneben die Karte. <kbd>M</kbd> wechselt zwischen beiden.
 - **Linker Rand der Szene:** die Werkzeuge. Ihre Optionen stehen im Streifen über der Szene.
-- **Links:** die Hierarchie mit allem, was auf dem Terrain ist: Namen, Straßen, Linien, Zonen und Ebenen.
+- **Links:** die Hierarchie mit allem, was auf dem Terrain ist: Namen, Flugplätze, Straßen, Linien, Zonen und Ebenen.
 - **Rechts:** der Inspektor mit den Werten des Ausgewählten. Das Panel des benutzten Werkzeugs öffnet sich daneben.
 - **Unten:** die Assets, also die Modelle zum Platzieren, und Tabs für Prüfung, Build und Meldungen.
 - **Unterste Zeile:** was Maus und Tasten gerade tun.
@@ -17,12 +17,12 @@ Die Knöpfe oben links legen fest, woran die Werkzeuge arbeiten. Dieselbe Taste 
 
 | Modus | Taste | Wofür |
 | --- | --- | --- |
-| Objekte | | platzieren, Pinsel, Zonen, Linien, Namen, messen |
+| Objekte | | platzieren, Pinsel, Zonen, Linien, Namen, messen, Flugplätze |
 | Gelände | <kbd>T</kbd> | [den Boden formen](shaping-the-ground.md) |
 | Boden | <kbd>G</kbd> | [Oberflächen](surfaces.md) und das [Satellitenbild](satellite-picture.md) |
 | Straßen | <kbd>R</kbd> | [Straßen](roads.md) |
 
-In jedem Modus wählen die Zahlen <kbd>1</kbd> bis <kbd>9</kbd> ein Werkzeug.
+In jedem Modus wählen die Zahlen <kbd>1</kbd> bis <kbd>9</kbd> ein Werkzeug, und <kbd>0</kbd> das zehnte.
 
 ## Fliegen
 

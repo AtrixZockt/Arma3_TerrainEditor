@@ -307,14 +307,14 @@ public class HierarchyTests
         HeadlessUi.Pump(20);
         var view = window.GetVisualDescendants().OfType<HierarchyView>().Single();
         var h = (HierarchyViewModel)view.DataContext!;
-        string[] order = ["places", "roads", "lines", "zones", "layers"];
+        string[] order = ["places", "airfields", "roads", "lines", "zones", "layers"];
         Assert.Equal(order, h.Sections.Select(x => x.Head.Key));
-        Assert.All(h.Sections.Take(4), x => Assert.True(x.Head is { IsEmpty: true, HasCaret: false, CountText: "0" }));
+        Assert.All(h.Sections.Take(5), x => Assert.True(x.Head is { IsEmpty: true, HasCaret: false, CountText: "0" }));
         Assert.All(h.Sections, x => Assert.NotNull(x.Head.AddTip));
 
         // Every heading is in sight, however long the layers are; the picked layer is scrolled to.
         var bars = view.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("bar") && b.IsEffectivelyVisible).ToList();
-        Assert.Equal(5, bars.Count);
+        Assert.Equal(6, bars.Count);
         double last = 0;
         foreach (var b in bars)
         {
