@@ -1,0 +1,78 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+        x:Class="DiGii.TerrainStudio.App.Views.PlantsWindow"
+        x:DataType="vm:PlantsWindowViewModel"
+        Title="{Binding Title}" Width="1040" Height="736" MinWidth="620" MinHeight="400" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource StudioPanelBrush}">
+  <Window.Styles>
+    <Style Selector="TextBlock.count"><Setter Property="Foreground" Value="#9B9B9B" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock"><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="ListBoxItem:selected TextBlock.count, ListBoxItem:selected TextBlock.muted"><Setter Property="Foreground" Value="#D6E4F1" /></Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="#232323" BorderThickness="0,1,0,0" Padding="12,9">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Content="{Tr 'Cancel'}" MinHeight="24" Click="OnCancel" IsCancel="True" />
+          <Button x:Name="Ok" Classes="primary" Content="{Binding OkText}" MinHeight="24" MinWidth="76" HorizontalContentAlignment="Center" Command="{Binding TakeCommand}" IsDefault="True" />
+        </StackPanel>
+        <TextBlock x:Name="About" Classes="muted" Text="{Binding AboutText}" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding AboutText}" />
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="200,*">
+      <Border BorderBrush="#232323" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <UniformGrid DockPanel.Dock="Top" Columns="2" ColumnSpacing="1" Margin="8">
+            <Button x:Name="MixesButton" Classes="seg" Classes.on="{Binding IsMixes}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'Mixes'}" Command="{Binding ShowMixesCommand}" ToolTip.Tip="{Tr 'What grows on the surfaces of the game'}" />
+            <Button x:Name="SingleButton" Classes="seg" Classes.on="{Binding IsSingle}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'Single plants'}" Command="{Binding ShowSingleCommand}" ToolTip.Tip="{Tr 'To add to what grows there now'}" />
+          </UniformGrid>
+          <ListBox x:Name="Origins" ItemsSource="{Binding From}" SelectedItem="{Binding Origin, Mode=TwoWay}" Padding="0,3">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PlantOrigin">
+                <DockPanel Height="20" Margin="12,0" Background="Transparent">
+                  <TextBlock DockPanel.Dock="Right" Classes="count" Text="{Binding Count}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+      <Panel Grid.Column="1">
+        <ListBox x:Name="MixList" Classes="tiles" ItemsSource="{Binding Mixes}" SelectedItem="{Binding Mix, Mode=TwoWay}" IsVisible="{Binding IsMixes}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:MixTile">
+              <StackPanel Width="252" Margin="4,3" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                <ItemsControl ItemsSource="{Binding Pictures}" Height="48">
+                  <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PlantTile">
+                      <Border Width="48" Height="48" CornerRadius="2" Background="#464646" ClipToBounds="True"><Image Source="{Binding Picture}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <DockPanel Margin="0,5,0,2">
+                  <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Binding About}" />
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <ListBox x:Name="PlantList" Classes="tiles" ItemsSource="{Binding Plants}" SelectionMode="Multiple,Toggle" IsVisible="{Binding IsSingle}" Padding="4" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:PlantTile">
+              <StackPanel Width="82" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                <Border Width="66" Height="66" HorizontalAlignment="Center" CornerRadius="2" Background="#464646" ClipToBounds="True"><Image Source="{Binding Picture}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" /></Border>
+                <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" Height="33" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </Grid>
+  </DockPanel>
+</Window>

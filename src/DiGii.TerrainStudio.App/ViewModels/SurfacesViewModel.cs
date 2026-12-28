@@ -23,7 +23,11 @@ public sealed partial class SurfaceItem(int index, GroundSurface surface, string
     public Bitmap? Picture { get; } = picture;
     public IBrush Colour { get; } = new ImmutableSolidColorBrush(Color.FromRgb(surface.Red, surface.Green, surface.Blue));
     public string Tip { get; } = Tr($"{surface.Name}\n{surface.Texture ?? Tr("no picture")}\nMask colour {surface.Red}, {surface.Green}, {surface.Blue}");
-    [ObservableProperty] private string share = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Line))] private string share = "";
+
+    /// <summary>What grows on it; empty when that is not asked for.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Line))] private string grows = "";
+    public string Line => Grows.Length > 0 ? Grows : Share;
 }
 
 /// <summary>One of the lists: the surfaces, the tiles with too many, the full ones.</summary>
@@ -62,7 +66,8 @@ public sealed partial class SurfacesViewModel : Tool
         session.SurfacesChanged += Queue;
         session.SurfacesLoaded += Queue;
         session.PaintChanged += ShowActive;
-        session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsGroundBusy)) Queue(); };
+        session.PlantsChanged += SayWhatGrows;
+        session.PropertyChanged += (_, e) => { if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsGroundBusy)) Queue(); else if (e.PropertyName == nameof(EditorSession.ShowsPlantPanel)) SayWhatGrows(); };
         Refresh();
     }
 
@@ -126,6 +131,18 @@ public sealed partial class SurfacesViewModel : Tool
 
     // ---- Keeping up ----
 
+    /// <summary>While the Plants panel is in view, the surfaces say what grows on them instead of how much they cover.</summary>
+    private void SayWhatGrows()
+    {
+        foreach (var i in Items)
+            i.Grows = !session.ShowsPlantPanel || session.Plants.IsEmpty ? "" : session.GrownOn(i.Surface) switch
+            {
+                { Source: World.PlantSource.Own } => Tr("own mix"),
+                { Plants.Count: 0 } => Tr("nothing"),
+                _ => session.PlantsAreInOwnConfig && session.CanGrow(i.Surface) ? Tr("as in config.cpp") : Tr("as in game"),
+            };
+    }
+
     private void ShowActive()
     {
         OnPropertyChanged(nameof(Selected));
@@ -154,6 +171,7 @@ public sealed partial class SurfacesViewModel : Tool
                 for (int s = 0; s < mask.Surfaces.Count; s++)
                     Items.Add(new SurfaceItem(s, mask.Surfaces[s], EditorSession.Nice(mask.Surfaces[s].Name, mask), SurfacePictures.Of(pictured, s)) { Share = shares.GetValueOrDefault(s, "") });
             }
+            SayWhatGrows();
             Lists[0].CountText = Items.Count.ToString(Inv);
 
             var rows = new List<TileRow>();

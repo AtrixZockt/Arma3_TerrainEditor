@@ -84,6 +84,7 @@ public sealed partial class GuideViewModel : ObservableObject
         : s.IsFill ? "filling-an-area"
         : s.IsSelect && s.IsFinding ? "finding-and-selecting"
         : s.IsGround && s.IsPicture ? "satellite-picture"
+        : s.IsGround && s.ShowsPlantPanel ? "plants"
         : s.Tool switch
         {
             EditTool.Brush => "object-brush",

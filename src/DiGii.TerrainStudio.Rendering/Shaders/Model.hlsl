@@ -22,11 +22,15 @@ Texture2D Mask   : register(t6);
 Texture2D Macro  : register(t7);
 Texture2D Shadow : register(t8);
 SamplerState AlbedoSampler : register(s0);
+// For the plants on the ground, which take on the light and dark of the satellite picture.
+Texture2DArray SatTex     : register(t9);
+Texture2D<uint> TileIndex : register(t10);
+SamplerState LinearClamp  : register(s0); // of the vertex shader
 
 cbuffer Section : register(b1)
 {
     float4 SectionColor;   // multiplies the texture; the whole colour where there is none
-    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended), z multi material
+    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended), z multi material, w a plant on the ground
     float4 StageColor[7];  // colour of a stage without texture (procedural)
     float4 StageUv[7];     // UV transform: u' = dot(uv, xy) + offset.x, v' = dot(uv, zw) + offset.y
     float4 StageOffset[7]; // xy offset, z UV set, w textured
@@ -51,7 +55,22 @@ struct PSIn
     float2 uv        : TEXCOORD0;
     float2 uv1       : TEXCOORD1;
     float  highlight : HIGHLIGHT;
+    float  tint      : TINT;
 };
+
+// How much brighter or darker the ground is where a plant stands than its picture is elsewhere: the game does the same.
+float GroundTint(float3 p, float3 surface)
+{
+    if (SatInfo.z < 0.5 || Painted.y < 0.5) return 1;
+    float west = SatGrid.x, north = SatGrid.y, step = SatGrid.z, size = SatGrid.w, inset = (size - step) * 0.5;
+    int col = clamp((int)floor((p.x - west - inset) / step), 0, (int)SatInfo.x - 1);
+    int row = clamp((int)floor((north - inset - p.z) / step), 0, (int)SatInfo.y - 1);
+    uint slice = TileIndex.Load(int3(col, row, 0));
+    if (slice == 0xFFFF) return 1;
+    float2 uv = float2((p.x - (west + col * step)) / size, ((north - row * step) - p.z) / size);
+    float3 grey = float3(0.299, 0.587, 0.114);
+    return clamp(dot(SatTex.SampleLevel(LinearClamp, float3(uv, slice), 1).rgb, grey) / max(dot(surface, grey), 0.02), 0.5, 1.35);
+}
 
 PSIn VSMain(VSIn input)
 {
@@ -61,10 +80,19 @@ PSIn VSMain(VSIn input)
     float3 world = input.pos.x * ax + input.pos.y * ay + input.pos.z * az + t;
 
     PSIn r;
+    r.tint = 1;
+    if (SectionFlags.w > 0)
+    {
+        // color: the normal of the ground, and how far plants are drawn; bbMin: where it stands; bbMax.x: on which surface.
+        float away = distance(o.bbMin.xyz, CameraPos) / o.color.w;
+        world.y = lerp(o.bbMin.y, world.y, saturate((1 - away) * 6)); // the last ones grow out of the ground instead of springing up
+        r.tint = GroundTint(o.bbMin.xyz, SurfaceColour[(uint)o.bbMax.x].rgb);
+    }
     r.world = world;
     r.normal = input.normal.x * ax + input.normal.y * ay + input.normal.z * az;
     r.uv = input.uv;
     r.uv1 = input.uv1;
+    if (SectionFlags.w > 0) r.normal = o.color.xyz;
     r.highlight = o.bbMin.w;
     r.pos = mul(float4(world, 1), ViewProj);
     return r;
@@ -108,8 +136,10 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
         // Cut out: a sharp edge, smoothed by covering only a share of the pixel's samples. The smaller the texture
         // gets, the more a thin trunk or twig is mixed with the gaps beside it, so the share is raised with the
         // mip level. Without that, trunks vanish far away and the crowns seem to float.
-        c.a *= 1 + 0.25 * max(0, Albedo.CalculateLevelOfDetail(AlbedoSampler, input.uv));
-        c.a = saturate((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5);
+        // The materials of the plants on the ground say themselves where to cut (AlphaTest32), so blades keep their thin ends.
+        float cut = SectionFlags.w > 0 ? 32.0 / 255 : 0.5;
+        if (SectionFlags.w == 0) c.a *= 1 + 0.25 * max(0, Albedo.CalculateLevelOfDetail(AlbedoSampler, input.uv));
+        c.a = saturate((c.a - cut) / max(fwidth(c.a), 0.0001) + 0.5);
         uint samples = GetRenderTargetSampleCount();
         uint covered = (uint)round(c.a * samples);
         clip((int)covered - 1);
@@ -125,7 +155,11 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
     float3 n = normalize(input.normal);
     if (dot(n, CameraPos - input.world) < 0) n = -n;
     float3 lit;
-    if (SectionFlags.y == 1)
+    if (SectionFlags.w > 0)
+    {
+        lit = Lighting(c.rgb * input.tint, normalize(input.normal));
+    }
+    else if (SectionFlags.y == 1)
     {
         // Leaves let light through: the side away from the sun still glows, and the crown gets more sky.
         float d = dot(n, normalize(SunDir));

@@ -26,6 +26,7 @@ public partial class GuideWindow : Window
         KeysWindow => "keys-and-mouse",
         ReplaceWindow => "placing-and-moving",
         SurfaceWindow => "surfaces",
+        PlantsWindow => "plants",
         SatelliteWindow => "satellite-picture",
         CropWindow => "crop-or-enlarge",
         ShapesWindow => "shapefiles",

@@ -31,6 +31,9 @@ public sealed record ProjectHeader
     public string? HeightSource { get; init; }
     public GameSettings? Game { get; init; }
 
+    /// <summary>The plants on the ground, as far as they are not the game's.</summary>
+    public PlantSettings? Plants { get; init; }
+
     /// <summary>The project keeps the roads; else they are those of roads.shp.</summary>
     public bool OwnRoads { get; init; }
     public string? RoadsPrint { get; init; }
@@ -81,13 +84,13 @@ public sealed record PackedSelection(string Name, byte[] Ids)
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone), the filled areas with what lay under them and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) and 14 (no filled areas) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) 14 (no filled areas) and 15 (no plants on the ground) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 15;
+    public const int FormatVersion = 16;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -135,7 +138,7 @@ public static class ProjectFile
             {
                 Name = world.Name, AddonPath = world.AddonPath, LayersFolder = world.LayersFolder, ProjectDrive = projectDrive,
                 SourcePath = world.SourcePath, SourceFormat = world.SourceFormat, Mapframe = world.Mapframe,
-                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game,
+                SamplesX = hf.SamplesX, SamplesZ = hf.SamplesZ, CellSize = hf.CellSize, HeightSource = world.HeightSource, Game = world.Game, Plants = world.Plants,
                 OwnRoads = world.RoadsAreOwn, RoadsPrint = world.RoadsPrint, Places = world.Places, FilePlaces = world.FilePlaces, Folders = world.Folders, PictureColours = world.PictureColours,
                 Selections = world.SavedSelections.Count > 0 ? [.. world.SavedSelections.Select(PackedSelection.Of)] : null, Views = world.SavedViews.Count > 0 ? world.SavedViews : null,
             };
@@ -375,6 +378,7 @@ public static class ProjectFile
             Mapframe = header.Mapframe,
             HeightSource = header.HeightSource,
             Game = header.Game,
+            Plants = header.Plants,
             Places = header.Places,
             FilePlaces = header.FilePlaces,
         };

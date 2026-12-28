@@ -26,7 +26,12 @@
           <c:NumberField Grid.Column="3" Text="{Binding Blue, Mode=TwoWay}" Prefix="B" />
         </Grid>
       </c:PropertyRow>
-      <c:PropertyRow Label="{Tr 'Picture'}"><c:NumberField Text="{Binding Texture, Mode=TwoWay}" ToolTip.Tip="{Tr 'A _co.paa, from the project drive'}" /></c:PropertyRow>
+      <c:PropertyRow Label="{Tr 'Picture'}">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+          <c:NumberField Text="{Binding Texture, Mode=TwoWay}" ToolTip.Tip="{Tr 'A _co.paa, from the project drive'}" />
+          <Button x:Name="OwnPicture" Grid.Column="1" Content="{Tr 'Own picture…'}" Command="{Binding OwnPictureCommand}" ToolTip.Tip="{Tr 'A PNG, JPG, TIFF or BMP of yours becomes a ground picture of this terrain. Plants and sounds of your own need one.'}" />
+        </Grid>
+      </c:PropertyRow>
       <c:PropertyRow Label="{Tr 'Material'}"><c:NumberField Text="{Binding Material, Mode=TwoWay}" ToolTip.Tip="{Tr 'The .rvmat the game uses. Empty: one is written beside the mask when you export it.'}" /></c:PropertyRow>
     </StackPanel>
     <Border BorderBrush="#232323" BorderThickness="0,0,0,1">

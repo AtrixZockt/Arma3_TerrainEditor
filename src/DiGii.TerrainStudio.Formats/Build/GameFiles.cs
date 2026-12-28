@@ -75,7 +75,8 @@ public sealed partial class GameFiles
     /// <param name="folder">The terrain's folder on the project drive; it need not be there yet.</param>
     /// <param name="addons">What config.cpp has to require besides the map it is built upon.</param>
     /// <param name="surfaces">The surfaces of the ground, when they are known.</param>
-    public GameFiles(TerrainWorld world, string folder, GameSettings settings, WrittenFiles written, GamePictures pictures, IReadOnlyList<string> addons, IReadOnlyList<GroundSurface> surfaces)
+    /// <param name="catalogue">What the game lets grow on the ground; without it nothing is said about plants.</param>
+    public GameFiles(TerrainWorld world, string folder, GameSettings settings, WrittenFiles written, GamePictures pictures, IReadOnlyList<string> addons, IReadOnlyList<GroundSurface> surfaces, PlantCatalogue? catalogue = null)
     {
         this.written = written;
         Folder = folder;
@@ -86,15 +87,16 @@ public sealed partial class GameFiles
 
         bool Exists(string name) => File.Exists(Path.Combine(folder, name));
         var menu = MenuPictureFile(world.Name);
-        var own = surfaces.Select(s => s.Texture).OfType<string>().Where(t => t.StartsWith(addon + "\\", StringComparison.OrdinalIgnoreCase)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var plants = new PlantTexts(world, addon, settings, surfaces, catalogue ?? PlantCatalogue.Empty);
         bool land = settings.Outside == OutsideMap.Land;
 
         var files = new List<GameFile>
         {
-            Text(Config, ConfigText(world, addon, settings, addons, roads: Exists(Roads), menu: pictures.Menu is not null || Exists(menu) ? menu : null, surfaces: own.Count > 0)),
+            Text(Config, ConfigText(world, addon, settings, addons, roads: Exists(Roads), menu: pictures.Menu is not null || Exists(menu) ? menu : null, surfaces: plants.Own.Count > 0, plants: plants.World is not null || Exists(Plants))),
             Text(MapInfos, MapInfosText(world, addon, settings)),
             Text(Names, NamesText(world)),
-            own.Count == 0 && !Exists(Surfaces) ? new(Surfaces, GameFileState.NotNeeded, "// Footsteps, dust and grass of surfaces with textures of your own.\n// All surfaces of this terrain are the game's: it knows them.") : Text(Surfaces, SurfacesText(own)),
+            plants.Own.Count == 0 && !Exists(Surfaces) ? new(Surfaces, GameFileState.NotNeeded, "// Footsteps, dust and grass of surfaces with textures of your own.\n// All surfaces of this terrain are the game's: it knows them.") : Text(Surfaces, plants.Surfaces),
+            plants.World is null && !Exists(Plants) ? new(Plants, GameFileState.NotNeeded, "// Grass and other plants on the ground.\n// They are those of the map this terrain is built upon.") : Text(Plants, plants.World ?? "// The plants on the ground are those of the map this terrain is built upon.\n"),
             Text(Prefix, addon),
             Text(RoadTypes, RoadShapes.LibraryText(world.RoadTypes.Values)),
             Picture(MapPictureFile, settings.Picture == MapPicture.Satellite ? Tr("The picture of the map, 2048 x 2048, made from the satellite picture.") : Tr("The picture of the map, 2048 x 2048, made from the heights."),
@@ -174,7 +176,7 @@ public sealed partial class GameFiles
         return Regex.Replace(tag + "_" + parts[^1], "[^A-Za-z0-9_]", "_");
     }
 
-    private static string ConfigText(TerrainWorld world, string addon, GameSettings s, IReadOnlyList<string> addons, bool roads, string? menu, bool surfaces)
+    private static string ConfigText(TerrainWorld world, string addon, GameSettings s, IReadOnlyList<string> addons, bool roads, string? menu, bool surfaces, bool plants)
     {
         var map = BaseMap.Of(s.Base);
         var name = world.Name;
@@ -199,7 +201,7 @@ public sealed partial class GameFiles
             };
             class CfgWorlds
             {
-                class {{map.Class}};
+                {{(plants ? $"class CAWorld;\n    class {map.Class}: CAWorld\n    {{\n        class Clutter;\n    }};" : $"class {map.Class};")}}
                 class {{name}}: {{map.Class}}
                 {
                     cutscenes[] = {};
@@ -235,7 +237,7 @@ public sealed partial class GameFiles
                     {
                         #include "names.hpp"
                     };
-                    #include "mapinfos.hpp"
+                    #include "mapinfos.hpp"{{(plants ? "\n        #include \"plants.hpp\"" : "")}}
                     loadingTexts[] = { {{string.Join(", ", texts)}} };
                 };
             };{{(surfaces ? "\n#include \"surfaces.hpp\"" : "")}}
@@ -313,31 +315,4 @@ public sealed partial class GameFiles
     }
 
     private static string NamesText(TerrainWorld world) => "// The names on the map.\n" + PlaceNames.Text(world.Places);
-
-    private static string SurfacesText(IReadOnlyList<string> textures)
-    {
-        // Known by the name of its texture. Character "Empty": no grass until there is a class for it.
-        var text = new StringBuilder("// Footsteps, dust and grass of your own surfaces. The game knows a surface by the name of its texture.\nclass CfgSurfaces\n{\n    class Default;\n");
-        foreach (var t in textures)
-        {
-            var file = Path.GetFileNameWithoutExtension(t);
-            text.Append($$"""
-                    class {{Regex.Replace("Surf_" + Regex.Replace(file, "_co$", "", RegexOptions.IgnoreCase), "[^A-Za-z0-9_]", "_")}}: Default
-                    {
-                        access = 0;
-                        files = "{{Regex.Replace(file, "_co$", "", RegexOptions.IgnoreCase)}}_*";
-                        rough = 0.08;
-                        maxSpeedCoef = 0.9;
-                        dust = 0.15;
-                        soundEnviron = "drygrass";
-                        character = "Empty";
-                        soundHit = "soft_ground";
-                        lucidity = 1;
-                        grassCover = 0;
-                    };
-
-                """);
-        }
-        return text.Append("};\n").ToString();
-    }
 }

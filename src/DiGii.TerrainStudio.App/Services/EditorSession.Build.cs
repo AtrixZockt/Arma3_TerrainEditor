@@ -113,6 +113,7 @@ public sealed partial class EditorSession
         if (s.Author.Length > 0 && s.Author != Settings.Author) { Settings.Author = s.Author; Settings.Save(); }
         History?.MarkChanged();
         RaiseHistoryState();
+        _ = ReadPlantsAsync(); // they are those of the map it is built upon
     }
 
     /// <summary>The picture of the map as R, G, B, A.</summary>
@@ -145,7 +146,7 @@ public sealed partial class EditorSession
             var newest = folder is not null && Directory.Exists(folder) ? new DirectoryInfo(folder).EnumerateFiles("S_*_lco.*").Select(f => f.LastWriteTimeUtc).DefaultIfEmpty().Max() : default;
             return "satellite " + newest.ToString("O", CultureInfo.InvariantCulture);
         }
-        return new GameFiles(world, t.Drive!.Resolve(world.AddonPath!), s, Written, new GamePictures(() => Map(GamePictures.MapSize), From(), () => SatellitePicture.Edge(Map(256), 256), menu), addons, Mask?.Surfaces ?? []);
+        return new GameFiles(world, t.Drive!.Resolve(world.AddonPath!), s, Written, new GamePictures(() => Map(GamePictures.MapSize), From(), () => SatellitePicture.Edge(Map(256), 256), menu), addons, Mask?.Surfaces ?? [], PlantsOf(t).GetAwaiter().GetResult());
     }
 
     /// <summary>The addons of mods the terrain takes models or textures from; none is looked up when all are the game's.</summary>

@@ -1,6 +1,6 @@
 # Oberflächen
 
-Eine Oberfläche sagt, was der Boden ist: Gras, Fels, Sand. Im Spiel hängt davon ab, welche Textur du von nahem siehst, welche kleinen Pflanzen wachsen und wie Schritte klingen.
+Eine Oberfläche sagt, was der Boden ist: Gras, Fels, Sand. Im Spiel hängt davon ab, welche Textur du von nahem siehst, welche [kleinen Pflanzen](plants.md) wachsen und wie Schritte klingen.
 
 Drücke <kbd>G</kbd> für den Bodenmodus.
 
@@ -28,7 +28,7 @@ Der Boden ist in Kacheln geteilt, und das Spiel zeichnet in jeder höchstens sec
 
 ## Andere Oberflächen
 
-**Oberfläche hinzufügen…** im Oberflächen-Panel nimmt eine aus dem Spiel oder deine eigene. Klicke auf ihr Farbfeld, um die Farbe zu ändern, die sie in der Maske hat.
+**Oberfläche hinzufügen…** im Oberflächen-Panel nimmt eine aus dem Spiel oder macht eine aus einem Bild von dir (**Eigenes Bild…**). Klicke auf ihr Farbfeld, um die Farbe zu ändern, die sie in der Maske hat.
 
 ## Eine Maske
 

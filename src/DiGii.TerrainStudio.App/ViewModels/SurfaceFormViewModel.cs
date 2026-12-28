@@ -46,6 +46,30 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
         foreach (var c in Choices.ToList()) c.Picture = await Task.Run(() => SurfacePictures.Read(drive, c.Surface.Texture!));
     }
 
+    /// <summary>Asks for a picture and makes one of the terrain's own out of it; given what the surface is called.</summary>
+    internal Func<string, Task<(string? Path, string File, string? Problem)?>>? AskPicture { get; init; }
+
+    /// <summary>The pictures made that way.</summary>
+    internal List<string> Made { get; } = [];
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Problem))] private string? trouble;
+
+    [RelayCommand]
+    private async Task OwnPicture()
+    {
+        bool suggested = CanName && (Name.Length == 0 || Name == Suggested(Choice));
+        if (AskPicture is not { } ask || await ask(suggested ? "" : Name.Trim()) is not { } made) return;
+        Trouble = made.Problem;
+        if (made.Path is not { } path) return;
+        Made.Add(path);
+        Choice = null;
+        (Texture, Material) = (path, ""); // a material of the game's names the game's picture
+        if (!suggested) return;
+        var wanted = System.Text.RegularExpressions.Regex.Replace(System.IO.Path.GetFileNameWithoutExtension(made.File).ToLowerInvariant(), "[^a-z0-9]+", "_").Trim('_');
+        if (wanted.Length == 0 || char.IsDigit(wanted[0])) wanted = "own_" + wanted;
+        Name = wanted;
+        for (int n = 2; others.Any(s => Same(s.Name, Name)); n++) Name = $"{wanted}_{n}";
+    }
+
     public string Title => edited is null ? Tr("Add surface") : Tr("Edit surface");
     public string OkText => edited is null ? Tr("Add") : Tr("Apply");
 
@@ -66,6 +90,7 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
     partial void OnChoiceChanged(GameSurface? oldValue, GameSurface? newValue)
     {
         if (newValue is null) return;
+        Trouble = null;
         if (CanName && (Name.Length == 0 || Name == Suggested(oldValue))) Name = Suggested(newValue);
         Texture = newValue.Surface.Texture ?? "";
         Material = newValue.Surface.Material ?? "";
@@ -100,7 +125,10 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
             .MaxBy(c => others.Count == 0 ? 0 : others.Min(s => Math.Min(150, Math.Abs(s.Red - c.r) + Math.Abs(s.Green - c.g) + Math.Abs(s.Blue - c.b))));
     }
 
-    public string? Problem
+    /// <summary>A picture that did not work is told, but does not spoil the rest.</summary>
+    public string? Problem => Trouble ?? Lacking;
+
+    private string? Lacking
     {
         get
         {
@@ -112,7 +140,7 @@ public sealed partial class SurfaceFormViewModel : ObservableObject
             return Texture.Trim().Length == 0 ? Tr("It needs a picture") : null;
         }
     }
-    public bool HasProblem => Problem is not null;
+    public bool HasProblem => Lacking is not null;
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {

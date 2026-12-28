@@ -257,6 +257,7 @@ public static class TerrainCrop
         var made = Heights(world, layers, s);
         made.Mapframe = s.Frame;
         (made.AddonPath, made.SourceFormat, made.HeightSource, made.Game, made.PictureColours, made.Folders) = (s.AddonPath, Tr("part of ") + world.Name, world.Name, world.Game is { } g ? g with { Title = null } : null, world.PictureColours, world.Folders);
+        made.Plants = world.Plants;
         made.Layers.Clear();
         made.Layers.AddRange(world.Layers.Select(l => l.Copy()));
         made.Libraries.AddRange(world.Libraries);

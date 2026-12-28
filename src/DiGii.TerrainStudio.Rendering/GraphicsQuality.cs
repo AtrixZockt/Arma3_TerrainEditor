@@ -18,6 +18,9 @@ public sealed record GraphicsQuality
     /// <summary>Plants, rocks and small things are drawn up to a share of that; this multiplies it.</summary>
     public float SmallObjects { get; init; } = 1;
 
+    /// <summary>Metres up to which the grass and other plants on the ground are drawn, if the terrain has them that far.</summary>
+    public float PlantDistance { get; init; } = 65;
+
     /// <summary>Radius on the screen, in pixels, from which a model is drawn at its finest.</summary>
     public float ModelDetail { get; init; } = 200;
 
@@ -27,12 +30,12 @@ public sealed record GraphicsQuality
     /// <summary>Samples a pixel: 1, 2, 4 or 8.</summary>
     public int Antialiasing { get; init; } = 4;
 
-    public static GraphicsQuality Low { get; } = new() { GroundDetail = 1, SatelliteSkip = 1, AsInGame = false, ObjectDistance = 1500, SmallObjects = 0.7f, ModelDetail = 400, ModelTexture = 512, Antialiasing = 1 };
+    public static GraphicsQuality Low { get; } = new() { GroundDetail = 1, SatelliteSkip = 1, AsInGame = false, ObjectDistance = 1500, SmallObjects = 0.7f, PlantDistance = 40, ModelDetail = 400, ModelTexture = 512, Antialiasing = 1 };
     public static GraphicsQuality Medium { get; } = new();
-    public static GraphicsQuality High { get; } = new() { GroundDetail = 3, ObjectDistance = 6000, SmallObjects = 1.25f, ModelDetail = 120, ModelTexture = 2048 };
-    public static GraphicsQuality Highest { get; } = new() { GroundDetail = 8, ObjectDistance = 12_000, SmallObjects = 1.6f, ModelDetail = 60, ModelTexture = 4096, Antialiasing = 8 };
+    public static GraphicsQuality High { get; } = new() { GroundDetail = 3, ObjectDistance = 6000, SmallObjects = 1.25f, PlantDistance = 100, ModelDetail = 120, ModelTexture = 2048 };
+    public static GraphicsQuality Highest { get; } = new() { GroundDetail = 8, ObjectDistance = 12_000, SmallObjects = 1.6f, PlantDistance = 150, ModelDetail = 60, ModelTexture = 4096, Antialiasing = 8 };
 
     /// <summary>What a frame needs of it. The textures and the antialiasing are set where these are made.</summary>
     public void Apply(ViewSettings view) =>
-        (view.GroundDetail, view.AsInGame, view.ObjectDrawDistance, view.SmallObjects, view.ModelDetail) = (GroundDetail, AsInGame, ObjectDistance, SmallObjects, ModelDetail);
+        (view.GroundDetail, view.AsInGame, view.ObjectDrawDistance, view.SmallObjects, view.ModelDetail, view.PlantDistance) = (GroundDetail, AsInGame, ObjectDistance, SmallObjects, ModelDetail, PlantDistance);
 }

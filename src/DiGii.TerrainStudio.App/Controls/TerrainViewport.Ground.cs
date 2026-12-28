@@ -128,6 +128,7 @@ public sealed partial class TerrainViewport
         if (s.IsGround) view.Ground = s.IsPicture ? Rendering.GroundColour.Satellite : s.Paint.Ground;
         // The map shows the plain picture, unless it is being painted as it looks in the game.
         view.AsInGame = s.IsPicture ? !s.Picture.Only : !IsMap && s.Settings.Graphics.Quality.AsInGame;
-        if (view.AsInGame) s.Shared.WantGameLook();
+        view.ShowPlants = !IsMap && s.ShowPlants;
+        if (view.AsInGame || view.ShowPlants) s.Shared.WantGameLook();
     }
 }

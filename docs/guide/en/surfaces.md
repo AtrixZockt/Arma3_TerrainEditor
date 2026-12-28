@@ -1,6 +1,6 @@
 # Surfaces
 
-A surface says what the ground is: grass, rock, sand. In the game it decides which texture you see close up, which small plants grow and how steps sound.
+A surface says what the ground is: grass, rock, sand. In the game it decides which texture you see close up, which [small plants](plants.md) grow and how steps sound.
 
 Press <kbd>G</kbd> for the Ground mode.
 
@@ -28,7 +28,7 @@ The ground is divided into tiles, and the game draws at most six surfaces in eac
 
 ## Other surfaces
 
-**Add surface…** in the Surfaces panel takes one of the game's surfaces or your own. Click its colour patch to change the colour it has in the mask.
+**Add surface…** in the Surfaces panel takes one of the game's surfaces, or makes one from a picture of yours (**Own picture…**). Click its colour patch to change the colour it has in the mask.
 
 ## A mask
 

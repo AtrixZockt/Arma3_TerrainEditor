@@ -48,7 +48,7 @@
                 </Panel>
               </Border>
               <TextBlock Classes="tile" Text="{Binding Name}" Margin="0,3,0,0" HorizontalAlignment="Center" />
-              <TextBlock Classes="tile muted" Text="{Binding Share}" HorizontalAlignment="Center" />
+              <TextBlock Classes="tile muted" Text="{Binding Line}" HorizontalAlignment="Center" />
             </StackPanel>
           </DataTemplate>
         </ListBox.ItemTemplate>

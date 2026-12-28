@@ -38,6 +38,7 @@ public sealed class TerrainScene : IDisposable
             CreateSatellite(satellite);
 
         Objects = new ObjectSet(gpu, world, assets, quality.ModelTexture);
+        Plants = new PlantSet(gpu, assets, Math.Min(1024, quality.ModelTexture));
     }
 
     private readonly GraphicsQuality quality;
@@ -133,11 +134,15 @@ public sealed class TerrainScene : IDisposable
     {
         if (a.IsEmpty || Mask is not { } mask || maskTexture is null) return;
         Upload(mask, a);
+        Plants.Forget(a.X0 * mask.Resolution, (mask.Size - 1 - a.Y1) * mask.Resolution, (a.X1 + 1) * mask.Resolution, (mask.Size - a.Y0) * mask.Resolution);
         gpu.Context.UpdateSubresource(Fill(mask), tileFill!, 0, (uint)mask.Tiles.Count);
     }
 
     /// <summary>The placed objects, their models, and what of them the last frame drew.</summary>
     public ObjectSet Objects { get; }
+
+    /// <summary>The grass and other plants on the ground around the camera.</summary>
+    public PlantSet Plants { get; }
 
     private ID3D11Texture2D? middle;
     internal ID3D11ShaderResourceView? MiddleView { get; private set; }
@@ -182,6 +187,7 @@ public sealed class TerrainScene : IDisposable
         var h = World.Heights;
         gpu.Context.UpdateSubresource(h.Heights, HeightTexture, 0, (uint)(h.SamplesX * sizeof(float)));
         ComputeChunkBounds(0, 0, ChunksX - 1, ChunksZ - 1);
+        Plants.Forget();
     }
 
     /// <summary>Uploads the heights of an area only: quick enough for every step of a brush.</summary>
@@ -191,6 +197,7 @@ public sealed class TerrainScene : IDisposable
         var h = World.Heights;
         var box = new Vortice.Mathematics.Box(area.X0, area.Z0, 0, area.X1 + 1, area.Z1 + 1, 1);
         gpu.Context.UpdateSubresource(h.Heights[(area.X0 + area.Z0 * h.SamplesX)..], HeightTexture, 0, (uint)(h.SamplesX * sizeof(float)), 0, box);
+        Plants.Forget((area.X0 - 1) * h.CellSize, (area.Z0 - 1) * h.CellSize, (area.X1 + 1) * h.CellSize, (area.Z1 + 1) * h.CellSize);
         // The samples between two chunks belong to both.
         ComputeChunkBounds(Math.Max(0, area.X0 - 1) / ChunkCells, Math.Max(0, area.Z0 - 1) / ChunkCells, Math.Min(ChunksX - 1, area.X1 / ChunkCells), Math.Min(ChunksZ - 1, area.Z1 / ChunkCells));
     }
@@ -320,6 +327,7 @@ public sealed class TerrainScene : IDisposable
         Objects.Dispose();
         roads?.Dispose();
         SetSurfaces(null, null);
+        Plants.Dispose();
         SetSatellite(null);
         MiddleView?.Dispose();
         middle?.Dispose();

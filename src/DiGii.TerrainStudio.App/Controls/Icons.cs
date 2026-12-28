@@ -93,6 +93,7 @@ public static class Icons
     public static Geometry Way { get; } = Geometry.Parse("M3 13.500a1.500 1.500 0 1 0-.01 0zM13 5a1.500 1.500 0 1 0-.01 0zM4.500 12h6a2 2 0 0 0 0-4h-5a2 2 0 0 1 0-4H11.500");
     public static Geometry Cut { get; } = Geometry.Parse("M4 4.500a1.500 1.500 0 1 0-.01 0zM4 14a1.500 1.500 0 1 0-.01 0zM5.200 4.800L13.500 11.500M5.200 11.300L13.500 4.500");
     public static Geometry Rules { get; } = Geometry.Parse("M2 4h7M12.500 4H14M2 8h2.500M8 8h6M2 12h6M11.500 12H14M11 2.500v3M6 6.500v3M10 10.500v3");
+    public static Geometry Plant { get; } = Geometry.Parse("M8 14V7.500M8 10C8 6 5.500 4 2 3.500 2.300 7.500 4.500 10 8 10zM8 8.500c0-3 2-5.500 6-6 0 4-2.500 6-6 6zM3 14h10");
     public static Geometry Tiles { get; } = Geometry.Parse("M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z");
     public static Geometry EyeOff { get; } = Geometry.Parse("M1.500 8C3 5.200 5.300 3.800 8 3.800S13 5.200 14.500 8C13 10.800 10.700 12.200 8 12.200S3 10.800 1.500 8zM3 13L13 3");
     public static Geometry PlaceName { get; } = Geometry.Parse("M2 3h12v7.500H9.800L8 13.500l-1.800-3H2zM5 6.800h6");

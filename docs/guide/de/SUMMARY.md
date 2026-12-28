@@ -12,6 +12,7 @@
 * [Den Boden formen](shaping-the-ground.md)
 * [Eine Fläche füllen](filling-an-area.md)
 * [Oberflächen](surfaces.md)
+* [Gras und Pflanzen](plants.md)
 * [Satellitenbild](satellite-picture.md)
 * [Zuschneiden oder vergrößern](crop-or-enlarge.md)
 

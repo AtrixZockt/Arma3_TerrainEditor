@@ -191,7 +191,7 @@ public sealed class TerrainWorld
         {
             Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
-            SavedMask = SavedMask, Game = Game, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
+            SavedMask = SavedMask, Game = Game, Plants = Plants, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };
         copy.HeightLayers.AddRange(HeightLayers);
         copy.Models.AddRange(Models);
@@ -236,6 +236,9 @@ public sealed class TerrainWorld
 
     /// <summary>What config.cpp and the files beside it are written from; null until somebody set it. Not used when they are written by hand.</summary>
     public GameSettings? Game { get; set; }
+
+    /// <summary>The grass and other plants on the ground; null as long as they are the game's. Changed only by <see cref="Editing.ChangePlants"/>.</summary>
+    public PlantSettings? Plants { get; set; }
 
     /// <summary>The folder with the satellite and mask tiles (data\layers), when the terrain has some.</summary>
     public string? LayersFolder { get; set; }

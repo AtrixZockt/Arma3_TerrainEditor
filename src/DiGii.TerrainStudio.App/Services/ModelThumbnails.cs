@@ -28,6 +28,7 @@ public sealed class ModelThumbnails : IDisposable
     private readonly object sync = new();
     private readonly LinkedList<string> queue = new();
     private readonly HashSet<string> queued = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> urgent = new(StringComparer.OrdinalIgnoreCase); // of those queued: asked for by RequestFirst
     private readonly HashSet<string> partial = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Bitmap?> done = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> files = new(StringComparer.OrdinalIgnoreCase);
@@ -90,16 +91,19 @@ public sealed class ModelThumbnails : IDisposable
 
     /// <summary>
     /// Asks for the pictures of these models, in this order. Replaces what was asked for before but not made yet
-    /// (the list on screen changed).
+    /// (the list on screen changed), but not what <see cref="RequestFirst"/> asked for.
     /// </summary>
     public void Request(IEnumerable<string> modelPaths, ProjectDrive? projectDrive)
     {
         lock (sync)
         {
+            var kept = projectDrive?.Root == drive?.Root ? queue.Where(urgent.Contains).ToList() : [];
             queue.Clear();
             queued.Clear();
+            urgent.Clear();
             drive = projectDrive;
             if (projectDrive is null) return;
+            foreach (var p in kept) { queue.AddLast(p); queued.Add(p); urgent.Add(p); }
             foreach (var p in modelPaths)
                 if (!done.ContainsKey(p) && queued.Add(p)) queue.AddLast(p);
             Monitor.PulseAll(sync);
@@ -115,6 +119,7 @@ public sealed class ModelThumbnails : IDisposable
             drive = projectDrive;
             if (queued.Contains(modelPath)) queue.Remove(modelPath);
             queued.Add(modelPath);
+            urgent.Add(modelPath);
             queue.AddFirst(modelPath);
             Monitor.PulseAll(sync);
         }
@@ -149,6 +154,7 @@ public sealed class ModelThumbnails : IDisposable
                 path = queue.First!.Value;
                 queue.RemoveFirst();
                 queued.Remove(path);
+                urgent.Remove(path);
                 current = drive!;
                 busy = true;
             }

@@ -36,8 +36,9 @@ public sealed partial class ModelAssetReader : IModelAssets
     public ModelMesh LoadMesh(string modelPath)
     {
         var missing = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        var lods = WithParts(ReadModel(modelPath), new Dictionary<string, WholePart?>(StringComparer.OrdinalIgnoreCase), missing, 0);
-        return new ModelMesh(modelPath, lods) { MissingParts = [.. missing] };
+        var raw = ReadModel(modelPath);
+        var lods = WithParts(raw, new Dictionary<string, WholePart?>(StringComparer.OrdinalIgnoreCase), missing, 0);
+        return new ModelMesh(modelPath, lods) { MissingParts = [.. missing], Center = raw.Center };
     }
 
     /// <summary>A model as its file has it: its own faces, and where which parts go.</summary>

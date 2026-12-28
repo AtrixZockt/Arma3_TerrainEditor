@@ -105,6 +105,7 @@ public static class GameConfig
                     if (!Is('}')) throw Wrong(Tr("missing '}'"));
                     into.Classes.Add(c);
                 }
+                else if (word == "enum") { int e = s.IndexOf('}', p); p = e < 0 ? s.Length : e + 1; } // names for numbers, as debinarized configs have them
                 else if (Is('['))
                 {
                     if (!Is(']')) throw Wrong(Tr("missing ']'"));

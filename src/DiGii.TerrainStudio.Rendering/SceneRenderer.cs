@@ -19,6 +19,12 @@ public sealed class ViewSettings
     /// <summary>The surfaces of the roads, in 3D; a map draws them as lines.</summary>
     public bool ShowRoads { get; set; } = true;
 
+    /// <summary>The grass and other plants on the ground, in 3D and where that is not coloured by something else.</summary>
+    public bool ShowPlants { get; set; } = true;
+
+    /// <summary>Metres up to which these are drawn, if the terrain has them that far.</summary>
+    public float PlantDistance { get; set; } = 65f;
+
     /// <summary>Real models; off draws every object as its box (the first, cheapest view).</summary>
     public bool ShowModels { get; set; } = true;
 
@@ -115,7 +121,7 @@ internal unsafe struct FrameConstants
 internal unsafe struct SectionConstants
 {
     public Vector4 Color;
-    public Vector4 Flags; // x textured, y alpha mode, z multi material
+    public Vector4 Flags; // x textured, y alpha mode, z multi material, w a plant on the ground
     public fixed float StageColor[4 * 7];
     public fixed float StageUv[4 * 7];
     public fixed float StageOffset[4 * 7];
@@ -252,6 +258,8 @@ public sealed class SceneRenderer : IDisposable
                 DrawModels(objects, blended: false);
                 DrawBoxes(objects);
             }
+            LastPlants = 0;
+            if (view.ShowPlants && view.PlantDistance > 0 && !camera.IsMap && view.Ground is GroundColour.Satellite or GroundColour.Textures) DrawPlants(scene, camera, frustum, target.Height, view);
             if (view.ShowWater && scene.World.Heights.MinHeight < view.SeaLevel)
                 DrawWater(scene, camera.IsMap);
             if (drawObjects)
@@ -440,8 +448,35 @@ public sealed class SceneRenderer : IDisposable
         }
     }
 
-    private void BeginModels(ID3D11ShaderResourceView instances, bool blended)
+    /// <summary>Plants drawn on the ground in the last frame.</summary>
+    public int LastPlants { get; private set; }
+
+    private void DrawPlants(TerrainScene scene, Camera camera, in Frustum frustum, int viewHeight, ViewSettings view)
     {
+        var plants = scene.Plants;
+        plants.Prepare(camera.Position, frustum, viewHeight * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f), view.PlantDistance, view.ModelDetail);
+        if (plants.Draws.Count == 0 || plants.IdBuffer is null) return;
+        BeginModels(plants.InstanceView!, blended: false, onGround: true);
+        if (scene.SatelliteView is not null)
+        {
+            gpu.Context.VSSetShaderResource(9, scene.SatelliteView);
+            gpu.Context.VSSetShaderResource(10, scene.TileIndexView!);
+        }
+        gpu.Context.VSSetSampler(0, linearClamp);
+        foreach (var draw in plants.Draws)
+        {
+            var model = plants.Models.Get(draw.Model)!;
+            DrawModel(model, model.Lods[draw.Lod], plants.IdBuffer, draw.Count, draw.Start, blended: false);
+            LastPlants += draw.Count;
+        }
+    }
+
+    private bool onGround;
+
+    /// <param name="onGround">They are plants on the ground: lit as it is, and lower towards the end of their reach.</param>
+    private void BeginModels(ID3D11ShaderResourceView instances, bool blended, bool onGround = false)
+    {
+        this.onGround = onGround;
         var ctx = gpu.Context;
         modelProgram.Bind(ctx);
         ctx.VSSetShaderResource(0, instances);
@@ -536,7 +571,7 @@ public sealed class SceneRenderer : IDisposable
         var c = new SectionConstants
         {
             Color = section.Color,
-            Flags = new Vector4(section.Texture is null ? 0 : 1, (float)section.Alpha, section.Layers is null ? 0 : 1, 0),
+            Flags = new Vector4(section.Texture is null ? 0 : 1, (float)section.Alpha, section.Layers is null ? 0 : 1, onGround ? 1 : 0),
         };
         if (section.Texture is not null) ctx.PSSetShaderResource(1, section.Texture);
         if (section.Layers is { } layers)

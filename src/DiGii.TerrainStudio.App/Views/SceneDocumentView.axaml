@@ -36,6 +36,7 @@
             <ToggleButton IsChecked="{Binding Road.GroundSlope, Mode=TwoWay}" ToolTip.Tip="{Tr 'Coloured by how steep it is'}" Content="{Tr 'Slope'}" />
             <Border Classes="vsep" Margin="4,0" />
           </StackPanel>
+          <ToggleButton x:Name="PlantsButton" Classes="icon" IsChecked="{Binding Session.ShowPlants, Mode=TwoWay}" ToolTip.Tip="{Binding Session.PlantsTip}"><c:Glyph Data="{x:Static c:Icons.Plant}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" ToolTip.Tip="{Tr 'Objects'}"><c:Glyph Data="{x:Static c:Icons.House}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" ToolTip.Tip="{Tr 'Water'}"><c:Glyph Data="{x:Static c:Icons.Water}" /></ToggleButton>
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsSculpt}" IsChecked="{Binding Sculpt.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads around the brush'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>

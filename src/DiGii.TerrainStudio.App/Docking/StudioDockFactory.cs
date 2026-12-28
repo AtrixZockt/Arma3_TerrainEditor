@@ -35,6 +35,7 @@ public sealed class StudioDockFactory : Factory
         var zone = new ZoneViewModel(session);
         var sculpt = new SculptViewModel(session);
         var ground = new GroundViewModel(session);
+        var plants = new PlantsViewModel(session);
         var surfaces = new SurfacesViewModel(session);
         var colours = new ColoursViewModel(session);
         var road = new RoadViewModel(session);
@@ -53,8 +54,8 @@ public sealed class StudioDockFactory : Factory
         var scene = new SceneDocumentViewModel(session, brush, line, sculpt, ground, road);
         var map = new MapDocumentViewModel(session, brush, line, sculpt, ground, road);
         views = [scene, map];
-        panels = [hierarchy, find, inspector, brush, zone, line, place, measure, sculpt, ground, road, setup, assets, surfaces, colours, profile, types, recipes, heights, checks, build, console];
-        (inspectorPanel, setupPanel, findPanel) = (inspector, setup, find);
+        panels = [hierarchy, find, inspector, brush, zone, line, place, measure, sculpt, ground, plants, road, setup, assets, surfaces, colours, profile, types, recipes, heights, checks, build, console];
+        (inspectorPanel, setupPanel, findPanel, plantsPanel) = (inspector, setup, find, plants);
         ofTools = new() { [EditTool.Brush] = brush, [EditTool.Zone] = zone, [EditTool.Line] = line, [EditTool.Names] = place, [EditTool.Measure] = measure, [EditTool.Sculpt] = sculpt, [EditTool.Ground] = ground, [EditTool.Roads] = road };
         belowOf = new() { [EditTool.Line] = [recipes], [EditTool.Measure] = [heights], [EditTool.Ground] = [surfaces, colours], [EditTool.Roads] = [profile, types] };
         // Panels are moved, floated and hidden, not closed: there would be no way back but resetting the layout.
@@ -82,7 +83,7 @@ public sealed class StudioDockFactory : Factory
                         new() { Kind = LayoutKind.Panels, Id = "Bottom", Share = 252 / 850.0, Side = nameof(Alignment.Bottom), Tabs = ["Assets", "Surfaces", "Colours", "RoadProfile", "RoadTypes", "LineRecipes", "MeasureProfile", "Checks", "Build", "Console"] },
                     ],
                 },
-                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Measure", "Terrain", "Ground", "Road", "BuildSetup"] },
+                new() { Kind = LayoutKind.Panels, Id = "Right", Share = 380 / 1594.0, Side = nameof(Alignment.Right), Tabs = ["Find", "Inspector", "Brush", "Zone", "Line", "Place", "Measure", "Terrain", "Ground", "Plants", "Road", "BuildSetup"] },
             ],
         },
     };
@@ -230,7 +231,7 @@ public sealed class StudioDockFactory : Factory
     private IRootDock? current;
     private readonly Dictionary<IDockable, IDock> homes = []; // where a panel goes that is not shown now
 
-    private bool IsOfTool(IDockable p) => p == findPanel || ofTools.ContainsValue(p) || belowOf.Values.Any(b => b.Contains(p));
+    private bool IsOfTool(IDockable p) => p == findPanel || p == plantsPanel || ofTools.ContainsValue(p) || belowOf.Values.Any(b => b.Contains(p));
 
     /// <summary>The two pages of the Ground mode have a panel each; an area that is measured has no height profile.</summary>
     private IDockable[] BelowOf(EditTool tool) => belowOf.GetValueOrDefault(tool) is not { } all ? [] : tool switch
@@ -243,9 +244,13 @@ public sealed class StudioDockFactory : Factory
     /// <summary>The panel a tool brings beside the inspector. The select tool has one while objects are looked for.</summary>
     private IDockable? BesideOf(EditTool tool) => tool == EditTool.Select ? session.IsFinding ? findPanel : null : ofTools.GetValueOrDefault(tool);
 
+    /// <summary>The surfaces have a second panel beside the first: what grows on them.</summary>
+    private bool HasPlants(EditTool tool) => tool == EditTool.Ground && !session.Picture.Page && plantsPanel is not null;
+
     private IEnumerable<IDockable> ToolPanels(EditTool tool)
     {
         if (BesideOf(tool) is { } beside) yield return beside;
+        if (HasPlants(tool)) yield return plantsPanel!;
         foreach (var p in BelowOf(tool)) yield return p;
     }
 
@@ -305,7 +310,7 @@ public sealed class StudioDockFactory : Factory
         RemoveDockable(p, false);
     }
 
-    private IDockable? inspectorPanel, setupPanel, findPanel, before;
+    private IDockable? inspectorPanel, setupPanel, findPanel, plantsPanel, before;
     private Dictionary<EditTool, IDockable> ofTools = [];
     private Dictionary<EditTool, IDockable[]> belowOf = []; // what comes to the front below the scene
     private IDockable[] panels = [];
@@ -346,8 +351,11 @@ public sealed class StudioDockFactory : Factory
         var now = ToolPanels(tool).ToList();
         foreach (var p in now) Show(p);
 
-        if (BesideOf(tool) is { } wanted) SetActiveDockable(wanted);
-        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == setupPanel || front == findPanel || ofTools.ContainsValue(front))) SetActiveDockable(inspectorPanel);
+        if (BesideOf(tool) is { } wanted)
+        {
+            if (!(HasPlants(tool) && (wanted.Owner as IDock)?.ActiveDockable == plantsPanel)) SetActiveDockable(wanted); // the plants stay in front with another brush
+        }
+        else if (inspectorPanel?.Owner is IDock dock && dock.ActiveDockable is { } front && (front == setupPanel || front == findPanel || front == plantsPanel || ofTools.ContainsValue(front))) SetActiveDockable(inspectorPanel);
 
         if (BelowOf(tool) is [{ Owner: IDock below } first, ..] mine)
         {

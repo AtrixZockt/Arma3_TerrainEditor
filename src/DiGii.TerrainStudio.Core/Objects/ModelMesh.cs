@@ -121,6 +121,9 @@ public sealed class ModelMesh
     public Vector3 BoundsMin { get; }
     public Vector3 BoundsMax { get; }
 
+    /// <summary>See <see cref="ModelInfo.Center"/>.</summary>
+    public Vector3 Center { get; init; }
+
     /// <summary>Every texture the LODs use, once each.</summary>
     public IEnumerable<string> Textures => Lods.SelectMany(l => l.Sections).SelectMany(s => s.Textures)
         .Distinct(StringComparer.OrdinalIgnoreCase);

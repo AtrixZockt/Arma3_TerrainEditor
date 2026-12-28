@@ -257,6 +257,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public double SmallThingsSlider { get => Along(Q.SmallObjects * 100, 10, 200); set => Look(Q with { SmallObjects = (float)(Fives(Between(value, 10, 200)) / 100) }); }
     public bool SmallThingsChanged => Q.SmallObjects != P.SmallObjects;
 
+    public string PlantsUpTo { get => Text(Q.PlantDistance); set => Number(value, v => Look(Q with { PlantDistance = (float)v })); }
+    public double PlantsUpToSlider { get => Along(Q.PlantDistance, 0, 250); set => Look(Q with { PlantDistance = (float)Fives(Between(value, 0, 250)) }); }
+    public bool PlantsUpToChanged => Q.PlantDistance != P.PlantDistance;
+
     /// <summary>The renderer counts it in pixels from which a model is drawn at its finest: fewer are better, so here it is turned round.</summary>
     public string Detail { get => Text(UsualDetail / Q.ModelDetail * 100); set => Number(value, v => { if (v > 0) Look(Q with { ModelDetail = (float)(UsualDetail / v * 100) }); }); }
     public double DetailSlider { get => Along(UsualDetail / Q.ModelDetail * 100, 20, 400); set => Look(Q with { ModelDetail = (float)(UsualDetail / Tens(Between(value, 20, 400)) * 100) }); }
@@ -323,6 +327,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             case "picture": Look(Q with { SatelliteSkip = P.SatelliteSkip }); return;
             case "hills": Look(Q with { GroundDetail = P.GroundDetail }); return;
             case "distance": Look(Q with { ObjectDistance = P.ObjectDistance }); return;
+            case "plants": Look(Q with { PlantDistance = P.PlantDistance }); return;
             case "small": Look(Q with { SmallObjects = P.SmallObjects }); return;
             case "detail": Look(Q with { ModelDetail = P.ModelDetail }); return;
             case "textures": Look(Q with { ModelTexture = P.ModelTexture }); return;

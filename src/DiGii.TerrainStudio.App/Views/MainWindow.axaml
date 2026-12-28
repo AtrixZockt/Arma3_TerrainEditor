@@ -115,6 +115,7 @@
             <MenuItem Header="{Tr 'Satellite picture'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowSatellite, Mode=TwoWay}" />
             <MenuItem Header="{Tr 'Objects'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowObjects, Mode=TwoWay}" />
             <MenuItem Header="{Tr 'Objects as models (off: boxes)'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowModels, Mode=TwoWay}" />
+            <MenuItem Header="{Tr 'Plants on the ground'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowPlants, Mode=TwoWay}" />
             <MenuItem Header="{Tr 'Water'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowWater, Mode=TwoWay}" />
             <MenuItem Header="{Tr 'Grid'}" ToggleType="CheckBox" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" />
             <Separator />
@@ -209,6 +210,7 @@
             <MenuItem Header="{Tr 'Place'}" Command="{Binding ShowPanelCommand}" CommandParameter="Place" />
             <MenuItem Header="{Tr 'Terrain||mode'}" Command="{Binding ShowPanelCommand}" CommandParameter="Terrain" />
             <MenuItem Header="{Tr 'Ground'}" Command="{Binding ShowPanelCommand}" CommandParameter="Ground" />
+            <MenuItem Header="{Tr 'Plants'}" Command="{Binding ShowPanelCommand}" CommandParameter="Plants" />
             <MenuItem Header="Assets" Command="{Binding ShowPanelCommand}" CommandParameter="Assets" />
             <MenuItem Header="{Tr 'Surfaces'}" Command="{Binding ShowPanelCommand}" CommandParameter="Surfaces" />
             <MenuItem Header="{Tr 'Colours'}" Command="{Binding ShowPanelCommand}" CommandParameter="Colours" />

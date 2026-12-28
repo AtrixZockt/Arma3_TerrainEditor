@@ -33,6 +33,7 @@ public sealed partial class EditorSession
     {
         Settings.Graphics.Quality.Apply(View);
         GraphicsChanged?.Invoke();
+        OnPropertyChanged(nameof(PlantsTip));
         ViewChanged?.Invoke();
     }
 

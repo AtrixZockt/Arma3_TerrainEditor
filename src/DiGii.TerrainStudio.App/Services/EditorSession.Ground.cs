@@ -447,11 +447,60 @@ public sealed partial class EditorSession
     public async Task AskSurfaceAsync(bool edit)
     {
         if (Dialogs is null || !await EnsureMaskAsync() || Terrain is not { } t || Mask is not { } mask) return;
-        var form = new ViewModels.SurfaceFormViewModel(mask.Surfaces, edit ? ActiveSurface : -1, t.Drive);
+        var form = new ViewModels.SurfaceFormViewModel(mask.Surfaces, edit ? ActiveSurface : -1, t.Drive) { AskPicture = AskGroundPictureAsync };
         await Dialogs.SurfaceAsync(form);
+        // Pictures made in the window but not taken leave nothing behind.
+        foreach (var made0 in form.Made.Where(p => form.Result?.Texture != p)) File.Delete(t.Drive!.Resolve(made0));
         if (form.Result is not { } made || Mask is not { } now) return;
         if (edit) ChangeSurface(now.Surfaces.FindIndex(s => s.Name == made.Name), made);
         else AddSurface(made);
+    }
+
+    /// <summary>
+    /// Asks for a picture and makes a ground picture of the terrain's own out of it. Returns its game path and the file it is from,
+    /// or what went wrong; null when none was chosen.
+    /// </summary>
+    /// <param name="name">What it is called; empty for the name of the file.</param>
+    private async Task<(string? Path, string File, string? Problem)?> AskGroundPictureAsync(string name)
+    {
+        if (Dialogs is not { } d || Terrain is not { } t) return null;
+        if (t.Drive is not { } drive) return (null, "", Tr("There is no project drive"));
+        if (t.World.AddonPath is not { Length: > 0 } addon) return (null, "", Tr("The terrain has no folder on the project drive yet"));
+        if (await d.OpenFileAsync(Tr("Ground picture"), Tr("Pictures (PNG, TIFF, JPG, BMP)"), Formats.Satellite.PictureFile.Patterns) is not { } file) return null;
+        try
+        {
+            var path = await Task.Run(() =>
+            {
+                return Formats.Textures.GroundPictures.Add(drive, addon, t.World.Name, name.Length > 0 ? name : Path.GetFileNameWithoutExtension(file), Formats.Satellite.PictureFile.Read(file));
+            });
+            return ((string?)path, file, (string?)null);
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
+        {
+            return (null, file, Path.GetFileName(file) + ": " + e.Message);
+        }
+    }
+
+    /// <summary>Gives the surface in use a picture of the terrain's own. What grew on it stays, and can be changed from then on.</summary>
+    public async Task GiveOwnPictureAsync()
+    {
+        if (!await EnsureMaskAsync() || Mask is not { } mask || ActiveSurface is not (>= 0 and var s)) return;
+        var surface = mask.Surfaces[s];
+        var grew = Plants.RuleOf(surface.Texture);
+        var mix = Plants.Mix(grew?.Mix)?.Plants;
+        if (await AskGroundPictureAsync(surface.Name) is not { } made || Mask != mask) return;
+        if (made.Path is not { } path)
+        {
+            Error(Tr("The picture could not be used: ") + made.Problem);
+            PanelWanted?.Invoke("Console");
+            return;
+        }
+        int now = mask.Surfaces.FindIndex(x => x.Name == surface.Name);
+        if (now < 0) return;
+        ChangeSurface(now, surface with { Texture = path, Material = null });
+        if (grew is null || PlantsAreInOwnConfig) return;
+        SetPlantsOn(mask.Surfaces[now], new World.SurfacePlants { Plants = mix ?? [], Footsteps = grew.Footsteps, Dust = grew.Dust, Speed = grew.Speed }, Tr("Keep the plants on ") + Nice(surface.Name, mask));
+        CommitPlants();
     }
 
     public bool AddSurface(GroundSurface surface)

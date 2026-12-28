@@ -31,7 +31,8 @@ public sealed class SharedScene
         session.SelectionChanged += UpdateHighlight;
         session.FoundChanged += UpdateHighlight;
         session.ObjectsChanged += OnObjectsChanged;
-        session.SurfacesLoaded += GiveSurfaces;
+        session.SurfacesLoaded += () => { GiveSurfaces(); _ = session.ReadPlantsAsync(); };
+        session.PlantsChanged += GivePlants;
         session.SatelliteChanged += GiveSatellite;
         session.PicturePainted += (parts, area) =>
         {
@@ -40,7 +41,7 @@ public sealed class SharedScene
             Changed?.Invoke();
         };
         session.GraphicsChanged += OnGraphicsChanged;
-        session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Changed?.Invoke(); };
+        session.ModelsArrived += () => { Scene?.Objects.Models.Retry(); Scene?.Plants.Models.Retry(); Changed?.Invoke(); };
     }
 
     public GpuDevice? Gpu { get; private set; }
@@ -275,7 +276,7 @@ public sealed class SharedScene
     }
 
     /// <summary>What the graphics card holds of the terrain and its models.</summary>
-    internal long GpuBytes => Scene is { } s ? s.SatelliteBytes + s.Objects.Models.GpuBytes : 0;
+    internal long GpuBytes => Scene is { } s ? s.SatelliteBytes + s.Objects.Models.GpuBytes + s.Plants.Models.GpuBytes : 0;
 
     /// <summary>The ground as the game draws it, once the models in view are there: both come from the same disk.</summary>
     private async Task LookAsInGameAsync(TerrainScene scene)
@@ -300,13 +301,16 @@ public sealed class SharedScene
         if (Scene is not null)
         {
             Scene.Objects.Models.Changed -= OnModelsChanged;
+            Scene.Plants.Models.Changed -= OnModelsChanged;
             Scene.Dispose();
         }
         Scene = next;
         if (next is null) looksAsInGame = null;
         lit = [];
         reportedModels = -1;
-        if (Scene is not null) Scene.Objects.Models.Changed += OnModelsChanged;
+        if (Scene is null) return;
+        Scene.Objects.Models.Changed += OnModelsChanged;
+        Scene.Plants.Models.Changed += OnModelsChanged;
     }
 
     /// <summary>A model arrived on a loader thread: draw again (at most once per pass of the UI thread).</summary>
@@ -326,6 +330,7 @@ public sealed class SharedScene
         if (change.Ground is { IsEmpty: false } ground) Scene?.UpdateHeights(ground);
         if (change.Surface is { IsEmpty: false } painted) Scene?.UpdateMask(painted);
         Scene?.Objects.Update(change.Objects);
+        if (change.Roads) GivePlants(); // none stand on them
         if (change.Structure) UpdateHighlight();
     }
 
@@ -342,8 +347,16 @@ public sealed class SharedScene
     private void GiveSurfaces()
     {
         if (Scene is null || session.Mask is not { } mask) return;
-        try { Scene.SetSurfaces(mask, session.SurfaceTextures, session.SatelliteColours); }
+        try { Scene.SetSurfaces(mask, session.SurfaceTextures, session.SatelliteColours); Scene.Plants.Set(session.MakeGrowth()); }
         catch (Exception ex) { session.Error(Tr("Could not upload the surfaces to the graphics card: ") + ex.Message); }
+        Changed?.Invoke();
+    }
+
+    /// <summary>What grows on the ground, once that is known or when it changed.</summary>
+    private void GivePlants()
+    {
+        if (Scene is null) return;
+        Scene.Plants.Set(session.MakeGrowth());
         Changed?.Invoke();
     }
 

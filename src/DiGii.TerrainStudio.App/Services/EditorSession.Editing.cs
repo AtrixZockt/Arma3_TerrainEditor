@@ -164,13 +164,13 @@ public sealed partial class EditorSession
     public bool IsMoving => Tool is EditTool.Move or EditTool.Rotate or EditTool.Scale;
 
     /// <summary>The terrain differs from the saved project (or from the file it was opened from).</summary>
-    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
+    public bool IsDirty => isSaving || (History?.IsDirty ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
 
     public string UndoText => History?.UndoName is { } u ? Tr("Undo ") + u : Tr("Undo");
     public string RedoText => History?.RedoName is { } r ? Tr("Redo ") + r : Tr("Redo");
     public string UndoTip => $"{UndoText} ({Keys.Text(StudioKey.Undo)})";
     public string RedoTip => $"{RedoText} ({Keys.Text(StudioKey.Redo)})";
-    public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges;
+    public bool CanUndo => (History?.CanUndo ?? false) || HasAreaChanges || HasZoneChanges || HasLineChanges || HasPlaceChanges || HasHeightChanges || HasRoadChanges || HasPlantChanges;
     public bool CanRedo => History?.CanRedo ?? false;
 
     private void StartHistory(LoadedTerrain? terrain)
@@ -194,6 +194,7 @@ public sealed partial class EditorSession
         ForgetLibraries();
         ForgetAreas();
         ForgetSculpt();
+        ForgetPlants();
         ForgetGround();
         ForgetRoads();
         satelliteFile = null;
@@ -222,6 +223,7 @@ public sealed partial class EditorSession
         HeightsChangedBy(change);
         SurfacesChangedBy(change);
         AreasChangedBy(change);
+        PlantsChangedBy(change);
         SatelliteChangedBy(change);
         PictureChangedBy(change);
         RoadsChangedBy(change);

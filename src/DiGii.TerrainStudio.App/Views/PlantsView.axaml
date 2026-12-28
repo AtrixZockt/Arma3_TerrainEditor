@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:w="using:DiGii.TerrainStudio.World"
+             x:Class="DiGii.TerrainStudio.App.Views.PlantsView"
+             x:DataType="vm:PlantsViewModel">
+  <UserControl.Styles>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+    <Style Selector="TextBlock.picked"><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="White" /></Style>
+    <Style Selector="Button.name"><Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0" /><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Left" /></Style>
+  </UserControl.Styles>
+  <Panel>
+    <TextBlock Classes="muted" Text="{Binding EmptyText}" IsVisible="{Binding !HasSurface}" HorizontalAlignment="Center" Margin="12,24" TextWrapping="Wrap" />
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasSurface}">
+      <StackPanel>
+        <DockPanel Margin="8,8,8,6">
+          <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="2" Background="#414141" ClipToBounds="True" Margin="0,0,10,0">
+            <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+          </Border>
+          <StackPanel VerticalAlignment="Center" Spacing="2">
+            <TextBlock x:Name="SurfaceName" Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource StudioStrongBrush}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted" Text="{Binding File}" TextTrimming="CharacterEllipsis" />
+          </StackPanel>
+        </DockPanel>
+        <UniformGrid Columns="3" ColumnSpacing="1" Margin="8,0,8,8">
+          <Button x:Name="GameButton" Classes="seg" Classes.on="{Binding IsGame}" CornerRadius="3,0,0,3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Binding GameText}" Command="{Binding ShowCommand}" CommandParameter="{x:Static w:PlantSource.Game}" ToolTip.Tip="{Binding GameTip}" />
+          <Button x:Name="OwnButton" Classes="seg" Classes.on="{Binding IsOwn}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'Own mix'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static w:PlantSource.Own}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Tr 'What grows here is up to you'}" />
+          <Button x:Name="NothingButton" Classes="seg" Classes.on="{Binding IsNothing}" CornerRadius="0,3,3,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Content="{Tr 'Nothing'}" Command="{Binding ShowCommand}" CommandParameter="{x:Static w:PlantSource.Nothing}" IsEnabled="{Binding CanChange}" ToolTip.Tip="{Tr 'Bare ground'}" />
+        </UniformGrid>
+        <StackPanel Margin="10,0,10,9" Spacing="6" IsVisible="{Binding HasNote}">
+          <TextBlock x:Name="NoteLine" Classes="muted" Text="{Binding Note}" TextWrapping="Wrap" />
+          <Button Content="{Tr 'Own picture…'}" Command="{Binding OwnPictureCommand}" IsVisible="{Binding CanGetOwnPicture}" ToolTip.Tip="{Tr 'A PNG, JPG, TIFF or BMP of yours becomes the ground picture of this surface. It covers a few metres and is repeated.'}" />
+        </StackPanel>
+
+        <c:Section Title="{Tr 'What grows'}" Note="{Binding CoveredText}">
+          <StackPanel>
+            <ItemsControl x:Name="Plants" ItemsSource="{Binding Rows}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:PlantRow">
+                  <DockPanel Height="28" Margin="20,0,4,0" Background="Transparent">
+                    <Border DockPanel.Dock="Left" Width="26" Height="26" CornerRadius="2" Background="#414141" ClipToBounds="True" Margin="0,0,7,0">
+                      <Image Source="{Binding Thumbnail}" Stretch="Uniform" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                    <Button DockPanel.Dock="Right" Classes="icon small" Command="{Binding RemoveCommand}" IsVisible="{Binding !IsFixed}" ToolTip.Tip="{Tr 'Take it out'}"><c:Glyph Size="11" Data="{x:Static c:Icons.Close}" /></Button>
+                    <c:NumberField DockPanel.Dock="Right" Width="110" Margin="8,0,2,0" Text="{Binding Percent, Mode=TwoWay}" Slider="{Binding Share, Mode=TwoWay}" Unit="%" TextAlignment="Right" IsReadOnly="{Binding IsFixed}" ToolTip.Tip="{Tr 'The share of the spots it grows on. Drag, or click to type.'}" />
+                    <Button Classes="name" Command="{Binding PickCommand}" VerticalAlignment="Center" ToolTip.Tip="{Binding Plant}">
+                      <TextBlock Text="{Binding Name}" Classes.picked="{Binding IsPicked}" TextTrimming="CharacterEllipsis" />
+                    </Button>
+                  </DockPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <c:PropertyRow Label="{Tr 'Bare spots'}"><TextBlock Classes="muted" Text="{Binding BareText}" VerticalAlignment="Center" /></c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding CanChange}">
+              <UniformGrid Columns="2" ColumnSpacing="4">
+                <Button x:Name="AddButton" Classes="fill" Content="{Tr 'Add plants…'}" Command="{Binding AddCommand}" ToolTip.Tip="{Tr 'Out of all plants of the game\'s maps'}" />
+                <Button x:Name="MixButton" Classes="fill" Content="{Tr 'Take a mix…'}" Command="{Binding TakeMixCommand}" ToolTip.Tip="{Tr 'What grows on a surface of the game, as a start'}" />
+              </UniformGrid>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Binding PickedName}" IsVisible="{Binding HasPicked}">
+          <StackPanel IsEnabled="{Binding CanChange}">
+            <c:PropertyRow Label="{Tr 'Size'}" IsChanged="{Binding SizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="size" ResetTip="{Tr 'As the game has it'}">
+              <UniformGrid Columns="2" ColumnSpacing="4" ToolTip.Tip="{Tr 'Each one is somewhere between these; 1 is the size of the model'}">
+                <c:NumberField x:Name="SizeFromField" Text="{Binding SizeFrom, Mode=TwoWay}" Unit="{Tr 'to'}" />
+                <c:NumberField Text="{Binding SizeTo, Mode=TwoWay}" />
+              </UniformGrid>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Moved by wind'}" IsChanged="{Binding WindChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="wind" ResetTip="{Tr 'As the game has it'}">
+              <c:NumberField Text="{Binding Wind, Mode=TwoWay}" Slider="{Binding WindSlider, Mode=TwoWay}" Unit="%" />
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'Walking and driving on it'}">
+          <StackPanel IsEnabled="{Binding CanChange}">
+            <c:PropertyRow Label="{Tr 'Footsteps'}"><ComboBox x:Name="FootstepsBox" ItemsSource="{Binding Footsteps}" SelectedIndex="{Binding FootstepsIndex, Mode=TwoWay}" ToolTip.Tip="{Tr 'How steps sound'}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Dust'}"><c:NumberField Text="{Binding Dust, Mode=TwoWay}" Slider="{Binding DustSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much vehicles and shots raise'}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Vehicle speed'}"><c:NumberField Text="{Binding Speed, Mode=TwoWay}" Slider="{Binding SpeedSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'How much of their speed vehicles reach off the road'}" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'On the whole terrain'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'A plant every'}" IsChanged="{Binding SpacingChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="spacing" ResetTip="{Tr 'As on the map the terrain is built upon'}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <c:NumberField x:Name="SpacingField" Text="{Binding Spacing, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'From spot to spot. Closer together looks better and costs speed in the game.'}" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding SpacingNote}" VerticalAlignment="Center" />
+              </Grid>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Seen up to'}" IsChanged="{Binding DistanceChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="distance" ResetTip="{Tr 'As on the map the terrain is built upon'}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                <c:NumberField Text="{Binding Distance, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How far the game draws them. How far the scene here does is in the settings.'}" />
+                <TextBlock Grid.Column="1" Classes="muted" Text="{Binding DistanceNote}" VerticalAlignment="Center" />
+              </Grid>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'With the next pack'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'Ground picture'}"><TextBlock Classes="muted" Text="{Binding PictureText}" VerticalAlignment="Center" TextWrapping="Wrap" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Plants'}"><TextBlock x:Name="PackLine" Classes="muted" Text="{Binding PlantsText}" VerticalAlignment="Center" TextWrapping="Wrap" /></c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding CanCopyLines}">
+              <Button x:Name="CopyButton" Classes="fill" Content="{Tr 'Copy the lines for it'}" Command="{Binding CopyLinesCommand}" ToolTip.Tip="{Tr 'What your config.cpp needs for these plants, to paste into it'}" />
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

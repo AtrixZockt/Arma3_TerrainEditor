@@ -12,6 +12,7 @@
 * [Shaping the ground](shaping-the-ground.md)
 * [Filling an area](filling-an-area.md)
 * [Surfaces](surfaces.md)
+* [Grass and plants](plants.md)
 * [Satellite picture](satellite-picture.md)
 * [Crop or enlarge](crop-or-enlarge.md)
 

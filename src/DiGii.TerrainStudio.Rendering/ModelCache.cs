@@ -42,6 +42,12 @@ internal sealed class GpuModel : IDisposable
     public long Bytes { get; }
     public bool HasBlend { get; }
 
+    /// <summary>See <see cref="ModelInfo.Center"/>.</summary>
+    public Vector3 Center { get; init; }
+
+    /// <summary>Half the longest way through the model.</summary>
+    public float Radius { get; init; }
+
     public void Dispose()
     {
         Indices.Dispose();
@@ -306,7 +312,8 @@ public sealed class ModelCache : IDisposable
         }
         var vbuf = gpu.Device.CreateBuffer(vertices, BindFlags.VertexBuffer, ResourceUsage.Immutable);
         var ibuf = gpu.Device.CreateBuffer(indices, BindFlags.IndexBuffer, ResourceUsage.Immutable);
-        return new GpuModel(vbuf, ibuf, gpuLods, (long)vertexCount * MeshVertex.Size + indexCount * 4L);
+        return new GpuModel(vbuf, ibuf, gpuLods, (long)vertexCount * MeshVertex.Size + indexCount * 4L)
+            { Center = mesh.Center, Radius = (mesh.BoundsMax - mesh.BoundsMin).Length() / 2 };
     }
 
     internal ID3D11ShaderResourceView? Texture(string path, int maxSize)
