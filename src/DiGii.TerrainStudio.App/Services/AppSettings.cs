@@ -85,7 +85,10 @@ public sealed class AppSettings
     public List<BrushSettings> Brushes { get; set; } = new();
 
     /// <summary>What zones are filled with, saved under names; they serve every terrain. The first start has one to begin with.</summary>
-    public List<ZoneRecipe> Recipes { get; set; } = [ZoneRecipe.PineForest()];
+    public List<ZoneRecipe> Recipes { get; set; } = [ZoneRecipe.PineForest(), ZoneRecipe.PineForestWithEdge()];
+
+    /// <summary>Which of the recipes that came later were added already, so one that was deleted does not come back.</summary>
+    public int RecipesGiven { get; set; }
 
     /// <summary>What was last looked for among the objects.</summary>
     public SavedSearch Search { get; set; } = new("", new());
@@ -113,6 +116,9 @@ public sealed class AppSettings
 
     /// <summary>A zone is filled again after each change of its outline or settings.</summary>
     public bool RefillZones { get; set; } = true;
+
+    /// <summary>The zone tool marks the places that stay free because something was taken out there.</summary>
+    public bool ShowKeptPlaces { get; set; } = true;
 
     /// <summary>A filled area is filled again after each change of its outline or settings, and what the next one starts with.</summary>
     public bool RefillAreas { get; set; } = true;
@@ -215,6 +221,8 @@ public sealed class AppSettings
                     if (s.Search is not { Name: not null, Query.Model: not null }) s.Search = new("", new());
                     s.Searches = [.. (s.Searches ?? []).Where(x => x is { Name.Length: > 0, Query.Model: not null })];
                     foreach (var b in s.Brushes) b.Clamp();
+                    if (s.RecipesGiven < 1 && ZoneRecipe.PineForestWithEdge() is var edged && !s.Recipes.Any(r => string.Equals(r.Name, edged.Name, StringComparison.OrdinalIgnoreCase))) s.Recipes.Add(edged);
+                    s.RecipesGiven = 1;
                     foreach (var r in s.Recipes) r.Clamp();
                     s.LineRecipes = [.. (s.LineRecipes ?? []).OfType<LineRecipe>().Select(r => r.Clamped())];
                     return s;
@@ -225,7 +233,7 @@ public sealed class AppSettings
         {
             // A broken settings file must not stop the editor; it is rewritten on the next save.
         }
-        return new AppSettings { FilePath = path };
+        return new AppSettings { FilePath = path, RecipesGiven = 1 };
     }
 
     public void Save()

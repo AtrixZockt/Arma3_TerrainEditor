@@ -207,7 +207,8 @@ public readonly record struct StrokeArea(Vector2 From, Vector2 To, float Radius)
 /// <param name="OneKind">All objects of a group are of one model.</param>
 /// <param name="FromTrees">Least distance to the trunk of any tree, in metres: undergrowth in the gaps.</param>
 /// <param name="Zone">The zone being filled: what it placed so far does not count as "stands here already".</param>
-public readonly record struct ScatterOptions(int GroupMin, int GroupMax, float GroupRadius, bool OneKind, float FromTrees, int Zone)
+/// <param name="Swap">Another item in place of the one drawn: gets the place, the item and two random numbers. It may name one with a share of 0.</param>
+public readonly record struct ScatterOptions(int GroupMin, int GroupMax, float GroupRadius, bool OneKind, float FromTrees, int Zone, Func<Vector2, int, float, float, int>? Swap = null)
 {
     public static readonly ScatterOptions None = new(1, 1, 0, false, 0, 0);
 }
@@ -282,7 +283,15 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
                 for (int g = 0; g < count; g++)
                 {
                     float draw = random.Next() * total;
-                    if (g == 0 || !options.OneKind) kind = Pick(s.Items, models, draw);
+                    if (g == 0 || !options.OneKind)
+                    {
+                        kind = Pick(s.Items, models, draw);
+                        if (options.Swap is { } swap)
+                        {
+                            var other = new CellRandom(seed ^ 0x5A17E5B1E4D5UL + (ulong)g, cx, cz); // its own numbers: the objects stay where they are
+                            kind = swap(middle, kind, other.Next(), other.Next());
+                        }
+                    }
                     var item = s.Items[kind];
                     var model = models[kind]!;
                     var turn = Turn(s, item, ref random);

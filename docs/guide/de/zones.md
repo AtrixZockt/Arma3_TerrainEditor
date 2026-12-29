@@ -22,6 +22,14 @@ Eine Zone hat eigene Ebenen, zum Beispiel Bäume, dann Büsche, dann Steine. Zie
 - Regeln für Neigung, Straßen, Gebäude, das Meer und den Abstand vom Rand
 - die Objektebene, die sie füllt
 
+## Der Waldrand
+
+**Rand hinzufügen** gibt einer Zone einen Streifen aus Büschen und niedrigen Bäumen am Umriss, dahinter steht der Wald. Das Rezept **Kiefernwald mit Rand** hat schon einen. Die Szene zeigt den Streifen in hellem Grün.
+
+- **Breite** ist, wie tief der Streifen ist, **Überlappung**, wie weit der Wald hineinkommt.
+- **Neben Wald** sagt, was dort passiert, wo eine andere Zone mit Bäumen diese berührt oder schon Bäume stehen: **Kein Rand** lässt beide Wälder weitergehen, **Vermischen** mischt dazu ihre Bäume nahe der Grenze, **Auch Rand** lässt den Streifen auch dort wachsen. Für eine Mischung auf beiden Seiten stellst du beide Zonen auf Vermischen.
+- Der Streifen wächst auch um Lichtungen und, wenn du willst, an Straßen.
+
 **Unebener Rand** versteckt den geraden Umriss. **Mischen** versucht eine andere Anordnung.
 
 ## Lichtungen
@@ -30,7 +38,9 @@ Eine Zone hat eigene Ebenen, zum Beispiel Bäume, dann Büsche, dann Steine. Zie
 
 ## Was dir gehört, bleibt
 
-Neues Füllen ersetzt nur, was die Zone gesetzt hat. Ein Objekt, das du von Hand verschoben hast, bleibt, wo es ist. Eines, das du gelöscht hast, kommt wieder, dafür nimmst du besser eine Lichtung. **Objekte freigeben** macht aus allen gewöhnliche Objekte.
+Neues Füllen ersetzt nur, was die Zone gesetzt hat. Ein Objekt, das du von Hand verschoben hast, bleibt, wo es ist. Wo du eines gelöscht, verschoben oder gedreht hast, wächst nichts nach, auch nicht nach dem **Mischen** oder mit einem anderen Rezept. Weiße Kreuze markieren diese Plätze. **Wieder wachsen lassen**, unter **Frei gehalten**, vergisst sie.
+
+Löschst du alles auf einmal, was eine Zone hat, ist sie leer, und kein Platz wird frei gehalten. **Objekte freigeben** macht aus allen gewöhnliche Objekte.
 
 ## Gut zu wissen
 

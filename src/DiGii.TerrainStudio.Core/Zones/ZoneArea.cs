@@ -19,6 +19,11 @@ public sealed class Outline
 
     public Vector2 Min { get; }
     public Vector2 Max { get; }
+    public IReadOnlyList<Vector2> Points => points;
+
+    /// <summary>The two rectangles around them touch, or come this close.</summary>
+    public bool Meets(Outline o, float within = 0) =>
+        o.Min.X <= Max.X + within && o.Max.X >= Min.X - within && o.Min.Y <= Max.Y + within && o.Max.Y >= Min.Y - within;
 
     /// <summary>Inside the outline; where it crosses itself, parts enclosed twice are outside.</summary>
     public bool Contains(Vector2 p)
@@ -54,16 +59,19 @@ public sealed class ZoneArea : IScatterArea
     private readonly float uneven;
     private readonly ulong seed;
     private readonly bool needsDistance;
+    private readonly ZoneEdgeStrip? strip;
 
-    public ZoneArea(Zone zone, ZoneLayer layer, IEnumerable<Outline> clearings)
+    /// <param name="strip">The zone's edge, when one of its layers is that: this layer, or one it begins behind.</param>
+    public ZoneArea(Zone zone, ZoneLayer layer, IEnumerable<Outline> clearings, ZoneEdgeStrip? strip = null)
     {
         this.layer = layer;
         outline = new Outline(zone.Points);
         uneven = zone.Recipe.UnevenEdge;
         seed = zone.Seed;
         // Those that reach into the zone; the edge of a clearing is an edge of the forest around it.
-        this.clearings = clearings.Where(c => c.Min.X <= outline.Max.X && c.Max.X >= outline.Min.X && c.Min.Y <= outline.Max.Y && c.Max.Y >= outline.Min.Y).ToList();
-        needsDistance = uneven > 0 || layer.EdgeFrom > 0 || layer.EdgeTo > 0;
+        this.clearings = clearings.Where(c => outline.Meets(c)).ToList();
+        this.strip = strip;
+        needsDistance = strip is not null || uneven > 0 || layer.EdgeFrom > 0 || layer.EdgeTo > 0;
     }
 
     public Vector2 Min => outline.Min;
@@ -75,6 +83,7 @@ public sealed class ZoneArea : IScatterArea
         foreach (var c in clearings) if (c.Contains(p)) return false;
         if (!needsDistance) return true;
         float d = FromEdge(p);
+        if (strip is not null && layer.Edge is not null) return d >= 0 && d < strip.Edge.Width;
         return d >= layer.EdgeFrom && (layer.EdgeTo <= 0 || d < layer.EdgeTo);
     }
 
@@ -89,9 +98,24 @@ public sealed class ZoneArea : IScatterArea
     /// <summary>Metres from the edge of the zone or of a clearing in it, less than zero where an uneven edge leaves ground out.</summary>
     private float FromEdge(Vector2 p)
     {
+        if (strip is not null) return FromStrip(p);
         float d = outline.Distance(p);
         foreach (var c in clearings) d = MathF.Min(d, c.Distance(p));
         return uneven > 0 ? d - uneven * Noise(p / Wave) : d;
+    }
+
+    /// <summary>
+    /// With an edge layer: that one counts from the lines it grows along, the others from where they begin behind it.
+    /// Beside another forest no line is, so there they go on to the outline.
+    /// </summary>
+    private float FromStrip(Vector2 p)
+    {
+        float wave = uneven > 0 ? uneven * Noise(p / Wave) : 0;
+        float d = strip!.Distance(p) - wave;
+        if (layer.Edge is not null) return d;
+        d -= strip.Edge.Width - strip.Edge.Overlap;
+        if (!strip.Edge.Clearings) foreach (var c in clearings) d = MathF.Min(d, c.Distance(p) - wave);
+        return d;
     }
 
     /// <summary>Smooth random hills between 0 and 1 (value noise, one wave a unit).</summary>

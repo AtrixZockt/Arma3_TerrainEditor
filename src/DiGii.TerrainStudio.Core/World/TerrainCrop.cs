@@ -453,6 +453,7 @@ public static class TerrainCrop
             var copy = z.Copy();
             copy.Points = [.. points.Select(box.Moved)];
             if (copy.Area < 1) continue;
+            copy.Kept = [.. copy.Kept.Where(k => box.Has(k.At.X, k.At.Y)).Select(k => k with { At = box.Moved(k.At) })];
             foreach (var l in copy.Recipe.Layers) l.Into = l.Into; // by name: the object layers here are others
             made.Zones.Add(copy);
             kept.Add(z.Id);

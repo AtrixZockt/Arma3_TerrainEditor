@@ -16,20 +16,20 @@ namespace DiGii.TerrainStudio.Tests;
 /// <summary>Zones: outlines filled with layers of objects, filled again after a change, undone, and saved.</summary>
 public class ZoneTests
 {
-    private const string Pine = @"a3\plants_f\tree\t_pine.p3d", Ficus = @"a3\plants_f\bush\b_ficus.p3d", House = @"a3\structures_f\house.p3d";
+    internal const string Pine = @"a3\plants_f\tree\t_pine.p3d", Ficus = @"a3\plants_f\bush\b_ficus.p3d", House = @"a3\structures_f\house.p3d";
 
     /// <summary>An L of 400 × 400 m with 200 × 200 m missing: 12 ha with an inner corner at (500, 500).</summary>
     private static readonly Vector2[] Ell = [new(300, 300), new(700, 300), new(700, 500), new(500, 500), new(500, 700), new(300, 700)];
 
-    private static BrushItem Item(string path, float share = 50) => new() { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path, Share = share };
+    internal static BrushItem Item(string path, float share = 50) => new() { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path, Share = share };
 
-    private static ZoneLayer Layer(string name, int id, float density, params BrushItem[] items) =>
+    internal static ZoneLayer Layer(string name, int id, float density, params BrushItem[] items) =>
         new() { Name = name, Id = id, Fill = new BrushSettings { Density = density, Items = items.ToList() } };
 
-    private static Zone Zone(int id, Vector2[] points, params ZoneLayer[] layers) =>
+    internal static Zone Zone(int id, Vector2[] points, params ZoneLayer[] layers) =>
         new() { Id = id, Name = "Forest", Points = points, Seed = 7, Recipe = new ZoneRecipe { Layers = layers.ToList() } };
 
-    private sealed class Bench
+    internal sealed class Bench
     {
         public Bench(TerrainWorld? world = null)
         {
@@ -283,7 +283,7 @@ public class ZoneTests
             var b = a.Copy();
             Assert.True(a.SameAs(b));
             object? v = p.GetValue(b);
-            p.SetValue(b, v switch { float f => f + 0.5f, int i => i + 1, bool on => !on, string s => s + "x", null => "other", BrushSettings => new BrushSettings(), _ => throw new InvalidOperationException(p.Name) });
+            p.SetValue(b, v switch { float f => f + 0.5f, int i => i + 1, bool on => !on, string s => s + "x", null when p.PropertyType == typeof(ZoneEdge) => new ZoneEdge(), null => "other", BrushSettings => new BrushSettings(), _ => throw new InvalidOperationException(p.Name) });
             Assert.False(a.SameAs(b), p.Name);
         }
         var recipe = new ZoneRecipe { Name = "A", Layers = [a] };

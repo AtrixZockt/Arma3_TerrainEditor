@@ -108,6 +108,15 @@ public sealed partial class ZoneViewModel : Tool
         session.CommitZone();
     }
 
+    // ---- Places kept free ----
+
+    public bool HasKept => Zone is { KeepClear: false, Kept.Length: > 0 };
+    public string KeptNote => (Zone?.Kept.Length ?? 0).ToString("N0", Inv);
+    public string KeptText => Zone?.Kept.Length == 1 ? Tr("1 object by hand") : Tr($"{KeptNote} objects by hand");
+
+    [RelayCommand]
+    private void LetGrow() => session.LetGrowAgain();
+
     // ---- Layers ----
 
     [RelayCommand]
@@ -119,6 +128,21 @@ public sealed partial class ZoneViewModel : Tool
         z.Recipe.Layers.Add(new ZoneLayer { Id = id, Name = FreeName(Tr("Layer ") + id) });
         LayersEdited(id);
     }
+
+    /// <summary>A strip of its own along the outline, before all other layers.</summary>
+    [RelayCommand]
+    private void AddEdge()
+    {
+        if (Zone is not { } z || !CanAddEdge) return;
+        var edge = ZoneRecipe.NewEdge(z.Recipe.NewLayerId());
+        edge.Name = FreeName(edge.Name);
+        foreach (var l in Layers) l.IsOpen = false;
+        z.Recipe.Layers.Insert(0, edge);
+        LayersEdited(edge.Id);
+    }
+
+    /// <summary>A zone has one edge at most.</summary>
+    public bool CanAddEdge => Zone is { KeepClear: false } z && z.Recipe.Layers.All(l => l.Edge is null);
 
     private string FreeName(string name)
     {
@@ -154,7 +178,7 @@ public sealed partial class ZoneViewModel : Tool
     {
         if (Zone is not { } z || z.Recipe.Layers.FindIndex(l => l.Id == row.Id) is not (>= 0 and var at)) return;
         int to = at + by;
-        if (to < 0 || to >= z.Recipe.Layers.Count) return;
+        if (to < 0 || to >= z.Recipe.Layers.Count || z.Recipe.Layers[to].Edge is not null) return; // the edge comes first
         (z.Recipe.Layers[at], z.Recipe.Layers[to]) = (z.Recipe.Layers[to], z.Recipe.Layers[at]);
         LayersEdited(0);
     }
@@ -292,6 +316,33 @@ public sealed partial class ZoneLayerViewModel : ObservableObject
     /// <summary>The map symbol of what it holds most of.</summary>
     public MapSymbol Symbol => Layer.Fill.Items.GroupBy(i => HierarchyViewModel.SymbolOf(ModelLibrary.Classify(i.Path))).MaxBy(g => g.Sum(i => i.Share))?.Key ?? MapSymbol.Layer;
 
+    // ---- The zone's edge ----
+
+    /// <summary>The layer is the zone's edge: it has a width, and no density or size of its own towards the edge.</summary>
+    public bool IsEdge => Layer.Edge is not null;
+    public bool IsInside => !IsEdge;
+    private ZoneEdge Strip => Layer.Edge ?? new();
+    private void SetEdge(Func<ZoneEdge, ZoneEdge> change) => Set(l => l.Edge = change(l.Edge ?? new()));
+
+    public string StripWidth { get => ScatterViewModel.Text(Strip.Width); set => Number(value, (l, v) => l.Edge = Strip with { Width = v }); }
+    public string StripOverlap { get => ScatterViewModel.Text(Strip.Overlap); set => Number(value, (l, v) => l.Edge = Strip with { Overlap = v }); }
+    public string BlendOver { get => ScatterViewModel.Text(Strip.BlendOver); set => Number(value, (l, v) => l.Edge = Strip with { BlendOver = v }); }
+    public bool AlongClearings { get => Strip.Clearings; set { if (value != Strip.Clearings) SetEdge(e => e with { Clearings = value }); } }
+    public bool AlongRoads { get => Strip.Roads; set { if (value != Strip.Roads) SetEdge(e => e with { Roads = value }); } }
+    public bool BesideNone => Strip.Beside == BesideForest.NoEdge;
+    public bool BesideBlend => Strip.Beside == BesideForest.Blend;
+    public bool BesideEdge => Strip.Beside == BesideForest.Edge;
+    public bool Blends => IsEdge && BesideBlend;
+
+    [RelayCommand]
+    private void SetBeside(BesideForest beside) { if (beside != Strip.Beside) SetEdge(e => e with { Beside = beside }); }
+
+    public bool StripWidthChanged => Differs(l => l.Edge?.Width);
+    public bool StripOverlapChanged => Differs(l => l.Edge?.Overlap);
+    public bool BesideChanged => Differs(l => l.Edge?.Beside);
+    public bool BlendOverChanged => Differs(l => l.Edge?.BlendOver);
+    public bool AlongChanged => Differs(l => (l.Edge?.Clearings, l.Edge?.Roads));
+
     // ---- Towards the edge ----
 
     private const double WidthRange = 60;
@@ -406,12 +457,19 @@ public sealed partial class ZoneLayerViewModel : ObservableObject
                 case "one kind": l.GroupOneKind = s.GroupOneKind; break;
                 case "into": l.Into = s.Into; break;
                 case "edge range": (l.EdgeFrom, l.EdgeTo) = (s.EdgeFrom, s.EdgeTo); break;
+                case "strip width": l.Edge = Strip with { Width = Of(s).Width }; break;
+                case "strip overlap": l.Edge = Strip with { Overlap = Of(s).Overlap }; break;
+                case "beside": l.Edge = Strip with { Beside = Of(s).Beside }; break;
+                case "blend over": l.Edge = Strip with { BlendOver = Of(s).BlendOver }; break;
+                case "along": l.Edge = Strip with { Clearings = Of(s).Clearings, Roads = Of(s).Roads }; break;
                 case "trees": l.FromTrees = s.FromTrees; break;
                 case "where": (l.EdgeFrom, l.EdgeTo, l.FromTrees) = (s.EdgeFrom, s.EdgeTo, s.FromTrees); break;
             }
         });
         if (what == "where") Scatter.ResetCommand.Execute("where");
         if (what == "into") RefreshInto();
+
+        static ZoneEdge Of(ZoneLayer saved) => saved.Edge ?? new();
     }
 
     // ---- The layer's menu ----

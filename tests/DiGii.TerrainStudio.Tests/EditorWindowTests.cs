@@ -75,6 +75,7 @@ public static class HeadlessUi
     public static AppSettings Settings(TempFolder t) => new()
     {
         FilePath = t.File("settings.json"),
+        RecipesGiven = 1,
         ProjectDrive = Directory.Exists(@"E:\PDrive\a3") ? @"E:\PDrive" : null,
         AddonPrefix = @"z\test\addons",
     };

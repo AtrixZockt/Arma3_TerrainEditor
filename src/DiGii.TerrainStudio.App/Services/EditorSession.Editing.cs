@@ -4,6 +4,7 @@ using DiGii.TerrainStudio.App.ViewModels;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Zones;
 using DiGii.TerrainStudio.World;
 
 namespace DiGii.TerrainStudio.App.Services;
@@ -372,18 +373,20 @@ public sealed partial class EditorSession
     {
         if (History is null || Terrain is not { } t || objects.Length == 0) return;
         var transform = new TransformObjects(name, objects, before, after);
+        var kept = KeptPlace.Of(t.World, objects, before);
+        kept?.Apply(t.World);
         transform.LeaveZones(t.World);
-        IEdit edit = transform;
-        if (addedFirst is not null) edit = new CompositeEdit(name, addedFirst, edit);
-        History.Record(edit, new ObjectChange(objects, Structure: addedFirst is not null, Zones: transform.LeftZones));
+        IEdit[] steps = [.. new[] { addedFirst, kept, transform }.OfType<IEdit>()];
+        History.Record(steps.Length > 1 ? new CompositeEdit(name, steps) : transform, new ObjectChange(objects, Structure: addedFirst is not null, Zones: transform.LeftZones));
     }
 
     /// <summary>New transforms, as one undo step (the inspector's fields).</summary>
     public void SetTransforms(string name, int[] objects, Matrix4x4[] after)
     {
         if (History is null || Terrain is not { } t || objects.Length == 0) return;
+        FinishPending(); // a zone's changes first: filling it replaces its objects
         var before = objects.Select(k => t.World.Objects[k].Transform).ToArray();
-        History.Do(new TransformObjects(name, objects, before, after));
+        History.Do(KeepingFree(new TransformObjects(name, objects, before, after), objects));
     }
 
     /// <summary>Stands the selected objects upright again (pitch and roll 0).</summary>
@@ -410,13 +413,14 @@ public sealed partial class EditorSession
 
     public void DeleteSelection()
     {
+        FinishPending();
         var objects = EditableSelection();
         if (History is null || objects.Length == 0)
         {
             if (selection.Count > 0) Warn(Tr("The selected objects are in a locked layer."));
             return;
         }
-        History.Do(new DeleteObjects(objects));
+        History.Do(KeepingFree(new DeleteObjects(objects), objects));
     }
 
     /// <summary>

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json.Serialization;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Objects;
@@ -47,6 +48,9 @@ public sealed class ZoneLayer
     /// <summary>Least distance to tree trunks in metres, for undergrowth in the gaps.</summary>
     public float FromTrees { get; set; }
 
+    /// <summary>The layer is the zone's edge: a strip along the outline, which the others begin behind. A recipe has one at most.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public ZoneEdge? Edge { get; set; }
+
     private string? into;
 
     /// <summary>The object layer its objects go into, by name; null = a layer named after this one.</summary>
@@ -71,7 +75,7 @@ public sealed class ZoneLayer
         Name == o.Name && Enabled == o.Enabled && Id == o.Id && Fill.SameAs(o.Fill) &&
         EdgeFrom == o.EdgeFrom && EdgeTo == o.EdgeTo && EdgeSize == o.EdgeSize && EdgeDensity == o.EdgeDensity && EdgeWidth == o.EdgeWidth &&
         GroupMin == o.GroupMin && GroupMax == o.GroupMax && GroupRadius == o.GroupRadius && GroupOneKind == o.GroupOneKind &&
-        FromTrees == o.FromTrees && string.Equals(Into ?? Name, o.Into ?? o.Name, StringComparison.OrdinalIgnoreCase);
+        FromTrees == o.FromTrees && Edge == o.Edge && string.Equals(Into ?? Name, o.Into ?? o.Name, StringComparison.OrdinalIgnoreCase);
 
     public void Clamp()
     {
@@ -86,6 +90,7 @@ public sealed class ZoneLayer
         GroupMax = Math.Clamp(GroupMax, GroupMin, 100);
         GroupRadius = Fix(GroupRadius, 0.1f, 200, 4);
         FromTrees = Fix(FromTrees, 0, 100, 0);
+        Edge = Edge?.Clamped();
     }
 
     private static float Fix(float v, float lo, float hi, float otherwise) => float.IsFinite(v) ? Math.Clamp(v, lo, hi) : otherwise;
@@ -99,6 +104,9 @@ public sealed class ZoneRecipe
 
     /// <summary>The edge wanders inwards by up to this many metres, so straight outlines don't show as straight rows.</summary>
     public float UnevenEdge { get; set; }
+
+    /// <summary>The layer that is the zone's edge, when there is one and it is on.</summary>
+    [JsonIgnore] public ZoneLayer? EdgeLayer => Layers.FirstOrDefault(l => l.Enabled && l.Edge is not null);
 
     public ZoneRecipe Copy() => new() { Name = Name, UnevenEdge = UnevenEdge, Layers = Layers.Select(l => l.Copy()).ToList() };
 
@@ -118,9 +126,7 @@ public sealed class ZoneRecipe
     /// </summary>
     public static ZoneRecipe PineForest()
     {
-        static BrushItem Item(string path, float share, float sink = 0) =>
-            new() { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path.ToLowerInvariant(), Share = share, HeightMin = -sink };
-        const string tree = @"a3\plants_f\tree\", bush = @"a3\plants_f\bush\", stone = @"a3\rocks_f\";
+        const string stone = @"a3\rocks_f\";
         return new ZoneRecipe
         {
             Name = Tr("Pine forest, Altis"),
@@ -157,6 +163,31 @@ public sealed class ZoneRecipe
         };
     }
 
+    /// <summary>The same forest behind a strip of bushes and low trees, as a forest grows along open ground when nobody cuts it back.</summary>
+    public static ZoneRecipe PineForestWithEdge()
+    {
+        var recipe = PineForest();
+        recipe.Name = Tr("Pine forest with edge");
+        recipe.UnevenEdge = 5;
+        recipe.Layers.Insert(0, NewEdge(recipe.NewLayerId()));
+        return recipe;
+    }
+
+    /// <summary>An edge layer to begin with, of the game's own bushes.</summary>
+    public static ZoneLayer NewEdge(int id) => new()
+    {
+        Id = id, Name = Tr("Edge||forest"), Edge = new ZoneEdge(),
+        Fill = new BrushSettings { Density = 460, ScaleMin = 0.85f, ScaleMax = 1.3f, Items =
+        [
+            Item(bush + "b_FicusC2d_F.p3d", 40), Item(tree + "t_FicusB1s_F.p3d", 32), Item(bush + "b_FicusC1s_F.p3d", 18), Item(bush + "b_NeriumO2d_F.p3d", 10),
+        ] },
+    };
+
+    private const string tree = @"a3\plants_f\tree\", bush = @"a3\plants_f\bush\";
+
+    private static BrushItem Item(string path, float share, float sink = 0) =>
+        new() { Name = System.IO.Path.GetFileNameWithoutExtension(path), Path = path.ToLowerInvariant(), Share = share, HeightMin = -sink };
+
     /// <summary>An id no layer of the recipe has.</summary>
     public int NewLayerId() => Layers.Count == 0 ? 1 : Layers.Max(l => l.Id) + 1;
 }
@@ -179,6 +210,17 @@ public sealed class Zone
     public ulong Seed { get; set; } = 1;
 
     public ZoneRecipe Recipe { get; set; } = new();
+
+    /// <summary>Where something was taken out by hand and nothing grows again. The list itself is never changed, only replaced.</summary>
+    [JsonIgnore] public KeptPlace[] Kept { get; set; } = [];
+
+    /// <summary><see cref="Kept"/> as a project file has it.</summary>
+    [JsonInclude, JsonPropertyName("Kept"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    internal byte[]? KeptBytes
+    {
+        get => Kept.Length == 0 ? null : MemoryMarshal.AsBytes(Kept.AsSpan()).ToArray();
+        set => Kept = value is null ? [] : MemoryMarshal.Cast<byte, KeptPlace>(value).ToArray();
+    }
 
     /// <summary>A copy that can be changed (a zone in the terrain's list never is). Its corners are an array of its own.</summary>
     public Zone Copy()

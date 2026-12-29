@@ -48,6 +48,8 @@ public sealed partial class EditorSession : ObservableObject
         LayersChanged += QueueLook;
         SurfacesChanged += QueueLook;
         ZoneChanged += QueueLook;
+        ZoneChanged += () => zoneStrip = null;
+        ZoneOutlineChanged += () => zoneStrip = null;
         SelectionChanged += PrepareSurfaces;
         if (thumbnails is not null)
         {

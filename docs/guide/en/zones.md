@@ -22,6 +22,14 @@ A zone has layers of its own, for example trees, then bushes, then stones. Drag 
 - rules for slope, roads, buildings, the sea and the distance from the edge
 - the object layer it fills
 
+## The edge of a forest
+
+**Add edge** gives a zone a strip of bushes and low trees along its outline, with the forest behind it. The recipe **Pine forest with edge** has one already. The scene shows the strip in pale green.
+
+- **Width** is how deep the strip is, **Others reach in** how far the forest comes into it.
+- **Beside forest** says what happens where another zone with trees touches this one, or where trees stand already: **No edge** lets both forests go on, **Blend** also mixes their trees near the border, **Edge too** grows the strip there as well. For a mix on both sides set both zones to Blend.
+- The strip also grows around clearings and, if you like, along roads.
+
 **Uneven edge** hides the straight outline. **Shuffle** tries another arrangement.
 
 ## Clearings
@@ -30,7 +38,9 @@ A zone has layers of its own, for example trees, then bushes, then stones. Drag 
 
 ## What is yours stays
 
-Filling again replaces only what the zone placed. An object you moved by hand stays where you put it. One you deleted comes back, so use a clearing for that. **Release objects** turns all of them into ordinary objects.
+Filling again replaces only what the zone placed. An object you moved by hand stays where you put it. Where you deleted, moved or turned one, nothing grows again, also after **Shuffle** or with another recipe. White crosses mark these places. **Let them grow again**, under **Kept free**, forgets them.
+
+Deleting everything a zone has at once empties it, and no place is kept. **Release objects** turns all of them into ordinary objects.
 
 ## Good to know
 

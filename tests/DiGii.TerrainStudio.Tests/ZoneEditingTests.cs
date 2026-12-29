@@ -600,6 +600,137 @@ public class ZoneEditingTests
         window.Close();
     });
 
+    /// <summary>The edge layer and the places kept free in the panel, with undo, and what they do to the zones beside this one.</summary>
+    [Fact]
+    public Task An_edge_is_added_and_what_is_deleted_stays_away() => HeadlessUi.Run(() =>
+    {
+        using var t = new TempFolder();
+        var (s, world) = Open(t);
+        ObjectBrushTests.Model(world, @"a3\plants_f\bush\b_ficusc2d_f.p3d", new Vector3(3, 2, 3), new Vector3(0, 1, 0));
+        var window = new MainWindow { Width = 1600, Height = 940, DataContext = new MainWindowViewModel(s, new FakeDialogs()) };
+        s.Tool = EditTool.Move;
+        window.Show();
+        HeadlessUi.Pump(5);
+        s.Tool = EditTool.Zone;
+        var first = Draw(s, Square);
+        HeadlessUi.Pump(20);
+        var panel = window.GetVisualDescendants().OfType<ZoneView>().Single();
+        var vm = (ZoneViewModel)panel.DataContext!;
+        int plain = Of(world, first.Id).Count;
+        Assert.True(vm.CanAddEdge && !vm.HasKept);
+        vm.AddEdgeCommand.Execute(null);
+        s.CommitZone();
+        Assert.False(vm.CanAddEdge);
+        var row = vm.Layers[0];
+        Assert.Equal(("Edge", true, true, false), (row.Name, row.IsEdge, row.IsOpen, row.IsInside));
+        Assert.True(row.BesideNone && row.AlongClearings && !row.AlongRoads && !row.Blends);
+        Assert.True(s.ZoneCounts(s.SelectedZone!)[0] > 100, s.StatusText);
+        Assert.Contains("at the edge", s.StatusText);
+        Assert.Single(s.ZoneStrip);
+        vm.Layers[1].MoveUpCommand.Execute(null); // the edge stays the first
+        Assert.True(vm.Layers[0].IsEdge);
+
+        row.StripWidth = "20";
+        row.StripOverlap = "50"; // no more than the width
+        row.SetBesideCommand.Execute(BesideForest.Blend);
+        Assert.Equal(new ZoneEdge { Width = 20, Overlap = 20, Beside = BesideForest.Blend }, s.SelectedZone!.Recipe.Layers[0].Edge);
+        row.StripOverlap = "3";
+        s.CommitZone();
+        Assert.Equal(20, world.Zones[0].Recipe.EdgeLayer!.Edge!.Width);
+        Assert.InRange(s.ZoneStrip[0].Inner.Min(p => new Outline(Square).Distance(p)), 19.5f, 20.1f);
+
+        // A second forest beside it takes the edge away there, in the same step; deleting it brings the edge back.
+        int Between() => Of(world, first.Id).Count(o => world.Models[o.ModelIndex].Path.Contains("b_ficusc2d") && o.Transform.M41 > 484 && o.Transform.M43 is > 325 and < 475);
+        int along = Between();
+        Assert.True(along > 20, $"{along}");
+        var second = Draw(s, [new(502, 300), new(700, 300), new(700, 500), new(502, 500)]);
+        Assert.Equal(0, Between());
+        s.Undo();
+        Assert.Equal(along, Between());
+        s.Redo();
+        Assert.Equal(0, Between());
+        s.DeleteZone(second.Id);
+        Assert.Equal(along, Between());
+
+        // Some trees deleted by hand with another tool.
+        s.SelectZone(first.Id);
+        s.Tool = EditTool.Move;
+        var taken = world.Objects.Select((o, k) => (o, k)).Where(x => !x.o.Deleted && x.o.Zone == first.Id && Vector2.Distance(new(x.o.Transform.M41, x.o.Transform.M43), new(400, 330)) < 25).Select(x => x.k).ToList();
+        var places = taken.Select(k => new Vector2(world.Objects[k].Transform.M41, world.Objects[k].Transform.M43)).ToList();
+        Assert.True(taken.Count > 8);
+        s.Select(taken);
+        s.DeleteSelection();
+        Assert.Equal(taken.Count, world.Zones[0].Kept.Length);
+        s.Undo();
+        Assert.Empty(world.Zones[0].Kept);
+        s.Redo();
+        s.Tool = EditTool.Zone;
+        s.SelectZone(first.Id);
+        Assert.Equal((true, $"{taken.Count} objects by hand"), (vm.HasKept, vm.KeptText));
+        vm.FillCommand.Execute(null);
+        bool Stands() => Of(world, first.Id).Any(o => places.Any(p => Vector2.Distance(p, new(o.Transform.M41, o.Transform.M43)) < 0.3f));
+        Assert.False(Stands());
+        Assert.Contains($"{taken.Count} places kept free", s.StatusText);
+        vm.ShuffleCommand.Execute(null);
+        Assert.False(Stands());
+        Assert.Equal(taken.Count, s.SelectedZone!.Kept.Length);
+        var viewport = window.GetVisualDescendants().OfType<TerrainViewport>().Single();
+        viewport.Camera.LookAt(new Vector3(400, 10, 390), 0.25f, -0.8f, 330);
+        s.SelectCorner(0);
+        HeadlessUi.Pump(20);
+        EditorWindowTests.Shot(window, "zone-kept.png");
+        s.Undo(); // the shuffle
+
+        vm.LetGrowCommand.Execute(null);
+        Assert.Equal((false, 0, "Undo Let them grow again"), (vm.HasKept, world.Zones[0].Kept.Length, s.UndoText));
+        Assert.True(Stands());
+        s.Undo();
+        Assert.Equal((taken.Count, true), (s.SelectedZone!.Kept.Length, vm.HasKept));
+
+        // One turned in the inspector.
+        int one = world.Objects.FindIndex(o => !o.Deleted && o.Zone == first.Id);
+        s.Select([one]);
+        s.SetTransforms("Turn object", [one], [Matrix4x4.CreateRotationY(1) * world.Objects[one].Transform]);
+        Assert.Equal(taken.Count + 1, world.Zones[0].Kept.Length);
+        s.Undo();
+        Assert.Equal((taken.Count, first.Id), (world.Zones[0].Kept.Length, world.Objects[one].Zone));
+        // One dragged in the scene: its transform is in the terrain already when the step is recorded.
+        var (from, to) = (world.Objects[one].Transform, world.Objects[one].Transform);
+        to.M41 += 40;
+        world.Objects[one] = world.Objects[one] with { Transform = to };
+        s.RecordTransforms("Move object", [one], [from], [to]);
+        Assert.Equal((taken.Count + 1, 0), (world.Zones[0].Kept.Length, world.Objects[one].Zone));
+        Assert.True(Vector2.Distance(world.Zones[0].Kept[^1].At, new(from.M41, from.M43)) < 0.5f);
+        s.Undo();
+        Assert.Equal((taken.Count, first.Id, from), (world.Zones[0].Kept.Length, world.Objects[one].Zone, world.Objects[one].Transform));
+        s.Redo();
+        Assert.Equal(taken.Count + 1, world.Zones[0].Kept.Length);
+        s.Undo();
+
+        // A stroke with the eraser over trees: undo brings them and the zone back.
+        s.Tool = EditTool.Brush;
+        s.Brush.Items = [new BrushItem { Name = "t_pine", Path = Pine, Share = 100 }];
+        s.Brush.Radius = 25;
+        int all = Of(world, first.Id).Count;
+        s.BeginStroke(new Vector3(400, 10, 420), BrushMode.EraseMix);
+        s.EndStroke();
+        int erased = all - Of(world, first.Id).Count;
+        Assert.True(erased > 5, $"{erased}");
+        Assert.Equal(taken.Count + erased, world.Zones[0].Kept.Length);
+        s.Undo();
+        Assert.Equal((all, taken.Count), (Of(world, first.Id).Count, world.Zones[0].Kept.Length));
+        s.Tool = EditTool.Zone;
+        s.SelectZone(first.Id);
+        vm.ReleaseCommand.Execute(null); // these are nobody's now
+        s.Select([one]);
+        s.DeleteSelection();
+        Assert.Equal(taken.Count, world.Zones[0].Kept.Length);
+        Assert.True(plain > 0);
+        s.Settings.Save();
+        s.History!.MarkSaved();
+        window.Close();
+    });
+
     /// <summary>
     /// The owner's terrain with a forest drawn in it, to look at; the 3D image behind the outline is a real one, made
     /// off-screen with the same camera. Runs only when DTS_TEST_SHOTS names a folder. The terrain's files are only read.
@@ -630,20 +761,7 @@ public class ZoneEditingTests
 
         var viewport = window.GetVisualDescendants().OfType<TerrainViewport>().Single();
         viewport.Camera.LookAt(new Vector3(3245, world.Heights.Sample(3245, 4830), 4830), 0.35f, -0.75f, 330);
-        int w = (int)viewport.Bounds.Width, h = (int)viewport.Bounds.Height;
-        using (var gpu = Rendering.GpuDevice.Create())
-        using (var scene = new Rendering.TerrainScene(gpu, world, s.Terrain.Satellite, new Formats.Models.ModelAssetReader(s.Terrain.Drive!)))
-        using (var renderer = new Rendering.SceneRenderer(gpu))
-        using (var target = Rendering.RenderTarget.Create(gpu, w, h))
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                renderer.Render(target, viewport.Camera, scene, new Rendering.ViewSettings());
-                if (i < 2) scene.Objects.Models.LoadWanted();
-            }
-            Formats.Images.PngWriter.WriteBgra(t.File("scene.png"), target.ReadPixels(gpu), w, h);
-        }
-        ((Grid)viewport.Parent!).Background = new Avalonia.Media.ImageBrush(new Avalonia.Media.Imaging.Bitmap(t.File("scene.png")));
+        PutSceneBehind(s, viewport, t);
         s.SelectCorner(3); // without a graphics card no frame tells the overlay that the camera moved
         s.Thumbnails.Paused = false;
         var assets = (AssetsViewModel)window.GetVisualDescendants().OfType<AssetsView>().First().DataContext!;
@@ -663,4 +781,100 @@ public class ZoneEditingTests
         Assert.True(filled < 2000, $"{filled} ms to draw and fill 7 ha");
         window.Close();
     });
+
+    /// <summary>
+    /// Two forests with an edge on the owner's terrain, one beside trees that stand there, and places kept free. Only to look at, as above.
+    /// </summary>
+    [Fact]
+    public Task Meravos_with_a_forest_edge() => HeadlessUi.Run(async () =>
+    {
+        const string tv4p = @"E:\PDrive\Arma 3 Projects\TerrainBuilder\Meravos\meravos.tv4p";
+        var folder = Environment.GetEnvironmentVariable("DTS_TEST_SHOTS");
+        if (string.IsNullOrEmpty(folder) || !File.Exists(tv4p)) Assert.Skip("Only to look at.");
+        using var t = new TempFolder();
+        var s = new EditorSession(HeadlessUi.Settings(t), new ModelThumbnails(Path.Combine(folder!, "thumbs")));
+        var window = new MainWindow { Width = 1600, Height = 900, DataContext = new MainWindowViewModel(s, new FakeDialogs()) };
+        window.Show();
+        await s.OpenAsync(tv4p);
+        await HeadlessUi.Until(() => s.Terrain is not null && !s.IsLoading);
+        HeadlessUi.Pump(20);
+        var world = s.Terrain!.World;
+        s.Tool = EditTool.Zone;
+        var viewport = window.GetVisualDescendants().OfType<TerrainViewport>().Single();
+        var o = new Vector2(3240, 4811);
+        Vector2[] At(params float[] n) => [.. Enumerable.Range(0, n.Length / 2).Select(i => o + new Vector2(n[2 * i], n[2 * i + 1]) * .62f)];
+        var recipe = ZoneRecipe.PineForestWithEdge();
+        var first = Draw(s, At(-190, -66, -120, -92, -48, -78, 40, -88, 52, -10, 34, 84, -66, 112, -172, 74));
+        s.UseRecipe(recipe, "Use recipe");
+        var second = Draw(s, At(43, -89, 130, -104, 214, -58, 226, 48, 128, 108, 37, 85, 55, -10));
+        s.SelectedZone!.Recipe.Layers[0].Edge = new ZoneEdge { Beside = BesideForest.Blend };
+        s.SelectedZone.Recipe.Layers[1].Fill.Items = [new BrushItem { Name = "t_QuercusIR2s_F", Path = @"a3\plants_f\tree\t_quercusir2s_f.p3d", Share = 100 }];
+        s.ZoneEdited();
+        Draw(s, At(-104, 8, -76, -20, -44, -12, -38, 20, -68, 40, -98, 34), clearing: true);
+        s.SelectZone(first.Id);
+        s.SelectedZone!.Recipe.Layers[0].Edge = new ZoneEdge { Beside = BesideForest.Blend };
+        s.ZoneEdited();
+        s.CommitZone();
+        HeadlessUi.Pump(20);
+        var panel = window.GetVisualDescendants().OfType<ZoneView>().Single();
+        void Look(Vector2 at, float turn, float down, float away, string name)
+        {
+            viewport.Camera.LookAt(new Vector3(at.X, world.Heights.Sample(at.X, at.Y), at.Y), turn, down, away);
+            PutSceneBehind(s, viewport, t, name);
+            s.SelectCorner(0);
+            HeadlessUi.Pump(20);
+            EditorWindowTests.Shot(window, name);
+        }
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        Assert.NotEmpty(s.ZoneStrip);
+        long strip = watch.ElapsedMilliseconds;
+        Look(o + new Vector2(8, 8), 0.1f, -0.75f, 260, "meravos-edge.png");
+        var spot = o + new Vector2(-24, 50);
+        s.Select(world.Objects.Select((x, k) => (x, k)).Where(x => !x.x.Deleted && x.x.Zone == first.Id && Vector2.Distance(new(x.x.Transform.M41, x.x.Transform.M43), spot) < 15).Select(x => x.k));
+        s.DeleteSelection();
+        s.FillZone();
+        var vm = (ZoneViewModel)panel.DataContext!;
+        vm.Layers[0].IsOpen = false;
+        Look(spot, 3.1f, -0.65f, 110, "meravos-kept.png");
+        // The terrain's own forests: a zone drawn against the densest ones has them beside it, one in the open has not.
+        var index = new ObjectIndex(world);
+        var trees = world.Objects.Where(x => !x.Deleted && x.Zone == 0 && world.Models[x.ModelIndex].Category == ObjectCategory.Tree)
+            .GroupBy(x => ((int)(x.Transform.M41 / 100), (int)(x.Transform.M43 / 100))).ToDictionary(g => g.Key, g => g.Count());
+        var lines = new List<string> { $"strip {strip} ms; squares of 1 ha by trees: " + string.Join(", ", new[] { 1, 30, 50, 66, 80, 100, 130, 200 }.Select(n => $"{n}+: {trees.Count(c => c.Value >= n)}")) };
+        foreach (int about in new[] { 200, 130, 100, 80, 66, 50, 30, 10 })
+        {
+            float share = 0;
+            var some = trees.Where(c => Math.Abs(c.Value - about) <= about / 10).OrderBy(c => c.Key).Where((_, i) => i % 7 == 0).Take(40).ToList();
+            watch.Restart();
+            foreach (var ((x, y), _) in some)
+            {
+                // Its western side lies along the middle of the square: half of the trees are outside.
+                var beside = new Zone { Id = 9999, Points = [new(x * 100 + 50, y * 100 + 10), new(x * 100 + 200, y * 100 + 10), new(x * 100 + 200, y * 100 + 90), new(x * 100 + 50, y * 100 + 90)] };
+                share += ZoneBorder.Of(world, index, beside).Pieces.Where(q => q.Forest is not null && q.In.X > 0.9f).Sum(q => Vector2.Distance(q.A, q.B)) / 80;
+            }
+            lines.Add($"{about} trees/ha: {some.Count} squares, {100 * share / Math.Max(1, some.Count):0} % of the side counts as forest, {watch.Elapsed.TotalMilliseconds / Math.Max(1, some.Count):0.0} ms a zone");
+        }
+        File.WriteAllLines(Path.Combine(folder!, "meravos-edge.txt"), lines);
+        s.History!.MarkSaved();
+        window.Close();
+    });
+
+    /// <summary>The real 3D image of the terrain, made off-screen with the view's camera, behind what is drawn over it.</summary>
+    private static void PutSceneBehind(EditorSession s, TerrainViewport viewport, TempFolder t, string name = "scene.png")
+    {
+        int w = (int)viewport.Bounds.Width, h = (int)viewport.Bounds.Height;
+        using (var gpu = Rendering.GpuDevice.Create())
+        using (var scene = new Rendering.TerrainScene(gpu, s.Terrain!.World, s.Terrain!.Satellite, new Formats.Models.ModelAssetReader(s.Terrain!.Drive!)))
+        using (var renderer = new Rendering.SceneRenderer(gpu))
+        using (var target = Rendering.RenderTarget.Create(gpu, w, h))
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                renderer.Render(target, viewport.Camera, scene, new Rendering.ViewSettings());
+                if (i < 2) scene.Objects.Models.LoadWanted();
+            }
+            Formats.Images.PngWriter.WriteBgra(t.File(name), target.ReadPixels(gpu), w, h);
+        }
+        ((Grid)viewport.Parent!).Background = new Avalonia.Media.ImageBrush(new Avalonia.Media.Imaging.Bitmap(t.File(name)));
+    }
 }

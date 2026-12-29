@@ -10,7 +10,8 @@ namespace DiGii.TerrainStudio.App.Controls;
 
 /// <summary>
 /// The outlines of zones over the 3D image while the zone tool is in use: the zone worked on in orange with its
-/// corners, clearings in white dashes, and the outline being drawn. Like the brush's ring it is drawn here and not
+/// corners, clearings in white dashes, and the outline being drawn. The strip where its edge grows is pale green, and
+/// white crosses are places where nothing grows again. Like the brush's ring it is drawn here and not
 /// in the 3D scene, so trees do not hide it.
 /// </summary>
 public sealed class ZoneOverlay : Control
@@ -25,6 +26,13 @@ public sealed class ZoneOverlay : Control
     private static readonly IBrush ClearFill = new SolidColorBrush(Colors.Black, 0.22).ToImmutable();
     private static readonly IPen CornerEdge = new Pen(new SolidColorBrush(Color.Parse("#3A3A3A")).ToImmutable(), 1).ToImmutable();
     private static readonly IPen PickedEdge = new Pen(Brushes.White, 1.5).ToImmutable();
+
+    private static readonly Color Strip = Color.Parse("#C6E05C");
+    private static readonly IBrush StripFill = new SolidColorBrush(Strip, 0.13).ToImmutable();
+    private static readonly IPen StripLine = new Pen(new SolidColorBrush(Strip).ToImmutable(), 1.3, new DashStyle([4, 3], 0)).ToImmutable();
+    private static readonly IPen Cross = new Pen(Brushes.White, 1.6).ToImmutable();
+    private static readonly IPen CrossShadow = new Pen(new SolidColorBrush(Colors.Black, 0.55).ToImmutable(), 3.4).ToImmutable();
+    private const int MostCrosses = 5000;
 
     private TerrainViewport? viewport;
 
@@ -53,6 +61,11 @@ public sealed class ZoneOverlay : Control
             if (z.Id != active?.Id) DrawOutline(context, v, world.Heights, z.Points, z.KeepClear, false);
         if (active is not null)
         {
+            if (session.ZoneMode == ZoneMode.Edit)
+            {
+                foreach (var (outer, inner, closed) in session.ZoneStrip) DrawStrip(context, v, world.Heights, outer, inner, closed);
+                if (session.ShowKeptPlaces) DrawKept(context, v, world.Heights, active);
+            }
             DrawOutline(context, v, world.Heights, active.Points, active.KeepClear, session.ZoneMode == ZoneMode.Edit);
             if (session.ZoneMode == ZoneMode.Edit) DrawCorners(context, v, world.Heights, active, session.SelectedCorner);
         }
@@ -64,6 +77,38 @@ public sealed class ZoneOverlay : Control
         var line = Line(v, heights, points, true, out bool whole);
         if (active) context.DrawGeometry(null, Shadow, line);
         context.DrawGeometry(clear && whole ? ClearFill : null, clear ? active ? ActiveDashes : OtherDashes : active ? ActiveLine : OtherLine, line);
+    }
+
+    private static void DrawStrip(DrawingContext context, TerrainViewport v, HeightField heights, Vector2[] outer, Vector2[] inner, bool closed)
+    {
+        if (closed)
+        {
+            // Two rings: filled between them.
+            var (a, b) = (Line(v, heights, outer, true, out bool one), Line(v, heights, inner, true, out bool two));
+            if (one && two) context.DrawGeometry(StripFill, null, new CombinedGeometry(GeometryCombineMode.Xor, a, b));
+        }
+        else
+        {
+            var area = Line(v, heights, [.. outer, .. inner.Reverse()], true, out bool whole);
+            if (whole) context.DrawGeometry(StripFill, null, area);
+        }
+        context.DrawGeometry(null, StripLine, Line(v, heights, inner, closed, out _));
+    }
+
+    private static void DrawKept(DrawingContext context, TerrainViewport v, HeightField heights, Zone zone)
+    {
+        var view = new Rect(v.Bounds.Size);
+        int left = MostCrosses;
+        foreach (var k in zone.Kept)
+        {
+            if (v.OnScreen(k.At, heights) is not { } at || !view.Contains(at)) continue;
+            if (left-- == 0) return;
+            foreach (var pen in new[] { CrossShadow, Cross })
+            {
+                context.DrawLine(pen, at + new Point(-3.5, -3.5), at + new Point(3.5, 3.5));
+                context.DrawLine(pen, at + new Point(-3.5, 3.5), at + new Point(3.5, -3.5));
+            }
+        }
     }
 
     /// <summary>The outline laid on the ground. Where it passes behind the camera it breaks, and is no longer whole.</summary>

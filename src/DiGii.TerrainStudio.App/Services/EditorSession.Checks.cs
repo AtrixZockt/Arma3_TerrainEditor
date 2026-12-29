@@ -224,7 +224,8 @@ public sealed partial class EditorSession
         string names = Names(list);
         if (fix == CheckFix.Delete)
         {
-            History.Do(new DeleteObjects(objects));
+            FinishPending();
+            History.Do(KeepingFree(new DeleteObjects(objects), objects));
             Info(Tr("Deleted ") + names);
             LookAgain();
             return;

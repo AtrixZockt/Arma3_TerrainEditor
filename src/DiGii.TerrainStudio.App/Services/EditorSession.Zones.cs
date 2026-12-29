@@ -65,6 +65,33 @@ public sealed partial class EditorSession
 
     private bool HasZoneChanges => zoneStep is not null;
 
+    private List<(Vector2[] Outer, Vector2[] Inner, bool Closed)>? zoneStrip;
+
+    /// <summary>Where the edge of the zone worked on grows, as lines on the map; empty when none of its layers is one.</summary>
+    public IReadOnlyList<(Vector2[] Outer, Vector2[] Inner, bool Closed)> ZoneStrip
+    {
+        get
+        {
+            if (zoneStrip is not null) return zoneStrip;
+            if (Terrain is not { } t || zone is not { KeepClear: false, Points.Length: > 2 } z) return [];
+            return zoneStrip = ZoneFiller.Strip(t.World, objectIndex ??= new ObjectIndex(t.World), z, ZoneFiller.Clearings(t.World, z))?.Lines(new Outline(z.Points)) ?? [];
+        }
+    }
+
+    /// <summary>The scene marks the places of the zone worked on that stay free.</summary>
+    public bool ShowKeptPlaces
+    {
+        get => Settings.ShowKeptPlaces;
+        set
+        {
+            if (Settings.ShowKeptPlaces == value) return;
+            Settings.ShowKeptPlaces = value;
+            Settings.Save();
+            OnPropertyChanged();
+            ZoneOutlineChanged?.Invoke();
+        }
+    }
+
     /// <summary>A zone is filled again after each change.</summary>
     public bool RefillZones
     {
@@ -154,6 +181,7 @@ public sealed partial class EditorSession
         {
             if (o.Zone != of.Id || o.Deleted) continue;
             int at = Array.FindIndex(layers, l => l.Into == o.Layer && l.Models.Contains(o.ModelIndex));
+            if (at < 0 && layers.Count(l => l.Into == o.Layer) == 1) at = Array.FindIndex(layers, l => l.Into == o.Layer); // a tree of the forest beside it
             if (at < 0) at = Array.FindIndex(layers, l => l.Models.Contains(o.ModelIndex));
             if (at < 0) at = Array.FindIndex(layers, l => l.Into == o.Layer);
             if (at >= 0) counts[at]++;
@@ -253,6 +281,7 @@ public sealed partial class EditorSession
         bool first = zoneStep is null;
         zoneStep = step ?? zoneStep ?? Tr("Change zone ") + zone.Name;
         if (first) RaiseHistoryState();
+        ZoneOutlineChanged?.Invoke(); // the strip of its edge
         zoneTimer ??= new DispatcherTimer(ZonePause, DispatcherPriority.Background, (_, _) => CommitZone()) { IsEnabled = false };
         zoneTimer.Stop();
         zoneTimer.Start();
@@ -347,6 +376,7 @@ public sealed partial class EditorSession
             steps.Do(ChangeZones.Remove(t.World, gone));
             if (own.Length > 0) steps.Do(new DeleteObjects(own));
             if (gone.KeepClear) Refill(steps, gone, gone);
+            else RefillBeside(steps, null, gone);
         });
         if (zone?.Id == id) { TakeZone(0); ZoneChanged?.Invoke(); }
     }
@@ -366,7 +396,13 @@ public sealed partial class EditorSession
     private ZoneFiller Filler(TerrainWorld world) => new(world, objectIndex ??= new ObjectIndex(world), BrushModel);
 
     /// <summary>About how many objects a zone gets, if nothing keeps ground free in it.</summary>
-    public static double ZoneEstimate(Zone of) => of.KeepClear ? 0 : of.Area / 10_000 * of.Recipe.Layers.Where(l => l.Enabled && l.Fill.Items.Count > 0).Sum(l => l.Fill.Density);
+    public static double ZoneEstimate(Zone of)
+    {
+        if (of.KeepClear) return 0;
+        double round = 0;
+        for (int i = 0; i < of.Points.Length; i++) round += Vector2.Distance(of.Points[i], of.Points[(i + 1) % of.Points.Length]);
+        return of.Recipe.Layers.Where(l => l.Enabled && l.Fill.Items.Count > 0).Sum(l => l.Fill.Density / 10_000 * (l.Edge is { } edge ? Math.Min(of.Area, round * edge.Width) : of.Area));
+    }
 
     /// <summary>Fills the zone worked on, replacing what it placed before.</summary>
     public bool FillZone() => zone is not null && FillZones([zone.Id]);
@@ -428,12 +464,63 @@ public sealed partial class EditorSession
             steps.Add(fill);
             steps.Say = $"{z.Name}: {PlacedText(z, fill.PlacedByLayer)}";
         }
+        if (!now.KeepClear) RefillBeside(steps, now, before);
+    }
+
+    /// <summary>
+    /// The forests beside a zone that was drawn, changed or deleted: where they touch it their edge comes or goes, and
+    /// with it the trees that blend. They are filled again when they have an edge and objects.
+    /// </summary>
+    private void RefillBeside(Steps steps, Zone? now, Zone? before)
+    {
+        if (!RefillZones || Terrain is not { } t) return;
+        var (is_, was) = (now is not null && ZoneBorder.IsForest(now) ? now : null, before is not null && ZoneBorder.IsForest(before) ? before : null);
+        if (is_ is null && was is null) return;
+        bool moved = is_ is null || was is null || !is_.Points.AsSpan().SequenceEqual(was.Points), others = moved || !ZoneBorder.SameTrees(is_!, was!);
+        if (!others) return;
+        var places = new[] { is_, was }.OfType<Zone>().Select(z => new Outline(z.Points)).ToList();
+        foreach (var z in t.World.Zones.ToList())
+        {
+            if (z.Id == (now ?? before)!.Id || z.KeepClear || z.Recipe.EdgeLayer?.Edge is not { } edge || edge.Beside == BesideForest.Edge || !moved && edge.Beside != BesideForest.Blend) continue;
+            var self = new Outline(z.Points);
+            if (!places.Any(p => p.Meets(self, ZoneBorder.Touching)) || !t.World.Objects.Any(o => o.Zone == z.Id && !o.Deleted)) continue;
+            if (ZoneEstimate(z) is > MostToRefill and var many) { steps.Say ??= Tr($"{z.Name} gets about {many:N0} objects: press Enter to fill it"); continue; }
+            var filler = Filler(t.World);
+            foreach (var l in z.Recipe.Layers) SurfacesKnown(l.Fill);
+            if (filler.Problem(z) is null) steps.Add(filler.Fill(z));
+        }
+    }
+
+    /// <summary>
+    /// An edit by hand that takes these objects away or changes them, with their places in their zones kept free. Make
+    /// it before the objects leave their zones.
+    /// </summary>
+    /// <param name="stood">Where they stood; null: where they are.</param>
+    private IEdit KeepingFree(IEdit edit, int[] objects, Matrix4x4[]? stood = null) =>
+        Terrain is { } t && KeptPlace.Of(t.World, objects, stood) is { } kept ? new CompositeEdit(edit.Name, kept, edit) : edit;
+
+    /// <summary>Forgets the places kept free, so the zone fills them again.</summary>
+    public void LetGrowAgain()
+    {
+        if (Terrain is not { } t || History is null || zone is null) return;
+        CommitZone();
+        if (zone.Kept.Length == 0) return;
+        var now = zone.Copy();
+        now.Kept = [];
+        Record(Tr("Let them grow again"), steps =>
+        {
+            steps.Do(ChangeZones.Set("", t.World, now));
+            Refill(steps, now, now);
+            steps.Say ??= Tr("Fill the zone to let them grow");
+        });
     }
 
     private static string PlacedText(Zone of, IReadOnlyList<int> counts)
     {
-        var parts = of.Recipe.Layers.Zip(counts).Where(p => p.First.Enabled && p.Second > 0).Select(p => $"{p.Second.ToString("N0", Inv)} {Texts.Lower(p.First.Name)}").ToList();
-        return parts.Count > 0 ? string.Join(", ", parts) : Tr("no room for an object");
+        var parts = of.Recipe.Layers.Zip(counts).Where(p => p.First.Enabled && p.Second > 0)
+            .Select(p => p.First.Edge is null ? $"{p.Second.ToString("N0", Inv)} {Texts.Lower(p.First.Name)}" : Tr($"{p.Second.ToString("N0", Inv)} at the edge")).ToList();
+        string text = parts.Count > 0 ? string.Join(", ", parts) : Tr("no room for an object");
+        return of.Kept.Length == 0 ? text : text + ", " + (of.Kept.Length == 1 ? Tr("1 place kept free") : Tr($"{of.Kept.Length.ToString("N0", Inv)} places kept free"));
     }
 
     /// <summary>Takes out what the zone placed; its outline and settings stay.</summary>
@@ -578,13 +665,16 @@ public sealed partial class EditorSession
         var steps = new Steps(t.World, change => objectIndex?.Update(change.Objects)); // the next fill keeps off what this one placed
         make(steps);
         if (steps.Edits.Count == 0) { RaiseHistoryState(); return; }
+        // The layers a fill made and the places kept free are known to the zone in the terrain; the copy worked on learns them too.
+        if (zone is not null && t.World.Zones.FirstOrDefault(z => z.Id == zone.Id) is { } known)
+        {
+            zone.Kept = known.Kept;
+            foreach (var l in zone.Recipe.Layers)
+                if (known.Recipe.Layers.FirstOrDefault(k => k.Id == l.Id)?.Target is { } target) l.Target = target;
+        }
         recordingZone = true;
         try { History.Record(new CompositeEdit(step, steps.Edits.ToArray()), CompositeEdit.Merge(steps.Changes)); }
         finally { recordingZone = false; }
-        // The layers a fill made are known to the zone in the terrain; the copy worked on learns them too.
-        if (zone is not null && t.World.Zones.FirstOrDefault(z => z.Id == zone.Id) is { } kept)
-            foreach (var l in zone.Recipe.Layers)
-                if (kept.Recipe.Layers.FirstOrDefault(k => k.Id == l.Id)?.Target is { } target) l.Target = target;
         ZoneText = steps.Say ?? "";
     }
 }

@@ -3,6 +3,7 @@
              xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
              xmlns:v="using:DiGii.TerrainStudio.App.Views"
              xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             xmlns:z="using:DiGii.TerrainStudio.Zones"
              x:Class="DiGii.TerrainStudio.App.Views.ZoneView"
              x:DataType="vm:ZoneViewModel">
   <Panel>
@@ -20,7 +21,7 @@
 
       <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8" IsVisible="{Binding IsFilled}">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-          <Button x:Name="FillButton" Classes="primary fill" Height="24" Content="{Binding FillText}" Command="{Binding FillCommand}" ToolTip.Tip="{Tr 'Replaces what this zone placed before (Enter in the scene). What you moved by hand stays.'}" />
+          <Button x:Name="FillButton" Classes="primary fill" Height="24" Content="{Binding FillText}" Command="{Binding FillCommand}" ToolTip.Tip="{Tr 'Replaces what this zone placed before (Enter in the scene). What you changed by hand stays as it is.'}" />
           <Button Grid.Column="1" Height="24" Content="{Tr 'Empty'}" Command="{Binding EmptyCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="{Tr 'Take out what the zone placed'}" />
           <Button Grid.Column="2" Height="24" Content="{Tr 'Release objects'}" Command="{Binding ReleaseCommand}" IsEnabled="{Binding HasObjects}" ToolTip.Tip="{Tr 'They become ordinary objects that filling again leaves alone'}" />
         </Grid>
@@ -38,29 +39,56 @@
                     <c:Section.Menu>
                       <MenuFlyout Placement="BottomEdgeAlignedRight">
                         <MenuItem Header="{Tr 'Rename…'}" Command="{Binding RenameCommand}" />
-                        <MenuItem Header="{Tr 'Duplicate'}" Command="{Binding DuplicateCommand}" />
-                        <Separator />
-                        <MenuItem Header="{Tr 'Move up'}" Command="{Binding MoveUpCommand}" ToolTip.Tip="{Tr 'Layers are filled in their order; later ones find room between what stands already'}" />
-                        <MenuItem Header="{Tr 'Move down'}" Command="{Binding MoveDownCommand}" />
+                        <MenuItem Header="{Tr 'Duplicate'}" Command="{Binding DuplicateCommand}" IsVisible="{Binding IsInside}" />
+                        <Separator IsVisible="{Binding IsInside}" />
+                        <MenuItem Header="{Tr 'Move up'}" IsVisible="{Binding IsInside}" Command="{Binding MoveUpCommand}" ToolTip.Tip="{Tr 'Layers are filled in their order; later ones find room between what stands already'}" />
+                        <MenuItem Header="{Tr 'Move down'}" IsVisible="{Binding IsInside}" Command="{Binding MoveDownCommand}" />
                         <Separator />
                         <MenuItem Header="{Tr 'Remove'}" Command="{Binding RemoveCommand}" />
                       </MenuFlyout>
                     </c:Section.Menu>
                     <StackPanel>
                       <v:MixView DataContext="{Binding Scatter}" />
+                      <StackPanel x:Name="EdgeRows" IsVisible="{Binding IsEdge}">
+                        <c:PropertyRow Label="{Tr 'Width'}" IsChanged="{Binding StripWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="strip width">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <c:NumberField Text="{Binding StripWidth, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How deep the edge is, counted from the outline'}" />
+                            <TextBlock Grid.Column="1" Classes="muted" Text="{Tr 'along open ground'}" VerticalAlignment="Center" />
+                          </Grid>
+                        </c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Others reach in'}" IsChanged="{Binding StripOverlapChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="strip overlap">
+                          <c:NumberField Text="{Binding StripOverlap, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'So far the other layers come into the edge. Their density at the edge counts from there.'}" />
+                        </c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Beside forest'}" IsChanged="{Binding BesideChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="beside" ToolTip.Tip="{Tr 'Where another zone with trees touches this one, or trees stand there already'}">
+                          <UniformGrid Columns="3">
+                            <Button Classes="seg fill" Classes.on="{Binding BesideNone}" CornerRadius="3,0,0,3" Content="{Tr 'No edge'}" Command="{Binding SetBesideCommand}" CommandParameter="{x:Static z:BesideForest.NoEdge}" ToolTip.Tip="{Tr 'Both forests go on up to the outline'}" />
+                            <Button Classes="seg fill" Classes.on="{Binding BesideBlend}" Content="{Tr 'Blend||forests'}" Command="{Binding SetBesideCommand}" CommandParameter="{x:Static z:BesideForest.Blend}" ToolTip.Tip="{Tr 'No edge either, and trees of the other forest stand among these near the outline'}" />
+                            <Button Classes="seg fill" Classes.on="{Binding BesideEdge}" CornerRadius="0,3,3,0" Content="{Tr 'Edge too'}" Command="{Binding SetBesideCommand}" CommandParameter="{x:Static z:BesideForest.Edge}" ToolTip.Tip="{Tr 'The edge grows there as along open ground'}" />
+                          </UniformGrid>
+                        </c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Blend over'}" IsVisible="{Binding Blends}" IsChanged="{Binding BlendOverChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="blend over">
+                          <c:NumberField Text="{Binding BlendOver, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'So far into this forest the trees of the other one stand, half of all at the outline and fewer further in. Set the other zone to Blend as well and it takes trees of this one.'}" />
+                        </c:PropertyRow>
+                        <c:PropertyRow Label="{Tr 'Also along'}" IsChanged="{Binding AlongChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="along">
+                          <UniformGrid Columns="2">
+                            <CheckBox Content="{Tr 'clearings'}" IsChecked="{Binding AlongClearings, Mode=TwoWay}" />
+                            <CheckBox Content="{Tr 'roads'}" IsChecked="{Binding AlongRoads, Mode=TwoWay}" />
+                          </UniformGrid>
+                        </c:PropertyRow>
+                      </StackPanel>
                       <c:PropertyRow Label="{Tr 'Density'}" IsChanged="{Binding Scatter.DensityChanged}" ResetCommand="{Binding Scatter.ResetCommand}" ResetParameter="density">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                           <c:NumberField Text="{Binding Scatter.Density, Mode=TwoWay}" Slider="{Binding Scatter.DensitySlider, Mode=TwoWay}" Unit="/ ha" ToolTip.Tip="{Tr 'Objects on 100 × 100 m. The pine forests of Altis have 130 trees, 40 bushes and 11 stones.'}" />
                           <TextBlock Grid.Column="1" Classes="muted" Text="{Binding Scatter.DensityHint}" TextAlignment="Right" VerticalAlignment="Center" />
                         </Grid>
                       </c:PropertyRow>
-                      <c:PropertyRow Label="{Tr 'Density at edge'}" IsChanged="{Binding EdgeDensityChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge density">
+                      <c:PropertyRow Label="{Tr 'Density at edge'}" IsVisible="{Binding IsInside}" IsChanged="{Binding EdgeDensityChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge density">
                         <c:NumberField Text="{Binding EdgeDensity, Mode=TwoWay}" Slider="{Binding EdgeDensitySlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Against the density further in; forests thin out towards their edge'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="{Tr 'Size at edge'}" IsChanged="{Binding EdgeSizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge size">
+                      <c:PropertyRow Label="{Tr 'Size at edge'}" IsVisible="{Binding IsInside}" IsChanged="{Binding EdgeSizeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge size">
                         <c:NumberField Text="{Binding EdgeSize, Mode=TwoWay}" Slider="{Binding EdgeSizeSlider, Mode=TwoWay}" Unit="%" ToolTip.Tip="{Tr 'Against the size further in; less than 100 lets a forest rise from its edge'}" />
                       </c:PropertyRow>
-                      <c:PropertyRow Label="{Tr 'Edge width'}" IsEnabled="{Binding HasEdge}" IsChanged="{Binding EdgeWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge width">
+                      <c:PropertyRow Label="{Tr 'Edge width'}" IsVisible="{Binding IsInside}" IsEnabled="{Binding HasEdge}" IsChanged="{Binding EdgeWidthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge width">
                         <c:NumberField Text="{Binding EdgeWidth, Mode=TwoWay}" Slider="{Binding EdgeWidthSlider, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'How far in density and size reach their full value'}" />
                       </c:PropertyRow>
                       <c:PropertyRow Label="{Tr 'Groups of'}" IsChanged="{Binding GroupsChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="groups" ToolTip.Tip="{Tr 'How many stand together, and within how many metres. 1 to 1: each on its own.'}">
@@ -87,7 +115,7 @@
                       </c:PropertyRow>
                       <StackPanel IsVisible="{Binding WhereOpen}">
                         <v:WhereRows DataContext="{Binding Scatter}" />
-                        <c:PropertyRow Label="{Tr 'From the edge'}" IsChanged="{Binding EdgeRangeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge range" ToolTip.Tip="{Tr 'Only this far from the zone\'s edge: 0 to 6 m is a hedge around it. Empty: on to the middle.'}">
+                        <c:PropertyRow Label="{Tr 'From the edge'}" IsVisible="{Binding IsInside}" IsChanged="{Binding EdgeRangeChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="edge range" ToolTip.Tip="{Tr 'Only this far from the zone\'s edge: 0 to 6 m is a hedge around it. Empty: on to the middle.'}">
                           <UniformGrid Columns="2" ColumnSpacing="4">
                             <c:NumberField Text="{Binding EdgeFrom, Mode=TwoWay}" Unit="{Tr 'to'}" />
                             <c:NumberField Text="{Binding EdgeTo, Mode=TwoWay}" Unit="m" />
@@ -115,7 +143,23 @@
                 </c:PropertyRow>
               </StackPanel>
             </c:Section>
-            <Button x:Name="AddLayerButton" Content="{Tr 'Add layer'}" Width="180" HorizontalAlignment="Center" HorizontalContentAlignment="Center" Margin="0,10,0,14" Command="{Binding AddLayerCommand}" />
+            <c:Section x:Name="KeptSection" Title="{Tr 'Kept free'}" Note="{Binding KeptNote}" Symbol="{x:Static c:Icons.Clearing}" IsVisible="{Binding HasKept}">
+              <StackPanel>
+                <c:PropertyRow Label="{Tr 'Taken out'}" ToolTip.Tip="{Tr 'Where you deleted, moved or turned something of this zone. Filling it again puts nothing there.'}">
+                  <TextBlock Classes="muted" Text="{Binding KeptText}" VerticalAlignment="Center" />
+                </c:PropertyRow>
+                <c:PropertyRow Label="{Tr 'Show places'}">
+                  <CheckBox IsChecked="{Binding Session.ShowKeptPlaces, Mode=TwoWay}" ToolTip.Tip="{Tr 'White crosses in the scene'}" />
+                </c:PropertyRow>
+                <c:PropertyRow Label="">
+                  <Button x:Name="LetGrow" Classes="fill" Content="{Tr 'Let them grow again'}" Command="{Binding LetGrowCommand}" ToolTip.Tip="{Tr 'Forgets these places, so the zone fills them again'}" />
+                </c:PropertyRow>
+              </StackPanel>
+            </c:Section>
+            <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center" Margin="0,10,0,14">
+              <Button x:Name="AddLayerButton" Content="{Tr 'Add layer'}" Width="150" HorizontalContentAlignment="Center" Command="{Binding AddLayerCommand}" />
+              <Button x:Name="AddEdgeButton" Content="{Tr 'Add edge'}" Width="110" HorizontalContentAlignment="Center" Command="{Binding AddEdgeCommand}" IsEnabled="{Binding CanAddEdge}" ToolTip.Tip="{Tr 'A strip of bushes and low trees along the outline, with the forest behind it'}" />
+            </StackPanel>
           </StackPanel>
         </ScrollViewer>
       </Panel>

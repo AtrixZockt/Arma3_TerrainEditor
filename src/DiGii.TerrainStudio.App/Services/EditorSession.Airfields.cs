@@ -410,7 +410,7 @@ public sealed partial class EditorSession
         LookAtAirfield();
         if (airfield is not { } f || Terrain is not { } t || History is null || AirfieldReport is not { ToClear: { Count: > 0 } all }) return;
         var free = all.Where(k => t.World.Objects[k].Layer is var l && ((uint)l >= (uint)t.World.Layers.Count || !t.World.Layers[l].Locked)).ToArray();
-        if (free.Length > 0) Record(Tr($"Clear {f.Name}||airfield"), steps => steps.Do(new DeleteObjects(free)));
+        if (free.Length > 0) Record(Tr($"Clear {f.Name}||airfield"), steps => steps.Do(KeepingFree(new DeleteObjects(free), free)));
         int stay = all.Count - free.Length;
         if (stay > 0) Warn(Tr($"{stay:N0} plants and stones on {f.Name} are in locked layers and stay."));
         if (free.Length > 0) Info(Tr($"Cleared {free.Length:N0} plants and stones on {f.Name}."));

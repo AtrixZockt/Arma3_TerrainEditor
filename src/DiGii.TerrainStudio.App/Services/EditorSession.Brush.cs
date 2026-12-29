@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats.Models;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Zones;
 
 namespace DiGii.TerrainStudio.App.Services;
 
@@ -311,7 +312,10 @@ public sealed partial class EditorSession
         else if (s.Erased.Count > 0)
         {
             var erased = s.Erased.ToArray();
-            History.Record(new DeleteObjects(erased, Tr("Erase")), new ObjectChange(erased, Structure: true));
+            IEdit erase = new DeleteObjects(erased, Tr("Erase"));
+            var kept = KeptPlace.Of(t.World, erased);
+            kept?.Apply(t.World);
+            History.Record(kept is null ? erase : new CompositeEdit(erase.Name, kept, erase), new ObjectChange(erased, Structure: true, Zones: kept is not null));
         }
         SaveBrush();
     }
