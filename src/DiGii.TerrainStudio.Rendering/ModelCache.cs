@@ -15,6 +15,9 @@ internal enum AlphaMode
 
     /// <summary>Blended over what is behind (glass): drawn after everything opaque, without writing depth.</summary>
     Blend,
+
+    /// <summary>Solid, with holes where the texture is transparent (the far shapes of towers and containers): cut out, but lit as a wall.</summary>
+    Holes,
 }
 
 /// <summary>A stage of a multi material: texture (or colour), UV transform, and in Offset.zw the UV set and whether it is textured.</summary>
@@ -81,7 +84,7 @@ public sealed class ModelCache : IDisposable
     private readonly int[] state;
     private readonly float[] wanted;
     private readonly bool[] partial; // drawn, but parts of it were not on the drive
-    private readonly Dictionary<string, Lazy<ID3D11ShaderResourceView?>> textures = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Lazy<(ID3D11ShaderResourceView? View, bool Holes)>> textures = new(StringComparer.OrdinalIgnoreCase);
     private readonly object sync = new();
     private readonly SemaphoreSlim work = new(0);
     private readonly CancellationTokenSource stop = new();
@@ -166,7 +169,7 @@ public sealed class ModelCache : IDisposable
     public void Retry()
     {
         lock (textures)
-            foreach (var key in textures.Where(t => t.Value.IsValueCreated && t.Value.Value is null).Select(t => t.Key).ToList()) textures.Remove(key);
+            foreach (var key in textures.Where(t => t.Value.IsValueCreated && t.Value.Value.View is null).Select(t => t.Key).ToList()) textures.Remove(key);
         for (int m = 0; m < state.Length; m++)
         {
             int now = Volatile.Read(ref state[m]);
@@ -301,7 +304,7 @@ public sealed class ModelCache : IDisposable
                     continue;
                 }
                 var srv = sec.Texture is null ? null : Texture(sec.Texture, maxTexture);
-                var alpha = !sec.HasAlpha || srv is null ? AlphaMode.Opaque : plant ? AlphaMode.Cutout : AlphaMode.Blend;
+                var alpha = srv is null ? AlphaMode.Opaque : !sec.HasAlpha ? HasHoles(sec.Texture!, maxTexture) ? AlphaMode.Holes : AlphaMode.Opaque : plant ? AlphaMode.Cutout : AlphaMode.Blend;
                 // A texture that could not be read draws in a neutral grey, not white.
                 var color = sec.Texture is not null && srv is null ? new Vector4(0.6f, 0.6f, 0.6f, 1f) : sec.Color;
                 sections[s] = new GpuSection((uint)(ib + sec.FirstIndex), (uint)sec.IndexCount, srv, color, alpha);
@@ -316,22 +319,27 @@ public sealed class ModelCache : IDisposable
             { Center = mesh.Center, Radius = (mesh.BoundsMax - mesh.BoundsMin).Length() / 2 };
     }
 
-    internal ID3D11ShaderResourceView? Texture(string path, int maxSize)
+    /// <summary>The texture has places that are not there, whatever its name says.</summary>
+    private bool HasHoles(string path, int maxSize) => Read(path, maxSize).Holes;
+
+    internal ID3D11ShaderResourceView? Texture(string path, int maxSize) => Read(path, maxSize).View;
+
+    private (ID3D11ShaderResourceView? View, bool Holes) Read(string path, int maxSize)
     {
-        Lazy<ID3D11ShaderResourceView?> entry;
+        Lazy<(ID3D11ShaderResourceView? View, bool Holes)> entry;
         var key = path + "|" + maxSize;
         lock (textures)
         {
             if (!textures.TryGetValue(key, out entry!))
             {
-                entry = new Lazy<ID3D11ShaderResourceView?>(() => LoadTexture(path, maxSize), LazyThreadSafetyMode.ExecutionAndPublication);
+                entry = new Lazy<(ID3D11ShaderResourceView? View, bool Holes)>(() => LoadTexture(path, maxSize), LazyThreadSafetyMode.ExecutionAndPublication);
                 textures.Add(key, entry);
             }
         }
         return entry.Value;
     }
 
-    private ID3D11ShaderResourceView? LoadTexture(string path, int maxSize)
+    private (ID3D11ShaderResourceView? View, bool Holes) LoadTexture(string path, int maxSize)
     {
         try
         {
@@ -355,7 +363,7 @@ public sealed class ModelCache : IDisposable
                     BindFlags.ShaderResource, ResourceUsage.Immutable, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None);
                 using var texture = gpu.Device.CreateTexture2D(desc, init);
                 Interlocked.Add(ref textureBytes, image.Bytes);
-                return gpu.Device.CreateShaderResourceView(texture);
+                return (gpu.Device.CreateShaderResourceView(texture), image.HasHoles);
             }
             finally
             {
@@ -365,7 +373,7 @@ public sealed class ModelCache : IDisposable
         catch (Exception e) when (e is not OutOfMemoryException)
         {
             lock (Problems) Problems.Add($"{path}: {e.Message}");
-            return null;
+            return default;
         }
     }
 
@@ -377,7 +385,7 @@ public sealed class ModelCache : IDisposable
         lock (textures)
         {
             foreach (var t in textures.Values)
-                if (t.IsValueCreated) t.Value?.Dispose();
+                if (t.IsValueCreated) t.Value.View?.Dispose();
             textures.Clear();
         }
         work.Dispose();

@@ -96,7 +96,7 @@ public sealed partial class ModelAssetReader : IModelAssets
                 break;
         }
         if (mips.Count == 0) throw new InvalidDataException(Tr("texture has no usable mip level"));
-        return new TextureImage(format, levels[first].Width, levels[first].Height, mips);
+        return new TextureImage(format, levels[first].Width, levels[first].Height, mips) { HasHoles = paa.Type == PAAType.DXT1 && paa.Palette.IsTransparent };
     }
 
     private static RawModel FromOdol(BIS.P3D.ODOL.ODOL odol)

@@ -162,6 +162,9 @@ public sealed class TextureImage
 
     public IReadOnlyList<byte[]> Mips { get; }
 
+    /// <summary>The file says that some of its pixels are not there (one bit of see-through, which the name does not tell).</summary>
+    public bool HasHoles { get; init; }
+
     public long Bytes => Mips.Sum(m => (long)m.Length);
 
     /// <summary>Bytes per row (of 4 x 4 blocks for BC formats) of the given mip level.</summary>
