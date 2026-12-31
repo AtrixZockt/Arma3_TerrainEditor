@@ -22,6 +22,7 @@ public partial class MapDocumentView : UserControl
         Names.Viewport = Viewport;
         Measuring.Viewport = Viewport;
         Airfields.Viewport = Viewport;
+        Linked.Viewport = Viewport;
     }
 
     private void OnCloser(object? sender, RoutedEventArgs e) => Viewport.ZoomMap(2);

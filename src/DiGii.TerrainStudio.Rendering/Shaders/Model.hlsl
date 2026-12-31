@@ -30,7 +30,7 @@ SamplerState LinearClamp  : register(s0); // of the vertex shader
 cbuffer Section : register(b1)
 {
     float4 SectionColor;   // multiplies the texture; the whole colour where there is none
-    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended), z multi material, w a plant on the ground
+    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended, 3 solid with holes), z multi material, w a plant on the ground
     float4 StageColor[7];  // colour of a stage without texture (procedural)
     float4 StageUv[7];     // UV transform: u' = dot(uv, xy) + offset.x, v' = dot(uv, zw) + offset.y
     float4 StageOffset[7]; // xy offset, z UV set, w textured
@@ -131,7 +131,7 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
     else if (SectionFlags.x > 0)
         c *= Albedo.Sample(AlbedoSampler, input.uv);
 
-    if (SectionFlags.y == 1)
+    if (SectionFlags.y == 1 || SectionFlags.y == 3)
     {
         // Cut out: a sharp edge, smoothed by covering only a share of the pixel's samples. The smaller the texture
         // gets, the more a thin trunk or twig is mixed with the gaps beside it, so the share is raised with the
@@ -171,5 +171,6 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
         lit = Lighting(c.rgb, n);
     }
     lit = lerp(lit, HighlightColor, input.highlight * 0.55);
+    Lit = input.highlight;
     return float4(ApplyFog(lit, input.world), c.a);
 }

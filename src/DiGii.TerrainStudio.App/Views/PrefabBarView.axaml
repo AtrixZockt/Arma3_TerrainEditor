@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             x:Class="DiGii.TerrainStudio.App.Views.PrefabBarView"
+             x:DataType="vm:ToolDocumentViewModel"
+             HorizontalAlignment="Center" VerticalAlignment="Top" Margin="48,8,100,0">
+  <UserControl.Styles>
+    <Style Selector="Border.over">
+      <Setter Property="Background" Value="#F2303030" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+      <Setter Property="Padding" Value="11,4,5,5" />
+      <Setter Property="BoxShadow" Value="0 3 10 0 #80000000" />
+    </Style>
+    <Style Selector="Border.over Button"><Setter Property="Margin" Value="6,2,0,2" /><Setter Property="MinHeight" Value="22" /><Setter Property="Focusable" Value="False" /></Style>
+  </UserControl.Styles>
+  <Panel>
+    <!-- A prefab is open. -->
+    <Border x:Name="Editing" Classes="over" BorderBrush="#62BDF5" IsVisible="{Binding Session.IsEditingPrefab}">
+      <WrapPanel>
+        <TextBlock Classes="strong" Text="{Binding Session.EditedName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+        <TextBlock Classes="muted" Text="{Binding Session.EditedNote}" VerticalAlignment="Center" Margin="9,0,8,0" />
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="CancelButton" Content="{Tr 'Cancel'}" Click="OnCancel" ToolTip.Tip="{Tr 'Everything as it was (Esc)'}" />
+          <Button x:Name="OneButton" Content="{Tr 'Only this one'}" Click="OnOne" ToolTip.Tip="{Tr 'What you changed stays in this one, and it no longer follows the prefab. Reset in the inspector makes it follow again.'}" />
+          <Button x:Name="AllButton" Classes="primary" Content="{Tr 'Apply to all'}" Click="OnAll" IsEnabled="{Binding Session.CanApplyToAll}" ToolTip.Tip="{Binding Session.ApplyTip}" ToolTip.ShowOnDisabled="True" />
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+
+    <!-- Prefabs were changed since. -->
+    <Border x:Name="Asking" Classes="over" BorderBrush="#E5B94E" IsVisible="{Binding Session.AsksOlder}">
+      <WrapPanel>
+        <TextBlock Text="{Binding Session.OlderText}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="560" Margin="0,3,8,3" />
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="LeaveButton" Content="{Tr 'Leave them'}" Click="OnLeave" ToolTip.Tip="{Tr 'They stay as they are. You can still update each one in the inspector.'}" />
+          <Button x:Name="UpdateButton" Classes="primary" Content="{Tr 'Update all'}" Click="OnUpdate" ToolTip.Tip="{Tr 'They become as the prefab is now. Those changed on their own stay as they are.'}" />
+        </StackPanel>
+      </WrapPanel>
+    </Border>
+  </Panel>
+</UserControl>

@@ -31,6 +31,7 @@ struct PSIn
     float3 color  : COLOR;
     float3 edge   : EDGE;      // on a map: metres from the middle of the shape along its axes
     float3 half_  : HALFSIZE;
+    float  lit    : LIT;       // highlighted: stays bright while the rest is dimmed
 };
 
 PSIn VSMain(VSIn input)
@@ -53,6 +54,7 @@ PSIn VSMain(VSIn input)
     r.world = world;
     r.normal = normalize(input.normal.x * ax + input.normal.y * ay + input.normal.z * az);
     r.color = lerp(o.color.rgb, HighlightColor, o.bbMin.w);
+    r.lit = o.bbMin.w;
     r.edge = (input.unit * 2 - 1) * halfSize;
     r.half_ = halfSize;
     r.pos = mul(float4(world, 1), ViewProj);
@@ -68,8 +70,10 @@ float4 PSMain(PSIn input) : SV_Target
         float line_ = 1 - saturate(min(inside.x, inside.y) - 0.4);
         float room = saturate(min(input.half_.x, input.half_.z) / Map.x - 1.5);
         float3 shade = input.color * (0.85 + 0.25 * saturate(dot(normalize(input.normal), normalize(SunDir))));
-        return float4(lerp(shade, input.color * 0.3, line_ * room * 0.8), 1);
+        Lit = input.lit;
+        return float4(ApplyDim(lerp(shade, input.color * 0.3, line_ * room * 0.8)), 1);
     }
+    Lit = input.lit;
     float3 c = Lighting(input.color, normalize(input.normal));
     return float4(ApplyFog(c, input.world), 1);
 }

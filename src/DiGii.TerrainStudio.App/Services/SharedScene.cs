@@ -360,7 +360,7 @@ public sealed class SharedScene
         Changed?.Invoke();
     }
 
-    private const float FoundLight = 0.75f;
+    private const float FoundLight = 0.75f, LinkedLight = 0.18f;
 
     /// <summary>Tints the selected and the found objects: only those whose state changed are sent to the graphics card.</summary>
     private void UpdateHighlight()
@@ -368,7 +368,9 @@ public sealed class SharedScene
         if (Scene is null) return;
         var now = new Dictionary<int, float>();
         foreach (int k in session.FoundLit) now[k] = FoundLight;
-        foreach (int k in session.Selection) now[k] = 1;
+        // Of the prefab that is open all is lit so little that it is not seen: enough to stay bright while the rest is dimmed.
+        if (session.EditedPrefab is { } open) foreach (int k in session.ObjectsOfLinked(open)) now[k] = 0.002f;
+        foreach (int k in session.Selection) now[k] = session.IsLinked(k) ? LinkedLight : 1;
         var off = lit.Keys.Where(k => !now.ContainsKey(k)).ToArray();
         var on = now.Where(p => !lit.TryGetValue(p.Key, out float was) || was != p.Value).ToArray();
         if (off.Length + on.Length > 0) Scene.Objects.SetHighlights(off, on);

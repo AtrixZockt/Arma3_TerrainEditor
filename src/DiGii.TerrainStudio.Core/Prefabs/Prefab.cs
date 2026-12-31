@@ -10,6 +10,9 @@ namespace DiGii.TerrainStudio.Prefabs;
 public sealed record PrefabItem
 {
     public required string Model { get; init; }
+
+    /// <summary>A number of its own in the prefab that stays while the prefab is changed; 0 when it has none yet.</summary>
+    public int Part { get; init; }
     public float X { get; init; }
 
     /// <summary>Metres to the north.</summary>
@@ -31,7 +34,45 @@ public sealed record PrefabItem
 public sealed class Prefab
 {
     public required string Name { get; set; }
+
+    /// <summary>What it is known by where it was placed. It stays when the prefab gets another name or other objects.</summary>
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+
     public List<PrefabItem> Items { get; init; } = new();
+
+    /// <summary>A number for a new part, unlike those of parts added on other computers.</summary>
+    public static int NewPart() => Random.Shared.Next(1_000_000, int.MaxValue);
+
+    /// <summary>The same with a number for each object that has none, or one that is taken.</summary>
+    public static List<PrefabItem> Numbered(IEnumerable<PrefabItem> items)
+    {
+        var list = items.ToList();
+        var taken = new HashSet<int>();
+        int next = 1;
+        var open = new List<int>();
+        for (int i = 0; i < list.Count; i++) if (list[i].Part <= 0 || !taken.Add(list[i].Part)) open.Add(i);
+        foreach (int i in open)
+        {
+            while (!taken.Add(next)) next++;
+            list[i] = list[i] with { Part = next };
+        }
+        return list;
+    }
+
+    /// <summary>With other objects under the same id, for it is still the same prefab.</summary>
+    public Prefab With(IEnumerable<PrefabItem> items) => new() { Name = Name, Id = Id, Author = Author, WorkshopId = WorkshopId, Composition = Composition, Items = Numbered(items) };
+
+    /// <summary>The same under another name, or as another prefab.</summary>
+    public Prefab Named(string name, string? id = null) => new() { Name = name, Id = id ?? Id, Author = Author, WorkshopId = WorkshopId, Composition = Composition, Items = Items };
+
+    /// <summary>Both hold the same objects in the same places.</summary>
+    public bool SameItems(Prefab other) => ReferenceEquals(this, other) || Items.SequenceEqual(other.Items);
+
+    private string? print;
+
+    /// <summary>A short print of its objects: another one when they are others.</summary>
+    public string Print => print ??= Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(string.Join('\n', Items.Select(i =>
+        string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{i.Part}|{i.Model}|{i.X:R}|{i.Y:R}|{i.Height:R}|{i.Rise:R}|{i.Heading:R}|{i.Pitch:R}|{i.Roll:R}|{i.Scale:R}"))))))[..16];
 
     /// <summary>Who built it, when it came from an Arma 3 composition; otherwise null.</summary>
     public string? Author { get; init; }
@@ -67,6 +108,7 @@ public sealed class Prefab
             var a = ObjectRotation.Angles(o.Transform);
             prefab.Items.Add(new PrefabItem
             {
+                Part = prefab.Items.Count + 1,
                 Model = world.Models[o.ModelIndex].Path,
                 X = zero.X - middle.X, Y = zero.Z - middle.Y,
                 Height = zero.Y - world.Heights.SurfaceHeight(zero.X, zero.Z), Rise = zero.Y - ground,

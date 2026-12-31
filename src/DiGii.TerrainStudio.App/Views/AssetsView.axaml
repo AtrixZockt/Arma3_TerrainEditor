@@ -59,6 +59,7 @@
           <ComboBox DockPanel.Dock="Left" Width="118" Margin="6,0,0,0" ItemsSource="{Binding States}" SelectedIndex="{Binding StateIndex, Mode=TwoWay}" IsVisible="{Binding IsLibrary}" />
           <Button DockPanel.Dock="Left" Content="{Tr 'Save library'}" Margin="6,0,0,0" IsVisible="{Binding CanSaveLibrary}" Command="{Binding SaveLibraryCommand}" ToolTip.Tip="{Tr 'Writes the changes to its .tml file, for Terrain Builder. The project keeps them either way.'}" />
           <Button DockPanel.Dock="Left" Content="{Tr 'Import compositions…'}" Margin="6,0,0,0" IsVisible="{Binding IsPrefabs}" Command="{Binding ImportCompositionsCommand}" ToolTip.Tip="{Tr 'Compositions of your Arma 3 profiles and the Workshop become prefabs'}" />
+          <CheckBox x:Name="PlaceLinked" DockPanel.Dock="Left" Content="{Tr 'Place linked'}" Margin="10,0,0,0" IsVisible="{Binding IsPrefabs}" IsChecked="{Binding Session.PlaceLinked, Mode=TwoWay}" ToolTip.Tip="{Tr 'What you drag into the scene stays linked to its prefab: change the prefab, and all of them follow. Off: ordinary objects.'}" />
           <Slider DockPanel.Dock="Right" Width="86" Margin="6,0,6,0" Minimum="0" Maximum="100" Value="{Binding Zoom, Mode=TwoWay}" ToolTip.Tip="{Tr 'Size of the tiles; far left is a list'}" />
           <TextBlock DockPanel.Dock="Right" Classes="muted" Text="{Tr 'Size'}" VerticalAlignment="Center" />
           <TextBlock Classes="muted" Text="{Binding Summary}" VerticalAlignment="Center" Margin="10,0" TextTrimming="CharacterEllipsis" />

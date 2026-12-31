@@ -155,6 +155,21 @@ public sealed class TerrainWorld
     /// </summary>
     public List<Areas.FilledArea> FilledAreas { get; } = new();
 
+    /// <summary>
+    /// The prefabs that stand here and are linked. As with zones, one in this list is only ever replaced. One without objects is gone;
+    /// it stays in the list, for undo may bring the objects back.
+    /// </summary>
+    public IReadOnlyList<Prefabs.PlacedPrefab> PlacedPrefabs { get; set; } = [];
+
+    /// <summary>An id for a new placed prefab, above those of all of them and of all objects.</summary>
+    public int NewPlacedId()
+    {
+        int id = 0;
+        foreach (var p in PlacedPrefabs) id = Math.Max(id, p.Id);
+        foreach (var o in Objects) id = Math.Max(id, o.Group);
+        return id + 1;
+    }
+
     /// <summary>What the checks found and the owner of the terrain means to be so. Changed only by <see cref="Checks.IgnoreFindings"/>.</summary>
     public HashSet<Checks.IgnoredFinding> IgnoredFindings { get; } = new();
 
@@ -197,7 +212,7 @@ public sealed class TerrainWorld
     {
         var copy = new TerrainWorld(Name, BaseHeights is null ? Heights : Heights.Copy())
         {
-            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, Places = Places, FilePlaces = FilePlaces, Airfields = Airfields, FileAirfields = FileAirfields, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
+            Surfaces = Surfaces, Satellite = Satellite, Roads = Roads, roadList = roadList, roadTypes = roadTypes, FileRoadTypes = FileRoadTypes, RoadsPrint = RoadsPrint, RoadsAreOwn = RoadsAreOwn, PlacedPrefabs = PlacedPrefabs, Places = Places, FilePlaces = FilePlaces, Airfields = Airfields, FileAirfields = FileAirfields, Folders = Folders, PictureColours = PictureColours, SavedSelections = SavedSelections, SavedViews = SavedViews, SourcePath = SourcePath, SourceFormat = SourceFormat,
             Mapframe = Mapframe, AddonPath = AddonPath, LayersFolder = LayersFolder, BaseHeights = BaseHeights, HeightSource = HeightSource,
             SavedMask = SavedMask, Game = Game, Plants = Plants, Materials = Materials, NewSatellite = NewSatellite?.Copy(), Mask = Mask is { NeedsSaving: true } m ? m.Copy() : null,
         };

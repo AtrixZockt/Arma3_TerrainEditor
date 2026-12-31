@@ -43,6 +43,8 @@ public sealed partial class EditorSession
         var world = t.World;
         var editable = objects.Where(CanEdit).ToArray();
         if (editable.Length == 0) { Warn(Tr("The objects are in a locked layer.")); return false; }
+        editable = NotLinked(editable);
+        if (editable.Length == 0) return false;
 
         // The new models with their zero points; without those nothing would stand right.
         var fresh = new List<ModelInfo>();
@@ -116,6 +118,8 @@ public sealed partial class EditorSession
         var editable = objects.Where(CanEdit).ToArray();
         left += objects.Count - editable.Length;
         if (editable.Length == 0) { Warn(objects.Count == 0 && left == 0 ? Tr("Select the objects to replace first.") : Tr("The objects are in hidden or locked layers.")); return; }
+        editable = NotLinked(editable);
+        if (editable.Length == 0) return;
         using var form = new ViewModels.ReplaceViewModel(this, editable, left);
         await d.ReplaceAsync(form);
     }

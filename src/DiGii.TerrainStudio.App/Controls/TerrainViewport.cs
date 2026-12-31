@@ -327,6 +327,7 @@ public sealed partial class TerrainViewport : Control
             UnsubscribeNames(subscribed);
             UnsubscribeMeasure(subscribed);
             UnsubscribeAirfields(subscribed);
+            UnsubscribeLinked(subscribed);
             if (IsMap) UnsubscribeMap(subscribed);
         }
         subscribed = s;
@@ -355,6 +356,7 @@ public sealed partial class TerrainViewport : Control
             SubscribeNames(s);
             SubscribeMeasure(s);
             SubscribeAirfields(s);
+            SubscribeLinked(s);
             if (IsMap) SubscribeMap(s);
             s.Shared.Attached(Kind);
             FitMap();
@@ -387,6 +389,7 @@ public sealed partial class TerrainViewport : Control
             (LineHot, ClosesLine) = (LineSpot.None, false);
             OnLinesMoved();
             OnRoadsChanged();
+            OnLinkedMoved();
         }
         else if (e.PropertyName == nameof(EditorSession.IsPickingHeight))
         {
@@ -404,6 +407,7 @@ public sealed partial class TerrainViewport : Control
 
     private void OnSelectionChanged()
     {
+        if (IsMap) OnMapChanged(); // it outlines what is selected
         UpdateGizmo();
         RequestFrame();
     }
@@ -418,7 +422,7 @@ public sealed partial class TerrainViewport : Control
     /// <summary>Objects moved, appeared or went: the gizmo follows.</summary>
     private void OnObjectsChanged(ObjectChange change)
     {
-        if (IsMap && change.Ground is { IsEmpty: false }) OnMapChanged(); // the heights written on the map
+        if (IsMap && (change.Ground is { IsEmpty: false } || Session is { HasSelection: true })) OnMapChanged(); // the heights written on the map, and the outlines of what is selected
         UpdateGizmo();
         RequestFrame();
     }
@@ -720,6 +724,7 @@ public sealed partial class TerrainViewport : Control
                 return;
             }
             if (IsMap && e.ClickCount == 2 && GoToInScene(p.Position)) { leftDown = false; e.Pointer.Capture(null); e.Handled = true; return; }
+            if (!IsMap && e.ClickCount == 2 && e.KeyModifiers == KeyModifiers.None && OpenLinked(p.Position)) { leftDown = false; e.Pointer.Capture(null); e.Handled = true; return; }
             // A handle under the pointer starts its drag at once; anything else waits to see click or drag.
             var handle = HandleAt(p.Position);
             if (handle != GizmoHandle.None) BeginHandleDrag(handle, p.Position, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
@@ -1030,6 +1035,7 @@ public sealed partial class TerrainViewport : Control
             else if (Session.IsMeasure) { Session.MeasureEscape(); if (Session.IsMeasure) UpdateMeasureHot(Session, lastPointer); }
             else if (Session.IsAirfields) { Session.AirfieldEscape(); if (Session.IsAirfields) UpdateAirfieldHot(Session, lastPointer); }
             else if (Session.IsBrush) Session.Tool = EditTool.Select;
+            else if (Session.IsEditingPrefab && !Session.HasSelection) _ = Session.LeavePrefabEditAsync();
             else if (Session.FullScreen && !Session.HasSelection) Session.FullScreen = false;
             else Session.ClearSelection();
             e.Handled = true;
@@ -1044,6 +1050,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { IsNames: true } names && NameKey(names, e)) { e.Handled = true; return; }
         if (Session is { IsMeasure: true } measuring && MeasureKey(measuring, e)) { e.Handled = true; return; }
         if (Session is { IsAirfields: true } flying && AirfieldKey(flying, e)) { e.Handled = true; return; }
+        if (Session is { IsEditingPrefab: true } prefab && LinkedKey(prefab, e)) { e.Handled = true; return; }
         if (e.Key == Key.Delete && !looking && dragKind == DragKind.None && Session is not null) { Session.DeleteSelection(); e.Handled = true; return; }
         if (Session is { IsBrush: true })
         {

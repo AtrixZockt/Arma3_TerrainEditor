@@ -18,13 +18,24 @@ cbuffer Frame : register(b0)
     float4 SurfaceColour[64]; // rgb, a = has a picture
     float4 SatelliteColour[64]; // rgb of a surface in the satellite picture; a = known
     float4 Painted;       // x: the satellite picture takes on what was painted; y: ground as in the game, z and w: metres from the eye to which surfaces show fully and at all
+    float4 Dim;           // x how far what is not highlighted is darkened, 0 to 1
 };
+
+// Set by the shaders of objects for those that stay bright.
+static float Lit = 0;
+
+float3 ApplyDim(float3 color)
+{
+    if (Dim.x <= 0 || Lit > 0) return color;
+    float grey = dot(color, float3(0.299, 0.587, 0.114));
+    return lerp(color, lerp(grey.xxx, color, 0.6) * 0.34, Dim.x);
+}
 
 float3 ApplyFog(float3 color, float3 worldPos)
 {
     float d = max(distance(worldPos, CameraPos) - Options.w, 0);
     float f = 1.0 - exp(-d * FogColor.a);
-    return lerp(color, FogColor.rgb, saturate(f));
+    return ApplyDim(lerp(color, FogColor.rgb, saturate(f)));
 }
 
 float3 Lighting(float3 albedo, float3 n)

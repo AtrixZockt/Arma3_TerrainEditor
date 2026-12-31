@@ -54,6 +54,7 @@
       <c:NameOverlay x:Name="Names" />
       <c:MeasureOverlay x:Name="Measuring" />
       <c:AirfieldOverlay x:Name="Airfields" />
+      <c:PrefabOverlay x:Name="Linked" />
 
       <!-- The selection box while it is drawn. -->
       <Canvas IsHitTestVisible="False">
@@ -62,6 +63,7 @@
       </Canvas>
 
       <v:ToolPaletteView />
+      <v:PrefabBarView />
 
       <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="2" CornerRadius="3" Background="{DynamicResource StudioPanelBrush}" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="1">
         <Border.Styles>

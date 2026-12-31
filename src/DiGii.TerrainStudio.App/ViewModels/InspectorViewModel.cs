@@ -21,6 +21,7 @@ public sealed partial class InspectorViewModel : Tool
     {
         this.session = session;
         Template = new TemplateViewModel(session);
+        Linked = new LinkedViewModel(session);
         Group.PickedChanged += () => { foreach (var name in new[] { nameof(KeepText), nameof(CanKeep) }) OnPropertyChanged(name); };
         Id = "Inspector";
         Title = Tr("Inspector");
@@ -33,11 +34,13 @@ public sealed partial class InspectorViewModel : Tool
         session.LayersChanged += Refresh;
         session.TemplatesSelected += Refresh;
         session.ModelsArrived += Refresh;
+        session.LinkedChanged += Refresh;
         session.ObjectsChanged += change =>
         {
             // Only when the shown object moved (a drag moves it many times a second: just the fields then).
             int k = session.SelectedObject;
             if (HasTemplate && change.Structure) { Template.Refresh(); return; }
+            if (HasLinked && !change.Structure && !change.Layers) { Linked.RefreshPlace(); return; }
             if (k < 0) return;
             if (change.Structure || change.Layers) Refresh();
             else if (change.Objects.Contains(k)) RefreshFields();
@@ -56,7 +59,18 @@ public sealed partial class InspectorViewModel : Tool
     public bool HasTemplate => Template.HasAny;
 
     /// <summary>One model has a picture and a path: that of an object, of a model, or of a template.</summary>
-    public bool ShowPicture => ShowModel || Template.IsOne;
+    public bool ShowPicture => ShowModel || Template.IsOne || HasLinked || ShowsOpen;
+
+    /// <summary>A linked prefab, selected as a whole or open for changes.</summary>
+    public LinkedViewModel Linked { get; }
+    public bool HasLinked => Linked.IsOne && !HasTemplate;
+
+    /// <summary>A prefab is open and none of its objects is picked.</summary>
+    private bool ShowsOpen => Linked.IsEditing && !HasModelPicked && !HasTemplate;
+    private bool HasModelPicked => HasGroup || HasObject;
+
+    /// <summary>The buttons for objects of their own; a linked prefab has others.</summary>
+    public bool ShowPlacement => CanEdit && !HasLinked;
 
     /// <summary>The model is in a library, whose template can be shown.</summary>
     public bool HasLibraries { get; private set; }
@@ -159,7 +173,7 @@ public sealed partial class InspectorViewModel : Tool
     public bool HasModel { get; private set; }
 
     /// <summary>The model section: for one object or a model picked in the hierarchy, not for several objects.</summary>
-    public bool ShowModel => HasModel && !HasGroup && !HasTemplate;
+    public bool ShowModel => HasModel && !HasGroup && !HasTemplate && !HasLinked && !ShowsOpen;
 
     /// <summary>The shown object can be changed (its layer is not locked).</summary>
     public bool CanEdit { get; private set; }
@@ -267,23 +281,24 @@ public sealed partial class InspectorViewModel : Tool
         foreach (var name in new[] { nameof(Heading), nameof(Hint), nameof(Path), nameof(ShortPath), nameof(HasObject), nameof(HasGroup), nameof(HasModel),
                      nameof(HasLayer), nameof(LayerIndex), nameof(CanEdit), nameof(CanReplace), nameof(IsReadOnly), nameof(ShowModel), nameof(TypeText), nameof(PlacedText),
                      nameof(TemplateText), nameof(SizeText), nameof(GroupNote), nameof(LockedText), nameof(IsLocked), nameof(HasNothing),
-                     nameof(HasTemplate), nameof(ShowPicture), nameof(HasLibraries), nameof(KeepText), nameof(CanKeep) })
+                     nameof(HasTemplate), nameof(ShowPicture), nameof(HasLibraries), nameof(KeepText), nameof(CanKeep), nameof(HasLinked), nameof(ShowPlacement) })
             OnPropertyChanged(name);
     }
 
-    public bool HasNothing => !HasModel && !HasGroup && !HasTemplate;
+    public bool HasNothing => !HasModel && !HasGroup && !HasTemplate && !ShowsOpen;
 
     private void Fill()
     {
         Template.Refresh();
+        Linked.Refresh();
         var world = session.Terrain?.World;
         var selection = session.Selection;
-        HasGroup = world is not null && selection.Count > 1 && !HasTemplate;
+        HasGroup = world is not null && selection.Count > 1 && !HasTemplate && !HasLinked;
         Group.Show(world, HasGroup ? selection : [], Group.Picked);
-        HasObject = world is not null && session.SelectedObject >= 0 && !HasGroup && !HasTemplate;
+        HasObject = world is not null && session.SelectedObject >= 0 && !HasGroup && !HasTemplate && !HasLinked;
         HasLibraries = false;
         HasModel = world is not null && session.SelectedModel >= 0;
-        HasLayer = HasGroup || HasObject;
+        HasLayer = HasGroup || HasObject || HasLinked;
         CanEdit = false;
         Path = ShortPath = TypeText = PlacedText = TemplateText = SizeText = GroupNote = LockedText = Hint = "";
 
@@ -302,6 +317,19 @@ public sealed partial class InspectorViewModel : Tool
             ShortPath = Short(Path);
             SizeText = Template.SizeText;
             ShowPictureOf(Template.IsOne ? Path : null);
+            return;
+        }
+        if (world is not null && (HasLinked || ShowsOpen))
+        {
+            Heading = Linked.Name;
+            Path = ShortPath = Linked.Summary;
+            SizeText = Linked.SizeText;
+            ShowPictureOf(Linked.File);
+            if (!HasLinked) return;
+            var used = selection.Select(k => world.Objects[k].Layer).Distinct().ToList();
+            if (used.Count == 1) layerIndex = used[0];
+            CanEdit = Linked.CanEdit;
+            if (!CanEdit) LockedText = Tr("This layer is locked.");
             return;
         }
         if (!HasModel || HasGroup)
@@ -371,7 +399,12 @@ public sealed partial class InspectorViewModel : Tool
     /// <summary>The picture of a model, asked for when it is not made yet.</summary>
     private void ShowPictureOf(string? path)
     {
-        if (string.Equals(picturePath, path, StringComparison.OrdinalIgnoreCase)) return;
+        if (string.Equals(picturePath, path, StringComparison.OrdinalIgnoreCase))
+        {
+            // A prefab that was changed: its old picture stays until the new one is there.
+            if (path is not null && !session.Thumbnails.TryGet(path, out _)) session.Thumbnails.RequestFirst(path, session.Terrain?.Drive);
+            return;
+        }
         picturePath = path;
         Bitmap? bitmap = null;
         if (path is not null) session.Thumbnails.TryGet(path, out bitmap);
@@ -384,7 +417,7 @@ public sealed partial class InspectorViewModel : Tool
     {
         var world = session.Terrain?.World;
         int k = session.SelectedObject;
-        if (world is null || k < 0 || k >= world.Objects.Count || HasGroup)
+        if (world is null || k < 0 || k >= world.Objects.Count || HasGroup || HasLinked)
         {
             posX = posY = posZ = heading = pitch = roll = scale = Coordinates = EastingText = NorthingText = HeightNote = "";
         }

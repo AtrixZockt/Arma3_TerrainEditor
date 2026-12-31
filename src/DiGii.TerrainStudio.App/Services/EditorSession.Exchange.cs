@@ -193,11 +193,15 @@ public sealed partial class EditorSession
         {
             WorldObject[] objects;
             string name;
+            PlacedPrefab[] linked = [];
             int layer = LayerForNewObjects();
             if (DraggedPrefab is { } prefab)
             {
                 name = Tr($"Place {prefab.Name}");
-                objects = prefab.Items.Select(i => new WorldObject(world.NewObjectId(), ModelFor(i.Model), Matrix4x4.Identity, layer)).ToArray();
+                if (prefab.Items.Any(i => i.Part <= 0)) prefab = prefab.With(prefab.Items);
+                int id = PlaceLinked && work is null ? world.NewPlacedId() : 0;
+                objects = prefab.Items.Select(i => new WorldObject(world.NewObjectId(), ModelFor(i.Model), Matrix4x4.Identity, layer) { Group = id, Part = id == 0 ? 0 : i.Part }).ToArray();
+                if (id != 0) linked = [new PlacedPrefab(id, prefab)];
             }
             else if (DraggedAsset is { } asset)
             {
@@ -207,7 +211,8 @@ public sealed partial class EditorSession
             }
             else return false;
             selectionBeforePlacing = selection.ToArray();
-            placing = new AddObjects(name, objects);
+            if (work is not null) Join(objects, _ => null); // it becomes part of the prefab that is open
+            placing = new AddObjects(name, objects, linked);
             ObjectsChanged?.Invoke(placing.Apply(world));
             var made = Enumerable.Range(placing.First, placing.Count).ToArray();
             placingMover = SurfaceFinder.Mover.Of(world, made);
@@ -264,7 +269,7 @@ public sealed partial class EditorSession
         placingMover = null;
         OnPropertyChanged(nameof(IsPlacing));
         var placed = Enumerable.Range(edit.First, edit.Count).ToArray();
-        History.Record(edit, new ObjectChange(placed, Structure: true));
+        History.Record(edit, new ObjectChange(placed, Structure: true, Prefabs: true));
         var world = t.World;
         Info(Tr($"{edit.Name}{(DraggedPrefab is not null ? $" ({Count(edit.Count)})" : "")} in layer {world.Layers[world.Objects[edit.First].Layer].Name}"));
         var missing = placed.Select(k => world.Models[world.Objects[k].ModelIndex]).Where(m => m.Problem is not null).Distinct().ToList();

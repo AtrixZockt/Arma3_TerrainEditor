@@ -7,6 +7,7 @@ using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Prefabs;
 using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.World;
@@ -89,7 +90,7 @@ public sealed record PackedSelection(string Name, byte[] Ids)
 /// <summary>
 /// A Terrain Studio project: one SQLite file (<c>.dtsproj</c>) with the settings, the imported heights in
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
-/// libraries (path, plus a copy for when the file is gone), the filled areas with what lay under them and every object as the WRP stores it.
+/// libraries (path, plus a copy for when the file is gone), the linked prefabs with the versions they follow, the filled areas with what lay under them and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
 /// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) 14 (no filled areas) and 15 (no plants on the ground) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
@@ -137,6 +138,9 @@ public static class ProjectFile
                 CREATE TABLE road_types(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
                 CREATE TABLE objects(object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL DEFAULT 0);
+                CREATE TABLE prefab_versions(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
+                CREATE TABLE placed_prefabs(id INTEGER PRIMARY KEY, version INTEGER NOT NULL, own TEXT NOT NULL, left_at TEXT);
+                CREATE TABLE prefab_objects(object_id INTEGER PRIMARY KEY, placed INTEGER NOT NULL, part INTEGER NOT NULL);
                 """);
             using var tx = db.BeginTransaction();
 
@@ -337,6 +341,8 @@ public static class ProjectFile
                     cmd.ExecuteNonQuery();
                 }
 
+            SavePlacedPrefabs(db, tx, world);
+
             using (var cmd = Command(db, tx, "INSERT INTO objects(object_id, model, transform, layer, zone) VALUES($i, $m, $t, $l, $z)", "$i", "$m", "$t", "$l", "$z"))
             {
                 var buffer = new byte[48];
@@ -355,6 +361,80 @@ public static class ProjectFile
             tx.Commit();
         }
         File.Move(temp, path, overwrite: true);
+    }
+
+    private sealed record StoredPrefab(string Name, string Id, string? Author, ulong? WorkshopId, string? Composition, IReadOnlyList<PrefabItem> Items);
+
+    /// <summary>The linked prefabs with the versions they follow, so the project is whole on a computer that does not have them.</summary>
+    private static void SavePlacedPrefabs(SqliteConnection db, SqliteTransaction tx, TerrainWorld world)
+    {
+        var objects = world.Objects.Where(o => !o.Deleted && o.Group != 0).ToList();
+        if (objects.Count == 0) return;
+        var there = objects.Select(o => o.Group).ToHashSet();
+        var versions = new List<Prefab>();
+        using (var cmd = Command(db, tx, "INSERT INTO placed_prefabs(id, version, own, left_at) VALUES($i, $v, $o, $l)", "$i", "$v", "$o", "$l"))
+            foreach (var p in world.PlacedPrefabs)
+            {
+                if (!there.Contains(p.Id)) continue; // gone, kept only for undo
+                int v = versions.FindIndex(o => ReferenceEquals(o, p.Of) || o.Id == p.Of.Id && o.Name == p.Of.Name && o.SameItems(p.Of));
+                if (v < 0) { v = versions.Count; versions.Add(p.Of); }
+                cmd.Parameters[0].Value = p.Id;
+                cmd.Parameters[1].Value = v;
+                cmd.Parameters[2].Value = JsonSerializer.Serialize(p.Own);
+                cmd.Parameters[3].Value = (object?)p.Left ?? DBNull.Value;
+                cmd.ExecuteNonQuery();
+            }
+        using (var cmd = Command(db, tx, "INSERT INTO prefab_versions(id, content) VALUES($i, $c)", "$i", "$c"))
+            for (int v = 0; v < versions.Count; v++)
+            {
+                var p = versions[v];
+                cmd.Parameters[0].Value = v;
+                cmd.Parameters[1].Value = JsonSerializer.Serialize(new StoredPrefab(p.Name, p.Id, p.Author, p.WorkshopId, p.Composition, p.Items));
+                cmd.ExecuteNonQuery();
+            }
+        using (var cmd = Command(db, tx, "INSERT OR IGNORE INTO prefab_objects(object_id, placed, part) VALUES($i, $p, $n)", "$i", "$p", "$n"))
+            foreach (var o in objects)
+            {
+                cmd.Parameters[0].Value = o.Id;
+                cmd.Parameters[1].Value = o.Group;
+                cmd.Parameters[2].Value = o.Part;
+                cmd.ExecuteNonQuery();
+            }
+    }
+
+    /// <summary>After the objects were read.</summary>
+    private static void LoadPlacedPrefabs(SqliteConnection db, TerrainWorld world)
+    {
+        if (Convert.ToInt32(Scalar(db, "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'prefab_objects'")) == 0) return;
+        var versions = new Dictionary<int, Prefab>();
+        using (var cmd = new SqliteCommand("SELECT id, content FROM prefab_versions", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                var p = JsonSerializer.Deserialize<StoredPrefab>(r.GetString(1))!;
+                versions[r.GetInt32(0)] = new Prefab { Name = p.Name, Id = p.Id, Author = p.Author, WorkshopId = p.WorkshopId, Composition = p.Composition, Items = [.. p.Items] };
+            }
+        var placed = new List<PlacedPrefab>();
+        using (var cmd = new SqliteCommand("SELECT id, version, own, left_at FROM placed_prefabs ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+                if (versions.TryGetValue(r.GetInt32(1), out var of))
+                    placed.Add(new PlacedPrefab(r.GetInt32(0), of) { Own = JsonSerializer.Deserialize<PrefabItem[]>(r.GetString(2)) ?? [], Left = r.IsDBNull(3) ? null : r.GetString(3) });
+        world.PlacedPrefabs = placed;
+        if (placed.Count == 0) return;
+        var known = placed.Select(p => p.Id).ToHashSet();
+        var parts = new Dictionary<int, (int Group, int Part)>();
+        using (var cmd = new SqliteCommand("SELECT object_id, placed, part FROM prefab_objects", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+                if (known.Contains(r.GetInt32(1))) parts[r.GetInt32(0)] = (r.GetInt32(1), r.GetInt32(2));
+        for (int k = 0; k < world.Objects.Count; k++)
+        {
+            var o = world.Objects[k];
+            if (!parts.TryGetValue(o.Id, out var of)) continue;
+            (o.Group, o.Part) = of;
+            world.Objects[k] = o;
+        }
     }
 
     /// <summary>A folder below that of the project as the way from there, so both can move together; any other as it is.</summary>
@@ -497,6 +577,7 @@ public static class ProjectFile
                 world.Objects.Add(new WorldObject(r.GetInt32(0), r.GetInt32(1), ReadTransform(buffer), (uint)layer < (uint)layers ? layer : 0) { Zone = r.GetInt32(4) });
             }
         }
+        LoadPlacedPrefabs(db, world);
         return (world, header);
     }
 

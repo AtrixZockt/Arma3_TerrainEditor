@@ -43,6 +43,7 @@
         </Border>
 
         <v:TemplateRows DataContext="{Binding Template}" IsVisible="{Binding HasAny}" />
+        <v:LinkedRows DataContext="{Binding Linked}" IsVisible="{Binding IsOne}" />
 
         <c:Section Title="{Tr 'Transform'}" IsVisible="{Binding HasObject}">
           <StackPanel>
@@ -78,7 +79,7 @@
           </StackPanel>
         </c:Section>
 
-        <c:Section Title="{Tr 'Placement'}" IsVisible="{Binding CanEdit}">
+        <c:Section Title="{Tr 'Placement'}" IsVisible="{Binding ShowPlacement}">
           <StackPanel>
             <c:PropertyRow Label="{Tr 'Terrain level'}">
               <StackPanel Orientation="Horizontal" Spacing="6">
@@ -132,6 +133,7 @@
             <c:PropertyRow Label="{Tr 'Northing'}"><SelectableTextBlock Text="{Binding NorthingText}" VerticalAlignment="Center" /></c:PropertyRow>
           </StackPanel>
         </c:Section>
+        <v:LinkedRows x:Name="OpenRows" DataContext="{Binding Linked}" IsVisible="{Binding IsEditing}" />
       </StackPanel>
     </ScrollViewer>
   </DockPanel>

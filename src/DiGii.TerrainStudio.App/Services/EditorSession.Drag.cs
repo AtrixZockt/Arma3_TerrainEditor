@@ -44,6 +44,10 @@ public sealed class TransformDrag
     /// <summary>Recorded or taken back; the mouse button may still be down.</summary>
     public bool Ended { get; internal set; }
 
+    /// <summary>What goes onto the grid: the zero point of the last object, or the middle of the linked prefab it belongs to.</summary>
+    internal Vector3 GridAt { get; init; }
+    internal bool Told { get; set; }
+
     /// <summary>What the drag did last, for the undo name.</summary>
     internal string Verb { get; set; } = Tr("Move");
 
@@ -108,7 +112,7 @@ public sealed partial class EditorSession
             sum += Placement.ZeroPoint(before[i], centers[i]);
         }
         var pivot = sum / objects.Length;
-        return activeDrag = new TransformDrag(objects, before, centers, heights, pivot, added, previous, SurfaceFinder.Mover.Of(world, objects)) { Origin = pivot };
+        return activeDrag = new TransformDrag(objects, before, centers, heights, pivot, added, previous, SurfaceFinder.Mover.Of(world, objects)) { Origin = pivot, GridAt = GridPoint(objects[^1]) };
     }
 
     /// <summary>
@@ -147,7 +151,7 @@ public sealed partial class EditorSession
         {
             var m = drag.Before[i];
             m.Translation += delta;
-            if (!vertical && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, on);
+            if (!vertical && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope && !IsLinked(drag.Objects[i]), on);
             SetLive(drag.Objects[i], m);
         }
         drag.Verb = Tr("Move");
@@ -171,7 +175,7 @@ public sealed partial class EditorSession
             // One object turns about its own zero point, several about their middle.
             var pivot = group ? drag.Pivot : Placement.ZeroPoint(drag.Before[i], drag.Centers[i]);
             var m = Placement.TurnAbout(drag.Before[i], pivot, degrees);
-            if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope, null);
+            if (group && StandOnGround) m = SetDown(drag, i, m, useSurfaces, TiltWithSlope && !IsLinked(drag.Objects[i]), null);
             SetLive(drag.Objects[i], m);
         }
         drag.Verb = Tr("Rotate");
@@ -183,10 +187,12 @@ public sealed partial class EditorSession
     public void DragScale(TransformDrag drag, float factor)
     {
         if (Terrain is null || drag.Ended) return;
+        if (!drag.Told && HasLinked) { drag.Told = true; NotLinked(drag.Objects); }
         bool group = drag.Objects.Length > 1;
         bool useSurfaces = group && StandOnGround && SnapToSurfaces && drag.Objects.Length <= MostOnSurfaces && FindSupports(drag);
         for (int i = 0; i < drag.Objects.Length; i++)
         {
+            if (IsLinked(drag.Objects[i])) continue; // keeps its size
             // Keeps every object between 5 % and 20 times its size, whatever it started at.
             double scale = ObjectRotation.Angles(drag.Before[i]).Scale;
             float f = (float)Math.Clamp(factor, 0.05 / Math.Max(scale, 1e-6), 20 / Math.Max(scale, 1e-6));

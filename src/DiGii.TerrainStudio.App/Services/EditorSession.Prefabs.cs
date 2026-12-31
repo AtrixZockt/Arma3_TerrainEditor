@@ -15,6 +15,8 @@ public sealed partial class EditorSession
             prefabs = new PrefabStore(Path.Combine(Path.GetDirectoryName(Settings.FilePath) ?? AppSettings.Folder, "prefabs"));
             prefabs.Reload();
             foreach (var p in prefabs.Problems) Warn("Prefab " + p);
+            prefabs.Replaced += Thumbnails.Forget;
+            prefabs.Changed += OnPrefabsStored;
             return prefabs;
         }
     }
@@ -35,7 +37,6 @@ public sealed partial class EditorSession
         try
         {
             var stored = Prefabs.Save(Prefab.From(t.World, objects, name));
-            Thumbnails.Forget(stored.File);
             Info(Tr($"Saved the prefab {name} with {Count(objects.Length)}. It is in the Assets panel under Prefabs."));
             PrefabSaved?.Invoke(stored);
             return true;
@@ -62,7 +63,7 @@ public sealed partial class EditorSession
 
     public async Task DeletePrefabAsync(StoredPrefab prefab)
     {
-        if (Dialogs is not { } d || !await d.ConfirmAsync(Tr("Delete prefab"), Tr($"Delete the prefab \u201c{prefab.Name}\u201d? Its file goes to the recycle bin; objects placed with it stay."), Tr("Delete"))) return;
+        if (Dialogs is not { } d || !await d.ConfirmAsync(Tr("Delete prefab"), Tr($"Delete the prefab \u201c{prefab.Name}\u201d? Its file goes to the recycle bin; what was placed with it stays."), Tr("Delete"))) return;
         try
         {
             Prefabs.Delete(prefab);

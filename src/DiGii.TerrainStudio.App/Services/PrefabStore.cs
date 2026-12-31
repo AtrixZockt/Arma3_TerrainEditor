@@ -47,11 +47,30 @@ public sealed class PrefabStore(string folder)
 
     public StoredPrefab? Find(string name) => All.FirstOrDefault(p => string.Equals(p.Name, name.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Keeps a prefab; one of the same name is replaced.</summary>
+    /// <summary>Another version of a prefab was written over this file; comes before <see cref="Changed"/>.</summary>
+    public event Action<string>? Replaced;
+
+    /// <summary>The prefab that something placed was made with, whatever it is called now.</summary>
+    public StoredPrefab? FindId(string id) => All.FirstOrDefault(p => p.Prefab.Id == id);
+
+    /// <summary>Keeps another version of a prefab that is here; null when it is not.</summary>
+    public StoredPrefab? Change(Prefab prefab)
+    {
+        if (FindId(prefab.Id) is not { } old) return null;
+        PrefabFile.Write(old.File, prefab.Named(old.Name));
+        Replaced?.Invoke(old.File);
+        Reload();
+        return FindId(prefab.Id);
+    }
+
+    /// <summary>Keeps a prefab; one of the same name is replaced and stays the same prefab for those placed with it.</summary>
     public StoredPrefab Save(Prefab prefab)
     {
-        var file = Find(prefab.Name)?.File ?? FreeFile(prefab.Name);
+        var old = Find(prefab.Name);
+        if (old is not null) prefab = prefab.Named(prefab.Name, old.Prefab.Id);
+        var file = old?.File ?? FreeFile(prefab.Name);
         PrefabFile.Write(file, prefab);
+        Replaced?.Invoke(file);
         Reload();
         return All.First(p => p.File == file);
     }
@@ -70,7 +89,7 @@ public sealed class PrefabStore(string folder)
             string name = old?.Name ?? p.Name;
             for (int i = 2; old is null && !names.Add(name); i++) name = $"{p.Name} {i}";
             var file = old?.File ?? FreeFile(name);
-            PrefabFile.Write(file, new Prefab { Name = name, Author = p.Author, WorkshopId = p.WorkshopId, Composition = p.Composition, Items = p.Items });
+            PrefabFile.Write(file, p.Named(name, old?.Prefab.Id));
             written.Add(file);
         }
         Reload();
@@ -81,7 +100,7 @@ public sealed class PrefabStore(string folder)
     public StoredPrefab Rename(StoredPrefab old, string name)
     {
         var file = FreeFile(name, old.File);
-        PrefabFile.Write(file, new Prefab { Name = name.Trim(), Author = old.Prefab.Author, WorkshopId = old.Prefab.WorkshopId, Composition = old.Prefab.Composition, Items = old.Prefab.Items });
+        PrefabFile.Write(file, old.Prefab.Named(name.Trim()));
         if (!string.Equals(file, old.File, StringComparison.OrdinalIgnoreCase)) File.Delete(old.File); // it lives on under the new name
         Reload();
         return All.First(p => string.Equals(p.File, file, StringComparison.OrdinalIgnoreCase));

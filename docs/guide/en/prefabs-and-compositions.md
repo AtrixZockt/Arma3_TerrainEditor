@@ -16,7 +16,23 @@ Choose **Prefabs** in the Assets panel and drag it into the scene.
 - At **Sea level** the group stays as it was built. Some look right only this way.
 - Hold Ctrl before you let go to see the other one.
 
-What is placed are ordinary objects. Changing the prefab later does not change them.
+## Linked prefabs
+
+What you place stays linked to its prefab. A click selects all of it, and you move, turn, copy and delete it as one. The others of the same prefab show a blue outline. The Hierarchy lists them under **Prefabs**.
+
+To change one, double-click it in the scene, or press **Edit prefab** in the Inspector. The rest of the terrain goes dark, and you pick, move, add and delete its objects as usual. The bar above the scene ends it:
+
+- **Apply to all** (Enter) changes the prefab, and everything placed with it on this terrain follows, except the ones you changed on their own.
+- **Only this one** keeps the change in the one you opened. From then on it stays as it is when the prefab changes. **Reset** in the Inspector makes it like the prefab again, and it follows again.
+- **Cancel** (Esc) leaves everything as it was.
+
+**Save as a new prefab…** in the Inspector makes a second prefab of what you changed.
+
+If you choose another tool or save while a prefab is open, the change stays in this one only.
+
+On your other terrains the program asks the next time you open them: **Update all** or **Leave them**. The ones you changed on their own stay as they are. To bring in the prefab's changes and keep your own, select one and press **Update** in the Inspector.
+
+**Release** in the Inspector makes ordinary objects of a placed prefab. To place ordinary objects from the start, turn off **Place linked** in the Assets panel. The objects you make a prefab from are not linked to it. Terrains made before version 0.10 have no linked prefabs.
 
 ## Compositions from the Eden editor
 

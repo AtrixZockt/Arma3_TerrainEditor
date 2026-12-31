@@ -92,6 +92,9 @@ public sealed class ViewSettings
     /// <summary>Move, rotate or scale handles drawn over everything; null for none.</summary>
     public GizmoState? Gizmo { get; set; }
 
+    /// <summary>How far everything that is not highlighted steps back into the dark, from 0 to 1.</summary>
+    public float Dim { get; set; }
+
     /// <summary>Brush or cursor ring on the ground; radius 0 hides it.</summary>
     public Vector3 CursorPosition { get; set; }
     public float CursorRadius { get; set; }
@@ -115,6 +118,7 @@ internal unsafe struct FrameConstants
     public fixed float SurfaceColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it has a picture
     public fixed float SatelliteColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it is known
     public Vector4 Painted; // x: the satellite picture takes on what was painted; y: as in the game, z and w: where the surfaces fade
+    public Vector4 Dim;     // x: how far what is not highlighted is darkened
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -232,7 +236,7 @@ public sealed class SceneRenderer : IDisposable
         ctx.OMSetRenderTargets(target.ColorView, target.DepthView);
         ctx.RSSetViewport(0, 0, target.Width, target.Height);
         ctx.RSSetState(rasterNoCull);
-        var sky = view.SkyColor;
+        var sky = view.SkyColor * (1 - 0.66f * view.Dim);
         ctx.ClearRenderTargetView(target.ColorView, new Color4(sky.X, sky.Y, sky.Z, 1f));
         ctx.ClearDepthStencilView(target.DepthView, DepthStencilClearFlags.Depth, 0f, 0); // reverse-Z: far is 0
 
@@ -295,6 +299,7 @@ public sealed class SceneRenderer : IDisposable
             FogColor = new Vector4(view.SkyColor, camera.IsMap ? 0 : view.FogDensity),
             Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
             Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
+            Dim = new Vector4(view.Dim, 0, 0, 0),
             Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, GroundOf(scene, view)),
         };
         for (int i = 0; i < GroundStop.Most && view.GroundStops.Count > 0; i++)

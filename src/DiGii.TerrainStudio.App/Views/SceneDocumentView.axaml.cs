@@ -21,6 +21,7 @@ public partial class SceneDocumentView : UserControl
         Names.Viewport = Viewport;
         Measuring.Viewport = Viewport;
         Airfields.Viewport = Viewport;
+        Linked.Viewport = Viewport;
         Ball.Viewport = Viewport;
     }
 

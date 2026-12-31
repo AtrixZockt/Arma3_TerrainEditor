@@ -94,14 +94,14 @@ public sealed partial class EditorSession
     /// <param name="along">The direction of the arrow that is dragged; null when they move freely.</param>
     private Vector3 OntoGrid(TransformDrag drag, Vector3 delta, Vector2? along)
     {
-        var from = Placement.ZeroPoint(drag.Before[^1], drag.Centers[^1]);
+        var from = drag.GridAt;
         var to = new Vector2(from.X + delta.X, from.Z + delta.Z);
         var on = along is { } way ? MoveGrid.NearestAlong(to, way) : MoveGrid.Nearest(to);
         return new(on.X - from.X, delta.Y, on.Y - from.Z);
     }
 
     /// <summary>The point of an object that is set on the grid: its zero point, where the handles are.</summary>
-    public Vector3 GridPoint(int index) => Placement.ZeroPoint(Terrain!.World.Objects[index].Transform, CenterOf(index));
+    public Vector3 GridPoint(int index) => IsLinked(index) && LinkedOf(Terrain!.World.Objects[index].Group) is { } p && FrameOf(p) is { } f ? new(f.At.X, Terrain.World.Heights.SurfaceHeight(f.At.X, f.At.Y), f.At.Y) : Placement.ZeroPoint(Terrain!.World.Objects[index].Transform, CenterOf(index));
 
     /// <summary>Moves each selected object to the crossing nearest to it, as high over what it stands on as it was.</summary>
     public void PutOnGrid()
@@ -115,11 +115,11 @@ public sealed partial class EditorSession
             for (int i = 0; i < after.Length; i++)
             {
                 var m = drag.Before[i];
-                var zero = Placement.ZeroPoint(m, drag.Centers[i]);
+                var zero = GridPoint(drag.Objects[i]);
                 var on = MoveGrid.Nearest(new(zero.X, zero.Z));
                 if (Vector2.Distance(on, new(zero.X, zero.Z)) < 0.002f) { after[i] = m; continue; } // it is there
                 m.Translation += new Vector3(on.X - zero.X, 0, on.Y - zero.Z);
-                after[i] = StandOnGround ? SetDown(drag, i, m, known, TiltWithSlope, null) : m;
+                after[i] = StandOnGround ? SetDown(drag, i, m, known, TiltWithSlope && !IsLinked(drag.Objects[i]), null) : m;
             }
         });
         CancelDrag(drag);

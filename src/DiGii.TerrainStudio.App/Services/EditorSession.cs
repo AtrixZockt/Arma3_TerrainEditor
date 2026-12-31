@@ -43,6 +43,7 @@ public sealed partial class EditorSession : ObservableObject
     public EditorSession(AppSettings? settings = null, ModelThumbnails? thumbnails = null)
     {
         Settings = settings ?? AppSettings.Load();
+        ObjectsChanged += ForgetGroups; // first: the others may ask
         ObjectsChanged += change => objectIndex?.Update(change.Objects);
         ObjectsChanged += NoteForChecks;
         LayersChanged += QueueLook;
@@ -280,6 +281,7 @@ public sealed partial class EditorSession : ObservableObject
         if (IsNames && (SelectedPlace is not null || SelectedSummit is not null)) { FocusPlace(); return; }
         if (IsMeasure && Measured is { } way) { FocusMeasure(way); return; }
         if (IsAirfields && SelectedAirfield is not null) { FocusAirfield(); return; }
+        if (selection.Count == 0 && work is { } open) { FocusLinked(open.Placed); return; }
         if (Terrain is null || SelectedObject < 0) return;
         if (selection.Count > 1)
         {
@@ -391,6 +393,7 @@ public sealed partial class EditorSession : ObservableObject
         try
         {
             if (Terrain != t) return false;
+            FinishPrefabEdit();
             FinishPending();
             // What is changed while the file is written is not in it, and must still count as unsaved.
             var world = t.World.Snapshot();

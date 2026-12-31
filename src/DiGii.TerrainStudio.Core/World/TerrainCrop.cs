@@ -492,6 +492,8 @@ public static class TerrainCrop
             copy.Transform.M43 -= shift.Z;
             made.Objects.Add(copy);
         }
+        var groups = made.Objects.Select(o => o.Group).ToHashSet();
+        made.PlacedPrefabs = [.. world.PlacedPrefabs.Where(p => groups.Contains(p.Id))];
         var ids = made.Objects.Select(o => o.Id).ToHashSet();
         made.SavedSelections = [.. world.SavedSelections.Select(s => s with { Ids = [.. s.Ids.Where(ids.Contains)] }).Where(s => s.Ids.Count > 0)];
         made.IgnoredFindings.UnionWith(world.IgnoredFindings.Where(f => ids.Contains(f.ObjectId)));

@@ -29,6 +29,9 @@ public struct WorldObject
     /// </summary>
     public int Zone;
 
+    /// <summary>The placed prefab the object belongs to (<see cref="Prefabs.PlacedPrefab"/>) and which part of it it is; 0 for none.</summary>
+    public int Group, Part;
+
     public WorldObject(int id, int modelIndex, Matrix4x4 transform, int layer = 0)
     {
         Id = id;

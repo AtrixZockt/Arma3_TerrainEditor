@@ -1,5 +1,6 @@
 using System.Numerics;
 using DiGii.TerrainStudio.Objects;
+using DiGii.TerrainStudio.Prefabs;
 using DiGii.TerrainStudio.World;
 
 namespace DiGii.TerrainStudio.Editing;
@@ -88,12 +89,15 @@ public sealed class RestoreObjects(int[] indices) : IEdit
 public sealed class AddObjects : IEdit
 {
     private readonly WorldObject[] objects;
+    private readonly PlacedPrefab[] placed;
     private int first = -1;
 
     /// <param name="objects">The new objects, with their ids already given (<see cref="TerrainWorld.NewObjectId"/>).</param>
-    public AddObjects(string name, WorldObject[] objects)
+    /// <param name="placed">The placed prefabs they belong to, which are new as well.</param>
+    public AddObjects(string name, WorldObject[] objects, params PlacedPrefab[] placed)
     {
         Name = name;
+        this.placed = placed;
         this.objects = objects;
     }
 
@@ -119,13 +123,15 @@ public sealed class AddObjects : IEdit
         {
             Mark(world, false);
         }
-        return new ObjectChange(Enumerable.Range(first, objects.Length).ToArray(), Structure: true);
+        if (placed.Length > 0) world.PlacedPrefabs = [.. world.PlacedPrefabs, .. placed];
+        return new ObjectChange(Enumerable.Range(first, objects.Length).ToArray(), Structure: true, Prefabs: placed.Length > 0);
     }
 
     public ObjectChange Revert(TerrainWorld world)
     {
         Mark(world, true);
-        return new ObjectChange(Enumerable.Range(first, objects.Length).ToArray(), Structure: true);
+        if (placed.Length > 0) world.PlacedPrefabs = [.. world.PlacedPrefabs.Where(p => !placed.Any(n => n.Id == p.Id))];
+        return new ObjectChange(Enumerable.Range(first, objects.Length).ToArray(), Structure: true, Prefabs: placed.Length > 0);
     }
 
     private void Mark(TerrainWorld world, bool deleted)
@@ -291,5 +297,6 @@ public sealed class CompositeEdit(string name, params IEdit[] edits) : IEdit
         Areas: changes.Any(c => c.Areas),
         Plants: changes.Any(c => c.Plants),
         GroundPictures: changes.Any(c => c.GroundPictures),
-        Airfields: changes.Any(c => c.Airfields));
+        Airfields: changes.Any(c => c.Airfields),
+        Prefabs: changes.Any(c => c.Prefabs));
 }

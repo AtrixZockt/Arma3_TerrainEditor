@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DiGii.TerrainStudio.App.Controls;
 using DiGii.TerrainStudio.App.Services;
+using DiGii.TerrainStudio.Prefabs;
 using DiGii.TerrainStudio.Editing;
 using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Objects;
@@ -77,7 +78,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area, Airfield }
+public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area, Airfield, Prefab, Placed }
 
 /// <summary>
 /// A row as the hierarchy shows it, or the heading of a section. The eye and the lock of a folder are those of all
@@ -143,6 +144,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
 
     /// <summary>The height layer the row stands for; null for the imported heights below them all.</summary>
     public HeightLayer? Heights { get; set; }
+
+    /// <summary>The placed prefab the row stands for; for the row of a prefab one of those placed with it.</summary>
+    public Prefabs.PlacedPrefab? Placed { get; set; }
 
     /// <summary>The filled area of this row.</summary>
     public Areas.FilledArea? Area { get; set; }
@@ -251,6 +255,7 @@ public sealed partial class HierarchyViewModel : Tool
             byZone = session.IsZone && session.SelectedZone is not null;
             if (!rebuildPosted) ShowSelectedRow();
         };
+        session.LinkedChanged += ScheduleRebuild;
         Rebuild();
     }
 
@@ -474,6 +479,8 @@ public sealed partial class HierarchyViewModel : Tool
     /// <summary>A key that stays with the layer when others come and go.</summary>
     private string LayerKey(ObjectLayer layer) => layerKeys.GetValue(layer, _ => $"layer {++lastLayerKey}");
     private int lastLayerKey;
+    private static string PrefabKey(Prefabs.PlacedPrefab p) => "prefab " + p.Of.Id;
+    private static string PlacedKey(Prefabs.PlacedPrefab p) => $"placed {p.Id}";
     private static string FolderKey(string folder) => "folder " + folder;
     private static string KindKey(string layer, ObjectCategory c) => $"{layer} {c}";
     private static string RoadTypeKey(int type) => Tr($"road type {type}");
@@ -546,6 +553,12 @@ public sealed partial class HierarchyViewModel : Tool
                 session.SelectZone(zone.Id);
                 return;
             }
+            if (value is { Kind: HierarchyKind.Placed, Placed: { } placed })
+            {
+                markedKey = value.Key;
+                session.SelectLinked(placed);
+                return;
+            }
             if (value.Node is not { } n) { markedKey = value.Key; return; }
             byZone = byHeights = byRoad = byLine = byPlace = byAirfield = false;
             open.UnionWith(revealed); // what is worked in stays open
@@ -578,7 +591,18 @@ public sealed partial class HierarchyViewModel : Tool
     /// <summary>An object picked in the scene is marked here too: its layer opens, what was opened for the one before closes.</summary>
     private void Reveal()
     {
-        if (session.Terrain is not { } t || session.Selection.Count != 1) return;
+        if (session.Terrain is not { } t) return;
+        if ((session.SelectedLinked ?? session.EditedPrefab) is { } linked)
+        {
+            if (markedKey == PlacedKey(linked) && selectedRow?.Key == markedKey) return;
+            RevealOnly("prefabs", PrefabKey(linked));
+            markedKey = PlacedKey(linked);
+            BuildRows();
+            if (selectedRow is { } marked) BringIntoView?.Invoke(marked);
+            return;
+        }
+        if (markedKey?.StartsWith("placed ") == true) { markedKey = null; ShowSelectedRow(); }
+        if (session.Selection.Count != 1) return;
         var o = t.World.Objects[session.SelectedObject];
         if (Nodes.FirstOrDefault(n => n.LayerIndex == o.Layer) is not { } layer) return;
         var model = layer.Children.FirstOrDefault(c => c.ModelIndex == o.ModelIndex);
@@ -817,6 +841,36 @@ public sealed partial class HierarchyViewModel : Tool
         if (!string.IsNullOrWhiteSpace(name) && name.Trim() != a.Name) session.RenameArea(a.Id, name);
     }
 
+    // ---- The menu of linked prefabs ----
+
+    public bool IsEditingPrefab => session.IsEditingPrefab;
+    public bool HasOlder(HierarchyRow row) => OlderOf(row).Count > 0;
+
+    /// <summary>The older ones "Update" is for; of all of a prefab without those changed on their own.</summary>
+    private List<PlacedPrefab> OlderOf(HierarchyRow? row) => row?.Placed is not { } p ? []
+        : [.. (row.Kind == HierarchyKind.Prefab ? session.SameLinked(p).Where(o => !session.IsOnItsOwn(o)) : [p]).Where(session.IsOlder)];
+
+    [RelayCommand] private void ShowPrefabs() => session.ShowPrefabs();
+    [RelayCommand] private void EditPlaced(HierarchyRow? row) { if (row?.Placed is { } p) session.EditPrefab(p); }
+    [RelayCommand] private void SelectPlaced(HierarchyRow? row) { if (row?.Placed is { } p) session.SelectLinked(p, all: row.Kind == HierarchyKind.Prefab); }
+    [RelayCommand]
+    private void FramePlaced(HierarchyRow? row)
+    {
+        if (row?.Placed is not { } p) return;
+        session.SelectLinked(p);
+        session.FocusSelected();
+    }
+    [RelayCommand]
+    private void UpdatePlaced(HierarchyRow? row) => session.UpdateLinked(OlderOf(row));
+    [RelayCommand] private void ReleasePlaced(HierarchyRow? row) { if (row?.Placed is { } p) session.ReleaseLinked(row.Kind == HierarchyKind.Prefab ? session.SameLinked(p) : [p]); }
+    [RelayCommand]
+    private void DeletePlaced(HierarchyRow? row)
+    {
+        if (row?.Placed is not { } p || session.IsEditingPrefab) return;
+        session.SelectLinked(p);
+        session.DeleteSelection();
+    }
+
     // ---- The menu of zones ----
 
     [RelayCommand]
@@ -1007,6 +1061,27 @@ public sealed partial class HierarchyViewModel : Tool
                 (r.Line, r.Name, r.CountText, r.Symbol) = (l.Line, l.Line.Name, N(l.Count), LineViewModel.SymbolOf(l.Line.Recipe));
                 return r;
             }).ToList());
+
+            var linked = session.LinkedList;
+            Fill(Section("prefabs", Tr("Prefabs"), MapSymbol.Prefab, Tr("Drag one from the Assets panel into the scene"), ShowPrefabsCommand), N(linked.Count), linked.Count == 0, () =>
+            {
+                var list = new List<HierarchyRow>();
+                foreach (var (name, all) in linked.GroupBy(p => p.Of.Id).Select(g => (Name: session.NameOf(g.Last()), All: g.ToList())).OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    if (searching && !Hit(name)) continue;
+                    var r = Row(PrefabKey(all[0]), HierarchyKind.Prefab, 0);
+                    (r.Placed, r.Name, r.CountText, r.Symbol, r.HasCaret, r.IsOpen) = (all[0], name, N(all.Count), MapSymbol.Prefab, true, Unfolded(r.Key));
+                    list.Add(r);
+                    if (!r.IsOpen) continue;
+                    foreach (var p in all)
+                    {
+                        var one = Row(PlacedKey(p), HierarchyKind.Placed, 1);
+                        (one.Placed, one.Name, one.CountText, one.Symbol) = (p, session.PlaceOf(p), session.IsOnItsOwn(p) ? Tr("changed") : session.IsOlder(p) ? Tr("older") : N(session.ObjectsOfLinked(p).Count), MapSymbol.Prefab);
+                        list.Add(one);
+                    }
+                }
+                return list;
+            });
 
             Fill(Section("zones", Tr("Zones"), MapSymbol.Zone, Tr("Draw a zone"), DrawZoneCommand), N(zones.Count), zones.Count == 0, () => zones.Where(z => !searching || Hit(z.Zone.Name)).Select(z =>
             {

@@ -16,13 +16,13 @@ public static class PrefabFile
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
-    private sealed record Content(string? Format, int Version, string? Name, string? Author, ulong? WorkshopId, string? Composition, List<PrefabItem>? Objects);
+    private sealed record Content(string? Format, int Version, string? Name, string? Id, string? Author, ulong? WorkshopId, string? Composition, List<PrefabItem>? Objects);
 
     public static void Write(string path, Prefab prefab)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         var temp = path + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(new Content(Format, Version, prefab.Name, prefab.Author, prefab.WorkshopId, prefab.Composition, prefab.Items), Json));
+        File.WriteAllText(temp, JsonSerializer.Serialize(new Content(Format, Version, prefab.Name, prefab.Id, prefab.Author, prefab.WorkshopId, prefab.Composition, Prefab.Numbered(prefab.Items)), Json));
         File.Move(temp, path, overwrite: true);
     }
 
@@ -38,7 +38,11 @@ public static class PrefabFile
         var items = c.Objects.Where(o => !string.IsNullOrWhiteSpace(o.Model) && new[] { o.X, o.Y, o.Height, o.Rise, o.Heading, o.Pitch, o.Roll }.All(float.IsFinite)
                 && float.IsFinite(o.Scale) && o.Scale is > 0 and <= 1000)
             .Select(o => o with { Model = ModelLibrary.Normalize(o.Model) }).ToList();
+        items = Prefab.Numbered(items);
         if (items.Count == 0) throw new InvalidDataException(Tr("the prefab holds no objects"));
-        return new Prefab { Name = string.IsNullOrWhiteSpace(c.Name) ? Path.GetFileNameWithoutExtension(path) : c.Name.Trim(), Author = string.IsNullOrWhiteSpace(c.Author) ? null : c.Author.Trim(), WorkshopId = c.WorkshopId is 0 ? null : c.WorkshopId, Composition = c.Composition, Items = items };
+        var name = string.IsNullOrWhiteSpace(c.Name) ? Path.GetFileNameWithoutExtension(path) : c.Name.Trim();
+        // Files of earlier versions have no id: one that is the same each time the file is read.
+        var id = string.IsNullOrWhiteSpace(c.Id) ? "f" + new Prefab { Name = name, Items = [new PrefabItem { Model = name }, .. items] }.Print : c.Id.Trim();
+        return new Prefab { Name = name, Id = id, Author = string.IsNullOrWhiteSpace(c.Author) ? null : c.Author.Trim(), WorkshopId = c.WorkshopId is 0 ? null : c.WorkshopId, Composition = c.Composition, Items = items };
     }
 }

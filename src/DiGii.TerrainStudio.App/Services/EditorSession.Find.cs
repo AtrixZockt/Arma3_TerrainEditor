@@ -29,7 +29,7 @@ public sealed partial class EditorSession
     [ObservableProperty] private ObjectCategory? takeOnly;
 
     /// <summary>Whether the mouse may select this object with the tool in use.</summary>
-    public bool Takes(int index) => Tool != EditTool.Select || TakeOnly is not { } kind || Terrain is { } t && t.World.Models[t.World.Objects[index].ModelIndex].Category == kind;
+    public bool Takes(int index) => work is not null ? Terrain!.World.Objects[index].Group == work.Id : Tool != EditTool.Select || TakeOnly is not { } kind || Terrain is { } t && t.World.Models[t.World.Objects[index].ModelIndex].Category == kind;
 
     /// <summary>What was last selected or found, for the status bar; a new message takes its place.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StatusText), nameof(StatusIsWarning), nameof(StatusIsError))] private string pickText = "";

@@ -34,7 +34,8 @@ public sealed partial class EditorSession
 {
     private readonly List<int> selection = new();
     private bool syncingSelection;
-    private List<(int Model, Matrix4x4 Transform, int Layer, float Height)> clipboard = new();
+    private List<(int Model, Matrix4x4 Transform, int Layer, float Height, int Group, int Part)> clipboard = new();
+    private Dictionary<int, Prefabs.PlacedPrefab> clipboardLinked = [];
     private Vector3 clipboardCentre;
 
     /// <summary>The selected objects, the last one picked last (it is <see cref="SelectedObject"/>).</summary>
@@ -123,6 +124,7 @@ public sealed partial class EditorSession
     partial void OnToolChanged(EditTool oldValue, EditTool newValue)
     {
         if (oldValue is not (EditTool.Sculpt or EditTool.Ground or EditTool.Roads)) objectsTool = oldValue;
+        if (!IsTransformTool) FinishPrefabEdit();
         LeaveFill();
         LeaveSculpt();
         LeaveGround();
@@ -197,6 +199,7 @@ public sealed partial class EditorSession
         ForgetSurfaces();
         ForgetGrid();
         ForgetLibraries();
+        ForgetLinked();
         ForgetAreas();
         ForgetSculpt();
         ForgetPlants();
@@ -211,12 +214,13 @@ public sealed partial class EditorSession
 
     private void OnHistoryChanged(ObjectChange change)
     {
+        ForgetGroups(change);
         // Objects that are gone now (deleted, or an addition undone) leave the selection.
         if (change.Structure && Terrain is { } t)
         {
             int before = selection.Count;
             selection.RemoveAll(k => k >= t.World.Objects.Count || t.World.Objects[k].Deleted);
-            if (selection.Count != before) PublishSelection();
+            if (CompleteSelection() || selection.Count != before) PublishSelection();
         }
         if (change.Structure && SelectedObject >= 0 && Terrain is { } now) SelectedModel = now.World.Objects[SelectedObject].ModelIndex;
         ObjectsChanged?.Invoke(change);
@@ -233,6 +237,7 @@ public sealed partial class EditorSession
         PictureChangedBy(change);
         RoadsChangedBy(change);
         AirfieldsChangedBy(change);
+        LinkedChangedBy(change);
         QueueLook();
         if (change.Structure || change.Layers) LayersChanged?.Invoke();
         if (change.Layers) OnPropertyChanged(nameof(ActiveLayer)); // its index may be another one now
@@ -261,6 +266,7 @@ public sealed partial class EditorSession
         if (Terrain is not { } t) return;
         var world = t.World;
         var list = objects.Where(k => (uint)k < (uint)world.Objects.Count && !world.Objects[k].Deleted && IsLayerVisible(world, world.Objects[k].Layer)).ToList();
+        list = Whole(list);
         if (mode == SelectMode.Replace) selection.Clear();
         var present = new HashSet<int>(selection);
         var leaves = new HashSet<int>();
@@ -322,7 +328,7 @@ public sealed partial class EditorSession
     {
         if (syncingSelection) return;
         selection.Clear();
-        if (value >= 0) selection.Add(value);
+        if (value >= 0) selection.AddRange(Whole([value]));
         OnPropertyChanged(nameof(Selection));
         if (value >= 0) SelectTemplates(null, []);
         PickText = "";
@@ -334,11 +340,12 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || (uint)index >= (uint)t.World.Objects.Count) return false;
         var o = t.World.Objects[index];
+        if (work is not null && o.Group != work.Id) return false; // only the prefab that is open
         return !o.Deleted && !((uint)o.Layer < (uint)t.World.Layers.Count && t.World.Layers[o.Layer].Locked);
     }
 
     /// <summary>The selected objects that may be changed (locked layers left out).</summary>
-    public int[] EditableSelection() => selection.Where(CanEdit).ToArray();
+    public int[] EditableSelection() => OnlyWhole(selection.Where(CanEdit).ToArray());
 
     /// <summary>Where the model's own zero point lies from its origin (zero if not known).</summary>
     public Vector3 CenterOf(int index)
@@ -386,7 +393,7 @@ public sealed partial class EditorSession
         if (History is null || Terrain is not { } t || objects.Length == 0) return;
         FinishPending(); // a zone's changes first: filling it replaces its objects
         var before = objects.Select(k => t.World.Objects[k].Transform).ToArray();
-        History.Do(KeepingFree(new TransformObjects(name, objects, before, after), objects));
+        History.Do(KeepingOwn(KeepingFree(new TransformObjects(name, objects, before, after), objects), objects, after));
     }
 
     /// <summary>Stands the selected objects upright again (pitch and roll 0).</summary>
@@ -402,7 +409,7 @@ public sealed partial class EditorSession
     private void EditEach(string name, Func<Matrix4x4, Vector3, TerrainWorld, Matrix4x4> edit)
     {
         if (Terrain is not { } t) return;
-        var objects = EditableSelection();
+        var objects = NotLinked(EditableSelection());
         if (objects.Length == 0) return;
         SetTransforms(string.Format(name, objects.Length == 1 ? Tr("object") : Tr($"{objects.Length:N0} objects")), objects,
             objects.Select(k => edit(t.World.Objects[k].Transform, CenterOf(k), t.World)).ToArray());
@@ -435,9 +442,10 @@ public sealed partial class EditorSession
         var copies = objects.Select(k =>
         {
             var o = t.World.Objects[k];
-            return new WorldObject(t.World.NewObjectId(), o.ModelIndex, o.Transform, o.Layer);
+            return new WorldObject(t.World.NewObjectId(), o.ModelIndex, o.Transform, o.Layer) { Group = o.Group, Part = o.Part };
         }).ToArray();
-        var edit = new AddObjects(copies.Length == 1 ? Tr("Duplicate object") : Tr($"Duplicate {copies.Length:N0} objects"), copies);
+        var linked = Join(copies, LinkedOf);
+        var edit = new AddObjects(copies.Length == 1 ? Tr("Duplicate object") : Tr($"Duplicate {copies.Length:N0} objects"), copies, linked);
         if (record)
         {
             History!.Do(edit);
@@ -477,10 +485,11 @@ public sealed partial class EditorSession
             {
                 var o = world.Objects[k];
                 var zero = Placement.ZeroPoint(o.Transform, CenterOf(k));
-                return (o.ModelIndex, o.Transform, o.Layer, zero.Y - under(zero));
+                return (o.ModelIndex, o.Transform, o.Layer, zero.Y - under(zero), o.Group, o.Part);
             }).ToList();
             clipboardCentre = centre with { Y = under(centre) };
         });
+        clipboardLinked = SelectedGroups.Select(LinkedOf).OfType<Prefabs.PlacedPrefab>().ToDictionary(p => p.Id);
         Info(clipboard.Count == 1 ? Tr("Copied 1 object") : Tr($"Copied {clipboard.Count:N0} objects"));
     }
 
@@ -521,11 +530,13 @@ public sealed partial class EditorSession
                     tr = Placement.WithZeroPoint(tr, center, zero with { Y = under + c.Height });
                 }
                 int layer = (uint)c.Layer < (uint)world.Layers.Count && !world.Layers[c.Layer].Locked ? c.Layer : FirstOpenLayer(world);
-                return new WorldObject(0, c.Model, tr, layer);
+                return new WorldObject(0, c.Model, tr, layer) { Group = c.Group, Part = c.Part };
             }).ToArray();
         });
         for (int i = 0; i < copies.Length; i++) copies[i].Id = world.NewObjectId();
-        var edit = new AddObjects(copies.Length == 1 ? Tr("Paste object") : Tr($"Paste {copies.Length:N0} objects"), copies);
+        FinishPending();
+        var linked = Join(copies, g => clipboardLinked.GetValueOrDefault(g));
+        var edit = new AddObjects(copies.Length == 1 ? Tr("Paste object") : Tr($"Paste {copies.Length:N0} objects"), copies, linked);
         History.Do(edit);
         Select(Enumerable.Range(edit.First, edit.Count));
     }

@@ -222,6 +222,9 @@ public sealed partial class EditorSession
         float UnderOf(Vector3 p, SurfaceFinder.Mover except) => useSurfaces ? Finder.Beneath(p.X, p.Z, p.Y + Sunk, except) : world.Heights.SurfaceHeight(p.X, p.Z);
     }
 
+    /// <summary>How high an object stands once it is put down: a part of a linked prefab as high as in the prefab.</summary>
+    private float OverGround(int k) => IsLinked(k) && LinkedOf(Terrain!.World.Objects[k].Group) is { } p && p.Parts.TryGetValue(Terrain.World.Objects[k].Part, out var item) ? item.Height : 0;
+
     /// <summary>
     /// Puts the selected objects down where they are: on the ground, or with surface snapping on the floor, roof or pier under them.
     /// </summary>
@@ -230,7 +233,9 @@ public sealed partial class EditorSession
         var objects = EditableSelection();
         if (Terrain is not { } t || !SnapToSurfaces || t.Drive is null || objects.Length is 0 or > MostOnSurfaces)
         {
-            EditEach(Tr("Put {0} on the ground"), (m, c, w) => Placement.SetHeightAboveGround(m, c, 0, w.Heights));
+            if (Terrain is not { } plain || objects.Length == 0) return;
+            SetTransforms(string.Format(Tr("Put {0} on the ground"), objects.Length == 1 ? Tr("object") : Tr($"{objects.Length:N0} objects")), objects,
+                [.. objects.Select(k => Placement.SetHeightAboveGround(plain.World.Objects[k].Transform, CenterOf(k), OverGround(k), plain.World.Heights))]);
             return;
         }
         var mover = SurfaceFinder.Mover.Of(t.World, objects);
@@ -241,7 +246,7 @@ public sealed partial class EditorSession
             {
                 var m = t.World.Objects[objects[i]].Transform;
                 var zero = Placement.ZeroPoint(m, CenterOf(objects[i]));
-                after[i] = Placement.WithZeroPoint(m, CenterOf(objects[i]), zero with { Y = Finder.Beneath(zero.X, zero.Z, zero.Y + SurfaceFinder.StepUp, mover) });
+                after[i] = Placement.WithZeroPoint(m, CenterOf(objects[i]), zero with { Y = Finder.Beneath(zero.X, zero.Z, zero.Y + SurfaceFinder.StepUp, mover) + OverGround(objects[i]) });
             }
         });
         SetTransforms(Tr($"Put {(objects.Length == 1 ? Tr("object") : Tr($"{objects.Length:N0} objects"))} down"), objects, after);

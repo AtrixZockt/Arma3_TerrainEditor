@@ -96,6 +96,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
             session.LibraryShown += OnLibraryShown;
             session.TemplatesSelected += OnTemplatesSelected;
             session.PrefabSaved += OnPrefabSaved;
+            session.PrefabsWanted += ShowPrefabs;
             session.ModelsArrived += Fill;
             session.Prefabs.Changed += OnPrefabs;
         }
@@ -114,6 +115,7 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         session.LibraryShown -= OnLibraryShown;
         session.TemplatesSelected -= OnTemplatesSelected;
         session.PrefabSaved -= OnPrefabSaved;
+        session.PrefabsWanted -= ShowPrefabs;
         session.ModelsArrived -= Fill;
         session.Prefabs.Changed -= OnPrefabs;
     }
@@ -157,6 +159,12 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
         if (IsSource(source)) Fill();
     }
 
+    private void ShowPrefabs()
+    {
+        int k = Sources.ToList().FindIndex(s => s.IsPrefabs);
+        if (k >= 0) SourceIndex = k;
+    }
+
     private void OnPrefabSaved(StoredPrefab prefab)
     {
         Search = "";
@@ -168,6 +176,8 @@ public sealed partial class AssetsViewModel : Tool, IDisposable
 
     [RelayCommand] private Task RenamePrefab(AssetItem? item) => item?.Prefab is { } p ? session.RenamePrefabAsync(p) : Task.CompletedTask;
     [RelayCommand] private Task ImportCompositions() => session.AskCompositionsAsync();
+
+    public EditorSession Session => session;
 
     /// <summary>The prefabs are shown: compositions can be added to them.</summary>
     public bool IsPrefabs => Source is { IsPrefabs: true };

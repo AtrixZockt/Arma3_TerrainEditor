@@ -80,6 +80,7 @@ public partial class HierarchyView : UserControl
         if (row.Kind == HierarchyKind.Model) Model?.SelectRowCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Line) Model?.FrameLineCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.Placed) Model?.FramePlacedCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Area) Model?.FrameAreaCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit) Model?.ShowPlaceCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Airfield) Model?.ShowAirfieldCommand.Execute(row);
@@ -137,6 +138,9 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.Delete when row.Heights is not null:
                 m.DeleteHeightsCommand.Execute(row);
+                break;
+            case Key.Delete when row.Kind == HierarchyKind.Placed:
+                m.DeletePlacedCommand.Execute(row);
                 break;
             case Key.Delete when row.Zone is not null:
                 m.DeleteZoneCommand.Execute(row);
@@ -275,6 +279,26 @@ public partial class HierarchyView : UserControl
             Add(Tr("Add surface…"), m.AddSurfaceCommand, null);
             menu.ShowAt(Body, true);
             e.Handled = true;
+            return;
+        }
+        if (row.Kind is HierarchyKind.Prefab or HierarchyKind.Placed || row.Key == "prefabs")
+        {
+            if (row.Placed is { } placed && !m.IsEditingPrefab)
+            {
+                bool one = row.Kind == HierarchyKind.Placed;
+                if (one)
+                {
+                    Add(Tr("Show it in the scene"), m.FramePlacedCommand, row);
+                    Add(Tr("Edit prefab"), m.EditPlacedCommand, row);
+                }
+                else Add(Tr($"Select all {row.CountText}"), m.SelectPlacedCommand, row);
+                if (m.HasOlder(row)) Add(one ? Tr("Update") : Tr("Update all"), m.UpdatePlacedCommand, row);
+                Add(one ? Tr("Release||of its prefab") : Tr("Release all"), m.ReleasePlacedCommand, row);
+                if (one) Add(Tr("Delete"), m.DeletePlacedCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+            }
+            Add(Tr("Show the prefabs"), m.ShowPrefabsCommand, null);
+            Show();
             return;
         }
         if (row.Zone is { } zone)

@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:v="using:DiGii.TerrainStudio.App.Views"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.LinkedRows"
+             x:DataType="vm:LinkedViewModel">
+  <Panel>
+    <!-- One that is selected. -->
+    <StackPanel IsVisible="{Binding IsOne}">
+      <c:Section Title="{Tr 'Transform'}">
+        <StackPanel>
+          <c:PropertyRow Label="{Tr 'Position'}">
+            <UniformGrid Columns="3" ColumnSpacing="4">
+              <c:NumberField x:Name="X" Prefix="X" PrefixBrush="{DynamicResource StudioAxisXBrush}" Text="{Binding PosX, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="{Tr 'Metres east of the left edge'}" />
+              <c:NumberField Prefix="Y" PrefixBrush="{DynamicResource StudioAxisYBrush}" Text="{Binding PosY, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="{Tr 'Metres north of the bottom edge'}" />
+              <c:NumberField Prefix="Z" PrefixBrush="{DynamicResource StudioAxisZBrush}" Text="{Binding PosZ, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="{Tr 'How much higher all of it stands than on the ground'}" />
+            </UniformGrid>
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Rotation'}">
+            <c:NumberField Prefix="H" Text="{Binding HeadingValue, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" ToolTip.Tip="{Tr 'Heading, clockwise from north'}" />
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="{Tr 'Placement'}" IsVisible="{Binding CanEdit}">
+        <StackPanel>
+          <c:PropertyRow Label="{Tr 'Terrain level'}">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <CheckBox IsChecked="{Binding Session.StandOnGround, Mode=TwoWay}" ToolTip.Tip="{Tr 'Vertical mode: keep the height above the terrain while moving. Off: above sea level.'}" />
+              <TextBlock Classes="muted" Text="{Tr 'each keeps its height above it'}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Now'}">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button Classes="fill" Content="{Tr 'To ground'}" Click="OnToGround" ToolTip.Tip="{Tr 'Each object as high above the ground as in the prefab'}" />
+              <Button Classes="fill" Content="{Tr 'Onto the grid'}" Click="OnOntoGrid" ToolTip.Tip="{Tr 'Its middle to where two lines of the grid cross next to it'}" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="{Tr 'Prefab'}" Note="{Tr 'linked'}">
+        <StackPanel>
+          <c:PropertyRow Label="{Tr 'State'}" IsVisible="{Binding IsOlder}">
+            <DockPanel>
+              <Button x:Name="UpdateThis" DockPanel.Dock="Right" Content="{Tr 'Update'}" Command="{Binding UpdateCommand}" IsEnabled="{Binding CanEdit}" MinHeight="20" ToolTip.Tip="{Binding UpdateTip}" />
+              <TextBlock Text="{Tr 'older than the prefab'}" Foreground="#E5B94E" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Only here'}" IsVisible="{Binding HasOwn}">
+            <DockPanel>
+              <Button x:Name="ResetButton" DockPanel.Dock="Right" Content="{Tr 'Reset'}" Command="{Binding ResetCommand}" IsEnabled="{Binding CanEdit}" MinHeight="20" ToolTip.Tip="{Tr 'Takes back what was changed in this one only: it is as the prefab again and follows it'}" />
+              <TextBlock Text="{Binding OwnText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Placed'}">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Content="{Binding SelectText}" Command="{Binding SelectAllCommand}" IsVisible="{Binding HasMore}" MinHeight="20" />
+              <TextBlock Text="{Binding PlacedText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'Change it'}">
+            <Button x:Name="EditButton" Classes="fill" Content="{Tr 'Edit prefab'}" Command="{Binding EditCommand}" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{Tr 'Opens it, so its objects can be picked one by one (double-click). At the end you decide whether the change is for all or only for this one.'}" />
+          </c:PropertyRow>
+          <c:PropertyRow Label="{Tr 'This one||prefab'}">
+            <UniformGrid Columns="2" ColumnSpacing="4">
+              <Button x:Name="ReleaseButton" Classes="fill" Content="{Tr 'Release||of its prefab'}" Command="{Binding ReleaseCommand}" ToolTip.Tip="{Tr 'Makes ordinary objects of it, which no longer follow the prefab'}" />
+              <Button x:Name="OtherButton" Classes="fill" Content="{Tr 'Other prefab…'}" Click="OnOther" IsEnabled="{Binding CanEdit}" ToolTip.Tip="{Tr 'Another prefab in its place, turned as it is'}" />
+            </UniformGrid>
+          </c:PropertyRow>
+        </StackPanel>
+      </c:Section>
+
+      <c:Section Title="{Tr 'What is in it'}" Note="{Binding CountText}" IsExpanded="False">
+        <v:ModelListView DataContext="{Binding Models}" />
+      </c:Section>
+    </StackPanel>
+
+    <!-- One that is open. -->
+    <c:Section Title="{Tr 'Prefab'}" IsVisible="{Binding IsEditing}">
+      <StackPanel>
+        <c:PropertyRow Label="{Tr 'Objects'}"><TextBlock x:Name="ChangedText" Text="{Binding Session.EditedObjects}" VerticalAlignment="Center" TextWrapping="Wrap" /></c:PropertyRow>
+        <c:PropertyRow Label="{Tr 'Placed'}"><TextBlock Text="{Binding PlacedText}" VerticalAlignment="Center" /></c:PropertyRow>
+        <c:PropertyRow Label="{Tr 'Kept in'}"><TextBlock Text="{Binding KeptText}" VerticalAlignment="Center" /></c:PropertyRow>
+        <c:PropertyRow Label="{Tr 'As another'}">
+          <Button x:Name="NewButton" Classes="fill" Content="{Tr 'Save as a new prefab…'}" Command="{Binding SaveAsNewCommand}" ToolTip.Tip="{Tr 'This one becomes the first of a new prefab; the old one and those placed with it stay as they were'}" />
+        </c:PropertyRow>
+      </StackPanel>
+    </c:Section>
+  </Panel>
+</UserControl>

@@ -18,7 +18,8 @@ namespace DiGii.TerrainStudio.Editing;
 /// <param name="Plants">What grows on the ground changed.</param>
 /// <param name="GroundPictures">A picture of a surface looks different under the same name.</param>
 /// <param name="Airfields">The airfields changed, or which there are.</param>
-public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false, IReadOnlyCollection<int>? Picture = null, bool Areas = false, bool Plants = false, bool GroundPictures = false, bool Airfields = false)
+/// <param name="Prefabs">The placed prefabs changed, or which there are.</param>
+public sealed record ObjectChange(IReadOnlyList<int> Objects, bool Structure = false, bool Layers = false, bool Zones = false, bool Libraries = false, Terrain.GridArea? Ground = null, Terrain.PixelArea? Surface = null, bool Satellite = false, bool Roads = false, bool Lines = false, bool Places = false, IReadOnlyCollection<int>? Picture = null, bool Areas = false, bool Plants = false, bool GroundPictures = false, bool Airfields = false, bool Prefabs = false)
 {
     public static readonly ObjectChange None = new(Array.Empty<int>());
 }
@@ -64,8 +65,57 @@ public sealed class EditHistory
     /// <summary>An edit was made, undone or redone. The change says what to refresh.</summary>
     public event Action<ObjectChange>? Changed;
 
-    public bool CanUndo => undo.Count > 0;
-    public bool CanRedo => redo.Count > 0;
+    public bool CanUndo => undo.Count > floor;
+    public bool CanRedo => redo.Count > redoFloor;
+
+    private int floor, redoFloor;
+
+    /// <summary>
+    /// Between <see cref="Begin"/> and <see cref="Fold"/> or <see cref="RollBack"/> the steps belong together: undo goes back to the
+    /// beginning and no further.
+    /// </summary>
+    public bool IsGathering { get; private set; }
+
+    /// <summary>Steps made since <see cref="Begin"/> and not undone.</summary>
+    public int Gathered => IsGathering ? undo.Count - floor : 0;
+
+    public void Begin()
+    {
+        Starting?.Invoke();
+        (IsGathering, floor, redoFloor) = (true, undo.Count, redo.Count);
+    }
+
+    /// <summary>Makes one step of all since <see cref="Begin"/>, together with <paramref name="more"/>, which is done now.</summary>
+    public void Fold(string name, params IEdit[] more)
+    {
+        Starting?.Invoke();
+        int from = floor, ahead = redoFloor;
+        End();
+        redo.RemoveRange(ahead, redo.Count - ahead);
+        var changes = more.Select(e => e.Apply(world)).ToList();
+        IEdit[] steps = [.. undo.Skip(from), .. more];
+        undo.RemoveRange(from, undo.Count - from);
+        if (steps.Length == 0) return;
+        if (savedAt > from) savedAt = -1;
+        Push(new CompositeEdit(name, steps));
+        Changed?.Invoke(CompositeEdit.Merge(changes));
+    }
+
+    /// <summary>Takes back all since <see cref="Begin"/>; it cannot be redone.</summary>
+    public void RollBack()
+    {
+        Starting?.Invoke();
+        int from = floor, ahead = redoFloor;
+        End();
+        var changes = new List<ObjectChange>();
+        for (int i = undo.Count - 1; i >= from; i--) changes.Add(undo[i].Revert(world));
+        undo.RemoveRange(from, undo.Count - from);
+        redo.RemoveRange(ahead, redo.Count - ahead);
+        if (savedAt > from + ahead) savedAt = -1;
+        Changed?.Invoke(CompositeEdit.Merge(changes));
+    }
+
+    private void End() => (IsGathering, floor, redoFloor) = (false, 0, 0);
 
     /// <summary>The step that Undo would take back.</summary>
     public IEdit? Last => undo.Count > 0 ? undo[^1] : null;
@@ -73,8 +123,8 @@ public sealed class EditHistory
     /// <summary>All steps that can be undone or redone.</summary>
     public IEnumerable<IEdit> Edits => undo.Concat(redo);
 
-    public string? UndoName => undo.Count > 0 ? undo[^1].Name : null;
-    public string? RedoName => redo.Count > 0 ? redo[^1].Name : null;
+    public string? UndoName => CanUndo ? undo[^1].Name : null;
+    public string? RedoName => CanRedo ? redo[^1].Name : null;
 
     /// <summary>The terrain differs from what was last saved (or opened).</summary>
     public bool IsDirty => savedAt != undo.Count;
@@ -97,7 +147,7 @@ public sealed class EditHistory
     public bool Undo()
     {
         Starting?.Invoke();
-        if (undo.Count == 0) return false;
+        if (!CanUndo) return false;
         var edit = undo[^1];
         undo.RemoveAt(undo.Count - 1);
         redo.Add(edit);
@@ -110,7 +160,7 @@ public sealed class EditHistory
     public bool Redo()
     {
         Starting?.Invoke();
-        if (redo.Count == 0) return false;
+        if (!CanRedo) return false;
         var edit = redo[^1];
         redo.RemoveAt(redo.Count - 1);
         undo.Add(edit);
@@ -129,10 +179,12 @@ public sealed class EditHistory
         // A new step after undoing makes the undone steps unreachable, and with them perhaps the saved state.
         if (redo.Count > 0 && savedAt > undo.Count) savedAt = -1;
         redo.Clear();
+        redoFloor = 0;
         undo.Add(edit);
         if (undo.Count > Limit)
         {
             undo.RemoveAt(0);
+            floor = Math.Max(0, floor - 1);
             savedAt = savedAt > 0 ? savedAt - 1 : -1;
         }
     }

@@ -129,6 +129,9 @@ public sealed class AppSettings
     /// <summary>Moved and placed objects stand on floors, roofs and piers, not only on the ground.</summary>
     public bool SnapToSurfaces { get; set; } = true;
 
+    /// <summary>Prefabs dragged into the scene stay linked to their prefab.</summary>
+    public bool PlaceLinked { get; set; } = true;
+
     /// <summary>Walls, fences and piers join end to end.</summary>
     public bool SnapEnds { get; set; } = true;
 

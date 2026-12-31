@@ -45,6 +45,14 @@ public sealed partial class MainWindowViewModel : ObservableObject
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.AreasChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
         session.AreaOutlineChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
+        session.LinkedChanged += () => OnPropertyChanged(nameof(Hints));
+        bool linkedHints = false;
+        session.SelectionChanged += () =>
+        {
+            bool now = session.SelectedLinked is not null;
+            if (now != linkedHints) OnPropertyChanged(nameof(Hints));
+            linkedHints = now;
+        };
         session.PanelWanted += id => Factory.ShowPanel(id);
         session.PrefabSaved += _ => Factory.ShowPanel("Assets");
         Factory.PanelsNeeded += () => session.FullScreen = false;
@@ -583,7 +591,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>What the mouse and the keys do with the tool in use, or with what is being dragged into the scene.</summary>
     public IReadOnlyList<Hint> Hints => Session.FullScreen ? [.. ToolHints, new(Session.Keys.Text(StudioKey.FullScreen), Tr("leave full screen"))] : ToolHints;
 
-    private Hint[] ToolHints => Session.IsPlacing ? PlaceHints : ForView(Session.Tool switch
+    private Hint[] LinkedHints => [new(Tr("Click"), Tr("the whole group")), .. OnMap ? (Hint[])[] : [new(Tr("Double-click"), Tr("edit the prefab"))], new(Tr("Alt+drag"), Tr("copy, linked too")), new(Tr("Del"), Tr("delete")), Frame, Fly, Look];
+    private Hint[] PrefabHints => [new(Tr("Drag a model in"), Tr("add it")), new(Tr("Click"), Tr("pick an object")), new(Tr("Del"), Tr("take it out")), UndoHint, new("Enter", Tr("apply to all")), new("Esc", Tr("cancel")), Frame];
+
+    private Hint[] ToolHints => Session.IsPlacing ? PlaceHints : Session.IsEditingPrefab ? PrefabHints : Session is { IsTransformTool: true, SelectedLinked: not null } ? ForView(LinkedHints) : ForView(Session.Tool switch
     {
         EditTool.Move => MoveHints,
         EditTool.Rotate => RotateHints,
