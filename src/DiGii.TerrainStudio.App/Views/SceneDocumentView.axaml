@@ -5,6 +5,10 @@
              xmlns:v="using:DiGii.TerrainStudio.App.Views"
              x:Class="DiGii.TerrainStudio.App.Views.SceneDocumentView"
              x:DataType="vm:SceneDocumentViewModel">
+  <UserControl.Styles>
+    <!-- The light is not the usual one. -->
+    <Style Selector="ToggleButton.sunny"><Setter Property="Foreground" Value="#F0C060" /></Style>
+  </UserControl.Styles>
   <DockPanel>
     <!-- Options of the tool in use on the left, what the view shows on the right. -->
     <Border DockPanel.Dock="Top" Classes="strip">
@@ -42,6 +46,7 @@
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsSculpt}" IsChecked="{Binding Sculpt.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads around the brush'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsVisible="{Binding Session.IsGround}" IsChecked="{Binding Ground.Roads, Mode=TwoWay}" ToolTip.Tip="{Tr 'Roads around the brush'}"><c:Glyph Data="{x:Static c:Icons.Road}" /></ToggleButton>
           <ToggleButton Classes="icon" IsChecked="{Binding Session.ShowGrid, Mode=TwoWay}" ToolTip.Tip="{Tr 'Grid'}"><c:Glyph Data="{x:Static c:Icons.Grid}" /></ToggleButton>
+          <ToggleButton x:Name="LightButton" Classes="icon" Classes.sunny="{Binding Session.Light.IsOwn}" IsChecked="{Binding Session.Light.IsOpen, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Light.Tip}"><c:Glyph Data="{x:Static c:Icons.Sun}" /></ToggleButton>
           <Border Classes="vsep" Margin="4,0" />
           <ToggleButton x:Name="FullScreenButton" Classes="icon" IsChecked="{Binding Session.FullScreen, Mode=TwoWay}" ToolTip.Tip="{Binding Session.Keys.Texts[FullScreen], StringFormat={Tr 'Full screen, without the panels ({0})'}}"><c:Glyph Data="{x:Static c:Icons.FullScreen}" /></ToggleButton>
         </StackPanel>
@@ -73,6 +78,8 @@
       <v:PrefabBarView />
 
       <c:DirectionBall x:Name="Ball" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" IsVisible="{Binding Session.HasTerrainOrLoading}" />
+
+      <v:LightView DataContext="{Binding Session.Light}" />
 
       <v:LoadingView />
     </Grid>

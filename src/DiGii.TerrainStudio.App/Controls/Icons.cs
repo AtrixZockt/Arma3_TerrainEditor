@@ -85,6 +85,7 @@ public static class Icons
     public static Geometry Whole { get; } = Geometry.Parse("M2.500 6v-3.500H6M10 2.500h3.500V6M13.500 10v3.500H10M6 13.500H2.500V10");
     public static Geometry Camera { get; } = Geometry.Parse("M8 8.500L5 2.500h6zM8 9.500a2 2 0 1 0 .01 0z");
     public static Geometry Stamp { get; } = Geometry.Parse("M6 9c.500-1.500-1-2.800-1-4.500a3 3 0 0 1 6 0C11 6.200 9.500 7.500 10 9h3v2.500H3V9zM3 14h10");
+    public static Geometry Sun { get; } = Geometry.Parse("M8 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM8 1v1.800M8 13.200V15M1 8h1.800M13.200 8H15M3.050 3.050l1.300 1.300M11.650 11.650l1.300 1.300M12.950 3.050l-1.300 1.300M4.350 11.650l-1.300 1.300");
     public static Geometry HalfSun { get; } = Geometry.Parse("M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3zM8 3v10M9.500 5v6M11 6v4");
     public static Geometry Drop { get; } = Geometry.Parse("M8 2c2.300 3 4 5.200 4 7.300a4 4 0 0 1-8 0C4 7.200 5.700 5 8 2z");
     public static Geometry Blend { get; } = Geometry.Parse("M8 2v3c0 1.500-2 1.500-2 3s2 1.500 2 3v3M2 4h3M2 8h1.500M2 12h3M11 4h3M12.500 8H14M11 12h3");

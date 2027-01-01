@@ -40,6 +40,17 @@ Die Karte zeigt das Terrain von oben. Alle Werkzeuge arbeiten auch dort, und lan
 
 Über der Karte wählst du den Untergrund (Satellitenbild, Höhe, Neigung) und was darauf liegt: Höhenlinien, Objekte, Straßen, Namen, Raster.
 
+## Das Licht
+
+Der Sonnenknopf über der Szene öffnet ein kleines Feld.
+
+- **Immer gleich** ist das übliche Licht, mit einer hohen Sonne, die sich nie bewegt.
+- **Tageszeit** stellt die Sonne dorthin, wo sie um diese Zeit steht. Ziehe am Balken, oder klicke auf Morgen, Mittag, Abend oder Nacht. Sind die [Schatten](settings.md) an, siehst du, wohin sie fallen.
+- **Tag** und die Position des Terrains auf dem Globus bestimmen, wie hoch die Sonne steigt. Die Position steht in den [Terrain-Einstellungen](terrain-settings.md).
+- **Start um …** lässt Missionen auf dem Terrain an diesem Tag und um diese Zeit beginnen. Hast du die `config.cpp` selbst geschrieben, kopiert der Knopf die Zeilen dafür.
+
+Es ist ein Bild des Lichts, nicht das des Spiels: Die Sonne steht um 12:00 am höchsten, und die Nacht ist hell genug zum Arbeiten. Ein Terrain öffnet sich immer im üblichen Licht. Auch die Karte und das Bild fürs Menü behalten es.
+
 ## Vollbild
 
 <kbd>F11</kbd> lässt nur die Szene oder die Karte auf dem Bildschirm. Der Knopf rechts in der Leiste über der Ansicht macht dasselbe. Die Werkzeuge, ihre Optionen und alle Tasten bleiben, und <kbd>M</kbd> wechselt zwischen Szene und Karte.

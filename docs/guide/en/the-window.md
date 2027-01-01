@@ -40,6 +40,17 @@ The map shows the terrain from above. All tools work on it, and long outlines ar
 
 Above the map you choose the ground (satellite picture, height, slope) and what lies on it: contour lines, objects, roads, names, grid.
 
+## The light
+
+The sun button above the scene opens a small panel.
+
+- **Always the same** is the usual light, with a high sun that never moves.
+- **Time of day** puts the sun where it stands at that time. Drag along the bar, or click Morning, Noon, Evening or Night. With [shadows](settings.md) on, you see where they fall.
+- **Day** and the terrain's place on the globe decide how high the sun gets. The place is in the [terrain settings](terrain-settings.md).
+- **Start at …** makes missions on the terrain start at that day and time. If you wrote `config.cpp` yourself, the button copies the lines for it.
+
+It is a picture of the light, not the game's own: the sun stands highest at 12:00, and the night is bright enough to work in. A terrain always opens in the usual light. The map and the picture for the menu keep it too.
+
 ## Full screen
 
 <kbd>F11</kbd> leaves only the scene or the map on the screen. The button at the right end of the bar above the view does the same. The tools, their options and all keys stay, and <kbd>M</kbd> changes between scene and map.

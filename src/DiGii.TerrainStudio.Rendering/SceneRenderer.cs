@@ -49,12 +49,16 @@ public sealed class ViewSettings
     public float SeaLevel { get; set; }
 
     /// <summary>Direction towards the sun (Arma axes).</summary>
-    public Vector3 SunDirection { get; set; } = Vector3.Normalize(new Vector3(-0.45f, 0.75f, -0.35f));
+    public Vector3 SunDirection { get; set; } = DayLight.Usual.ToSun;
+
+    /// <summary>The light of the sun, and that from all around; 1 is the usual.</summary>
+    public Vector3 SunLight { get; set; } = Vector3.One;
+    public Vector3 SkyLight { get; set; } = Vector3.One;
 
     /// <summary>Maps are lit from the north-west; from the south hills would look like hollows.</summary>
     public static Vector3 MapSun { get; } = Vector3.Normalize(new Vector3(-1, 1.4f, 1));
 
-    public Vector3 SkyColor { get; set; } = new(0.60f, 0.70f, 0.80f);
+    public Vector3 SkyColor { get; set; } = DayLight.Usual.Air;
 
     /// <summary>Haze per metre beyond <see cref="FogStart"/>; keeps a 10 km view clear but with depth.</summary>
     public float FogDensity { get; set; } = 1f / 40000f;
@@ -128,6 +132,7 @@ internal unsafe struct FrameConstants
     public fixed float ShadowFrom[16 * ShadowMaps.Count]; // the map to each picture of the shadows
     public Vector4 ShadowTexel, ShadowBias; // of each picture
     public Vector4 Shadows; // x: whether there are any, y: how far they reach, z: one pixel of a picture as a share of it; w: the ground shows its relief
+    public Vector4 SunLight, SkyLight; // rgb
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -394,6 +399,8 @@ public sealed class SceneRenderer : IDisposable
             Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
             Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
             Dim = new Vector4(view.Dim, 0, 0, 0),
+            SunLight = new Vector4(view.SunLight, 0),
+            SkyLight = new Vector4(view.SkyLight, 0),
             Shadows = new Vector4(0, 0, 0, view.GroundRelief && !camera.IsMap && scene.ReliefView is not null ? 1 : 0),
             Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, GroundOf(scene, view)),
         };
@@ -637,6 +644,8 @@ public sealed class SceneRenderer : IDisposable
             CameraPos = camera.Position,
             SunDir = Vector3.Normalize(sunDirection),
             FogColor = Vector4.Zero, // density 0: no fog
+            SunLight = Vector4.One,
+            SkyLight = Vector4.One,
             Options = new Vector4(float.MaxValue, 0.35f, 0, float.MaxValue),
         };
         ctx.UpdateSubresource(in c, constants);

@@ -173,7 +173,7 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
         // Leaves let light through: the side away from the sun still glows, and the crown gets more sky.
         float d = dot(n, normalize(SunDir));
         float sun = (d > 0 ? d : -d * 0.6) * lerp(0.25, 1, Sunlight(input.world, d > 0 ? n : -n));
-        lit = c.rgb * (sun * 0.8 + 0.45 + 0.15 * n.y);
+        lit = c.rgb * (sun * 0.8 * SunLight.rgb + (0.45 + 0.15 * n.y) * SkyLight.rgb);
     }
     else
     {

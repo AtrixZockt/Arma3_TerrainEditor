@@ -110,6 +110,7 @@ public sealed partial class EditorSession
     {
         if (Terrain is not { } t || s == t.World.Game) return;
         t.World.Game = s;
+        OnPropertyChanged(nameof(GameSettings));
         if (s.Author.Length > 0 && s.Author != Settings.Author) { Settings.Author = s.Author; Settings.Save(); }
         History?.MarkChanged();
         RaiseHistoryState();

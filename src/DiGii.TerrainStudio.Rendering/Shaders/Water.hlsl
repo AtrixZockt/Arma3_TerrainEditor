@@ -37,7 +37,7 @@ float4 PSMain(PSIn input) : SV_Target
     float3 shallow = float3(0.16, 0.42, 0.46);
     float3 deep = float3(0.04, 0.17, 0.25);
     float3 c = lerp(shallow, deep, saturate(depth / 25));
-    c = lerp(c, FogColor.rgb, fresnel * 0.6);
+    c = lerp(c * (SunLight.rgb + SkyLight.rgb) * 0.5, FogColor.rgb, fresnel * 0.6);
     float a = saturate(Options.y + depth / 12);
     a = lerp(a, 1, fresnel);
     return float4(ApplyFog(c, input.world), a);

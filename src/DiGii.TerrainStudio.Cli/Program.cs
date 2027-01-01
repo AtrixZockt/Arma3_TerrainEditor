@@ -697,6 +697,15 @@ switch (args[0])
                         return clock.Elapsed.TotalMilliseconds / 40;
                     }
                 }
+                foreach (var hour in (Option("--times") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    DayLight.At(double.Parse(hour, System.Globalization.CultureInfo.InvariantCulture), double.Parse(Option("--latitude") ?? "39"), int.Parse(Option("--day") ?? "172")).Apply(view);
+                    view.ShadowDistance = 800;
+                    Draw();
+                    PngWriter.WriteBgra(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, job[0] + "-" + hour + ".png"), target2.ReadPixels(gpu), w, hgt);
+                    view.ShadowDistance = 0;
+                    DayLight.Usual.Apply(view);
+                }
                 if (road is not null)
                 {
                     // Where the road's points and its middle line lie in the picture, and its heights before and now.

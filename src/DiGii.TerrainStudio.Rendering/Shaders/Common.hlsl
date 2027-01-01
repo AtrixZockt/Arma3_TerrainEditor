@@ -23,6 +23,8 @@ cbuffer Frame : register(b0)
     float4 ShadowTexel;   // metres one pixel of each covers
     float4 ShadowBias;    // how much nearer to the sun something has to be to throw a shadow, in the depth of each
     float4 Shadows;       // x whether there are any, y metres from the eye they reach, z one pixel of a picture as a share of it; w whether the ground shows its relief
+    float4 SunLight;      // rgb of the sun, 1 as usual
+    float4 SkyLight;      // rgb of the light from all around
 };
 
 Texture2DArray<float> ShadowMap        : register(t20);
@@ -71,5 +73,5 @@ float3 Lighting(float3 albedo, float3 n, float sunlight)
 {
     float sun = saturate(dot(n, normalize(SunDir))) * sunlight;
     float sky = 0.5 + 0.5 * n.y;
-    return albedo * (sun * 0.85 + sky * 0.35 + 0.05);
+    return albedo * (sun * 0.85 * SunLight.rgb + (sky * 0.35 + 0.05) * SkyLight.rgb);
 }

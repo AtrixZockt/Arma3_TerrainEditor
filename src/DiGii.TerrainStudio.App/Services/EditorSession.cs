@@ -58,6 +58,7 @@ public sealed partial class EditorSession : ObservableObject
             thumbnails.Unavailable += Warn;
         }
         Map.PropertyChanged += (_, _) => Settings.Save();
+        Light = new SceneLight(this);
         Shared = new SharedScene(this); // it hears of changes before the views, which come later
         Settings.Graphics.Quality.Apply(View);
         ApplyCamera();
@@ -73,6 +74,15 @@ public sealed partial class EditorSession : ObservableObject
 
     /// <summary>What the scene draws; the map has <see cref="SharedScene.MapView"/>.</summary>
     public ViewSettings View { get; } = new();
+
+    /// <summary>The light of the scene; the map always has the same.</summary>
+    public SceneLight Light { get; }
+
+    internal void SetLight(DayLight light)
+    {
+        light.Apply(View);
+        ViewChanged?.Invoke();
+    }
 
     private ModelThumbnails? thumbnails;
 
