@@ -178,7 +178,25 @@ public static partial class SurfaceMaskReader
         var data = images.Select(i => i is null ? null : i.Width < size ? Larger(i, size) : i.Mips.Skip((int)Math.Log2(i.Width / size)).ToArray()).ToList();
         int mips = data.Where(d => d is not null).Min(d => d!.Length);
         var mean = images.Select((i, s) => i is null ? new Vector3(mask.Surfaces[s].Red, mask.Surfaces[s].Green, mask.Surfaces[s].Blue) / 255 : BlockColours.Mean(i.Mips[^1], i.Width >> (i.Mips.Count - 1), i.Height >> (i.Mips.Count - 1), BlockFormat.Bc1)).ToList();
-        return new SurfaceTextures(size, mips, data, mean, problems);
+        return new SurfaceTextures(size, mips, data, mean, problems) { Reliefs = ReadReliefs(mask, drive) };
+    }
+
+    /// <summary>Larger reliefs are read from a smaller level of theirs: on 4 m of ground that is still a pixel every 4 mm.</summary>
+    private const int MostRelief = 1024;
+
+    private static SurfaceReliefs? ReadReliefs(SurfaceMask mask, ProjectDrive drive)
+    {
+        var images = mask.Surfaces.Select(s =>
+        {
+            if (s.Texture is null || SurfaceMaskFiles.ReliefOf(s.Texture, drive) is var file && file.StartsWith('#')) return null;
+            try { return PaaImage.Load(drive.Resolve(file)) is { Format: PaaFormat.Dxt5, Mips.Count: > 0 } i && i.Width == i.Height ? i : null; }
+            catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException) { return null; } // drawn level
+        }).ToList();
+        if (images.All(i => i is null)) return null;
+        int size = Math.Min(MostRelief, images.Min(i => i?.Width ?? int.MaxValue));
+        var data = images.Select(i => i?.Mips.Skip((int)Math.Log2(i.Width / size)).ToArray()).ToList();
+        int mips = data.Min(d => d?.Length ?? int.MaxValue);
+        return mips == 0 ? null : new(size, mips, data);
     }
 
     private static byte[][] Larger(PaaImage image, int size)

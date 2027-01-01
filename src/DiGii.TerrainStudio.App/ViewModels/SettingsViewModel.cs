@@ -240,6 +240,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     public int LookIndex { get => Q.AsInGame ? 0 : 1; set { if (value >= 0) Look(Q with { AsInGame = value == 0 }); } }
     public bool LookChanged => Q.AsInGame != P.AsInGame;
 
+    public bool Relief { get => Q.GroundRelief; set => Look(Q with { GroundRelief = value }); }
+    public bool ReliefChanged => Q.GroundRelief != P.GroundRelief;
+
     public static IReadOnlyList<string> PictureSizes { get; } = [Tr("Full size"), Tr("Half size"), Tr("Quarter size")];
     public int PictureIndex { get => Q.SatelliteSkip; set { if (value >= 0) Look(Q with { SatelliteSkip = value }); } }
     public bool PictureChanged => Q.SatelliteSkip != P.SatelliteSkip;
@@ -328,6 +331,7 @@ public sealed partial class SettingsViewModel : ObservableObject
                 break;
             case "backups": S.BackupsKept = 5; break;
             case "look": Look(Q with { AsInGame = P.AsInGame }); return;
+            case "relief": Look(Q with { GroundRelief = P.GroundRelief }); return;
             case "picture": Look(Q with { SatelliteSkip = P.SatelliteSkip }); return;
             case "hills": Look(Q with { GroundDetail = P.GroundDetail }); return;
             case "distance": Look(Q with { ObjectDistance = P.ObjectDistance }); return;

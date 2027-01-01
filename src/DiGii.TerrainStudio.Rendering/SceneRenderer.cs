@@ -86,6 +86,9 @@ public sealed class ViewSettings
     /// <summary>With the satellite picture: the game's grain over it, and close to the eye the surfaces, where the scene has them.</summary>
     public bool AsInGame { get; set; } = true;
 
+    /// <summary>The surfaces close to the eye are lit as rough as they are, in 3D.</summary>
+    public bool GroundRelief { get; set; }
+
     /// <summary>Metres from the eye to which the surfaces show fully, and from which on only the satellite picture does. As Altis and Stratis have them.</summary>
     public (float Full, float None) SurfacesTo { get; set; } = (15, 65);
 
@@ -124,7 +127,7 @@ internal unsafe struct FrameConstants
     public Vector4 Dim;     // x: how far what is not highlighted is darkened
     public fixed float ShadowFrom[16 * ShadowMaps.Count]; // the map to each picture of the shadows
     public Vector4 ShadowTexel, ShadowBias; // of each picture
-    public Vector4 Shadows; // x: whether there are any, y: how far they reach, z: one pixel of a picture as a share of it
+    public Vector4 Shadows; // x: whether there are any, y: how far they reach, z: one pixel of a picture as a share of it; w: the ground shows its relief
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -318,7 +321,7 @@ public sealed class SceneRenderer : IDisposable
         float above = MathF.Max(0, at.Y - MathF.Max(view.SeaLevel, scene.World.Heights.Sample(at.X, at.Z)));
         float pixelsPerMeter = height * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f);
         var slices = ShadowMaps.Slices(camera, (float)width / height, frame.SunDir, view.ShadowDistance, above);
-        frame.Shadows = new(1, ShadowMaps.Reach(view.ShadowDistance, above), 1f / ShadowMaps.Size, 0);
+        frame.Shadows = new(1, ShadowMaps.Reach(view.ShadowDistance, above), 1f / ShadowMaps.Size, frame.Shadows.W);
         var one = frame;
         for (int i = 0; i < slices.Length; i++)
         {
@@ -391,6 +394,7 @@ public sealed class SceneRenderer : IDisposable
             Cursor = new Vector4(view.CursorPosition, view.CursorRadius),
             Options = new Vector4(view.ObjectDrawDistance, 0.35f, Math.Max(10f, h.CellSize * 4), view.FogStart),
             Dim = new Vector4(view.Dim, 0, 0, 0),
+            Shadows = new Vector4(0, 0, 0, view.GroundRelief && !camera.IsMap && scene.ReliefView is not null ? 1 : 0),
             Map = new Vector4(camera.IsMap ? camera.MapHeight / viewHeight : 0, view.MinShapePixels, view.ContourStep, GroundOf(scene, view)),
         };
         for (int i = 0; i < GroundStop.Most && view.GroundStops.Count > 0; i++)
@@ -496,6 +500,7 @@ public sealed class SceneRenderer : IDisposable
         if (scene.TileFillView is not null) ctx.PSSetShaderResource(5, scene.TileFillView);
         if (scene.SurfaceView is not null) ctx.PSSetShaderResource(4, scene.SurfaceView);
         if (scene.MiddleView is not null) ctx.PSSetShaderResource(6, scene.MiddleView);
+        if (scene.ReliefView is not null) ctx.PSSetShaderResource(7, scene.ReliefView);
         ctx.VSSetSampler(0, linearClamp);
         ctx.PSSetSampler(0, linearClamp);
         ctx.PSSetSampler(1, satelliteSampler);

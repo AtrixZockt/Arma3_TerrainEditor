@@ -583,7 +583,7 @@ switch (args[0])
         if (HasFlag("--start") && StartView.Apply(camera, loaded.World) is { } place) // the editor's first view
             Console.WriteLine($"Start view   looks at X {place.X:0} Z {place.Z:0}");
         else camera.LookAt(target, heading, pitch, distance);
-        var view = new ViewSettings { ShowGrid = HasFlag("--grid"), ShowTiles = HasFlag("--tiles") };
+        var view = new ViewSettings { GroundRelief = HasFlag("--relief"), ShowGrid = HasFlag("--grid"), ShowTiles = HasFlag("--tiles") };
         if (Option("--contours") is { } contours) view.ContourStep = float.Parse(contours);
         if (Option("--ground") is { } groundBy)
         {

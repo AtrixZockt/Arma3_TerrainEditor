@@ -8,6 +8,7 @@ Texture2D<uint> MaskTex    : register(t3);
 Texture2DArray SurfaceTex  : register(t4);
 Texture2D<uint> TileFill   : register(t5); // surfaces in each tile of the mask
 Texture2D MiddleTex        : register(t6); // the game's grain over the satellite picture, grey for no change
+Texture2DArray ReliefTex   : register(t7); // how the pictures of the surfaces lean: alpha to the left, green down
 SamplerState LinearClamp   : register(s0);
 SamplerState SatSampler    : register(s1);
 SamplerState Tiling        : register(s2);
@@ -121,8 +122,10 @@ float4 PaintedSatellite(float3 p)
 // flicker. Close up the pictures of the surfaces run into each other over one pixel of the mask, as in the game.
 // "plain" is the same with the mean colour of every surface in place of its picture, blended alike: divided by it, the
 // brightness of a picture is that of its details alone. Blended otherwise, borders get light and dark rims.
-float3 SurfaceGround(float3 p, bool pictures, out float3 plain)
+// "lean" is how much the ground leans east and north there, in metres a metre, from the reliefs of the pictures.
+float3 SurfaceGround(float3 p, bool pictures, out float3 plain, out float2 lean)
 {
+    lean = 0;
     float2 m = float2(p.x, SurfaceMap.x * SurfaceMap.y - p.z) / SurfaceMap.y;
     float2 mx = ddx(m), my = ddy(m);
     float footprint = max(length(mx), length(my));
@@ -144,10 +147,17 @@ float3 SurfaceGround(float3 p, bool pictures, out float3 plain)
         float3 c = SurfaceColour[s].rgb;
         if (SurfaceColour[s].a > 0.5) c = SurfaceTex.SampleGrad(Tiling, float3(uv, s), dx, dy).rgb;
         near_ += c * w;
+        [branch] if (Shadows.w > 0.5)
+        {
+            float2 r = ReliefTex.SampleGrad(Tiling, float3(uv, s), dx, dy).ag * 2 - 1;
+            r.x = -r.x;
+            lean += r / sqrt(max(1 - dot(r, r), 0.04)) * w;
+        }
         flat_ += SurfaceColour[s].rgb * w;
     }
     float out_ = saturate(footprint / 3 - 1);
     plain = lerp(flat_, far_, out_);
+    lean *= 1 - out_;
     return lerp(near_, far_, out_);
 }
 
@@ -160,6 +170,7 @@ float4 PSMain(PSIn input) : SV_Target
     float3 n = normalize(float3(hl - hr, 2 * c, hd - hu));
 
     float3 albedo = HeightColor(p.y, 1 - n.y);
+    float2 lean = 0;
 
     if (Map.w > 0.5 && Map.w < 2.5)
     {
@@ -206,15 +217,17 @@ float4 PSMain(PSIn input) : SV_Target
         albedo *= MiddleTex.Sample(Tiling, p.xz / (SurfaceMap.z * 10)).rgb / max(MiddleTex.SampleLevel(Tiling, 0.5, 20).rgb, 0.05);
         [branch] if (Map.x == 0 && away < Painted.w)
         {
-            float3 plain, ground = SurfaceGround(p, true, plain);
+            float3 plain, ground = SurfaceGround(p, true, plain, lean);
             ground *= clamp(light / max(dot(plain, grey), 0.02), 0.15, 1.15);
-            albedo = lerp(albedo, ground, 1 - smoothstep(Painted.z, Painted.w, away));
+            float shown = 1 - smoothstep(Painted.z, Painted.w, away);
+            albedo = lerp(albedo, ground, shown);
+            lean *= shown;
         }
     }
 
     float3 mean;
-    if (Map.w > 3.5) albedo = SurfaceGround(p, true, mean);
-    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p, false, mean), 0.42); // the colours of the mask over the picture
+    if (Map.w > 3.5) albedo = SurfaceGround(p, true, mean, lean);
+    else if (Map.w > 2.5) albedo = lerp(albedo, SurfaceGround(p, false, mean, lean), 0.42); // the colours of the mask over the picture
 
     float3 color;
     if (Map.w > 0.5 && Map.w < 2.5)
@@ -228,7 +241,7 @@ float4 PSMain(PSIn input) : SV_Target
     }
     else
     {
-        color = Lighting(albedo, n, Sunlight(p, n));
+        color = Lighting(albedo, normalize(n + float3(lean.x, 0, lean.y)), Sunlight(p, n));
     }
 
     if (Map.z > 0)

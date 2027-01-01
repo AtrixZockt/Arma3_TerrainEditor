@@ -277,6 +277,10 @@ public class SettingsTests
         Assert.Equal(("2000", 2000f, true), (form.ShadowsUpTo, d.Session.View.ShadowDistance, form.ShadowsUpToChanged));
         form.ShadowsUpTo = "0";
         Assert.Equal(0, d.Session.View.ShadowDistance);
+        form.Relief = false;
+        Assert.True(!d.Session.View.GroundRelief && form.ReliefChanged);
+        form.ResetCommand.Execute("relief");
+        Assert.True(d.Session.View.GroundRelief);
         form.ResetCommand.Execute("shadows");
         form.ResetCommand.Execute("distance");
         form.ResetCommand.Execute("look");

@@ -136,4 +136,44 @@ public class RenderingTests
             Assert.InRange(row.Max() - row.Min(), 0, 12); // both as bright as the ground below them, and so is all between
         }
     }
+
+    /// <summary>A surface whose relief leans towards the sun is brighter than a level one, and darker leaning away from it.</summary>
+    [Fact]
+    public void The_relief_of_a_surface_is_lit_by_the_sun()
+    {
+        GpuDevice gpu;
+        try { gpu = GpuDevice.Create(); }
+        catch (Exception e) { Assert.Skip("No Direct3D 11 device: " + e.Message); return; }
+        using (gpu)
+        {
+            var world = new TerrainWorld("flat", new HeightField(64, 64, 10, [.. Enumerable.Repeat(5f, 64 * 64)]));
+            static byte[][] Picture(byte red, byte green, byte blue, byte alpha, BlockFormat format)
+            {
+                var p = new byte[16 * 16 * 4];
+                for (int i = 0; i < p.Length; i += 4) (p[i], p[i + 1], p[i + 2], p[i + 3]) = (red, green, blue, alpha);
+                return [BlockEncoder.Encode(p, 16, 16, format)];
+            }
+            using var renderer = new SceneRenderer(gpu);
+            using var target = RenderTarget.Create(gpu, 60, 60);
+            var camera = new Camera();
+            camera.LookAt(new Vector3(320, 5, 320), 0, -1.5f, 6);
+            int Light(byte[][]? relief, bool shown = true)
+            {
+                var mask = new SurfaceMask(640, 1, new TileLayout(512, 32, 480, 2, 0), [new("ground", null, "a", 1, 0, 0)], new byte[640 * 640]);
+                using var scene = new TerrainScene(gpu, world, null);
+                scene.SetSurfaces(mask, new SurfaceTextures(16, 1, [Picture(150, 150, 150, 255, BlockFormat.Bc1)], [new Vector3(150 / 255f)], []) { Reliefs = new(16, 1, [relief]) });
+                renderer.Render(target, camera, scene, new ViewSettings { Ground = GroundColour.Textures, GroundRelief = shown });
+                return target.ReadPixels(gpu)[(30 * 60 + 30) * 4 + 1];
+            }
+
+            // The sun stands in the south-west. Alpha says how far the ground leans west, green how far north.
+            int level = Light(null);
+            Assert.InRange(Light(Picture(90, 128, 255, 128, BlockFormat.Bc3)), level - 3, level + 3);
+            Assert.Equal(level, Light(Picture(90, 128, 255, 200, BlockFormat.Bc3), shown: false));
+            Assert.True(Light(Picture(90, 128, 255, 170, BlockFormat.Bc3)) > level + 3);
+            Assert.True(Light(Picture(90, 128, 255, 86, BlockFormat.Bc3)) < level - 15);
+            Assert.True(Light(Picture(90, 86, 255, 128, BlockFormat.Bc3)) > level + 2);
+            Assert.True(Light(Picture(90, 170, 255, 128, BlockFormat.Bc3)) < level - 12);
+        }
+    }
 }

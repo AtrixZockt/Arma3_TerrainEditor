@@ -15,6 +15,8 @@ Datei › Einstellungen… Das Fenster kann beim Arbeiten offen bleiben, und jed
 
 Niedrig, Mittel und Hoch, und jede Einstellung für sich. Die Zeile unten sagt, was die Szene jetzt kostet. Ist sie langsam, drehe zuerst „Sichtbar bis“, „Schatten“ und „Modelltexturen“ herunter.
 
+**Relief** beleuchtet den Boden nahe der Kamera so rau, wie er ist. Man sieht es dort, wo man die Texturen der Oberflächen sieht.
+
 **Schatten** sagt, wie weit von der Kamera es Schatten gibt. Hoch über dem Boden reichen sie weiter. 0 schaltet sie aus, und Niedrig hat keine. Die Karte zeigt nie welche.
 
 ## Kamera

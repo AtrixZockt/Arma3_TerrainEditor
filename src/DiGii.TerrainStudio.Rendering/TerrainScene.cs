@@ -64,10 +64,11 @@ public sealed class TerrainScene : IDisposable
 
     internal SurfaceMask? Mask { get; private set; }
     internal SurfaceTextures? SurfaceTextures { get; private set; }
-    private ID3D11Texture2D? maskTexture, surfaceArray, tileFill;
+    private ID3D11Texture2D? maskTexture, surfaceArray, reliefArray, tileFill;
     internal ID3D11ShaderResourceView? TileFillView { get; private set; }
     internal ID3D11ShaderResourceView? MaskView { get; private set; }
     internal ID3D11ShaderResourceView? SurfaceView { get; private set; }
+    internal ID3D11ShaderResourceView? ReliefView { get; private set; }
 
     /// <summary>The colour of each surface in the satellite picture, which takes it on where a surface was painted by hand.</summary>
     internal IReadOnlyList<System.Numerics.Vector3?>? SatelliteColours { get; private set; }
@@ -79,8 +80,9 @@ public sealed class TerrainScene : IDisposable
     public void SetSurfaces(SurfaceMask? mask, SurfaceTextures? textures, IReadOnlyList<System.Numerics.Vector3?>? satelliteColours = null)
     {
         SatelliteColours = satelliteColours;
-        foreach (var old in (IDisposable?[])[MaskView, maskTexture, SurfaceView, surfaceArray, TileFillView, tileFill]) old?.Dispose();
+        foreach (var old in (IDisposable?[])[MaskView, maskTexture, SurfaceView, surfaceArray, ReliefView, reliefArray, TileFillView, tileFill]) old?.Dispose();
         (Mask, SurfaceTextures, MaskView, maskTexture, SurfaceView, surfaceArray, TileFillView, tileFill) = (mask, textures, null, null, null, null, null, null);
+        (ReliefView, reliefArray) = (null, null);
         if (mask is null || mask.Size > MaxMask) { Mask = null; return; }
         maskTexture = gpu.Device.CreateTexture2D(mask.Pixels.AsSpan(), Format.R8_UInt, (uint)mask.Size, (uint)mask.Size);
         MaskView = gpu.Device.CreateShaderResourceView(maskTexture);
@@ -88,21 +90,37 @@ public sealed class TerrainScene : IDisposable
         TileFillView = gpu.Device.CreateShaderResourceView(tileFill);
         foreach (var block in mask.ColouredBlocks) Upload(mask, block);
         if (textures is null) return;
+        (surfaceArray, SurfaceView) = Pictures(textures.Size, textures.MipLevels, textures.Data, Format.BC1_UNorm, new byte[8]);
+        if (textures.Reliefs is { } r) (reliefArray, ReliefView) = Pictures(r.Size, r.MipLevels, r.Data, Format.BC3_UNorm, LevelGround);
+    }
+
+    /// <summary>A block of a relief where nothing leans: alpha and green in the middle.</summary>
+    private static readonly byte[] LevelGround = [0x80, 0x80, 0, 0, 0, 0, 0, 0, 0x10, 0x84, 0x10, 0x84, 0, 0, 0, 0];
+
+    /// <summary>Block-compressed pictures of one size under each other. <paramref name="nothing"/> is the block that fills a missing one.</summary>
+    private (ID3D11Texture2D, ID3D11ShaderResourceView) Pictures(int size, int mips, IReadOnlyList<byte[][]?> data, Format format, byte[] nothing)
+    {
         var pins = new List<GCHandle>();
-        var init = new SubresourceData[textures.Data.Count * textures.MipLevels];
+        var init = new SubresourceData[data.Count * mips];
         try
         {
-            for (int s = 0; s < textures.Data.Count; s++)
-                for (int m = 0; m < textures.MipLevels; m++)
+            for (int s = 0; s < data.Count; s++)
+                for (int m = 0; m < mips; m++)
                 {
-                    int width = Math.Max(1, textures.Size >> m), pitch = Math.Max(1, (width + 3) / 4) * 8;
-                    var pin = GCHandle.Alloc(textures.Data[s]?[m] ?? new byte[pitch * Math.Max(1, (width + 3) / 4)], GCHandleType.Pinned);
+                    int blocks = Math.Max(1, (Math.Max(1, size >> m) + 3) / 4), pitch = blocks * nothing.Length;
+                    var level = data[s]?[m];
+                    if (level is null)
+                    {
+                        level = new byte[pitch * blocks];
+                        for (int i = 0; i < level.Length; i++) level[i] = nothing[i % nothing.Length];
+                    }
+                    var pin = GCHandle.Alloc(level, GCHandleType.Pinned);
                     pins.Add(pin);
-                    init[s * textures.MipLevels + m] = new SubresourceData(pin.AddrOfPinnedObject(), (uint)pitch, 0);
+                    init[s * mips + m] = new SubresourceData(pin.AddrOfPinnedObject(), (uint)pitch, 0);
                 }
-            surfaceArray = gpu.Device.CreateTexture2D(new Texture2DDescription(Format.BC1_UNorm, (uint)textures.Size, (uint)textures.Size, (uint)textures.Data.Count, (uint)textures.MipLevels,
+            var array = gpu.Device.CreateTexture2D(new Texture2DDescription(format, (uint)size, (uint)size, (uint)data.Count, (uint)mips,
                 BindFlags.ShaderResource, ResourceUsage.Immutable, CpuAccessFlags.None, 1, 0, ResourceOptionFlags.None), init);
-            SurfaceView = gpu.Device.CreateShaderResourceView(surfaceArray, new ShaderResourceViewDescription(surfaceArray, ShaderResourceViewDimension.Texture2DArray));
+            return (array, gpu.Device.CreateShaderResourceView(array, new ShaderResourceViewDescription(array, ShaderResourceViewDimension.Texture2DArray)));
         }
         finally
         {

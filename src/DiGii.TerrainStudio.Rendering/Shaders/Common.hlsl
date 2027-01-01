@@ -22,7 +22,7 @@ cbuffer Frame : register(b0)
     row_major float4x4 ShadowFrom[4]; // the map to each picture of the shadows, the finest first
     float4 ShadowTexel;   // metres one pixel of each covers
     float4 ShadowBias;    // how much nearer to the sun something has to be to throw a shadow, in the depth of each
-    float4 Shadows;       // x whether there are any, y metres from the eye they reach, z one pixel of a picture as a share of it
+    float4 Shadows;       // x whether there are any, y metres from the eye they reach, z one pixel of a picture as a share of it; w whether the ground shows its relief
 };
 
 Texture2DArray<float> ShadowMap        : register(t20);
