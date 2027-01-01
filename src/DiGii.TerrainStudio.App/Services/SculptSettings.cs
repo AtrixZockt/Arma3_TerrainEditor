@@ -9,8 +9,8 @@ public sealed class SculptSettings
 {
     public const float MinRadius = 2, MaxRadius = 500;
 
-    // By HeightTool: raise, smooth, flatten, ramp, roughen, erode, terrace, restore, and the areas that need neither.
-    private static readonly float[] FirstRadii = [60, 60, 45, 14, 60, 70, 65, 30, 30], FirstEdges = [90, 50, 45, 60, 60, 60, 35, 40, 40];
+    // By HeightTool: raise, smooth, flatten, ramp, roughen, erode, terrace, restore, and the areas and rivers that need neither.
+    private static readonly float[] FirstRadii = [60, 60, 45, 14, 60, 70, 65, 30, 30, 30], FirstEdges = [90, 50, 45, 60, 60, 60, 35, 40, 40, 40];
 
     public HeightTool Tool { get; set; }
 

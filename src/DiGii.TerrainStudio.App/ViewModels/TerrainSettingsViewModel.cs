@@ -141,6 +141,10 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
     public static IReadOnlyList<string> Outsides { get; } = [Tr("Sea"), Tr("Land")];
     public int OutsideIndex { get => (int)settings.Outside; set { if (value >= 0) Change(settings with { Outside = (OutsideMap)value }); } }
 
+    /// <summary>A terrain built upon Livonia has its water anyway.</summary>
+    public bool RiverWater { get => settings.RiverWater || !CanRiverWater; set { if (CanRiverWater) Change(settings with { RiverWater = value }); } }
+    public bool CanRiverWater => settings.Base != "Enoch";
+
     // ---- Pictures and texts ----
 
     public static IReadOnlyList<string> Pictures { get; } = [Tr("From the satellite picture"), Tr("From the heights")];
@@ -175,6 +179,7 @@ public sealed partial class TerrainSettingsViewModel : ObservableObject, IDispos
     public string OwnPosition => own is { Latitude: { } n, Longitude: { } e } ? OwnConfig.Position(n, e) : "–";
     public string OwnStart => own is { StartDate: { } d } ? d + (own.StartTime is { } t ? ", " + t : "") : FromBase;
     public string OwnOutside => own?.LandOutside switch { true => Tr("Land"), false => Tr("Sea"), _ => FromBase };
+    public string OwnWater => own?.Water switch { null => FromBase, var m when m.Equals("#waterriver", StringComparison.OrdinalIgnoreCase) => Tr("like the river of Livonia"), var m => m };
     /// <summary>What a config.cpp does not say comes from the map it is built upon.</summary>
     private string FromBase => own?.Base is null ? "–" : Texts.LowerFirst(OwnBase);
     public string OwnMap => Inside(own?.MapPicture);

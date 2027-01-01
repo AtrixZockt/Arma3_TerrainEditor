@@ -46,6 +46,12 @@ public sealed record GameSettings
     public string StartTime { get; init; } = BaseMap.All[0].StartTime;
 
     public OutsideMap Outside { get; init; }
+
+    /// <summary>All water looks like the river of Livonia, greener and less clear. The sea too, for the game knows no other water.</summary>
+    public bool RiverWater { get; init; }
+
+    /// <summary>That has to be written: a terrain built upon Livonia has it anyway.</summary>
+    public bool WritesRiverWater => RiverWater && Base != "Enoch";
     public MapPicture Picture { get; init; }
 
     /// <summary>What is read while the terrain loads, one text a line.</summary>

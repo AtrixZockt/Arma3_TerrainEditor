@@ -51,7 +51,8 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
     /// <param name="apply">Applies an edit; called for one after the other.</param>
     /// <param name="done">Takes an edit that is in the terrain already.</param>
     /// <param name="refit">Fits the ground to all roads anew, not only to those that differ.</param>
-    public void Change(IReadOnlyList<Road> after, Action<IEdit> apply, Action<IEdit, ObjectChange> done, IReadOnlyDictionary<int, RoadType>? types = null, bool refit = false)
+    /// <param name="also">The ids of roads to fit anew besides: the ground around them changed.</param>
+    public void Change(IReadOnlyList<Road> after, Action<IEdit> apply, Action<IEdit, ObjectChange> done, IReadOnlyDictionary<int, RoadType>? types = null, bool refit = false, IReadOnlySet<int>? also = null)
     {
         var before = world.RoadList;
         var was = before.ToDictionary(r => r.Id);
@@ -70,14 +71,14 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
         }
         foreach (var old in before) if (!after.Any(r => r.Id == old.Id)) restored.AddRange(old.Cleared);
         // What one road gives back another may still want gone.
-        var held = list.SelectMany(r => r.Cleared).Concat(world.Lines.SelectMany(l => l.Cleared)).ToHashSet();
-        var back = restored.Where(k => !held.Contains(k) && world.Objects[k].Deleted && RoadClearing.IsFree(world, index, k) && !LineWork.Blocks(world, k)).Distinct().ToArray();
+        var held = list.SelectMany(r => r.Cleared).Concat(world.Lines.SelectMany(l => l.Cleared)).Concat(world.Rivers.SelectMany(r => r.Cleared.Select(c => c.Index))).ToHashSet();
+        var back = restored.Where(k => !held.Contains(k) && world.Objects[k].Deleted && RoadClearing.IsFree(world, index, k) && !LineWork.Blocks(world, k) && !RiverWork.Blocks(world, k)).Distinct().ToArray();
         var away = gone.Distinct().ToArray();
 
         var paint = new List<(IEdit, ObjectChange)>();
         if (world.Mask is { } mask) Paint(mask, before, list, Width, paint);
 
-        var ground = Ground(before, list, Width, refit);
+        var ground = Ground(before, list, Width, r => refit || also?.Contains(r.Id) == true);
         apply(new ChangeRoads("", list, types));
         if (ground is not null) { apply(ground); Fitted = true; }
         if (back.Length > 0) apply(new RestoreObjects(back));
@@ -130,23 +131,26 @@ public sealed class RoadWork(TerrainWorld world, ObjectIndex index)
 
     // ---- The ground ----
 
-    private IEdit? Ground(IReadOnlyList<Road> before, Road[] list, Func<Road, float> width, bool refit)
+    private IEdit? Ground(IReadOnlyList<Road> before, Road[] list, Func<Road, float> width, Func<Road, bool> again)
     {
         var fitted = list.Where(r => r.Fit).OrderByDescending(width).ThenBy(r => r.Id).ToList(); // where two end together, the wider one decides
         var old = before.ToDictionary(r => r.Id);
         bool Same(Road a, Road b) => a.Fit == b.Fit && SameLine(a, b) && a.Bed == b.Bed && world.WidthOf(a.Type) == width(b);
-        var changed = Enumerable.Range(0, fitted.Count).Where(i => refit || !old.TryGetValue(fitted[i].Id, out var o) || !Same(o, fitted[i])).ToList();
+        var changed = Enumerable.Range(0, fitted.Count).Where(i => again(fitted[i]) || !old.TryGetValue(fitted[i].Id, out var o) || !Same(o, fitted[i])).ToList();
         var now = list.ToDictionary(r => r.Id);
-        var gone = before.Where(o => o.Fit && (refit || !now.TryGetValue(o.Id, out var r) || !Same(o, r))).Select(o => (o.Line, world.WidthOf(o.Type), o.Bed)).ToList();
+        var gone = before.Where(o => o.Fit && (again(o) || !now.TryGetValue(o.Id, out var r) || !Same(o, r))).Select(o => (o.Line, world.WidthOf(o.Type), o.Bed)).ToList();
         if (changed.Count == 0 && gone.Count == 0) return null;
 
         var h = HeightLayers.WithoutRoads(world);
         var others = new RoadNetwork([.. list.Where(r => !r.Fit).Select(r => new RoadLine(r.Line, 2, r.Type))]);
         var guard = new HeightGuard(world, index, new HeightProtection { Buildings = true, BuildingMargin = 0, Walls = false, Roads = false });
+        // A road that crosses a river runs on as if there was none, and leaves the river its bed: it gets a bridge, not a dam.
+        var rivers = HeightLayers.OfRivers(world) is >= 0 and var w ? world.HeightLayers[w] : null;
+        float Free(int i, int j) => guard[i, j] * (rivers is not null && rivers.Tiles.TryGetValue(i / HeightTile.Size + j / HeightTile.Size * HeightLayers.Columns(h), out var t) ? Math.Clamp(t.Keep[i % HeightTile.Size + j % HeightTile.Size * HeightTile.Size], 0, 1) : 1);
         int at = HeightLayers.OfRoads(world);
         var layer = at >= 0 ? world.HeightLayers[at] : new HeightLayer { Id = world.HeightLayers.Count == 0 ? 1 : world.HeightLayers.Max(l => l.Id) + 1, Name = Tr("Roads"), OfRoads = true };
         var tiles = RoadBed.Renew(h, [.. fitted.Select(r => (r.Line, width(r), r.Bed))], changed, gone, layer.Tiles, out var area,
-            p => others.IsNear(p.X, p.Y, 0) ? h.Sample(p.X, p.Y) : null, (i, j) => guard[i, j]);
+            p => others.IsNear(p.X, p.Y, 0) ? h.Sample(p.X, p.Y) : null, Free, rivers is null ? null : HeightLayers.WithoutRivers(world));
         if (area.IsEmpty) return null;
         var layers = world.HeightLayers.Where(l => !l.OfRoads).ToList();
         if (tiles.Count > 0) layers.Add(layer with { Tiles = tiles });

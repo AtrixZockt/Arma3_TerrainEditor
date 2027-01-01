@@ -402,8 +402,9 @@ public sealed partial class EditorSession
             });
             if (Terrain != t) return false;
             if (version != paintVersion || Mask != mask) { Warn(Tr($"The ground was changed while {name} was read. Import it again.")); return false; }
-            if (t.World.FilledAreas.Any(a => a.Paint is not null))
-                History.Do(new CompositeEdit(Tr("Import mask"), new ReplaceMask(mask, made), new ChangeAreas("", t.World.FilledAreas.ToArray(), AreaWork.OnMask(t.World.FilledAreas, mask, made))));
+            if (t.World.FilledAreas.Any(a => a.Paint is not null) || t.World.Rivers.Any(r => r.Paint is not null))
+                History.Do(new CompositeEdit(Tr("Import mask"), new ReplaceMask(mask, made), new ChangeAreas("", t.World.FilledAreas.ToArray(), AreaWork.OnMask(t.World.FilledAreas, mask, made)),
+                    new ChangeRivers("", t.World.Rivers.ToArray(), RiverWork.OnMask(t.World.Rivers, mask, made))));
             else History.Do(new ReplaceMask(mask, made));
             foreach (var n in notes) Warn(Tr("Mask: ") + n);
             int over = Enumerable.Range(0, made.Tiles.Count * made.Tiles.Count).Count(k => made.SurfacesIn(k % made.Tiles.Count, k / made.Tiles.Count) > SurfaceMask.MostPerTile);

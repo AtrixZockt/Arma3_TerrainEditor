@@ -8,6 +8,7 @@ using DiGii.TerrainStudio.Formats.TerrainBuilder;
 using DiGii.TerrainStudio.Lines;
 using DiGii.TerrainStudio.Objects;
 using DiGii.TerrainStudio.Prefabs;
+using DiGii.TerrainStudio.Rivers;
 using DiGii.TerrainStudio.Roads;
 using DiGii.TerrainStudio.Terrain;
 using DiGii.TerrainStudio.World;
@@ -92,13 +93,13 @@ public sealed record PackedSelection(string Name, byte[] Ids)
 /// compressed 256 x 256 tiles, the height layers over them, the surface grid, what was painted on the surface mask, the model list, the object layers, the template
 /// libraries (path, plus a copy for when the file is gone), the linked prefabs with the versions they follow, the filled areas with what lay under them and every object as the WRP stores it.
 /// Format 1 (no layers, no libraries), 2 (no zones), 3 (no ignored findings), 4 (libraries only as in their files)
-/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) 14 (no filled areas) and 15 (no plants on the ground) still open.
+/// 5 (no height layers), 6 (no mask), 7 (nothing written into the satellite tiles), 8 (no new satellite picture), 9 (no roads), 10 (no lines) 11 (names only in the config), 13 (nothing painted on the satellite picture) 14 (no filled areas) 15 (no plants on the ground) and 16 (no rivers) still open.
 /// Saving writes a new file next to the old one and swaps it in, so a crash never leaves half a project.
 /// </summary>
 public static class ProjectFile
 {
     public const string Extension = ".dtsproj";
-    public const int FormatVersion = 16;
+    public const int FormatVersion = 17;
     private const int ApplicationId = 0x44545331; // "DTS1"
     private const int Tile = 256;
 
@@ -134,6 +135,9 @@ public static class ProjectFile
                 CREATE TABLE areas(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE area_ground(area INTEGER NOT NULL, tile INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(area, tile)) WITHOUT ROWID;
                 CREATE TABLE area_paint(area INTEGER NOT NULL, block INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(area, block)) WITHOUT ROWID;
+                CREATE TABLE rivers(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
+                CREATE TABLE river_paint(river INTEGER NOT NULL, block INTEGER NOT NULL, data BLOB NOT NULL, PRIMARY KEY(river, block)) WITHOUT ROWID;
+                CREATE TABLE river_cleared(river INTEGER NOT NULL, object_id INTEGER NOT NULL, model INTEGER NOT NULL, transform BLOB NOT NULL, layer INTEGER NOT NULL, zone INTEGER NOT NULL, above REAL NOT NULL, PRIMARY KEY(river, object_id)) WITHOUT ROWID;
                 CREATE TABLE roads(id INTEGER PRIMARY KEY, points BLOB NOT NULL, content TEXT NOT NULL);
                 CREATE TABLE road_types(id INTEGER PRIMARY KEY, content TEXT NOT NULL);
                 CREATE TABLE ignored(object_id INTEGER NOT NULL, kind TEXT NOT NULL, PRIMARY KEY(object_id, kind)) WITHOUT ROWID;
@@ -186,7 +190,7 @@ public static class ProjectFile
                 {
                     var l = world.HeightLayers[i];
                     layer.Parameters[0].Value = i; // their order, the lowest first; the layer's own id is in the content
-                    layer.Parameters[1].Value = JsonSerializer.Serialize(new HeightLayerHeader(l.Id, l.Name, l.Visible, l.Locked, l.Strength, l.OfRoads), Json);
+                    layer.Parameters[1].Value = JsonSerializer.Serialize(new HeightLayerHeader(l.Id, l.Name, l.Visible, l.Locked, l.Strength, l.OfRoads, l.OfRivers), Json);
                     layer.ExecuteNonQuery();
                     var parts = l.Tiles.ToArray();
                     var blobs = new byte[parts.Length][];
@@ -309,6 +313,7 @@ public static class ProjectFile
                 }
 
             SaveAreas(db, tx, world);
+            SaveRivers(db, tx, world);
 
             if (world.RoadsAreOwn)
             {
@@ -578,6 +583,7 @@ public static class ProjectFile
             }
         }
         LoadPlacedPrefabs(db, world);
+        if (version >= 17) LoadRivers(db, world); // after the objects: what the rivers took out comes behind them
         return (world, header);
     }
 
@@ -729,7 +735,96 @@ public static class ProjectFile
             }
     }
 
-    private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength, bool OfRoads = false);
+    private sealed record RiverHeader(River River, int Size, IReadOnlyList<string>? Surfaces);
+
+    private static void SaveRivers(SqliteConnection db, SqliteTransaction tx, TerrainWorld world)
+    {
+        if (world.Rivers.Count == 0) return;
+        using var river = Command(db, tx, "INSERT INTO rivers(id, points, content) VALUES($i, $p, $c)", "$i", "$p", "$c");
+        using var paint = Command(db, tx, "INSERT INTO river_paint(river, block, data) VALUES($r, $b, $d)", "$r", "$b", "$d");
+        using var cleared = Command(db, tx, "INSERT INTO river_cleared(river, object_id, model, transform, layer, zone, above) VALUES($r, $i, $m, $t, $l, $z, $a)", "$r", "$i", "$m", "$t", "$l", "$z", "$a");
+        var buffer = new byte[48];
+        cleared.Parameters[3].Value = buffer;
+        for (int i = 0; i < world.Rivers.Count; i++)
+        {
+            var r = world.Rivers[i];
+            river.Parameters[0].Value = i; // their order; the river's own id is in the content
+            river.Parameters[1].Value = MemoryMarshal.AsBytes(r.Points.AsSpan()).ToArray();
+            river.Parameters[2].Value = JsonSerializer.Serialize(new RiverHeader(r, r.Paint?.Size ?? 0, r.Paint?.Surfaces), Json);
+            river.ExecuteNonQuery();
+            foreach (var (b, (before, after)) in r.Paint?.Blocks ?? new Dictionary<int, (byte[], byte[])>())
+            {
+                paint.Parameters[0].Value = i;
+                paint.Parameters[1].Value = b;
+                paint.Parameters[2].Value = Deflate([.. before, .. after]);
+                paint.ExecuteNonQuery();
+            }
+            foreach (var c in r.Cleared)
+            {
+                var o = world.Objects[c.Index];
+                if (!o.Deleted) continue;
+                WriteTransform(o.Transform, buffer);
+                cleared.Parameters[0].Value = i;
+                cleared.Parameters[1].Value = o.Id;
+                cleared.Parameters[2].Value = o.ModelIndex;
+                cleared.Parameters[4].Value = o.Layer;
+                cleared.Parameters[5].Value = o.Zone;
+                cleared.Parameters[6].Value = c.Over;
+                cleared.ExecuteNonQuery();
+            }
+        }
+    }
+
+    private static void LoadRivers(SqliteConnection db, TerrainWorld world)
+    {
+        const int m = SurfaceMask.Block * SurfaceMask.Block;
+        var paint = new Dictionary<int, Dictionary<int, (byte[], byte[])>>();
+        using (var cmd = new SqliteCommand("SELECT river, block, data FROM river_paint", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                if (!paint.TryGetValue(r.GetInt32(0), out var of)) paint[r.GetInt32(0)] = of = [];
+                var both = new byte[2 * m];
+                Inflate((byte[])r[2], both);
+                of[r.GetInt32(1)] = (both[..m], both[m..]);
+            }
+        // The plants a river took out are kept as deleted objects, so they can come back; two rivers may have taken out the same.
+        var cleared = new Dictionary<int, List<ClearedPlant>>();
+        var known = new Dictionary<int, int>();
+        using (var cmd = new SqliteCommand("SELECT river, object_id, model, transform, layer, zone, above FROM river_cleared", db))
+        using (var r = cmd.ExecuteReader())
+        {
+            var buffer = new byte[48];
+            while (r.Read())
+            {
+                if (!known.TryGetValue(r.GetInt32(1), out int k))
+                {
+                    if ((uint)r.GetInt32(2) >= (uint)world.Models.Count) continue;
+                    r.GetBytes(3, 0, buffer, 0, 48);
+                    known[r.GetInt32(1)] = k = world.Objects.Count;
+                    world.Objects.Add(new WorldObject(r.GetInt32(1), r.GetInt32(2), ReadTransform(buffer), (uint)r.GetInt32(4) < (uint)world.Layers.Count ? r.GetInt32(4) : 0) { Zone = r.GetInt32(5), Deleted = true });
+                }
+                if (!cleared.TryGetValue(r.GetInt32(0), out var of)) cleared[r.GetInt32(0)] = of = [];
+                of.Add(new(k, r.GetFloat(6)));
+            }
+        }
+        using (var cmd = new SqliteCommand("SELECT id, points, content FROM rivers ORDER BY id", db))
+        using (var r = cmd.ExecuteReader())
+            while (r.Read())
+            {
+                int i = r.GetInt32(0);
+                var h = JsonSerializer.Deserialize<RiverHeader>(r.GetString(2), Json)!;
+                var points = MemoryMarshal.Cast<byte, Vector2>((byte[])r[1]).ToArray();
+                if (points.Length < 2) continue;
+                world.Rivers.Add((h.River with
+                {
+                    Points = points, Cleared = cleared.GetValueOrDefault(i) ?? [],
+                    Paint = paint.GetValueOrDefault(i) is { } blocks ? new AreaPaint(h.Size, h.Surfaces ?? [], blocks) : null,
+                }).Clamped());
+            }
+    }
+
+    private sealed record HeightLayerHeader(int Id, string Name, bool Visible, bool Locked, float Strength, bool OfRoads = false, bool OfRivers = false);
 
     private static void LoadHeightLayers(SqliteConnection db, TerrainWorld world)
     {
@@ -749,7 +844,7 @@ public static class ProjectFile
                 if (tiles.TryGetValue(r.GetInt32(0), out var of)) of[r.GetInt32(1)] = new HeightTile(both[..n], both[n..]);
             }
         foreach (var (row, h) in heads)
-            world.HeightLayers.Add(new HeightLayer { Id = h.Id, Name = h.Name, Visible = h.Visible, Locked = h.Locked, Strength = h.Strength, OfRoads = h.OfRoads, Tiles = tiles[row] });
+            world.HeightLayers.Add(new HeightLayer { Id = h.Id, Name = h.Name, Visible = h.Visible, Locked = h.Locked, Strength = h.Strength, OfRoads = h.OfRoads, OfRivers = h.OfRivers, Tiles = tiles[row] });
         world.BaseHeights = world.Heights.Heights.ToArray();
         HeightLayers.Compose(world, GridArea.Whole(world.Heights));
         world.Heights.RecomputeRange();

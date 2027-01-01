@@ -11,6 +11,7 @@
 
 * [Den Boden formen](shaping-the-ground.md)
 * [Eine Fläche füllen](filling-an-area.md)
+* [Flüsse](rivers.md)
 * [Oberflächen](surfaces.md)
 * [Gras und Pflanzen](plants.md)
 * [Satellitenbild](satellite-picture.md)

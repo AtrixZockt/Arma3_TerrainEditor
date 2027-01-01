@@ -137,8 +137,8 @@ public sealed class LineWork(TerrainWorld world, ObjectIndex index, Func<string,
 
     private void Restore(IEnumerable<int> cleared)
     {
-        var held = world.RoadList.SelectMany(r => r.Cleared).Concat(world.Lines.SelectMany(l => l.Cleared)).ToHashSet();
-        var back = cleared.Where(k => !held.Contains(k) && world.Objects[k].Deleted && RoadClearing.IsFree(world, index, k)
+        var held = world.RoadList.SelectMany(r => r.Cleared).Concat(world.Lines.SelectMany(l => l.Cleared)).Concat(world.Rivers.SelectMany(r => r.Cleared.Select(c => c.Index))).ToHashSet();
+        var back = cleared.Where(k => !held.Contains(k) && world.Objects[k].Deleted && RoadClearing.IsFree(world, index, k) && !RiverWork.Blocks(world, k)
             && !Blocks(world, k) && !world.RoadList.Any(r => r.Clear && RoadClearing.Blocks(world, k, r.Line, world.WidthOf(r.Type), r.Beside))).Distinct().ToArray();
         if (back.Length > 0) apply(new RestoreObjects(back));
     }

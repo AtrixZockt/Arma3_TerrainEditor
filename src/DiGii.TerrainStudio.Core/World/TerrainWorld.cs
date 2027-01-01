@@ -155,6 +155,9 @@ public sealed class TerrainWorld
     /// </summary>
     public List<Areas.FilledArea> FilledAreas { get; } = new();
 
+    /// <summary>The rivers. As with zones, one in this list is only ever replaced (<see cref="Editing.ChangeRivers"/>).</summary>
+    public List<Rivers.River> Rivers { get; } = new();
+
     /// <summary>
     /// The prefabs that stand here and are linked. As with zones, one in this list is only ever replaced. One without objects is gone;
     /// it stays in the list, for undo may bring the objects back.
@@ -173,12 +176,13 @@ public sealed class TerrainWorld
     /// <summary>What the checks found and the owner of the terrain means to be so. Changed only by <see cref="Checks.IgnoreFindings"/>.</summary>
     public HashSet<Checks.IgnoredFinding> IgnoredFindings { get; } = new();
 
-    /// <summary>An id for a new zone or line: above those of all of them and of all objects, so undo never finds it taken.</summary>
+    /// <summary>An id for a new zone, line or river: above those of all of them and of all objects, so undo never finds it taken.</summary>
     public int NewZoneId()
     {
         int id = 0;
         foreach (var z in Zones) id = Math.Max(id, z.Id);
         foreach (var l in Lines) id = Math.Max(id, l.Id);
+        foreach (var r in Rivers) id = Math.Max(id, r.Id);
         foreach (var o in Objects) id = Math.Max(id, o.Zone);
         return id + 1;
     }
@@ -226,6 +230,7 @@ public sealed class TerrainWorld
         copy.Zones.AddRange(Zones);
         copy.Lines.AddRange(Lines);
         copy.FilledAreas.AddRange(FilledAreas);
+        copy.Rivers.AddRange(Rivers);
         copy.IgnoredFindings.UnionWith(IgnoredFindings);
         return copy;
     }

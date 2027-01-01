@@ -304,7 +304,7 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
                             : k == 0 ? middle : new Vector2((cx + random.Next()) * cell, (cz + random.Next()) * cell);
                         var sized = turn with { Scale = turn.Scale * area.SizeAt(p) };
                         float half = HalfWidth(model) * (float)sized.Scale;
-                        bool allowed = area.Contains(p) && Allowed(s, p, IsPlant(model) ? 0 : half);
+                        bool allowed = area.Contains(p) && Allowed(s, p, IsPlant(model) ? 0 : half) && !(options.Zone != 0 && InRiver(p, IsPlant(model) ? 0 : half));
                         if (!allowed && k == 0) break;
                         if (!allowed || !HasRoom(model, half, item.Distance, p, inMix, options.FromTrees) || !HasRoomAmong(placed, near, reach, s.Items, models, model, half, item.Distance, p)) continue;
                         var square = ((int)MathF.Floor(p.X / reach), (int)MathF.Floor(p.Y / reach));
@@ -404,6 +404,13 @@ public sealed class ObjectBrush(TerrainWorld world, ObjectIndex index)
             return free;
         });
         return free;
+    }
+
+    /// <summary>In the way of a river that keeps its way clear. Zones are filled around it; a brush may paint there.</summary>
+    private bool InRiver(Vector2 p, float half)
+    {
+        foreach (var r in world.Rivers) if (r is { Dug: true, Clear: true } && r.Way.Covers(p, RiverWork.Beside + half)) return true;
+        return false;
     }
 
     /// <summary>Not too close to a plant that stands there already, nor to a tree's trunk when that is asked for.</summary>

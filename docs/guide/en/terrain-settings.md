@@ -8,6 +8,7 @@ What the game needs to know about your terrain. Open it with Terrain › Terrain
 - **Light and weather:** taken from one of the game's maps
 - **Position** on the globe and the date it starts at, which decide how high the sun stands
 - **Outside the map:** what lies around the terrain
+- **Water:** all of it, the sea too, can look like the river of Livonia, greener and less clear
 - **Pictures:** the map, the picture in the menu and the one while loading
 
 ## The files

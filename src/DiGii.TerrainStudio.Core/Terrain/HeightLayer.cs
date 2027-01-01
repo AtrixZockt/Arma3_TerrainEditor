@@ -61,6 +61,12 @@ public sealed record HeightLayer
     /// <summary>The ground fitted to the roads. No brush works on this layer: it follows the roads.</summary>
     public bool OfRoads { get; init; }
 
+    /// <summary>The beds of the rivers. No brush works on this layer either: it follows the rivers.</summary>
+    public bool OfRivers { get; init; }
+
+    /// <summary>It is made from something else, and lies above the layers that are worked on.</summary>
+    public bool Follows => OfRoads || OfRivers;
+
     /// <summary>How much of the layer counts, 0 to 1.</summary>
     public float Strength { get; init; } = 1;
 
@@ -147,14 +153,30 @@ public static class HeightLayers
     /// <summary>The index of the layer with the ground of the roads, or -1. It is always the topmost.</summary>
     public static int OfRoads(TerrainWorld world) => world.HeightLayers.FindIndex(l => l.OfRoads);
 
-    /// <summary>The ground without what the roads made of it.</summary>
-    public static HeightField WithoutRoads(TerrainWorld world)
+    /// <summary>The index of the layer with the beds of the rivers, or -1. Only the one of the roads lies above it.</summary>
+    public static int OfRivers(TerrainWorld world) => world.HeightLayers.FindIndex(l => l.OfRivers);
+
+    /// <summary>Where a new layer goes: on top, but below those that follow roads and rivers.</summary>
+    public static int Top(IReadOnlyList<HeightLayer> layers)
     {
-        int k = OfRoads(world);
-        if (k < 0 || !world.HeightLayers[k].Counts) return world.Heights;
+        int k = layers.Count;
+        while (k > 0 && layers[k - 1].Follows) k--;
+        return k;
+    }
+
+    /// <summary>The ground without what the roads made of it.</summary>
+    public static HeightField WithoutRoads(TerrainWorld world) => Below(world, OfRoads(world));
+
+    /// <summary>The ground without what the roads and the rivers made of it.</summary>
+    public static HeightField WithoutRivers(TerrainWorld world) => Below(world, OfRivers(world) is >= 0 and var k ? k : OfRoads(world));
+
+    /// <summary>The ground without the layer with this index and those above it.</summary>
+    private static HeightField Below(TerrainWorld world, int k)
+    {
+        if (k < 0 || !world.HeightLayers.Skip(k).Any(l => l.Counts)) return world.Heights;
         var made = world.Heights.Heights.ToArray();
         var h = world.Heights;
-        var area = world.HeightLayers[k].Area(h);
+        var area = world.HeightLayers.Skip(k).Aggregate(GridArea.Empty, (a, l) => a.With(l.Area(h)));
         int width = area.X1 - area.X0 + 1;
         var values = new float[width * (area.Z1 - area.Z0 + 1)];
         Read(world, k - 1, area, values);

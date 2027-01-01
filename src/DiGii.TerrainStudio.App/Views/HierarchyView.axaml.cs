@@ -82,6 +82,7 @@ public partial class HierarchyView : UserControl
         else if (row.Kind == HierarchyKind.Zone) Model?.FrameZoneCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Placed) Model?.FramePlacedCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Area) Model?.FrameAreaCommand.Execute(row);
+        else if (row.Kind == HierarchyKind.River) Model?.FrameRiverCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Place or HierarchyKind.Summit) Model?.ShowPlaceCommand.Execute(row);
         else if (row.Kind is HierarchyKind.Airfield) Model?.ShowAirfieldCommand.Execute(row);
         else if (row.Kind == HierarchyKind.Road) Model?.FrameRoadCommand.Execute(row);
@@ -126,6 +127,12 @@ public partial class HierarchyView : UserControl
                 break;
             case Key.Delete when row.Road is not null:
                 m.DeleteRoadCommand.Execute(row);
+                break;
+            case Key.F2 when row.River is not null:
+                m.RenameRiverCommand.Execute(row);
+                break;
+            case Key.Delete when row.River is not null:
+                m.DeleteRiverCommand.Execute(row);
                 break;
             case Key.F2 when row.Area is not null:
                 m.RenameAreaCommand.Execute(row);
@@ -208,6 +215,22 @@ public partial class HierarchyView : UserControl
                 menu.Items.Add(new Separator());
             }
             Add(Tr("Draw a runway"), m.DrawRunwayCommand, null);
+            Show();
+            return;
+        }
+        if (row.River is not null || row.Key == "rivers")
+        {
+            if (row.River is { } river)
+            {
+                Add(Tr("Show it in the scene"), m.FrameRiverCommand, row);
+                Add(river.Dug ? Tr("Take back") : Tr("Dig it"), m.TurnRiverCommand, row);
+                if (river.Dug) Add(Tr("Release||river"), m.ReleaseRiverCommand, row);
+                menu.Items.Add(new Separator());
+                Add(Tr("Rename…"), m.RenameRiverCommand, row).InputGesture = new KeyGesture(Key.F2);
+                Add(Tr("Delete"), m.DeleteRiverCommand, row).InputGesture = new KeyGesture(Key.Delete);
+                menu.Items.Add(new Separator());
+            }
+            Add(Tr("Draw a river"), m.DrawRiverCommand, null);
             Show();
             return;
         }

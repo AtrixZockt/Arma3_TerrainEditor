@@ -122,6 +122,11 @@ public sealed class AppSettings
 
     /// <summary>A filled area is filled again after each change of its outline or settings, and what the next one starts with.</summary>
     public bool RefillAreas { get; set; } = true;
+
+    /// <summary>A river is dug again after each change; and what the next one starts with.</summary>
+    public bool RedigRivers { get; set; } = true;
+    public Rivers.River River { get; set; } = FirstRiver;
+    internal static readonly Rivers.River FirstRiver = new() { Id = 0, Widths = [12], Bed = "stony", Bank = "dirt" };
     public Areas.FilledArea HeightFill { get; set; } = FirstHeightFill;
     public Areas.FilledArea SurfaceFill { get; set; } = FirstSurfaceFill;
     internal static readonly Areas.FilledArea FirstHeightFill = new() { Id = 0 }, FirstSurfaceFill = new() { Id = 0, Kind = Areas.AreaKind.Surface };
@@ -211,6 +216,7 @@ public sealed class AppSettings
                     s.SafetyMinutes = Math.Clamp(s.SafetyMinutes, 1, 60);
                     s.BackupsKept = Math.Clamp(s.BackupsKept, 1, 50);
                     (s.Paint ??= new()).Clamp();
+                    s.River = (s.River ?? FirstRiver) is var next ? next.Clamped() with { Id = 0, Widths = [next.Widths is [var wide, ..] && float.IsFinite(wide) ? Math.Clamp(wide, Rivers.River.LeastWidth, Rivers.River.MostWidth) : 12], Dug = true } : FirstRiver;
                     s.HeightFill = (s.HeightFill ?? FirstHeightFill).Clamped() with { Id = 0, Kind = Areas.AreaKind.Height, Height = 0, OwnHeight = false };
                     s.SurfaceFill = (s.SurfaceFill ?? FirstSurfaceFill).Clamped() with { Id = 0, Kind = Areas.AreaKind.Surface };
                     (s.Picture ??= new()).Clamp();

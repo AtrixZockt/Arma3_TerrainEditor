@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DiGii.TerrainStudio.App.ViewModels"
+             xmlns:c="using:DiGii.TerrainStudio.App.Controls"
+             x:Class="DiGii.TerrainStudio.App.Views.RiverView"
+             x:DataType="vm:RiverViewModel">
+  <UserControl.Styles>
+    <Style Selector="CheckBox"><Setter Property="DockPanel.Dock" Value="Left" /><Setter Property="Margin" Value="0,0,4,0" /></Style>
+    <Style Selector="ComboBox"><Setter Property="MinHeight" Value="22" /><Setter Property="HorizontalAlignment" Value="Stretch" /></Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource StudioGapBrush}" BorderThickness="0,1,0,0" Padding="8">
+      <DockPanel>
+        <Button x:Name="ReleaseButton" DockPanel.Dock="Right" Height="24" MinWidth="60" HorizontalContentAlignment="Center" Margin="4,0,0,0" Content="{Tr 'Release||river'}" Command="{Binding ReleaseCommand}" IsEnabled="{Binding CanRelease}" ToolTip.Tip="{Tr 'The ground, the plants and the stones stay as they are now, and the river can no longer be changed as one'}" />
+        <Button x:Name="TurnButton" Classes="fill" Height="24" Content="{Binding TurnText}" Command="{Binding TurnCommand}" IsEnabled="{Binding CanTurn}" ToolTip.Tip="{Binding TurnTip}" />
+      </DockPanel>
+    </Border>
+    <!-- Always in sight: what is good and what is not. -->
+    <c:Section x:Name="CheckSection" DockPanel.Dock="Bottom" Title="{Tr 'Checks'}" Note="{Binding CheckNote}" IsVisible="{Binding HasRiver}">
+      <ScrollViewer MaxHeight="260" HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl x:Name="CheckList" ItemsSource="{Binding Checks}" Margin="0,2,0,4">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:AirfieldCheckRow">
+              <DockPanel Margin="10,3">
+                <Panel DockPanel.Dock="Left" Width="16" Margin="0,2,8,0" VerticalAlignment="Top">
+                  <c:Glyph Data="{x:Static c:Icons.Check}" Foreground="#97CC64" IsVisible="{Binding IsGood}" />
+                  <c:Glyph Data="{x:Static c:Icons.Warning}" Foreground="{DynamicResource StudioWarnBrush}" IsVisible="{Binding IsWarning}" />
+                  <c:Glyph Data="{x:Static c:Icons.Info}" Foreground="#A8A8A8" IsVisible="{Binding IsHint}" />
+                </Panel>
+                <Button DockPanel.Dock="Right" Classes="fill" Content="{Binding FixText}" Command="{Binding Fix}" IsVisible="{Binding HasFix}" VerticalAlignment="Center" Margin="8,0,0,0" Focusable="False" />
+                <StackPanel>
+                  <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted" Text="{Binding Text}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DockPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </c:Section>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+      <WrapPanel x:Name="Sections" Orientation="Horizontal">
+        <c:Section Title="{Tr 'River'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'Name'}" IsVisible="{Binding HasRiver}"><c:NumberField x:Name="NameField" Text="{Binding Name, Mode=TwoWay}" /></c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Length'}"><TextBlock x:Name="LengthText" Classes="muted" Text="{Binding LengthText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></c:PropertyRow>
+            <c:PropertyRow Label="{Binding WidthLabel}">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                <c:NumberField x:Name="WidthField" Text="{Binding Width, Mode=TwoWay}" Unit="{Tr 'm wide'}" ToolTip.Tip="{Binding WidthTip}" />
+                <Button x:Name="SameButton" Grid.Column="1" Classes="fill" Content="{Tr 'Same for all'}" Command="{Binding SameForAllCommand}" IsVisible="{Binding HasPoint}" ToolTip.Tip="{Tr 'The whole river as wide as at this point'}" />
+              </Grid>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'Bed||river'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'Depth'}" IsChanged="{Binding DepthChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="depth">
+              <c:NumberField x:Name="DepthField" Text="{Binding Depth, Mode=TwoWay}" Unit="m" ToolTip.Tip="{Tr 'From the ground down to the bed'}" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Banks'}" IsChanged="{Binding BanksChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="banks">
+              <c:NumberField Text="{Binding Banks, Mode=TwoWay}" Unit="{Tr '% steep'}" ToolTip.Tip="{Tr 'How steep the ground goes up beside the bed. The terrain has one height every few metres: very steep banks come out flatter.'}" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Falls||river'}">
+              <DockPanel><CheckBox x:Name="FallsCheck" IsChecked="{Binding Falls, Mode=TwoWay}" /><TextBlock Classes="muted" Text="{Binding FallsText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'Water'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'From the sea'}" ToolTip.Tip="{Tr 'The only real water of the game is the sea. So far up the river the bed is dug below it and fills.'}">
+              <DockPanel>
+                <CheckBox x:Name="SeaCheck" IsChecked="{Binding FromSea, Mode=TwoWay}" />
+                <Panel>
+                  <c:NumberField x:Name="ReachField" Text="{Binding Reach, Mode=TwoWay}" Unit="{Tr 'm up the river'}" IsVisible="{Binding FromSea}" />
+                  <TextBlock Classes="muted" Text="{Tr 'no water'}" IsVisible="{Binding !FromSea}" VerticalAlignment="Center" />
+                </Panel>
+              </DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'At the mouth'}" IsVisible="{Binding FromSea}" IsChanged="{Binding DeepChanged}" ResetCommand="{Binding ResetCommand}" ResetParameter="deep">
+              <c:NumberField Text="{Binding Deep, Mode=TwoWay}" Unit="{Tr 'm deep'}" ToolTip.Tip="{Tr 'How deep the water is where the river ends in the sea. It gets shallower up the river.'}" />
+            </c:PropertyRow>
+            <c:PropertyRow Label="" IsVisible="{Binding HasDryText}"><TextBlock x:Name="DryText" Classes="muted" Text="{Binding DryText}" VerticalAlignment="Center" /></c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'Ground'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'Bed||river'}">
+              <DockPanel><CheckBox x:Name="BedCheck" IsChecked="{Binding HasBed, Mode=TwoWay}" /><ComboBox x:Name="BedBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding BedIndex, Mode=TwoWay}" IsEnabled="{Binding HasBed}" ToolTip.Tip="{Tr 'The surface painted on the bed'}" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'Banks'}">
+              <DockPanel>
+                <CheckBox x:Name="BankCheck" IsChecked="{Binding HasBank, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                  <ComboBox x:Name="BankBox" ItemsSource="{Binding Surfaces}" SelectedIndex="{Binding BankIndex, Mode=TwoWay}" IsEnabled="{Binding HasBank}" ToolTip.Tip="{Tr 'The surface painted beside the bed'}" />
+                  <c:NumberField Grid.Column="1" Text="{Binding BankWidth, Mode=TwoWay}" Unit="m" IsEnabled="{Binding HasBank}" ToolTip.Tip="{Tr 'How far beside the bed'}" />
+                </Grid>
+              </DockPanel>
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+
+        <c:Section Title="{Tr 'Plants and stones'}">
+          <StackPanel>
+            <c:PropertyRow Label="{Tr 'Clear the way'}" ToolTip.Tip="{Tr 'Takes trees, bushes and rocks out of the bed. They come back when the river moves away or is taken back.'}">
+              <DockPanel><CheckBox x:Name="ClearCheck" IsChecked="{Binding Clear, Mode=TwoWay}" /><TextBlock x:Name="ClearText" Classes="muted" Text="{Binding ClearText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" /></DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'In the dry bed'}">
+              <DockPanel>
+                <CheckBox x:Name="StonesCheck" IsChecked="{Binding HasStones, Mode=TwoWay}" />
+                <TextBlock x:Name="StonesText" DockPanel.Dock="Right" Classes="muted" Text="{Binding StonesText}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                <ComboBox ItemsSource="{x:Static vm:RiverViewModel.StoneKinds}" SelectedIndex="{Binding StonesIndex, Mode=TwoWay}" IsEnabled="{Binding HasStones}" />
+              </DockPanel>
+            </c:PropertyRow>
+            <c:PropertyRow Label="{Tr 'How many'}" IsVisible="{Binding HasStones}" IsChanged="{Binding StonesPer100Changed}" ResetCommand="{Binding ResetCommand}" ResetParameter="stones">
+              <c:NumberField Text="{Binding StonesPer100, Mode=TwoWay}" Unit="{Tr 'on 100 m'}" />
+            </c:PropertyRow>
+          </StackPanel>
+        </c:Section>
+      </WrapPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

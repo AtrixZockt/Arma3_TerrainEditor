@@ -37,7 +37,8 @@ public sealed class ChangeHeights : IEdit
     /// <param name="ground">New imported heights; null leaves them.</param>
     /// <param name="source">The name of the file they come from.</param>
     /// <param name="objectsFollow">Objects keep their height over the ground; else they stay where they are.</param>
-    public static ChangeHeights To(TerrainWorld world, string name, IReadOnlyList<HeightLayer> after, GridArea area, float[]? ground = null, bool objectsFollow = true, string? source = null)
+    /// <param name="stays">Objects that stay where they are all the same.</param>
+    public static ChangeHeights To(TerrainWorld world, string name, IReadOnlyList<HeightLayer> after, GridArea area, float[]? ground = null, bool objectsFollow = true, string? source = null, Func<int, bool>? stays = null)
     {
         var before = world.HeightLayers.ToArray();
         var below = world.BaseHeights ??= world.Heights.Heights.ToArray();
@@ -61,7 +62,7 @@ public sealed class ChangeHeights : IEdit
                 int i = (int)Math.Floor(fx), j = (int)Math.Floor(fz);
                 if (i + 1 < area.X0 || i > area.X1 || j + 1 < area.Z0 || j > area.Z1) continue;
                 float by = HeightField.InCell(fx - i, fz - j, At(i, j), At(i + 1, j), At(i, j + 1), At(i + 1, j + 1)) - h.SurfaceHeight(zero.X, zero.Z);
-                if (by == 0) continue;
+                if (by == 0 || stays?.Invoke(k) == true) continue;
                 what.Add(k); from.Add(o.Transform.M42); to.Add(o.Transform.M42 + by);
             }
         }

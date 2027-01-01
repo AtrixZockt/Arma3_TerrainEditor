@@ -8,7 +8,7 @@ namespace DiGii.TerrainStudio.Formats.Build;
 /// <param name="WorldFile">Its WRP as the game finds it: <c>z\arm\addons\Meravos\Meravos.wrp</c>.</param>
 /// <param name="Base">The class it is derived from.</param>
 public sealed record OwnConfig(string Class, string? Base, string? Title, string? Author, double? Latitude, double? Longitude,
-    string? StartDate, string? StartTime, bool? LandOutside, string? MapPicture, string? MenuPicture, int LoadingTexts, string? WorldFile = null)
+    string? StartDate, string? StartTime, bool? LandOutside, string? MapPicture, string? MenuPicture, int LoadingTexts, string? WorldFile = null, string? Water = null)
 {
     /// <summary>Null when there is none, or it is written in a way only Arma's own tools can read.</summary>
     public static OwnConfig? Read(string file, ProjectDrive? drive)
@@ -24,7 +24,8 @@ public sealed record OwnConfig(string Class, string? Base, string? Title, string
             if (w is null) return null;
             string? Text(string key) => w.GetString(key) is { Length: > 0 } v ? v : null;
             return new OwnConfig(w.Name, w.BaseName, Text("description"), Text("author"), -w.GetNumber("latitude"), w.GetNumber("longitude"), Text("startDate"), Text("startTime"),
-                w.Class("OutsideTerrain")?.GetNumber("enableTerrainSynth") is { } synth ? synth != 0 : null, Text("pictureMap"), Text("pictureShot"), w.GetArray("loadingTexts")?.Count ?? 0, Text("worldName"));
+                w.Class("OutsideTerrain")?.GetNumber("enableTerrainSynth") is { } synth ? synth != 0 : null, Text("pictureMap"), Text("pictureShot"), w.GetArray("loadingTexts")?.Count ?? 0, Text("worldName"),
+                w.Class("Sea")?.GetString("seaMaterial"));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or InvalidDataException) { return null; }
     }

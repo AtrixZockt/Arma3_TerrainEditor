@@ -82,6 +82,7 @@ public sealed partial class GuideViewModel : ObservableObject
     public static string PageFor(EditorSession s, bool showsEditor) =>
         !showsEditor ? "first-terrain"
         : s.IsFill ? "filling-an-area"
+        : s.IsRiver ? "rivers"
         : s.IsSelect && s.IsFinding ? "finding-and-selecting"
         : s.IsGround && s.IsPicture ? "satellite-picture"
         : s.IsGround && s.ShowsPlantPanel ? "plants"

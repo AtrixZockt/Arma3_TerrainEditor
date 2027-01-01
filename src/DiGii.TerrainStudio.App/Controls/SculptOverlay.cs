@@ -61,7 +61,7 @@ public sealed class SculptOverlay : Control
         if (session.IsGround) { DrawPaint(context, v, session, world); return; }
         var settings = session.Sculpt;
         if (!v.IsMap && settings.Ground != GroundColour.Satellite) Legend.Draw(context, Bounds.Size, settings.Ground, world);
-        if (v.SculptGround is not { } ground || session.IsFill && !session.IsPickingHeight) return; // the areas have an overlay of their own
+        if (v.SculptGround is not { } ground || session.IsRiver || session.IsFill && !session.IsPickingHeight) return; // areas and rivers have an overlay of their own
 
         var sheet = new Sheet(v.Camera, world.Heights, (float)Bounds.Width, (float)Bounds.Height);
         var at = new Vector2(ground.X, ground.Z);

@@ -17,6 +17,7 @@ Drücke <kbd>T</kbd> für den Geländemodus. Die Werkzeuge werden zu Pinseln, di
 | <kbd>7</kbd> | Terrassen | Stufen in einem Hang |
 | <kbd>8</kbd> | Wiederherstellen | bringt zurück, was vorher da war |
 | <kbd>9</kbd> | Fläche füllen | siehe [Eine Fläche füllen](filling-an-area.md) |
+| <kbd>0</kbd> | Flüsse | siehe [Flüsse](rivers.md) |
 
 Halte die linke Maustaste und ziehe. Shift glättet mit jedem Pinsel. Strg und das Mausrad ändern die Größe. Ein Strich ist ein Schritt zum Rückgängigmachen.
 
@@ -31,7 +32,7 @@ Was du mit den Pinseln machst, kommt in eine Ebene über den ersten Höhen. Dies
 - Die Hierarchie listet die Ebenen auf. Dort kannst du sie ausblenden, sperren, umbenennen, zusammenlegen oder löschen.
 - **Stärke** im Gelände-Panel dreht eine Ebene herunter, ohne sie zu verlieren.
 - Mit einer eigenen Ebene für einen Hafen oder einen Flugplatz kannst du diesen Teil später zurücknehmen.
-- Straßen haben eine eigene Ebene, die ihnen folgt.
+- Straßen und Flüsse haben eine eigene Ebene, die ihnen folgt.
 
 ## Höhen aus einer Datei
 
@@ -41,4 +42,4 @@ Terrain › Höhen › Importieren… legt andere Höhen unter deine Ebenen. Was
 
 - **Höhe** und **Neigung** über der Szene färben den Boden, damit siehst du steile Stellen sofort.
 
-Siehe auch: [Eine Fläche füllen](filling-an-area.md), [Straßen](roads.md), [Messen](measuring.md)
+Siehe auch: [Eine Fläche füllen](filling-an-area.md), [Flüsse](rivers.md), [Straßen](roads.md), [Messen](measuring.md)

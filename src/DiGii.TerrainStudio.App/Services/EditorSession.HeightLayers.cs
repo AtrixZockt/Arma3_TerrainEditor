@@ -16,8 +16,8 @@ public sealed partial class EditorSession
     /// <summary>The height layers changed: which there are, their order, names, switches or contents.</summary>
     public event Action? HeightLayersChanged;
 
-    /// <summary>The layers to work with. The one the roads make lies above them all and follows the roads alone, so it is not among them.</summary>
-    public IReadOnlyList<HeightLayer> HeightLayers => Terrain?.World.HeightLayers is not { } all ? [] : all.Any(l => l.OfRoads) ? all.Where(l => !l.OfRoads).ToList() : all;
+    /// <summary>The layers to work with. Those the roads and the rivers make lie above them all and follow them alone, so they are not among them.</summary>
+    public IReadOnlyList<HeightLayer> HeightLayers => Terrain?.World.HeightLayers is not { } all ? [] : all.Any(l => l.Follows) ? all.Where(l => !l.Follows).ToList() : all;
 
     /// <summary>The layer the brushes work on: the one picked, else the topmost. Null when there is none yet.</summary>
     public HeightLayer? ActiveHeightLayer => HeightLayers.FirstOrDefault(l => l.Id == activeHeights) ?? HeightLayers.LastOrDefault();
@@ -198,17 +198,18 @@ public sealed partial class EditorSession
     private void SetHeightLayers(string name, IReadOnlyList<HeightLayer> layers, GridArea area, float[]? ground = null, string? source = null) =>
         History?.Do(ChangeHeights.To(Terrain!.World, name, layers, area, ground, Sculpt.ObjectsFollow, source));
 
-    /// <summary>Other heights below the layers. Fitted roads are fitted to them anew, as part of the same step.</summary>
+    /// <summary>Other heights below the layers. Rivers are dug and fitted roads fitted to them anew, as part of the same step.</summary>
     private void SetBaseHeights(string name, float[] ground, string source)
     {
         var world = Terrain!.World;
         var area = GridArea.Whole(world.Heights);
-        if (!world.RoadList.Any(r => r.Fit)) { SetHeightLayers(name, world.HeightLayers.ToArray(), area, ground, source); return; }
+        if (!world.RoadList.Any(r => r.Fit) && !world.Rivers.Any(r => r.Dug)) { SetHeightLayers(name, world.HeightLayers.ToArray(), area, ground, source); return; }
         FinishPending();
         Record(name, steps =>
         {
             steps.Do(ChangeHeights.To(world, name, world.HeightLayers.ToArray(), area, ground, Sculpt.ObjectsFollow, source));
-            new RoadWork(world, Index).Change(world.RoadList, steps.Do, steps.Done, refit: true);
+            if (world.Rivers.Any(r => r.Dug)) RiverWorker(steps).Change(world.Rivers.ToArray(), again: true);
+            if (world.RoadList.Any(r => r.Fit)) new RoadWork(world, Index).Change(world.RoadList, steps.Do, steps.Done, refit: true);
         });
     }
 

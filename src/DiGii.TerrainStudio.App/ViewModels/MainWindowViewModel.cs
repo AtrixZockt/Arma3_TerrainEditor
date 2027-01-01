@@ -45,6 +45,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         session.SculptChanged += () => { if (session.IsSculpt) OnPropertyChanged(nameof(Hints)); };
         session.AreasChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
         session.AreaOutlineChanged += () => { if (session.IsFill) OnPropertyChanged(nameof(Hints)); };
+        session.RiversChanged += () => { if (session.IsRiver) OnPropertyChanged(nameof(Hints)); };
         session.LinkedChanged += () => OnPropertyChanged(nameof(Hints));
         bool linkedHints = false;
         session.SelectionChanged += () =>
@@ -504,9 +505,20 @@ public sealed partial class MainWindowViewModel : ObservableObject
         return [new(Tr("Drag"), Tr("move a corner")), new(Tr("Click an edge"), Tr("add a corner")), new(Tr("Del"), Session.AreaCorner >= 0 ? Tr("remove it") : Tr("delete the area")), new("Enter", a is { IsFilled: true, Stale: false } ? Tr("done") : Tr("fill it")), UndoHint];
     }
 
+    private Hint[] RiverHints()
+    {
+        if (Session.DrawsRiver)
+            return Session.RiverDrawing.Count == 0 ? [new(Tr("Click"), Tr("first point")), Fly, Look, new("Esc", Session.RiverList.Count > 0 ? Tr("back to the rivers") : Tr("done"))]
+                : [new(Tr("Click"), Tr("next point")), new(Tr("Double-click"), Tr("the end")), new(Tr("Backspace"), Tr("take back the last")), new("Esc", Tr("cancel"))];
+        if (Session.SelectedRiver is not { } r) return [new(Tr("Click"), Tr("pick a river")), Fly, Look, UndoHint, new("Esc", Tr("done"))];
+        return [new(Tr("Drag"), Tr("move a point")), new(Tr("Shift+drag"), Tr("width here")), new(Tr("Click the line"), Tr("add a point")), new(Tr("Del"), Session.RiverPoint >= 0 ? Tr("remove it") : Tr("delete the river")),
+            new("Enter", r.Dug && !Session.RiverIsStale ? Tr("done") : Tr("dig it")), UndoHint];
+    }
+
     private Hint[] SculptHints()
     {
         if (Session.IsFill) return FillHints();
+        if (Session.IsRiver) return RiverHints();
         var back = new Hint(Session.Keys.Text(StudioKey.Terrain), Tr("back to objects"));
         var tool = Session.Sculpt.Tool;
         if (tool == Editing.HeightTool.Ramp) return [new(Tr("Drag"), Tr("from one end to the other")), new(Tr("Ctrl+wheel"), Tr("width")), UndoHint, back];

@@ -294,6 +294,27 @@ public class GameFilesTests
     }
 
     [Fact]
+    public void All_water_can_look_like_the_river_of_Livonia()
+    {
+        using var t = new TempFolder();
+        GameFiles Plan(GameSettings s) => new(World(), t.File("Skaros"), s, new WrittenFiles(t.File("written.json")), Pictures(), [], []);
+        Plan(Settings).Write();
+        var config = Path.Combine(t.File("Skaros"), GameFiles.Config);
+        Assert.Null(OwnConfig.Read(config, null)!.Water);
+        Assert.DoesNotContain("Enoch", File.ReadAllText(config));
+
+        Assert.Equal([GameFiles.Config], Plan(Settings with { RiverWater = true }).Write());
+        var text = File.ReadAllText(config);
+        Assert.Equal("#waterriver", OwnConfig.Read(config, null)!.Water);
+        Assert.Contains("""requiredAddons[] = { "A3_Map_Stratis", "A3_Map_Enoch" };""", text);
+        var worlds = ConfigParser.Parse(PlaceNames.WithIncludes(PlaceNames.WithoutComments(text), t.File("Skaros"), null, 0)).Class("CfgWorlds")!;
+        Assert.Equal(["Sea", "Underwater", "WaterExPars"], worlds.Class("Stratis")!.Classes.Select(c => c.Name)); // the game has to know what they are made from
+        Assert.Equal(0.25, worlds.Class("Skaros")!.Class("WaterExPars")!.GetNumber("fogDensity"));
+
+        Assert.False((Settings with { Base = "Enoch", RiverWater = true }).WritesRiverWater); // has it anyway
+    }
+
+    [Fact]
     public void A_file_changed_by_hand_is_only_read_from_then_on()
     {
         using var t = new TempFolder();

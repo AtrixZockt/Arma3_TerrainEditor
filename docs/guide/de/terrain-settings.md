@@ -8,6 +8,7 @@ Was das Spiel über dein Terrain wissen muss. Du öffnest sie mit Terrain › Te
 - **Licht und Wetter:** von einer der Karten des Spiels übernommen
 - **Position** auf dem Globus und das Datum, an dem es beginnt. Davon hängt ab, wie hoch die Sonne steht.
 - **Außerhalb der Karte:** was rund um das Terrain liegt
+- **Wasser:** Alles Wasser, auch das Meer, kann wie der Fluss von Livonia aussehen, grüner und weniger klar
 - **Bilder:** die Karte, das Bild im Menü und das beim Laden
 
 ## Die Dateien

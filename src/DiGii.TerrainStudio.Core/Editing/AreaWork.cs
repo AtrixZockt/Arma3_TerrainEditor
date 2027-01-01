@@ -64,7 +64,7 @@ public sealed class AreaWork(TerrainWorld world, ObjectIndex index, Action<IEdit
             .Concat(order.Where(o => o.Now is { Kind: AreaKind.Height } && fill.Contains(o.Id) && !gone.Contains(o.Id)).Select(o => o.Now!.Layer)).ToHashSet();
         if (into.Count == 0) return;
         var layers = world.HeightLayers.ToList();
-        if (create is not null) layers.Insert(layers.Count > 0 && layers[^1].OfRoads ? layers.Count - 1 : layers.Count, create); // the ground of the roads stays above it
+        if (create is not null) layers.Insert(HeightLayers.Top(layers), create); // the ground of the roads and rivers stays above it
         var area = GridArea.Empty;
         for (int k = 0; k < layers.Count; k++)
             if (into.Contains(layers[k].Id)) area = area.With(new LayerWork(world, index, layers, k).Do(order, made, fill, gone));
@@ -565,23 +565,25 @@ public sealed class AreaWork(TerrainWorld world, ObjectIndex index, Action<IEdit
     /// <summary>The areas after another mask came below what was painted: what they give back is the new one.</summary>
     public static IReadOnlyList<FilledArea> OnMask(IReadOnlyList<FilledArea> areas, SurfaceMask before, SurfaceMask after)
     {
+        return [.. areas.Select(a => a.Paint is null ? a : a with { Paint = OnMask(a.Paint, before, after) })];
+    }
+
+    internal static AreaPaint OnMask(AreaPaint painted, SurfaceMask before, SurfaceMask after)
+    {
         const int B = SurfaceMask.Block;
         int columns = (before.Size + B - 1) / B;
-        return [.. areas.Select(a =>
+        if (painted.For(before) is not { } paint) return painted;
+        var blocks = new Dictionary<int, (byte[], byte[])>();
+        foreach (var (t, (was, now)) in paint.Blocks)
         {
-            if (a.Paint?.For(before) is not { } paint) return a;
-            var blocks = new Dictionary<int, (byte[], byte[])>();
-            foreach (var (t, (was, now)) in paint.Blocks)
+            var made = (byte[])was.Clone();
+            for (int i = 0; i < made.Length; i++)
             {
-                var made = (byte[])was.Clone();
-                for (int i = 0; i < made.Length; i++)
-                {
-                    int x = t % columns * B + i % B, y = t / columns * B + i / B;
-                    if (now[i] != SavedMask.Nothing && was[i] == before.Imported(x, y)) made[i] = after.Imported(x, y);
-                }
-                blocks[t] = (made, now);
+                int x = t % columns * B + i % B, y = t / columns * B + i / B;
+                if (now[i] != SavedMask.Nothing && was[i] == before.Imported(x, y)) made[i] = after.Imported(x, y);
             }
-            return a with { Paint = paint with { Blocks = blocks } };
-        })];
+            blocks[t] = (made, now);
+        }
+        return paint with { Blocks = blocks };
     }
 }

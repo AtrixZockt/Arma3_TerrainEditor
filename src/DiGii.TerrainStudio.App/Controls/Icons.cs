@@ -102,6 +102,7 @@ public static class Icons
     public static Geometry Ruler { get; } = Geometry.Parse("M1.800 10.500L10.500 1.800l3.700 3.700-8.700 8.700zM4.300 8l1.500 1.500M6.500 5.800L8.700 8M8.700 3.600l1.500 1.500");
     public static Geometry Airfield { get; } = Geometry.Parse("M8 1.800c.7 0 1.100.8 1.100 1.700v2.900l5 3v1.400l-5-1.500v2.700l1.600 1.200v1L8 13.500l-2.700.7v-1L6.900 12V9.300l-5 1.500V9.400l5-3V3.500C6.900 2.600 7.300 1.800 8 1.800z");
     public static Geometry FlightPath { get; } = Geometry.Parse("M1.500 3.500L10 11M10 11L6.800 10.600M10 11L9.600 7.800M8 13.500h6.500");
+    public static Geometry River { get; } = Geometry.Parse("M5.500 1.500c-2.500 3.300 3 4.500 1 7.500-1 1.500-3 2.500-3.500 5.500M10.500 1.500c-1.500 3.500 3 5 1.500 8.300-.8 1.700-2.500 2.700-2.800 4.700");
     public static Geometry Area { get; } = Geometry.Parse("M3.500 4.500L10 3l3.500 5.500-3 4.500-7-1.500zM5.500 7.500l3-1M6 10l4.500-1.500");
     public static Geometry Oval { get; } = Geometry.Parse("M8 4c3.600 0 6 1.800 6 4s-2.400 4-6 4-6-1.800-6-4 2.400-4 6-4z");
     public static Geometry Peak { get; } = Geometry.Parse("M1.500 13L6 5l3 4.500L10.500 7l4 6zM12.500 1.500v4M10.500 3.500h4");
@@ -133,6 +134,8 @@ public sealed record MapSymbol(Geometry Shape, IBrush Colour)
     public static MapSymbol Line { get; } = new(Geometry.Parse("M1.500 11.500L6 5.500l4 4 4-6.500 1 .7-5 8-4-4-3.400 4.600z"), new ImmutableSolidColorBrush(Color.Parse("#FF9D3C")));
     public static MapSymbol Prefab { get; } = new(Geometry.Parse("M8 1.5l5.500 3v6.500L8 14.500 2.500 11V4.500zM8 3l-3.800 2.100L8 7.200l3.800-2.100zM3.800 6.200v4.100l3.500 2.100V8.200zM12.200 6.200L8.700 8.200v4.200l3.500-2.100z"), new ImmutableSolidColorBrush(Color.Parse("#62bdf5")));
     public static MapSymbol Zone { get; } = new(Geometry.Parse("M3 5l6.500-2.500L13.500 8l-3 5L3 12z"), new ImmutableSolidColorBrush(Color.Parse("#ff9d3c")));
+    public static MapSymbol Water { get; } = new(Geometry.Parse("M8 2c2.300 3 4 5.200 4 7.300a4 4 0 0 1-8 0C4 7.200 5.700 5 8 2z"), new ImmutableSolidColorBrush(Color.Parse("#5fb3d9")));
+    public static MapSymbol Stream { get; } = new(Geometry.Parse("M6.500 1.500C4 4.500 9 6 7 9c-1 1.500-3 2.500-3.500 5.500h6c.3-2 2-3 2.800-4.700C13.800 6.500 9 5 10.500 1.500z"), new ImmutableSolidColorBrush(Color.Parse("#5fb3d9")));
     public static MapSymbol Glade { get; } = new(Geometry.Parse("M8 3.500c3.600 0 6 2 6 4.500s-2.400 4.500-6 4.500S2 10.500 2 8s2.400-4.500 6-4.500zm0 1.500C5.400 5 3.500 6.300 3.500 8S5.400 11 8 11s4.500-1.300 4.500-3S10.600 5 8 5z"), new ImmutableSolidColorBrush(Color.Parse("#dcdcdc")));
     public static MapSymbol Capital { get; } = new(Geometry.Parse("M8 1.500l1.900 4.200 4.600.5-3.400 3 1 4.500L8 11.400l-4.100 2.300 1-4.500-3.400-3 4.600-.5z"), new ImmutableSolidColorBrush(Color.Parse("#d9b36a")));
     public static MapSymbol City { get; } = new(Geometry.Parse("M2 13.500V7h4V2.500h5V6h3v7.500z"), new ImmutableSolidColorBrush(Color.Parse("#d08a70")));

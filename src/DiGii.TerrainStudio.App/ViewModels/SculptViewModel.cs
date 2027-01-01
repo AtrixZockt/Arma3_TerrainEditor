@@ -32,12 +32,13 @@ public sealed partial class SculptViewModel : Tool
         Title = Tr("Terrain||mode");
         PaletteItem.Follow(session, Tools);
         Fill = new FillViewModel(session, Areas.AreaKind.Height);
+        River = new RiverViewModel(session);
         session.SculptChanged += Refresh;
         session.HeightLayersChanged += Refresh;
         session.RampChanged += RefreshRamp;
         session.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsFill)) Refresh();
+            if (e.PropertyName is nameof(EditorSession.Terrain) or nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsFill) or nameof(EditorSession.IsRiver)) Refresh();
             else if (e.PropertyName == nameof(EditorSession.IsPickingHeight)) OnPropertyChanged(nameof(Picking));
             else if (e.PropertyName is nameof(EditorSession.CursorText) or nameof(EditorSession.CursorHeight)) QueueCursor();
         };
@@ -51,7 +52,11 @@ public sealed partial class SculptViewModel : Tool
 
     /// <summary>The page for filled areas, in place of the brushes'.</summary>
     public FillViewModel Fill { get; }
-    public bool ShowsBrushes => session.IsSculpt && !session.IsFill;
+
+    /// <summary>The page for rivers.</summary>
+    public RiverViewModel River { get; }
+    public bool HasOwnPage => session.IsFill || session.IsRiver;
+    public bool ShowsBrushes => session.IsSculpt && !HasOwnPage;
 
     // ---- The brushes ----
 
@@ -60,7 +65,7 @@ public sealed partial class SculptViewModel : Tool
         new(HeightTool.Raise, Tr("Raise and lower"), Icons.Raise), new(HeightTool.Smooth, Tr("Smooth"), Icons.Smooth), new(HeightTool.Flatten, Tr("Flatten"), Icons.Flatten),
         new(HeightTool.Ramp, Tr("Ramp"), Icons.Ramp), new(HeightTool.Roughen, Tr("Roughen"), Icons.Roughen), new(HeightTool.Erode, Tr("Erode"), Icons.Erode),
         new(HeightTool.Terrace, Tr("Terraces"), Icons.Terrace), new(HeightTool.Restore, Tr("Restore"), Icons.Reset),
-        new(HeightTool.Area, Tr("Fill an area"), Icons.Area),
+        new(HeightTool.Area, Tr("Fill an area"), Icons.Area), new(HeightTool.River, Tr("Rivers"), Icons.River),
     ];
 
     [RelayCommand]
@@ -265,7 +270,7 @@ public sealed partial class SculptViewModel : Tool
             float now = world.Heights.SurfaceHeight(g.X, g.Z), by = 0;
             int k = session.ActiveHeightIndex;
             if (k >= 0) by = HeightLayers.HeightAt(world, k, g.X, g.Z) - HeightLayers.HeightAt(world, k - 1, g.X, g.Z);
-            bool imported = world.HeightLayers.All(l => l.OfRoads) || MathF.Abs(now - HeightLayers.HeightAt(world, -1, g.X, g.Z)) < 0.05f;
+            bool imported = world.HeightLayers.All(l => l.Follows) || MathF.Abs(now - HeightLayers.HeightAt(world, -1, g.X, g.Z)) < 0.05f;
             CursorHeight = string.Create(Inv, $"{now:0.0} m, ") + (MathF.Abs(by) >= 0.05f ? Tr($"{(by > 0 ? "+" : "−")}{MathF.Abs(by):0.0} m by this layer")
                 : imported ? Tr("as imported") : Tr("not by this layer"));
             CursorSlope = string.Create(Inv, $"{MathF.Acos(Math.Clamp(world.Heights.Normal(g.X, g.Z).Y, -1, 1)) * 180 / MathF.PI:0.0}°");
@@ -310,6 +315,7 @@ public sealed partial class SculptViewModel : Tool
         refreshing = true;
         try
         {
+            Title = session.IsRiver ? Tr("Water") : Tr("Terrain||mode");
             foreach (var t in Tools) t.IsActive = session.IsSculpt && t.Tool == S.Tool;
             var names = session.HeightLayers.Reverse().Select(l => l.Name + (l.Locked ? Tr("  (locked)") : l.Visible ? "" : Tr("  (hidden)"))).DefaultIfEmpty(Tr("By hand")).ToList();
             if (!names.SequenceEqual(Layers))

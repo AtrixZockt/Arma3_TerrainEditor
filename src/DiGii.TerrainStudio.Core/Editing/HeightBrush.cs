@@ -23,6 +23,8 @@ public enum HeightTool
     Restore,
     /// <summary>No brush: an outline filled with a height, which can still be changed later (<see cref="AreaWork"/>).</summary>
     Area,
+    /// <summary>No brush: a line along which a river bed is dug (<see cref="RiverWork"/>).</summary>
+    River,
 }
 
 /// <summary>Which way <see cref="HeightTool.Flatten"/> may move the ground.</summary>
@@ -120,9 +122,7 @@ public sealed class HeightStroke
         before = world.HeightLayers.ToArray();
         if (create is not null)
         {
-            // The ground of the roads stays above it.
-            layer = world.HeightLayers.Count;
-            while (layer > 0 && world.HeightLayers[layer - 1].OfRoads) layer--;
+            layer = HeightLayers.Top(world.HeightLayers); // the ground of the roads and rivers stays above it
             world.HeightLayers.Insert(layer, create);
         }
         (this.world, this.index, this.brush, this.layer, this.objectsFollow) = (world, index, brush, layer, objectsFollow);

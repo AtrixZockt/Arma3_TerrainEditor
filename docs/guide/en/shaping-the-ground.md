@@ -17,6 +17,7 @@ Press <kbd>T</kbd> for the Terrain mode. The tools become brushes that work on t
 | <kbd>7</kbd> | Terraces | steps in a slope |
 | <kbd>8</kbd> | Restore | brings back what was there |
 | <kbd>9</kbd> | Fill an area | see [Filling an area](filling-an-area.md) |
+| <kbd>0</kbd> | Rivers | see [Rivers](rivers.md) |
 
 Hold the left mouse button and drag. Shift smooths with every brush. Ctrl and the wheel change the size. One stroke is one undo step.
 
@@ -31,7 +32,7 @@ What you do with the brushes goes into a layer above the first heights. Those ar
 - The Hierarchy lists the layers. Hide, lock, rename, merge or delete them there.
 - **Strength** in the Terrain panel turns a layer down without losing it.
 - A layer of its own for a harbour or an airfield lets you take that part back later.
-- Roads have a layer of their own that follows them.
+- Roads and rivers have a layer of their own that follows them.
 
 ## Heights from a file
 
@@ -41,4 +42,4 @@ Terrain › Heights › Import… puts other heights below your layers. What you
 
 - **Height** and **Slope** above the scene colour the ground, which shows steep places at once.
 
-See also: [Filling an area](filling-an-area.md), [Roads](roads.md), [Measuring](measuring.md)
+See also: [Filling an area](filling-an-area.md), [Rivers](rivers.md), [Roads](roads.md), [Measuring](measuring.md)

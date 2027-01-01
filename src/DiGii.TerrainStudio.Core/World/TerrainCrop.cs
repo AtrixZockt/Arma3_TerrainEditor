@@ -253,6 +253,16 @@ public static class TerrainCrop
     {
         var box = new Box(s.West, s.South, s.Size);
         progress?.Report(Tr("Taking over the heights"));
+        // A river that is cut becomes ordinary ground before the heights are taken over; the others stay what they are.
+        bool Whole(Rivers.River r) => s.Objects && r.Points.All(p => box.Has(p.X, p.Y));
+        Rivers.River[] rivers = [.. world.Rivers.Where(Whole)];
+        if (rivers.Length < world.Rivers.Count)
+        {
+            int cut = world.Rivers.Count(r => !Whole(r) && r.Dug && r.Points.Any(p => box.Has(p.X, p.Y)));
+            var release = new RiverWork(world, new ObjectIndex(world), _ => null, e => e.Apply(world), (_, _) => { });
+            foreach (var r in world.Rivers.Where(r => !Whole(r)).ToArray()) release.Release(r);
+            if (cut > 0) notes.Add(Tr($"{(cut == 1 ? Tr("A river is") : Tr($"{cut} rivers are"))} ordinary ground in the part: as dug, but no longer to be changed as a river."));
+        }
         var layers = world.HeightLayers.Where(l => s.Roads || !l.OfRoads).ToList();
         var made = Heights(world, layers, s);
         made.Mapframe = s.Frame;
@@ -267,6 +277,7 @@ public static class TerrainCrop
         made.SavedViews = [.. world.SavedViews.Where(v => box.Has(v.X, v.Z)).Select(v => v with { X = (float)(v.X - s.West), Z = (float)(v.Z - s.South) })];
         if (s.Places) made.Places = [.. world.Places.Where(p => box.Has(p.X, p.Z)).Select(p => p with { X = (float)(p.X - s.West), Z = (float)(p.Z - s.South) })];
         made.Airfields = [.. world.Airfields.Where(f => box.Has(f.Start.X, f.Start.Y) && box.Has(f.End.X, f.End.Y)).Select(f => f.MovedBy(new((float)-s.West, (float)-s.South)))];
+        made.Rivers.AddRange(rivers.Select(r => r with { Points = [.. r.Points.Select(box.Moved)], Cleared = [], Paint = null }));
         var whole = s.Roads ? Roads(world, made, box) : [];
         if (s.Objects)
         {
@@ -468,6 +479,7 @@ public static class TerrainCrop
             made.Lines.Add(l with { Points = [.. l.Points.Select(box.Moved)], Into = l.Into, Cleared = [], Follow = l.Follow is { } f && wholeRoads.Contains(f.Road) ? f : null });
             kept.Add(l.Id);
         }
+        kept.UnionWith(made.Rivers.Select(r => r.Id));
         if (cutLines > 0) notes.Add(Tr($"{(cutLines == 1 ? Tr("A line crosses") : Tr($"{cutLines} lines cross"))} the edge: what is inside stays as single objects."));
         int filled = world.FilledAreas.Count(a => a.IsFilled && a.Points.Any(p => box.Has(p.X, p.Y)));
         if (filled > 0) notes.Add(Tr($"{(filled == 1 ? Tr("The filled area is") : Tr($"The {filled} filled areas are"))} ordinary ground in the part: as filled, but no longer to be changed as an area."));

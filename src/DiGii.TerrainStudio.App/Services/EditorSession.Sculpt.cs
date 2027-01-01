@@ -45,9 +45,11 @@ public sealed partial class EditorSession
         Tool = EditTool.Sculpt;
         if (Sculpt.Tool == tool) return;
         LeaveFill();
+        LeaveRivers();
         Sculpt.Tool = tool;
         SculptText = "";
         FillToolChanged();
+        RiverToolChanged();
         SculptEdited();
     }
 
@@ -101,7 +103,7 @@ public sealed partial class EditorSession
     public bool BeginSculpt(Vector3 ground, bool ctrl = false, bool shift = false)
     {
         if (Terrain is not { } t || History is null) return false;
-        if (IsFill) return false;
+        if (IsFill || IsRiver) return false;
         FinishPending();
         var tool = shift && Sculpt.Tool != HeightTool.Ramp ? HeightTool.Smooth : Sculpt.Tool;
         if (SculptProblem(tool) is { } problem)

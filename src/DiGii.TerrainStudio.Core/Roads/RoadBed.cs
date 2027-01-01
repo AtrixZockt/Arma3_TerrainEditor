@@ -103,10 +103,11 @@ public static class RoadBed
     /// <param name="changed">Which of them changed or are new.</param>
     /// <param name="gone">Where roads lay before.</param>
     /// <param name="area">The samples whose height may be another one.</param>
+    /// <param name="along">The ground the height profiles follow, when that is another one: a road does not go down into a river it crosses.</param>
     public static IReadOnlyDictionary<int, HeightTile> Renew(HeightField h, IReadOnlyList<(Vector2[] Line, float Width, BedSettings Settings)> roads, IEnumerable<int> changed,
-        IReadOnlyList<(Vector2[] Line, float Width, BedSettings Settings)> gone, IReadOnlyDictionary<int, HeightTile> layer, out GridArea area, Func<Vector2, float?>? fixedAt = null, Func<int, int, float>? free = null)
+        IReadOnlyList<(Vector2[] Line, float Width, BedSettings Settings)> gone, IReadOnlyDictionary<int, HeightTile> layer, out GridArea area, Func<Vector2, float?>? fixedAt = null, Func<int, int, float>? free = null, HeightField? along = null)
     {
-        var ways = Ways(h, roads, fixedAt);
+        var ways = Ways(along ?? h, roads, fixedAt);
         // Whatever ends on a road that changed changes too, and what ends on that.
         var renewed = changed.ToHashSet();
         var lines = new Queue<Vector2[]>(renewed.Select(i => roads[i].Line).Concat(gone.Select(g => g.Line)));
@@ -320,7 +321,7 @@ public static class RoadBed
     }
 
     /// <summary>Which piece of a line is nearest to a point.</summary>
-    private sealed class SegmentIndex(Vector2[] line, float reach)
+    internal sealed class SegmentIndex(Vector2[] line, float reach)
     {
         private const float Cell = 16;
         private readonly Dictionary<(int, int), List<int>> cells = Fill(line);

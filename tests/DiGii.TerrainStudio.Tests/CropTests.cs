@@ -70,6 +70,33 @@ public class CropTests
         TerrainCropper.Make(w.Snapshot(), w.Mask!.Copy(), w.NewSatellite is not null, drive, [new(0.1f), new(0.2f), new(0.3f)], false, s, notes ?? [], cancel: Stop);
 
     [Fact]
+    public void A_river_inside_stays_one_and_a_cut_one_becomes_ordinary_ground()
+    {
+        var w = World(picture: false);
+        var flat = w.Heights.Heights.ToArray();
+        void Dig(TerrainWorld on, params Rivers.River[] after) => new RiverWork(on, new ObjectIndex(on), _ => null, e => e.Apply(on), (_, _) => { }).Change(after);
+        var inside = new Rivers.River { Id = w.NewZoneId(), Name = "Inside", Points = [new(900, 900), new(1100, 1000)], Widths = [10, 14], FromSea = false, Stones = Rivers.RiverStones.None };
+        var across = inside with { Id = inside.Id + 1, Name = "Across", Points = [new(300, 1300), new(1300, 1350)] };
+        Dig(w, inside, across);
+        var dug = w.Heights.Heights.ToArray();
+
+        var notes = new List<string>();
+        var made = Make(w, Square(w, 640, 640, 1280), notes: notes);
+        var kept = Assert.Single(made.Rivers);
+        Assert.Equal(("Inside", new Vector2(260, 260)), (kept.Name, kept.Points[0]));
+        Assert.Contains(notes, n => n.StartsWith("A river is ordinary ground in the part"));
+        Assert.Equal(2, w.Rivers.Count); // the old terrain is as it was
+        Assert.True(w.Heights.Heights.SequenceEqual(dug));
+        for (int z = 0; z < 250; z += 3) for (int x = 0; x < 250; x += 3) Assert.Equal(dug[x + 128 + (z + 128) * 512], made.Heights.Heights[x + z * 256], 3);
+
+        // Taken back in the part: only the one inside goes.
+        Dig(made);
+        Assert.Equal(flat[(1000 / 5) + (950 / 5) * 512], made.Heights.Heights[(1000 - 640) / 5 + (950 - 640) / 5 * 256], 3);
+        Assert.Equal(dug[(800 / 5) + (1325 / 5) * 512], made.Heights.Heights[(800 - 640) / 5 + (1325 - 640) / 5 * 256], 3);
+        Assert.NotEqual(flat[(800 / 5) + (1325 / 5) * 512], dug[(800 / 5) + (1325 / 5) * 512], 1);
+    }
+
+    [Fact]
     public void With_the_same_cell_everything_is_taken_over_as_it_is()
     {
         var w = World();

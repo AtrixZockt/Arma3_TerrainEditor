@@ -102,7 +102,7 @@ public sealed partial class TerrainViewport
     /// <summary>A wider or narrower brush, in steps of 15 %.</summary>
     private void ResizeSculpt(double steps)
     {
-        if (Session is not { IsSculpting: false, IsFill: false } s) return;
+        if (Session is not { IsSculpting: false, IsFill: false, IsRiver: false } s) return;
         s.Sculpt.Radius *= (float)Math.Pow(1.15, steps);
         s.SculptEdited();
     }

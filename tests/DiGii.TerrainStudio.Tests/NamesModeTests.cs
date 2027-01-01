@@ -109,7 +109,7 @@ public class NamesModeTests
         Assert.True(d.Session.IsNames);
         Assert.Equal("Next name", d.Panel.About);
         Assert.Contains(d.Model.Hints, h => h.What == "move a name");
-        Assert.StartsWith("Place names 2 | Bay | Chora", d.Rows);
+        Assert.StartsWith("Water 0 | Place names 2 | Bay | Chora", d.Rows);
 
         d.Session.NameMode = NameMode.Add;
         d.Panel.PickKindCommand.Execute("NameVillage");
@@ -186,7 +186,7 @@ public class NamesModeTests
         Assert.Equal(EditTool.Select, d.Session.Tool);
         HeadlessUi.Pump(10);
         Assert.DoesNotContain(d.Window.GetVisualDescendants().OfType<PlaceView>(), v => v.IsEffectivelyVisible);
-        Assert.StartsWith("Place names 2 | ", d.Rows + " | ");
+        Assert.StartsWith("Water 0 | Place names 2 | ", d.Rows + " | ");
         Assert.DoesNotContain("Chora", d.Rows);
         d.Window.Close();
     });

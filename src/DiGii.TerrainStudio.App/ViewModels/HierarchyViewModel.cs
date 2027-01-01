@@ -78,7 +78,7 @@ public sealed partial class HierarchyNode : ObservableObject
 }
 
 /// <summary>What a row of the hierarchy stands for.</summary>
-public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area, Airfield, Prefab, Placed }
+public enum HierarchyKind { Section, Folder, Layer, Category, Model, Zone, Heights, Ground, RoadType, Road, Line, PlaceGroup, Place, Summit, Area, Airfield, Prefab, Placed, River }
 
 /// <summary>
 /// A row as the hierarchy shows it, or the heading of a section. The eye and the lock of a folder are those of all
@@ -148,6 +148,9 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     /// <summary>The placed prefab the row stands for; for the row of a prefab one of those placed with it.</summary>
     public Prefabs.PlacedPrefab? Placed { get; set; }
 
+    /// <summary>The river of this row.</summary>
+    public Rivers.River? River { get; set; }
+
     /// <summary>The filled area of this row.</summary>
     public Areas.FilledArea? Area { get; set; }
 
@@ -159,12 +162,12 @@ public sealed partial class HierarchyRow(string key, HierarchyKind kind, int dep
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Caret))] private bool isOpen;
 
     /// <summary>The eye and lock columns are for layers and their headings.</summary>
-    public bool HasSwitches => Kind == HierarchyKind.Layer || Kind == HierarchyKind.Folder && layers.Count > 0 || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key is not (ImportedKey or RoadsKey);
-    internal const string ImportedKey = "heights imported", MaskKey = "ground mask", PictureKey = "picture imported", RoadsKey = "heights roads";
+    public bool HasSwitches => Kind == HierarchyKind.Layer || Kind == HierarchyKind.Folder && layers.Count > 0 || Kind == HierarchyKind.Section && Key == "layers" || Kind == HierarchyKind.Heights && Key is not (ImportedKey or RoadsKey or RiversKey);
+    internal const string ImportedKey = "heights imported", MaskKey = "ground mask", PictureKey = "picture imported", RoadsKey = "heights roads", RiversKey = "heights rivers";
 
     /// <summary>What the roads made of the ground, the imported heights and the imported mask stay as they are: a lock that does not open.</summary>
     public bool ShowsLock => HasSwitches || IsFixed;
-    public bool IsFixed => Key is ImportedKey or MaskKey or PictureKey or RoadsKey;
+    public bool IsFixed => Key is ImportedKey or MaskKey or PictureKey or RoadsKey or RiversKey;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Eye))] private bool isShown = true;
     [ObservableProperty] private bool isLocked;
 
@@ -226,6 +229,7 @@ public sealed partial class HierarchyViewModel : Tool
         };
         session.SurfacesChanged += () => { if (session.IsGround && !rebuildPosted) BuildRows(); };
         session.AreasChanged += () => { if ((session.IsSculpt || session.IsGround) && !rebuildPosted) BuildRows(); };
+        session.RiversChanged += () => { if (!rebuildPosted && (session.IsRiver || shownRivers != session.Terrain?.World.Rivers)) BuildRows(); };
         session.PictureEdited += OnPicture;
         session.SatelliteChanged += OnPicture;
         void OnPicture() { if (session.IsPicture && !rebuildPosted) BuildRows(); }
@@ -472,8 +476,9 @@ public sealed partial class HierarchyViewModel : Tool
     private bool byPlace; // names are worked on: so is the one picked, or the summit
     private bool byLine; // so is the line of the line tool
     private bool byAirfield; // and the airfield
+    private object? shownRivers; // the list the rows were made from
 
-    private string? SectionOfTool => session.IsSculpt ? "heights" : session.IsPicture ? "picture" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : session.IsAirfields ? "airfields" : null;
+    private string? SectionOfTool => session.IsRiver ? "rivers" : session.IsSculpt ? "heights" : session.IsPicture ? "picture" : session.IsGround ? "ground" : session.IsRoads ? "roads" : session.IsLine ? "lines" : session.IsZone ? "zones" : session.IsNames ? "places" : session.IsAirfields ? "airfields" : null;
     private bool Unfolded(string key) => key == toolSection ? !toolFolded : open.Contains(key) || revealed.Contains(key);
 
     /// <summary>A key that stays with the layer when others come and go.</summary>
@@ -505,6 +510,11 @@ public sealed partial class HierarchyViewModel : Tool
             if (value.Area is { } area)
             {
                 session.OpenArea(area.Id);
+                return;
+            }
+            if (value.River is { } river)
+            {
+                session.OpenRiver(river.Id);
                 return;
             }
             if (value.Kind == HierarchyKind.Heights)
@@ -573,6 +583,7 @@ public sealed partial class HierarchyViewModel : Tool
     {
         var row = markedKey is { } key && Rows.FirstOrDefault(r => r.Key == key) is { } marked ? marked
             : session.IsFill && session.SelectedArea is { } area ? Rows.FirstOrDefault(r => r.Area?.Id == area.Id)
+            : session.IsRiver ? session.SelectedRiver is { } river ? Rows.FirstOrDefault(r => r.River?.Id == river.Id) : null
             : byHeights && session.IsSculpt ? Rows.FirstOrDefault(r => r.Heights is { } h && h.Id == session.ActiveHeightLayer?.Id)
             : byRoad && session.IsRoads ? session.SelectedRoad is { } road ? Rows.FirstOrDefault(r => r.Road?.Id == road.Id) : null
             : byPlace && session.IsNames ? session.SelectedPlace is { } place ? Rows.FirstOrDefault(r => r.Place?.Id == place.Id)
@@ -819,6 +830,36 @@ public sealed partial class HierarchyViewModel : Tool
         session.LineMode = LineMode.Draw;
     }
 
+    // ---- The menu of rivers ----
+
+    [RelayCommand]
+    private void FrameRiver(HierarchyRow? row) { if (row?.River is { } r) session.FocusRiver(r); }
+    [RelayCommand]
+    private void TurnRiver(HierarchyRow? row)
+    {
+        if (row?.River is not { } r) return;
+        session.OpenRiver(r.Id);
+        if (r.Dug) session.TakeBackRiver();
+        else session.DigRiver();
+    }
+    [RelayCommand]
+    private void ReleaseRiver(HierarchyRow? row) { if (row?.River is { } r) session.ReleaseRiver(r.Id); }
+    [RelayCommand]
+    private void DeleteRiver(HierarchyRow? row) { if (row?.River is { } r) session.DeleteRiver(r.Id); }
+    [RelayCommand]
+    private async Task RenameRiver(HierarchyRow? row)
+    {
+        if (row?.River is not { } r || session.Dialogs is not { } d) return;
+        var name = await d.AskTextAsync(Tr("Rename river"), Tr("Name of the river"), r.Name);
+        if (!string.IsNullOrWhiteSpace(name) && name.Trim() != r.Name) session.RenameRiver(r.Id, name);
+    }
+    [RelayCommand]
+    private void DrawRiver()
+    {
+        session.SetHeightTool(HeightTool.River);
+        session.DrawsRiver = true;
+    }
+
     // ---- The menu of filled areas ----
 
     [RelayCommand]
@@ -972,12 +1013,26 @@ public sealed partial class HierarchyViewModel : Tool
                         (r.Name, r.CountText, r.Symbol, r.IsLocked, r.Tip) = (Tr("Fitted to roads"), AreaOf(fitted), MapSymbol.Road, true, Tr("Follows the roads by itself. Switch it off for a road in the Roads mode (R)."));
                         list.Add(r);
                     }
+                    if (world.HeightLayers.Find(l => l.OfRivers) is { } dug)
+                    {
+                        var r = Row(HierarchyRow.RiversKey, HierarchyKind.Heights, 0);
+                        (r.Name, r.CountText, r.Symbol, r.IsLocked, r.Tip) = (Tr("Dug by the rivers"), AreaOf(dug), MapSymbol.Stream, true, Tr("Follows the rivers by itself"));
+                        list.Add(r);
+                    }
                     var below = Row(HierarchyRow.ImportedKey, HierarchyKind.Heights, 0);
                     (below.Name, below.Symbol, below.IsLocked, below.Tip) = (Tr("Imported heights"), MapSymbol.Stack, true, world.HeightSource);
                     list.Add(below);
                     return list;
                 });
             }
+
+            shownRivers = world.Rivers;
+            Fill(Section("rivers", Tr("Water"), MapSymbol.Water, Tr("Draw a river"), DrawRiverCommand), N(world.Rivers.Count), world.Rivers.Count == 0, () => world.Rivers.Where(r => !searching || Hit(r.Name)).OrderBy(r => r.Name, StringComparer.CurrentCultureIgnoreCase).Select(river =>
+            {
+                var r = Row("river " + river.Id, HierarchyKind.River, 0);
+                (r.River, r.Name, r.CountText, r.Symbol) = (river, river.Name, river.Dug ? EditorSession.RoadLength(river.Length) : Tr("not dug"), MapSymbol.Stream);
+                return r;
+            }).ToList());
 
             if (session is { IsPicture: true, Mask: { } sheet, Terrain.Satellite: var tiles })
                 Fill(Section("picture", Tr("Satellite picture"), MapSymbol.Photo, Tr("Import or make a picture…"), MakePictureCommand), tiles is null ? Tr("none||picture") : Tr($"{sheet.Resolution:0.##} m a pixel"), tiles is null, () =>
@@ -1214,7 +1269,7 @@ public sealed partial class HierarchyViewModel : Tool
     private void OnSession(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(EditorSession.Terrain)) Rebuild();
-        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsPicture) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames) or nameof(EditorSession.IsAirfields)
+        else if (e.PropertyName is nameof(EditorSession.IsSculpt) or nameof(EditorSession.IsRiver) or nameof(EditorSession.IsGround) or nameof(EditorSession.IsPicture) or nameof(EditorSession.IsRoads) or nameof(EditorSession.IsNames) or nameof(EditorSession.IsAirfields)
             or nameof(EditorSession.IsLine) or nameof(EditorSession.IsZone))
         {
             byHeights = session.IsSculpt;

@@ -56,6 +56,7 @@
                     </UniformGrid>
                   </c:PropertyRow>
                   <c:PropertyRow Label="{Tr 'Outside the map'}"><ComboBox ItemsSource="{x:Static vm:TerrainSettingsViewModel.Outsides}" SelectedIndex="{Binding OutsideIndex, Mode=TwoWay}" HorizontalAlignment="Stretch" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Water'}"><CheckBox x:Name="RiverWaterBox" IsChecked="{Binding RiverWater, Mode=TwoWay}" IsEnabled="{Binding CanRiverWater}" Content="{Tr 'like the river of Livonia'}" ToolTip.Tip="{Tr 'Greener and less clear. It changes all water of the terrain, the sea too: the game knows no other.'}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
               <c:Section Title="{Tr 'Pictures and texts'}">
@@ -89,6 +90,7 @@
                   <c:PropertyRow Label="{Tr 'Position'}"><TextBlock Text="{Binding OwnPosition}" /></c:PropertyRow>
                   <c:PropertyRow Label="{Tr 'Starts at'}"><TextBlock Text="{Binding OwnStart}" /></c:PropertyRow>
                   <c:PropertyRow Label="{Tr 'Outside the map'}"><TextBlock Text="{Binding OwnOutside}" /></c:PropertyRow>
+                  <c:PropertyRow Label="{Tr 'Water'}"><TextBlock Text="{Binding OwnWater}" /></c:PropertyRow>
                 </StackPanel>
               </c:Section>
               <c:Section Title="{Tr 'Pictures and texts'}">

@@ -74,7 +74,7 @@ public static class AirfieldGround
         else
         {
             var made = new HeightLayer { Id = layers.Select(l => l.Id).DefaultIfEmpty(0).Max() + 1, Name = layerName };
-            at = layers.Count > 0 && layers[^1].OfRoads ? layers.Count - 1 : layers.Count; // the ground of the roads stays above it
+            at = HeightLayers.Top(layers); // the ground of the roads and rivers stays above it
             layers.Insert(at, made);
             f = f with { GroundLayer = made.Id };
         }

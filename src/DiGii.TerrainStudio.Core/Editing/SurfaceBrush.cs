@@ -169,6 +169,32 @@ public sealed class SurfaceStroke(TerrainWorld world, SurfaceMask mask, SurfaceB
         return changed;
     }
 
+    /// <summary>Covers the pixels of an area for which something holds, such as the bed of a river.</summary>
+    /// <param name="inside">Metres from the edge at a place, above 0 inside. The edge frays by the soft edge of the brush, in metres.</param>
+    /// <param name="held">Pixels to leave as they are.</param>
+    public PixelArea Lay(Vector2 low, Vector2 high, Func<Vector2, float> inside, IReadOnlySet<int> held)
+    {
+        changed = PixelArea.Empty;
+        float size = mask.Size * mask.Resolution, soft = MathF.Max(0.01f, brush.SoftEdge);
+        if (high.X < 0 || high.Y < 0 || low.X > size || low.Y > size) return changed;
+        var (x0, y0) = mask.PixelAt(MathF.Max(0, low.X), high.Y);
+        var (x1, y1) = mask.PixelAt(high.X, MathF.Max(0, low.Y));
+        var hits = new List<int>[y1 - y0 + 1];
+        Parallel.For(0, hits.Length, j =>
+        {
+            var row = hits[j] = [];
+            for (int x = x0; x <= x1; x++)
+            {
+                var (wx, wz) = mask.WorldAt(x, y0 + j);
+                float d = inside(new(wx, wz));
+                if (d > -soft && (d >= soft || Patch(wx, wz) < (d / soft + 1) / 2)) row.Add(x);
+            }
+        });
+        for (int j = 0; j < hits.Length; j++)
+            foreach (int x in hits[j]) if (mask[x, y0 + j] != brush.Surface && !held.Contains(x + (y0 + j) * mask.Size)) Put(x, y0 + j, brush.Surface);
+        return changed;
+    }
+
     /// <summary>Gives back what lay under a filled area before it. What was painted there since stays.</summary>
     /// <param name="held">Takes the pixels that were painted since: areas below this one leave them too.</param>
     public PixelArea GiveBack(Areas.AreaPaint paint, HashSet<int> held)

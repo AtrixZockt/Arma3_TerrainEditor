@@ -181,7 +181,9 @@ public sealed partial class GameFiles
         var map = BaseMap.Of(s.Base);
         var name = world.Name;
         var texts = s.Loading.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).DefaultIfEmpty("Loading...").Select(Quoted);
-        var required = new[] { map.Patch }.Concat(addons).Distinct(StringComparer.OrdinalIgnoreCase).Select(Quoted);
+        bool river = s.WritesRiverWater;
+        var used = string.Concat(plants ? "\n        class Clutter;" : "", river ? "\n        class Sea;\n        class Underwater;\n        class WaterExPars;" : "");
+        var required = new[] { map.Patch }.Concat(river ? [BaseMap.Of("Enoch").Patch] : []).Concat(addons).Distinct(StringComparer.OrdinalIgnoreCase).Select(Quoted);
         return $$"""
             // Written by DiGii Terrain Studio. Change it and it is yours: the editor only reads it from then on.
             class CfgPatches
@@ -201,7 +203,7 @@ public sealed partial class GameFiles
             };
             class CfgWorlds
             {
-                {{(plants ? $"class CAWorld;\n    class {map.Class}: CAWorld\n    {{\n        class Clutter;\n    }};" : $"class {map.Class};")}}
+                {{(used.Length > 0 ? $"class CAWorld;\n    class {map.Class}: CAWorld\n    {{{used}\n    }};" : $"class {map.Class};")}}
                 class {{name}}: {{map.Class}}
                 {
                     cutscenes[] = {};
@@ -232,13 +234,49 @@ public sealed partial class GameFiles
                     {
                         #include "names.hpp"
                     };
-                    #include "mapinfos.hpp"{{(plants ? "\n        #include \"plants.hpp\"" : "")}}
+                    #include "mapinfos.hpp"{{(plants ? "\n        #include \"plants.hpp\"" : "")}}{{(river ? RiverWater : "")}}
                     loadingTexts[] = { {{string.Join(", ", texts)}} };
                 };
             };{{(surfaces ? "\n#include \"surfaces.hpp\"" : "")}}
 
             """;
     }
+
+    /// <summary>What Livonia's water has other than that of the other maps (read from its config). The material itself lies in its addon.</summary>
+    private const string RiverWater = """
+
+                // All water like the river of Livonia.
+                class Sea: Sea
+                {
+                    seaMaterial = "#waterriver";
+                };
+                class Underwater: Underwater
+                {
+                    deepWaterFog = 60;
+                    waterFogDistanceNear = -10;
+                    waterFogDistance = 90;
+                    waterColor[] = { 0, 0.04, 0.03 };
+                    surfaceColor[] = { 0, 0.04, 0.03 };
+                };
+                class WaterExPars: WaterExPars
+                {
+                    fogDensity = 0.25;
+                    fogColor[] = { 0.04925, 0.0625, 0.02 };
+                    fogColorExtinctionSpeed[] = { 0.3, 0.3, 0.0511 };
+                    ligtExtinctionSpeed[] = { 0.32, 0.32, 0.0711 };
+                    diffuseLigtExtinctionSpeed[] = { 1.12, 0.82, 1.3711 };
+                    specularMaxIntensity = 75;
+                    specularPowerOvercast0 = 300;
+                    specularPowerOvercast1 = 3;
+                    specularNormalModifyCoef = 0.001;
+                    foamAroundObjectsIntensity = 0.2;
+                    shoreDarkeningMaxCoef = 0.55;
+                    shoreDarkeningOffset = 0.02;
+                    shoreDarkeningGradient = 0.2;
+                    shoreFoamIntensity = 0.5;
+                    shoreMaxWaveHeight = 0.046;
+                };
+        """;
 
     private static string MapInfosText(TerrainWorld world, string addon, GameSettings s)
     {

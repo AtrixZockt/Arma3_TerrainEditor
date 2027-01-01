@@ -195,6 +195,18 @@
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="{Tr 'Fill again as I edit'}" VerticalAlignment="Center" /></StackPanel>
       </ToggleButton>
     </StackPanel>
+    <StackPanel Classes="areas" Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.River.IsActive}">
+      <ToggleButton x:Name="RiverEdit" IsChecked="{Binding Sculpt.River.Edits, Mode=TwoWay}" ToolTip.Tip="{Tr 'Pick a river, drag its points, click its line to add one'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Select}" /><TextBlock Classes="say" Text="{Tr 'Edit points'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <ToggleButton x:Name="RiverDraw" IsChecked="{Binding Sculpt.River.Draws, Mode=TwoWay}" ToolTip.Tip="{Tr 'Click point after point, upwards or downwards; a double click or Enter ends the line and digs it'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.River}" /><TextBlock Classes="say" Text="{Tr 'Draw a river'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+      <Border Classes="vsep" Margin="4,0" />
+      <ToggleButton IsChecked="{Binding Session.RedigRivers, Mode=TwoWay}" ToolTip.Tip="{Tr 'Dig the river again after each change of its line or settings'}">
+        <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Auto}" /><TextBlock Classes="say" Text="{Tr 'Dig again as I edit'}" VerticalAlignment="Center" /></StackPanel>
+      </ToggleButton>
+    </StackPanel>
     <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Sculpt.ShowsBrushes}">
       <ToggleButton IsVisible="{Binding Sculpt.IsRaise}" IsChecked="{Binding Sculpt.Raises, Mode=TwoWay}" ToolTip.Tip="{Tr 'Raise the ground; Ctrl lowers it'}">
         <StackPanel Orientation="Horizontal" Spacing="5"><c:Glyph Data="{x:Static c:Icons.Raise}" /><TextBlock Text="{Tr 'Raise'}" VerticalAlignment="Center" /></StackPanel>

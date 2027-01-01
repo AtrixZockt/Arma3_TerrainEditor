@@ -67,7 +67,7 @@ public sealed partial class TerrainViewport : Control
     private static readonly Cursor HandCursor = new(StandardCursorType.Hand);
 
     // A drag of the left mouse button: handles, the selected object itself, a selection box, a brush stroke, a zone's corner, the ground, a road's point, a place name, or a part of an airfield.
-    private enum DragKind { None, Handle, Body, Box, Lasso, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name, MeasurePoint, AreaCorner, Airfield }
+    private enum DragKind { None, Handle, Body, Box, Lasso, Brush, Corner, Sculpt, Paint, RoadPoint, LinePoint, Along, Name, MeasurePoint, AreaCorner, Airfield, River }
     private DragKind dragKind;
     private GizmoHandle dragHandle;
     private TransformDrag? drag;
@@ -322,6 +322,7 @@ public sealed partial class TerrainViewport : Control
             UnsubscribeSculpt(subscribed);
             UnsubscribeGround(subscribed);
             UnsubscribeFill(subscribed);
+            UnsubscribeRivers(subscribed);
             UnsubscribeRoads(subscribed);
             UnsubscribeLines(subscribed);
             UnsubscribeNames(subscribed);
@@ -351,6 +352,7 @@ public sealed partial class TerrainViewport : Control
             SubscribeSculpt(s);
             SubscribeGround(s);
             SubscribeFill(s);
+            SubscribeRivers(s);
             SubscribeRoads(s);
             SubscribeLines(s);
             SubscribeNames(s);
@@ -598,6 +600,7 @@ public sealed partial class TerrainViewport : Control
         if (dragKind is DragKind.Handle or DragKind.Body) DragAgain();
         else if (dragKind == DragKind.Brush) { if (Session?.CursorGround is { } at) Session.StrokeTo(at); }
         else if (Session is { IsFill: true } filling) FillMovedTo(filling, lastPointer);
+        else if (Session is { IsRiver: true } rivers) RiverMovedTo(rivers, lastPointer);
         else if (Session is { IsSculpt: true } shaping) SculptMovedTo(shaping);
         else if (Session is { IsGround: true } painting) PaintMovedTo(painting);
         else if (Session is { IsZone: true } zones) ZoneMoved(zones, lastPointer);
@@ -672,6 +675,12 @@ public sealed partial class TerrainViewport : Control
             if (Session is { IsFill: true } filled)
             {
                 FillPressed(filled, p.Position, e.KeyModifiers, e.ClickCount);
+                e.Handled = true;
+                return;
+            }
+            if (Session is { IsRiver: true } river)
+            {
+                RiverPressed(river, p.Position, e.KeyModifiers, e.ClickCount);
                 e.Handled = true;
                 return;
             }
@@ -756,6 +765,9 @@ public sealed partial class TerrainViewport : Control
                 case DragKind.AreaCorner:
                     EndAreaCorner(cancel: false);
                     break;
+                case DragKind.River:
+                    EndRiver(cancel: false);
+                    break;
                 case DragKind.Sculpt:
                     EndSculpt(cancel: false);
                     break;
@@ -795,12 +807,14 @@ public sealed partial class TerrainViewport : Control
                     if (Session is { IsTransformTool: true }) Pick(pos, ModeFor(e.KeyModifiers));
                     else if (Session is { IsZone: true } zones) PickZone(zones);
                     else if (Session is { IsFill: true } areas) PickArea(areas);
+                    else if (Session is { IsRiver: true } rivers) PickRiver(rivers);
                     else if (Session is { IsRoads: true } roads) PickRoad(roads);
                     else if (Session is { IsLine: true } lines) PickLine(lines);
                     break;
             }
             if (Session is { IsMeasure: true } points) UpdateMeasureHot(points, pos);
             else if (Session is { IsFill: true }) UpdateAreaHot(pos);
+            else if (Session is { IsRiver: true }) UpdateRiverHot(pos);
             else if (Session is { IsAirfields: true } fields) UpdateAirfieldHot(fields, pos);
             else UpdateHot(pos);
         }
@@ -917,6 +931,7 @@ public sealed partial class TerrainViewport : Control
         if (Session is { GridOn: true, Tool: EditTool.Move, Selection.Count: 0 }) GridMoved?.Invoke();
         if (Session is { IsZone: true } zoning && !looking && !panning) ZoneMoved(zoning, pos);
         if (Session is { IsFill: true } filling) { if (!looking && !panning) FillMovedTo(filling, pos); }
+        else if (Session is { IsRiver: true } rivers) { if (!looking && !panning) RiverMovedTo(rivers, pos); }
         else if (Session is { IsSculpt: true } shaping) SculptMovedTo(shaping);
         else if (Session is { IsGround: true } painting) PaintMovedTo(painting);
         if (Session is { IsRoads: true } roads && !looking && !panning) RoadMovedTo(roads, pos);
@@ -1015,6 +1030,7 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.Brush) { leftDown = false; EndBrush(cancel: true); }
             else if (dragKind == DragKind.Corner) { leftDown = false; EndCorner(cancel: true); }
             else if (dragKind == DragKind.AreaCorner) { leftDown = false; EndAreaCorner(cancel: true); }
+            else if (dragKind == DragKind.River) { leftDown = false; EndRiver(cancel: true); }
             else if (dragKind == DragKind.Sculpt) { leftDown = false; EndSculpt(cancel: true); }
             else if (dragKind == DragKind.Paint) { leftDown = false; EndPaint(cancel: true); }
             else if (dragKind == DragKind.RoadPoint) { leftDown = false; EndRoadPoint(cancel: true); }
@@ -1025,6 +1041,7 @@ public sealed partial class TerrainViewport : Control
             else if (dragKind == DragKind.Airfield) { leftDown = false; EndAirfield(cancel: true); }
             else if (Session.IsPickingHeight) Session.IsPickingHeight = false;
             else if (Session.IsFill) { Session.AreaEscape(); if (Session.IsFill) UpdateAreaHot(lastPointer); }
+            else if (Session.IsRiver) { Session.RiverEscape(); if (Session.IsRiver) UpdateRiverHot(lastPointer); }
             else if (Session.IsSculpt) Session.SwitchMode();
             else if (Session.IsPicking) Session.IsPicking = false;
             else if (Session.IsGround) Session.SwitchGround();
@@ -1043,6 +1060,7 @@ public sealed partial class TerrainViewport : Control
         }
         if (Session is { IsZone: true } zones && !looking && dragKind == DragKind.None && e.KeyModifiers == KeyModifiers.None && ZoneKey(zones, e)) { e.Handled = true; return; }
         if (Session is { IsFill: true } areas && FillKey(areas, e)) { e.Handled = true; return; }
+        if (Session is { IsRiver: true } watering && RiverKey(watering, e)) { e.Handled = true; return; }
         if (Session is { IsSculpt: true } heights && SculptKey(heights, e)) { e.Handled = true; return; }
         if (Session is { IsGround: true } surfaces && PaintKey(surfaces, e)) { e.Handled = true; return; }
         if (Session is { IsRoads: true } roads && RoadKey(roads, e)) { e.Handled = true; return; }

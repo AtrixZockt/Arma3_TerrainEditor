@@ -11,7 +11,8 @@
   </UserControl.Styles>
   <Panel>
   <v:FillView x:Name="Areas" DataContext="{Binding Fill}" IsVisible="{Binding IsActive}" />
-  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !Fill.IsActive}">
+  <v:RiverView x:Name="Water" DataContext="{Binding River}" IsVisible="{Binding IsActive}" />
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding !HasOwnPage}">
     <WrapPanel x:Name="Sections" Orientation="Horizontal" IsEnabled="{Binding HasTerrain}">
       <c:Section Title="{Binding ToolName}">
         <StackPanel>

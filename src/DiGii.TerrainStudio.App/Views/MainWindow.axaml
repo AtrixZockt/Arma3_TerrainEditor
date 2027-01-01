@@ -141,6 +141,7 @@
               <MenuItem Header="{Tr 'Terraces'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Terrace}" />
               <MenuItem Header="{Tr 'Restore'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Restore}" ToolTip.Tip="{Tr 'Takes back what the height layer did'}" />
               <MenuItem Header="{Tr 'Fill an area'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.Area}" ToolTip.Tip="{Tr 'Draw an outline and bring all of it to a height'}" />
+              <MenuItem Header="{Tr 'Rivers'}" Command="{Binding HeightToolCommand}" CommandParameter="{x:Static ed:HeightTool.River}" ToolTip.Tip="{Tr 'Draw a line and dig a river bed along it'}" />
               <Separator />
               <MenuItem Header="{Tr 'New height layer…'}" Command="{Binding NewHeightLayerCommand}" />
               <Separator />

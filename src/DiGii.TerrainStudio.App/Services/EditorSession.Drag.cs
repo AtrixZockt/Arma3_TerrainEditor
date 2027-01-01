@@ -76,6 +76,7 @@ public sealed partial class EditorSession
         EndPaint();
         CommitRoad();
         CommitArea();
+        CommitRiver();
         CommitPlants();
     }
 

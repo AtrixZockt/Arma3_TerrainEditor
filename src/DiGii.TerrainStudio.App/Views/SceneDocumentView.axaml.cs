@@ -16,6 +16,7 @@ public partial class SceneDocumentView : UserControl
         Lattice.Viewport = Viewport;
         Lines.Viewport = Viewport;
         Areas.Viewport = Viewport;
+        Streams.Viewport = Viewport;
         Sculpting.Viewport = Viewport;
         Roads.Viewport = Viewport;
         Names.Viewport = Viewport;

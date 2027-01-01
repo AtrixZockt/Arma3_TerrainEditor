@@ -12,6 +12,9 @@ public sealed record HeightProtection
 
     /// <summary>Walls, fences and poles hold the ground as buildings do; else they go up and down with it.</summary>
     public bool Walls { get; init; } = true;
+
+    /// <summary>Bridges and other parts of roads hold the ground as well; a river goes through under them.</summary>
+    public bool Bridges { get; init; } = true;
     public bool Roads { get; init; } = true;
     public float RoadMargin { get; init; } = 2;
 
@@ -57,7 +60,7 @@ public sealed class HeightGuard(TerrainWorld world, ObjectIndex index, HeightPro
                 var o = world.Objects[k];
                 var m = world.Models[o.ModelIndex];
                 var f = Footprint.Of(m, o.Transform);
-                if (!Holds(m, f.Radius) || !protection.Walls && m.Category == ObjectCategory.Infrastructure) return true;
+                if (!Holds(m, f.Radius) || !protection.Walls && m.Category == ObjectCategory.Infrastructure || !protection.Bridges && m.Category == ObjectCategory.Road) return true;
                 // All samples whose cells reach under it: one cell further than the footprint itself.
                 float held = protection.BuildingMargin + cell;
                 Lower(o.Transform.M41, o.Transform.M43, f.Radius + held + 2 * cell, (x, z) =>
