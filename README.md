@@ -6,12 +6,12 @@ surfaces, place objects and roads in a real 3D view, then build and test with Mi
 ![The icon: two peaks and a sun](src/DiGii.TerrainStudio.App/Assets/icon.svg)
 
 It opens Terrain Builder projects (`.tv4p`, only read, never changed), exported WRPs and its own projects, or makes a new terrain
-from a heightmap, a WRP's heights or a generated island. Terrains show in 3D with their satellite picture and every object as its
-real model, and as a map. You shape the ground on layers, paint surfaces and the satellite picture, draw roads, fill zones with
+from a heightmap, a WRP's heights or a generated island. Terrains show in 3D with their satellite picture, grass and every object as its
+real model, and as a map. You shape the ground on layers, paint surfaces and the satellite picture, draw roads and rivers, fill zones with
 forest, set walls, fences and power lines along a line, place prefabs and Eden compositions, set place names and lay out airfields. The Build panel
 packs the terrain with pboProject or HEMTT and starts Arma 3 on it. It needs neither Terrain Builder nor GameRealisticMap.
 
-**Status:** version 0.9, the first for others to try.
+**Status:** version 0.10. It is still young, so keep a copy of terrains you care about.
 
 ## Installing
 
@@ -41,7 +41,7 @@ dotnet test --solution DiGii.TerrainStudio.slnx -c Release
 The [manual](docs/guide/en/SUMMARY.md) explains every tool with pictures. In the program it opens with F1, at the page of the tool in use. The program and the manual are in English and [German](docs/guide/de/SUMMARY.md).
 
 - **Start:** [what you need](docs/guide/en/what-you-need.md), [your first terrain](docs/guide/en/first-terrain.md), [from Terrain Builder](docs/guide/en/from-terrain-builder.md)
-- **Ground:** [shaping](docs/guide/en/shaping-the-ground.md), [surfaces](docs/guide/en/surfaces.md), [satellite picture](docs/guide/en/satellite-picture.md)
+- **Ground:** [shaping](docs/guide/en/shaping-the-ground.md), [rivers](docs/guide/en/rivers.md), [surfaces](docs/guide/en/surfaces.md), [plants](docs/guide/en/plants.md), [satellite picture](docs/guide/en/satellite-picture.md)
 - **Objects:** [placing and moving](docs/guide/en/placing-and-moving.md), [brush](docs/guide/en/object-brush.md), [zones](docs/guide/en/zones.md), [lines](docs/guide/en/lines.md), [roads](docs/guide/en/roads.md), [airfields](docs/guide/en/airfields.md)
 - **Into the game:** [checks](docs/guide/en/checks.md), [packing and playing](docs/guide/en/packing-and-playing.md)
 
