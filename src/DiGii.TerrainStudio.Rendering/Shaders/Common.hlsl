@@ -19,7 +19,14 @@ cbuffer Frame : register(b0)
     float4 SatelliteColour[64]; // rgb of a surface in the satellite picture; a = known
     float4 Painted;       // x: the satellite picture takes on what was painted; y: ground as in the game, z and w: metres from the eye to which surfaces show fully and at all
     float4 Dim;           // x how far what is not highlighted is darkened, 0 to 1
+    row_major float4x4 ShadowFrom[4]; // the map to each picture of the shadows, the finest first
+    float4 ShadowTexel;   // metres one pixel of each covers
+    float4 ShadowBias;    // how much nearer to the sun something has to be to throw a shadow, in the depth of each
+    float4 Shadows;       // x whether there are any, y metres from the eye they reach, z one pixel of a picture as a share of it
 };
+
+Texture2DArray<float> ShadowMap        : register(t20);
+SamplerComparisonState ShadowCompare   : register(s6);
 
 // Set by the shaders of objects for those that stay bright.
 static float Lit = 0;
@@ -38,9 +45,31 @@ float3 ApplyFog(float3 color, float3 worldPos)
     return ApplyDim(lerp(color, FogColor.rgb, saturate(f)));
 }
 
-float3 Lighting(float3 albedo, float3 n)
+// How much of the sun reaches a place: 1 all of it, less where it lies in shadow. For pixel shaders.
+float Sunlight(float3 p, float3 n)
 {
-    float sun = saturate(dot(n, normalize(SunDir)));
+    float away = distance(p, CameraPos);
+    if (Shadows.x < 0.5 || away >= Shadows.y) return 1;
+    float grazing = 1 - saturate(dot(n, normalize(SunDir)));
+    [loop] for (int i = 0; i < 4; i++)
+    {
+        // A little off the surface, or it would throw shadows on itself.
+        float3 s = mul(float4(p + n * ShadowTexel[i] * (0.7 + 1.6 * grazing), 1), ShadowFrom[i]).xyz;
+        if (any(abs(s.xy) > 1 - 6 * Shadows.z) || s.z < 0 || s.z > 0.999) continue; // beside this picture, or before or behind it
+        float2 uv = s.xy * float2(0.5, -0.5) + 0.5;
+        float lit = 0;
+        [unroll] for (int y = -1; y <= 1; y++)
+            [unroll] for (int x = -1; x <= 1; x++)
+                lit += ShadowMap.SampleCmpLevelZero(ShadowCompare, float3(uv + float2(x, y) * Shadows.z, i), s.z - ShadowBias[i]);
+        // Never quite dark: what stands in the shade has to be seen to work on it.
+        return lerp(0.22 + 0.78 * lit / 9, 1, smoothstep(0.8, 1, away / Shadows.y));
+    }
+    return 1;
+}
+
+float3 Lighting(float3 albedo, float3 n, float sunlight)
+{
+    float sun = saturate(dot(n, normalize(SunDir))) * sunlight;
     float sky = 0.5 + 0.5 * n.y;
     return albedo * (sun * 0.85 + sky * 0.35 + 0.05);
 }

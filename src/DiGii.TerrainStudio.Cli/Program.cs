@@ -670,6 +670,33 @@ switch (args[0])
                 Draw();
                 PngWriter.WriteBgra(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, job[0] + ".png"), target2.ReadPixels(gpu), w, hgt);
                 Console.WriteLine($"Written      {job[0]}.png");
+                if (Option("--shadows") is { } shadowDistance)
+                {
+                    // The same with shadows, and what they cost.
+                    double without = Time();
+                    view.ShadowDistance = float.Parse(shadowDistance);
+                    Draw();
+                    PngWriter.WriteBgra(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(args[2]))!, job[0] + "-shadows.png"), target2.ReadPixels(gpu), w, hgt);
+                    double with = Time();
+                    Console.WriteLine($"Shadows      {without:0.0} ms a frame without, {with:0.0} ms with; {renderer.LastModelTriangles / 1e6:0.0} M triangles in view, {renderer.LastShadowTriangles / 1e6:0.0} M for the shadows");
+                    view.ShadowDistance = 0;
+
+                    double Time()
+                    {
+                        target2.ReadPixels(gpu);
+                        var clock = Stopwatch.StartNew();
+                        double asking = 0; // the processor's share
+                        for (int i = 0; i < 40; i++)
+                        {
+                            double from = clock.Elapsed.TotalMilliseconds;
+                            renderer.Render(target2, camera, scene, view);
+                            asking += clock.Elapsed.TotalMilliseconds - from;
+                            if (i % 4 == 3) target2.ReadPixels(gpu);
+                        }
+                        Console.WriteLine($"             {asking / 40:0.0} ms of it on the processor");
+                        return clock.Elapsed.TotalMilliseconds / 40;
+                    }
+                }
                 if (road is not null)
                 {
                     // Where the road's points and its middle line lie in the picture, and its heights before and now.

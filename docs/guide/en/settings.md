@@ -13,7 +13,9 @@ File › Settings… The window can stay open while you work, and every change s
 
 ## Graphics
 
-Low, Medium and High, and each setting by itself. The line at the bottom says what the scene costs now. If it is slow, turn down "Visible up to" and "Model textures" first.
+Low, Medium and High, and each setting by itself. The line at the bottom says what the scene costs now. If it is slow, turn down "Visible up to", "Shadows" and "Model textures" first.
+
+**Shadows** says how far from the camera there are shadows. From high above the ground they reach further. 0 turns them off, and Low has none. The map never shows them.
 
 ## Camera
 

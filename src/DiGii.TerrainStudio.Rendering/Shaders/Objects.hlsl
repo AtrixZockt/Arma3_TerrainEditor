@@ -74,6 +74,7 @@ float4 PSMain(PSIn input) : SV_Target
         return float4(ApplyDim(lerp(shade, input.color * 0.3, line_ * room * 0.8)), 1);
     }
     Lit = input.lit;
-    float3 c = Lighting(input.color, normalize(input.normal));
+    float3 n = normalize(input.normal);
+    float3 c = Lighting(input.color, n, Sunlight(input.world, n));
     return float4(ApplyFog(c, input.world), 1);
 }

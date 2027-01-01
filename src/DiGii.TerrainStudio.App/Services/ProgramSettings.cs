@@ -31,7 +31,7 @@ public sealed class GraphicsSettings
         Quality = q with
         {
             GroundDetail = In(q.GroundDetail, 0.5f, 6, 1.25f), SatelliteSkip = Math.Clamp(q.SatelliteSkip, 0, 2),
-            ObjectDistance = In(q.ObjectDistance, 200, 12_000, 3000), SmallObjects = In(q.SmallObjects, 0.1f, 2, 1), PlantDistance = In(q.PlantDistance, 0, 250, 65), ModelDetail = In(q.ModelDetail, 50, 1000, 200),
+            ObjectDistance = In(q.ObjectDistance, 200, 12_000, 3000), SmallObjects = In(q.SmallObjects, 0.1f, 2, 1), PlantDistance = In(q.PlantDistance, 0, 250, 65), ShadowDistance = In(q.ShadowDistance, 0, 2000, 300), ModelDetail = In(q.ModelDetail, 50, 1000, 200),
             ModelTexture = TextureSizes.Contains(q.ModelTexture) ? q.ModelTexture : 1024, Antialiasing = Samples.Contains(q.Antialiasing) ? q.Antialiasing : 4,
         };
     }

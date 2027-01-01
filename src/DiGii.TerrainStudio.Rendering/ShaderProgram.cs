@@ -22,6 +22,13 @@ internal sealed class ShaderProgram : IDisposable
     public ID3D11PixelShader PixelShader { get; }
     public ID3D11InputLayout Layout { get; }
 
+    /// <summary>One more pixel shader of a file, drawn with the vertex shader of its program.</summary>
+    public static ID3D11PixelShader PixelOnly(ID3D11Device device, string name, string entry)
+    {
+        using var code = Compile(ReadSource("Common.hlsl") + "\n#line 1 \"" + name + "\"\n" + ReadSource(name), name, entry, "ps_5_0");
+        return device.CreatePixelShader(code);
+    }
+
     public static ShaderProgram Create(ID3D11Device device, string name, InputElementDescription[] layout)
     {
         var source = ReadSource("Common.hlsl") + "\n#line 1 \"" + name + "\"\n" + ReadSource(name);

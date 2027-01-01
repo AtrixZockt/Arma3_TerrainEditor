@@ -120,6 +120,14 @@ float3 MultiMaterial(PSIn input)
     return c * SampleStage(Shadow, 6, input).g;
 }
 
+// What a cut-out surface throws a shadow with.
+void PSShadow(PSIn input)
+{
+    float a = SectionColor.a;
+    if (SectionFlags.x > 0) a *= Albedo.Sample(AlbedoSampler, input.uv).a * (1 + 0.25 * max(0, Albedo.CalculateLevelOfDetail(AlbedoSampler, input.uv)));
+    clip(a - 0.5);
+}
+
 // Finished pixels are always solid: the window blends the picture over its own background, so any alpha left
 // below 1 lets that background shine through. Cut-out edges therefore go into the coverage, never into alpha.
 float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
@@ -157,18 +165,19 @@ float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
     float3 lit;
     if (SectionFlags.w > 0)
     {
-        lit = Lighting(c.rgb * input.tint, normalize(input.normal));
+        n = normalize(input.normal);
+        lit = Lighting(c.rgb * input.tint, n, Sunlight(input.world, n));
     }
     else if (SectionFlags.y == 1)
     {
         // Leaves let light through: the side away from the sun still glows, and the crown gets more sky.
         float d = dot(n, normalize(SunDir));
-        float sun = d > 0 ? d : -d * 0.6;
+        float sun = (d > 0 ? d : -d * 0.6) * lerp(0.25, 1, Sunlight(input.world, d > 0 ? n : -n));
         lit = c.rgb * (sun * 0.8 + 0.45 + 0.15 * n.y);
     }
     else
     {
-        lit = Lighting(c.rgb, n);
+        lit = Lighting(c.rgb, n, Sunlight(input.world, n));
     }
     lit = lerp(lit, HighlightColor, input.highlight * 0.55);
     Lit = input.highlight;

@@ -37,6 +37,9 @@ public sealed class ViewSettings
     /// <summary>Buildings are drawn up to this distance; plants and rocks to a share of it.</summary>
     public float ObjectDrawDistance { get; set; } = 3000f;
 
+    /// <summary>Metres up to which the sun throws shadows, in 3D; 0 for none. From high above they reach further.</summary>
+    public float ShadowDistance { get; set; }
+
     /// <summary>Multiplies the share plants, rocks and small things get of that distance.</summary>
     public float SmallObjects { get; set; } = 1f;
 
@@ -119,6 +122,9 @@ internal unsafe struct FrameConstants
     public fixed float SatelliteColour[4 * SurfaceMask.MostSurfaces]; // rgb, whether it is known
     public Vector4 Painted; // x: the satellite picture takes on what was painted; y: as in the game, z and w: where the surfaces fade
     public Vector4 Dim;     // x: how far what is not highlighted is darkened
+    public fixed float ShadowFrom[16 * ShadowMaps.Count]; // the map to each picture of the shadows
+    public Vector4 ShadowTexel, ShadowBias; // of each picture
+    public Vector4 Shadows; // x: whether there are any, y: how far they reach, z: one pixel of a picture as a share of it
 }
 
 [StructLayout(LayoutKind.Sequential, Pack = 4)]
@@ -136,7 +142,12 @@ public sealed class SceneRenderer : IDisposable
 {
     private readonly GpuDevice gpu;
     private readonly ShaderProgram terrainProgram, objectProgram, modelProgram, waterProgram, roadProgram;
-    private readonly ID3D11Buffer constants, sectionConstants;
+    private readonly ID3D11PixelShader cutOutShadow;
+    private readonly ID3D11Buffer constants, shadowConstants, sectionConstants;
+    private readonly ID3D11RasterizerState rasterShadow;
+    private readonly ID3D11DepthStencilState depthShadow;
+    private readonly ID3D11SamplerState shadowSampler;
+    private ShadowMaps? shadows;
     private readonly ID3D11Buffer patchVertices, patchIndices;
     private readonly (int Start, int Count)[] lodRanges;
     private readonly ID3D11Buffer boxVertices, boxIndices, plantVertices, plantIndices;
@@ -178,6 +189,7 @@ public sealed class SceneRenderer : IDisposable
             new InputElementDescription("TEXCOORD", 1, Format.R32G32_Float, 32, 0, InputClassification.PerVertexData, 0),
             new InputElementDescription("INSTANCE", 0, Format.R32_UInt, 0, 1, InputClassification.PerInstanceData, 1),
         });
+        cutOutShadow = ShaderProgram.PixelOnly(d, "Model.hlsl", "PSShadow");
         waterProgram = ShaderProgram.Create(d, "Water.hlsl", new[]
         {
             new InputElementDescription("POSITION", 0, Format.R32G32B32_Float, 0, 0, InputClassification.PerVertexData, 0),
@@ -190,6 +202,7 @@ public sealed class SceneRenderer : IDisposable
         });
 
         constants = d.CreateBuffer((uint)Marshal.SizeOf<FrameConstants>(), BindFlags.ConstantBuffer);
+        shadowConstants = d.CreateBuffer((uint)Marshal.SizeOf<FrameConstants>(), BindFlags.ConstantBuffer);
         sectionConstants = d.CreateBuffer((uint)Marshal.SizeOf<SectionConstants>(), BindFlags.ConstantBuffer);
 
         patchVertices = d.CreateBuffer(Meshes.PatchVertices(), BindFlags.VertexBuffer);
@@ -214,6 +227,9 @@ public sealed class SceneRenderer : IDisposable
         linearClamp = d.CreateSamplerState(SamplerDescription.LinearClamp);
         satelliteSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Clamp, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
         modelSampler = d.CreateSamplerState(new SamplerDescription(Filter.Anisotropic, TextureAddressMode.Wrap, 0, 8, ComparisonFunction.Never, 0, float.MaxValue));
+        rasterShadow = d.CreateRasterizerState(new RasterizerDescription(CullMode.None, FillMode.Solid) { DepthClipEnable = false, SlopeScaledDepthBias = 1.5f });
+        depthShadow = d.CreateDepthStencilState(DepthStencilDescription.Default);
+        shadowSampler = d.CreateSamplerState(new SamplerDescription(Filter.ComparisonMinMagLinearMipPoint, TextureAddressMode.Clamp, 0, 1, ComparisonFunction.LessEqual, 0, float.MaxValue));
         gizmos = new GizmoRenderer(gpu);
     }
 
@@ -229,10 +245,20 @@ public sealed class SceneRenderer : IDisposable
     /// <summary>Model triangles drawn in the last frame.</summary>
     public long LastModelTriangles { get; private set; }
 
+    /// <summary>Model triangles drawn for the shadows of the last frame.</summary>
+    public long LastShadowTriangles { get; private set; }
+
     public void Render(RenderTarget target, Camera camera, TerrainScene? scene, ViewSettings view)
     {
         var ctx = gpu.Context;
         ctx.ClearState();
+        LastShadowTriangles = 0;
+        var frame = scene is null ? default : Constants(camera, scene, view, camera.ViewProjection((float)target.Width / target.Height), target.Height);
+        if (scene is not null && view.ShadowDistance > 0 && !camera.IsMap)
+        {
+            DrawShadows(scene, camera, view, ref frame, target.Width, target.Height);
+            ctx.ClearState();
+        }
         ctx.OMSetRenderTargets(target.ColorView, target.DepthView);
         ctx.RSSetViewport(0, 0, target.Width, target.Height);
         ctx.RSSetState(rasterNoCull);
@@ -242,11 +268,15 @@ public sealed class SceneRenderer : IDisposable
 
         if (scene is not null)
         {
-            float aspect = (float)target.Width / target.Height;
-            var viewProj = camera.ViewProjection(aspect);
-            UpdateConstants(camera, scene, view, viewProj, target.Height);
+            var viewProj = frame.ViewProj;
+            ctx.UpdateSubresource(in frame, constants);
             ctx.VSSetConstantBuffer(0, constants);
             ctx.PSSetConstantBuffer(0, constants);
+            if (frame.Shadows.X > 0)
+            {
+                ctx.PSSetShaderResource(20, shadows!.View);
+                ctx.PSSetSampler(6, shadowSampler);
+            }
             ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
 
             var frustum = new Frustum(viewProj);
@@ -279,7 +309,68 @@ public sealed class SceneRenderer : IDisposable
         target.Resolve(ctx);
     }
 
-    private unsafe void UpdateConstants(Camera camera, TerrainScene scene, ViewSettings view, Matrix4x4 viewProj, int viewHeight)
+    /// <summary>What the sun sees around the camera, one picture after the other. Leaves in the constants what the shaders need to find it.</summary>
+    private unsafe void DrawShadows(TerrainScene scene, Camera camera, ViewSettings view, ref FrameConstants frame, int width, int height)
+    {
+        var ctx = gpu.Context;
+        shadows ??= new ShadowMaps(gpu.Device);
+        var at = camera.Position;
+        float above = MathF.Max(0, at.Y - MathF.Max(view.SeaLevel, scene.World.Heights.Sample(at.X, at.Z)));
+        float pixelsPerMeter = height * 0.5f / MathF.Tan(camera.FieldOfView * 0.5f);
+        var slices = ShadowMaps.Slices(camera, (float)width / height, frame.SunDir, view.ShadowDistance, above);
+        frame.Shadows = new(1, ShadowMaps.Reach(view.ShadowDistance, above), 1f / ShadowMaps.Size, 0);
+        var one = frame;
+        for (int i = 0; i < slices.Length; i++)
+        {
+            var (from, texel, depth) = slices[i];
+            fixed (float* to = frame.ShadowFrom) ((Matrix4x4*)to)[i] = from;
+            frame.ShadowTexel[i] = texel;
+            frame.ShadowBias[i] = (0.02f + texel * 0.5f) / depth;
+
+            one.ViewProj = from;
+            ctx.UpdateSubresource(in one, shadowConstants);
+            ctx.OMSetRenderTargets((ID3D11RenderTargetView)null!, shadows.Targets[i]);
+            ctx.ClearDepthStencilView(shadows.Targets[i], DepthStencilClearFlags.Depth, 1f, 0);
+            ctx.RSSetViewport(0, 0, ShadowMaps.Size, ShadowMaps.Size);
+            ctx.RSSetState(rasterShadow);
+            ctx.VSSetConstantBuffer(0, shadowConstants);
+            ctx.PSSetConstantBuffer(0, shadowConstants);
+            ctx.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
+            var sun = new Frustum(from);
+            DrawTerrain(scene, camera, sun, height, view, shadow: true);
+            if (!view.ShowObjects || scene.Objects.InstanceView is null) continue;
+            var casters = shadows.Casters[i];
+            scene.Objects.ChooseCasters(casters, at, sun, pixelsPerMeter, view, texel);
+            if (casters.Draws.Count > 0) DrawCasters(scene.Objects, casters);
+        }
+    }
+
+    private void DrawCasters(ObjectSet objects, ShadowCasters casters)
+    {
+        var ctx = gpu.Context;
+        BeginModels(objects.InstanceView!, blended: false);
+        ctx.OMSetDepthStencilState(depthShadow);
+        ctx.PSSetShader(null);
+        bool cutting = false;
+        foreach (var draw in casters.Draws)
+        {
+            if (objects.Models.Get(draw.Model) is not { } model) continue;
+            var lod = model.Lods[draw.Lod];
+            ctx.IASetVertexBuffers(0, new[] { model.Vertices, casters.IdBuffer! }, new uint[] { (uint)Objects.MeshVertex.Size, 4 }, new uint[] { 0, 0 });
+            ctx.IASetIndexBuffer(model.Indices, Format.R32_UInt, 0);
+            foreach (var section in lod.Sections)
+            {
+                if (section.Alpha == AlphaMode.Blend) continue; // glass lets the sun through
+                bool cut = section.Alpha != AlphaMode.Opaque;
+                if (cut || lastSection is null) SetSection(section);
+                if (cut != cutting) ctx.PSSetShader((cutting = cut) ? cutOutShadow : null);
+                ctx.DrawIndexedInstanced(section.IndexCount, (uint)draw.Count, section.FirstIndex, lod.BaseVertex, (uint)draw.Start);
+                LastShadowTriangles += section.IndexCount / 3 * (long)draw.Count;
+            }
+        }
+    }
+
+    private unsafe FrameConstants Constants(Camera camera, TerrainScene scene, ViewSettings view, Matrix4x4 viewProj, int viewHeight)
     {
         var h = scene.World.Heights;
         var tiles = scene.SatelliteTiles;
@@ -328,7 +419,7 @@ public sealed class SceneRenderer : IDisposable
                 (c.SurfaceColour[s * 4], c.SurfaceColour[s * 4 + 1], c.SurfaceColour[s * 4 + 2], c.SurfaceColour[s * 4 + 3]) = (rgb.X, rgb.Y, rgb.Z, picture && scene.SurfaceTextures!.Data[s] is not null ? 1 : 0);
             }
         }
-        gpu.Context.UpdateSubresource(in c, constants);
+        return c;
     }
 
     private static float GroundOf(TerrainScene scene, ViewSettings view) => view.Ground switch
@@ -337,7 +428,7 @@ public sealed class SceneRenderer : IDisposable
         _ => view.GroundStops.Count > 0 ? (float)view.Ground : 0,
     };
 
-    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight, ViewSettings view)
+    private void DrawTerrain(TerrainScene scene, Camera camera, Frustum frustum, int viewHeight, ViewSettings view, bool shadow = false)
     {
         var ctx = gpu.Context;
         var h = scene.World.Heights;
@@ -388,6 +479,13 @@ public sealed class SceneRenderer : IDisposable
         ctx.IASetVertexBuffers(0, new[] { patchVertices, chunkInstances }, new uint[] { 12, 8 }, new uint[] { 0, 0 });
         ctx.IASetIndexBuffer(patchIndices, Format.R16_UInt, 0);
         ctx.VSSetShaderResource(0, scene.HeightView);
+        if (shadow)
+        {
+            ctx.PSSetShader(null);
+            ctx.OMSetDepthStencilState(depthShadow);
+            DrawChunks();
+            return;
+        }
         ctx.PSSetShaderResource(0, scene.HeightView);
         if (scene.SatelliteView is not null)
         {
@@ -405,13 +503,18 @@ public sealed class SceneRenderer : IDisposable
         ctx.OMSetDepthStencilState(depthWrite);
         ctx.OMSetBlendState(opaque);
 
-        uint first = 0;
-        for (int l = 0; l < perLod.Length; l++)
+        DrawChunks();
+
+        void DrawChunks()
         {
-            int count = perLod[l].Count;
-            if (count == 0) continue;
-            ctx.DrawIndexedInstanced((uint)lodRanges[l].Count, (uint)count, (uint)lodRanges[l].Start, 0, first);
-            first += (uint)count;
+            uint first = 0;
+            for (int l = 0; l < perLod.Length; l++)
+            {
+                int count = perLod[l].Count;
+                if (count == 0) continue;
+                ctx.DrawIndexedInstanced((uint)lodRanges[l].Count, (uint)count, (uint)lodRanges[l].Start, 0, first);
+                first += (uint)count;
+            }
         }
     }
 
@@ -640,6 +743,12 @@ public sealed class SceneRenderer : IDisposable
     public void Dispose()
     {
         gizmos.Dispose();
+        shadows?.Dispose();
+        shadowSampler.Dispose();
+        depthShadow.Dispose();
+        rasterShadow.Dispose();
+        shadowConstants.Dispose();
+        cutOutShadow.Dispose();
         singleInstanceView?.Dispose();
         singleInstance?.Dispose();
         singleId?.Dispose();

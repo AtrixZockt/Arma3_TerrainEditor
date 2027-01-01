@@ -3255,6 +3255,8 @@
   "How far away bushes, stones and other small things are still drawn": "Wie weit weg Büsche, Steine und andere kleine Dinge noch gezeichnet werden",
   "Ground plants": "Bodenpflanzen",
   "Grass and other plants on the ground are drawn up to here; 0 for none": "Gras und andere Pflanzen am Boden werden bis hierher gezeichnet; 0 für keine",
+  "Shadows": "Schatten",
+  "How far from the camera there are shadows, further when it is high above the ground; 0 for none": "Wie weit von der Kamera es Schatten gibt, weiter, wenn sie hoch über dem Boden ist; 0 für keine",
   "Model detail": "Modelldetails",
   "From how far away models are drawn at their finest": "Aus welcher Entfernung Modelle am feinsten gezeichnet werden",
   "Model textures": "Modelltexturen",

@@ -24,18 +24,21 @@ public sealed record GraphicsQuality
     /// <summary>Radius on the screen, in pixels, from which a model is drawn at its finest.</summary>
     public float ModelDetail { get; init; } = 200;
 
+    /// <summary>Metres up to which there are shadows; 0 for none.</summary>
+    public float ShadowDistance { get; init; } = 300;
+
     /// <summary>Longest side of a model's texture.</summary>
     public int ModelTexture { get; init; } = 1024;
 
     /// <summary>Samples a pixel: 1, 2, 4 or 8.</summary>
     public int Antialiasing { get; init; } = 4;
 
-    public static GraphicsQuality Low { get; } = new() { GroundDetail = 1, SatelliteSkip = 1, AsInGame = false, ObjectDistance = 1500, SmallObjects = 0.7f, PlantDistance = 40, ModelDetail = 400, ModelTexture = 512, Antialiasing = 1 };
+    public static GraphicsQuality Low { get; } = new() { GroundDetail = 1, SatelliteSkip = 1, AsInGame = false, ObjectDistance = 1500, SmallObjects = 0.7f, PlantDistance = 40, ShadowDistance = 0, ModelDetail = 400, ModelTexture = 512, Antialiasing = 1 };
     public static GraphicsQuality Medium { get; } = new();
-    public static GraphicsQuality High { get; } = new() { GroundDetail = 3, ObjectDistance = 6000, SmallObjects = 1.25f, PlantDistance = 100, ModelDetail = 120, ModelTexture = 2048 };
-    public static GraphicsQuality Highest { get; } = new() { GroundDetail = 8, ObjectDistance = 12_000, SmallObjects = 1.6f, PlantDistance = 150, ModelDetail = 60, ModelTexture = 4096, Antialiasing = 8 };
+    public static GraphicsQuality High { get; } = new() { GroundDetail = 3, ObjectDistance = 6000, SmallObjects = 1.25f, PlantDistance = 100, ShadowDistance = 800, ModelDetail = 120, ModelTexture = 2048 };
+    public static GraphicsQuality Highest { get; } = new() { GroundDetail = 8, ObjectDistance = 12_000, SmallObjects = 1.6f, PlantDistance = 150, ShadowDistance = 1500, ModelDetail = 60, ModelTexture = 4096, Antialiasing = 8 };
 
     /// <summary>What a frame needs of it. The textures and the antialiasing are set where these are made.</summary>
     public void Apply(ViewSettings view) =>
-        (view.GroundDetail, view.AsInGame, view.ObjectDrawDistance, view.SmallObjects, view.ModelDetail, view.PlantDistance) = (GroundDetail, AsInGame, ObjectDistance, SmallObjects, ModelDetail, PlantDistance);
+        (view.GroundDetail, view.AsInGame, view.ObjectDrawDistance, view.SmallObjects, view.ModelDetail, view.PlantDistance, view.ShadowDistance) = (GroundDetail, AsInGame, ObjectDistance, SmallObjects, ModelDetail, PlantDistance, ShadowDistance);
 }

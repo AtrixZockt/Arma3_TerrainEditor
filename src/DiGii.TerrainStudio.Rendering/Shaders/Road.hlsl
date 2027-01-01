@@ -44,5 +44,7 @@ float4 PSMain(PSIn input) : SV_Target
     float4 t = RoadTex.Sample(Tiling, input.uv);
     float a = t.a * saturate(2.5 - distance(p, CameraPos) / 2000); // far out the satellite picture shows them
     clip(a - 0.004);
-    return float4(ApplyFog(Lighting(t.rgb, n), p), a);
+    // Far out the ground is drawn coarser than it is and may lie over the road: that is no shadow.
+    float sunlight = Sunlight(p + float3(0, 0.05 + distance(p, CameraPos) * 0.003, 0), n);
+    return float4(ApplyFog(Lighting(t.rgb, n, sunlight), p), a);
 }

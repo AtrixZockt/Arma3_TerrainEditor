@@ -401,16 +401,7 @@ public sealed class ObjectSet : IDisposable
             idBuffer = gpu.Device.CreateBuffer((uint)(idCapacity * 4), BindFlags.VertexBuffer, ResourceUsage.Dynamic, CpuAccessFlags.Write);
         }
 
-        // Counting sort by model and LOD: each draw's ids end up together.
-        int start = 0;
-        for (int key = 0; key < keys; key++)
-        {
-            int count = keyCount[key];
-            if (count == 0) continue;
-            draws.Add(new ModelDraw(key / ModelCache.MaxLods, key % ModelCache.MaxLods, start, count));
-            keyCount[key] = start;
-            start += count;
-        }
+        Group(keys, draws);
         var mapped = gpu.Context.Map(idBuffer, MapMode.WriteDiscard);
         unsafe
         {
@@ -426,6 +417,80 @@ public sealed class ObjectSet : IDisposable
         gpu.Context.Unmap(idBuffer);
         PlantBoxCount = plantObjects.Count;
         BoxCount = boxObjects.Count;
+    }
+
+    /// <summary>Counting sort by model and LOD: each draw's ids end up together. Afterwards <see cref="keyCount"/> says where they start.</summary>
+    private void Group(int keys, List<ModelDraw> into)
+    {
+        int start = 0;
+        for (int key = 0; key < keys; key++)
+        {
+            int count = keyCount[key];
+            if (count == 0) continue;
+            into.Add(new ModelDraw(key / ModelCache.MaxLods, key % ModelCache.MaxLods, start, count));
+            keyCount[key] = start;
+            start += count;
+        }
+    }
+
+    /// <summary>
+    /// Chooses what throws shadows into one picture of <see cref="ShadowMaps"/>: what stands in it, in the camera's view or not, as far away as
+    /// it is drawn itself. Objects still drawn as boxes throw none.
+    /// </summary>
+    internal void ChooseCasters(ShadowCasters into, Vector3 camera, in Frustum sun, float pixelsPerMeter, ViewSettings view, float texel)
+    {
+        into.Draws.Clear();
+        int n = count;
+        if (n == 0 || !view.ShowModels || !Models.CanLoad) return;
+        int keys = world.Models.Count * ModelCache.MaxLods;
+        if (keyCount.Length < keys) keyCount = new int[keys];
+        else Array.Clear(keyCount, 0, keys);
+        if (visibleKey.Length < n) (visibleKey, visibleObject) = (new int[n], new int[n]);
+        float far = view.ObjectDrawDistance, small = view.SmallObjects, detail = MathF.Max(1f, view.ModelDetail);
+        int visible = 0;
+        for (int c = 0; c < cellMin.Length; c++)
+        {
+            if (cellStart[c] == cellStart[c + 1] || !sun.Intersects(cellMin[c], cellMax[c])) continue;
+            for (int i = cellStart[c]; i < cellStart[c + 1]; i++) Consider(cellObjects[i], sun);
+        }
+        foreach (int k in loose) Consider(k, sun);
+
+        void Consider(int k, in Frustum sun)
+        {
+            if (deleted[k] || (uint)layerOf[k] < (uint)world.Layers.Count && !world.Layers[layerOf[k]].Visible) return;
+            var s = spheres[k];
+            if (s.W < texel) return;
+            var centre = new Vector3(s.X, s.Y, s.Z);
+            if (!sun.IntersectsSphere(centre, s.W)) return;
+            float d = Vector3.Distance(centre, camera);
+            if (d - s.W > far * MathF.Min(1, share[k] * small)) return;
+            float px = s.W * pixelsPerMeter / MathF.Max(d, s.W);
+            int m = modelOf[k];
+            if (px < view.MinObjectPixels || m >= Models.Capacity) return;
+            if (Models.Get(m) is not { } model) { Models.Want(m, px); return; }
+            // Walls with the LOD they are drawn with, or they would throw shadows on themselves. Crowns only as finely as the picture shows them.
+            if (plantModel[m]) px = MathF.Min(px, s.W / texel * 2);
+            int lod = px >= detail ? 0 : Math.Min((int)MathF.Log2(detail / px) + 1, model.Lods.Length - 1);
+            int key = m * ModelCache.MaxLods + lod;
+            keyCount[key]++;
+            visibleKey[visible] = key;
+            visibleObject[visible++] = k;
+        }
+        if (visible == 0) return;
+        if (into.IdBuffer is null || into.Capacity < visible)
+        {
+            into.IdBuffer?.Dispose();
+            into.Capacity = visible + visible / 4 + 256;
+            into.IdBuffer = gpu.Device.CreateBuffer((uint)(into.Capacity * 4), BindFlags.VertexBuffer, ResourceUsage.Dynamic, CpuAccessFlags.Write);
+        }
+        Group(keys, into.Draws);
+        var mapped = gpu.Context.Map(into.IdBuffer, MapMode.WriteDiscard);
+        unsafe
+        {
+            var ids = new Span<int>((void*)mapped.DataPointer, into.Capacity);
+            for (int v = 0; v < visible; v++) ids[keyCount[visibleKey[v]]++] = visibleObject[v];
+        }
+        gpu.Context.Unmap(into.IdBuffer);
     }
 
     public void Dispose()

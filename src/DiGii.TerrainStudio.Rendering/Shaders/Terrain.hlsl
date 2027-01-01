@@ -228,7 +228,7 @@ float4 PSMain(PSIn input) : SV_Target
     }
     else
     {
-        color = Lighting(albedo, n);
+        color = Lighting(albedo, n, Sunlight(p, n));
     }
 
     if (Map.z > 0)
