@@ -18,6 +18,9 @@ internal enum AlphaMode
 
     /// <summary>Solid, with holes where the texture is transparent (the far shapes of towers and containers): cut out, but lit as a wall.</summary>
     Holes,
+
+    /// <summary>Still water (ponds): drawn with the glass, the clearer the less of it lies above the ground.</summary>
+    Water,
 }
 
 /// <summary>A stage of a multi material: texture (or colour), UV transform, and in Offset.zw the UV set and whether it is textured.</summary>
@@ -36,7 +39,7 @@ internal sealed class GpuModel : IDisposable
         Indices = indices;
         Lods = lods;
         Bytes = bytes;
-        HasBlend = lods.Any(l => l.Sections.Any(s => s.Alpha == AlphaMode.Blend));
+        HasBlend = lods.Any(l => l.Sections.Any(s => s.Alpha is AlphaMode.Blend or AlphaMode.Water));
     }
 
     public ID3D11Buffer Vertices { get; }
@@ -301,6 +304,11 @@ public sealed class ModelCache : IDisposable
                         return new GpuStage(tex, color, st.Uv, new Vector4(st.Offset, st.UvSet, tex is null ? 0 : 1));
                     }).ToArray();
                     sections[s] = new GpuSection((uint)(ib + sec.FirstIndex), (uint)sec.IndexCount, null, Vector4.One, AlphaMode.Opaque, stages);
+                    continue;
+                }
+                if (sec.Water)
+                {
+                    sections[s] = new GpuSection((uint)(ib + sec.FirstIndex), (uint)sec.IndexCount, null, sec.Color, AlphaMode.Water);
                     continue;
                 }
                 var srv = sec.Texture is null ? null : Texture(sec.Texture, maxTexture);

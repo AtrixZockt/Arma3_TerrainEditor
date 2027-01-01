@@ -94,6 +94,11 @@ public class ModelReaderTests
         Assert.Contains(fence.Lods[0].Sections, s => s.HasAlpha);
         Assert.Empty(fence.MissingParts);
 
+        // Still water: its textures are bumps and noise, so none of them is its picture.
+        var pond = Assert.Single(reader.LoadMesh(@"a3\structures_f_enoch\water\pond_big_01.p3d").Lods[0].Sections);
+        Assert.True(pond.Water);
+        Assert.Null(pond.Texture);
+
         // Textures: larger mip levels than asked for are left out.
         var stone = ModelAssetReader.ReadTexture(Path.Combine(Drive, @"a3\rocks_f\data\stone_small_co.paa"), 1024);
         Assert.Equal(TextureFormat.Bc1, stone.Format);
@@ -312,6 +317,48 @@ public class ModelRenderingTests
                 (px[k * 4], px[k * 4 + 1], px[k * 4 + 2], px[k * 4 + 3]) = (0, 200, 0, (byte)(k % 64 * 4));
             return new TextureImage(TextureFormat.Bgra8, 64, 64, [px]);
         }
+    }
+
+    /// <summary>A sheet of red water, so many metres above the middle of the model.</summary>
+    private sealed class PondAssets(float above) : IModelAssets
+    {
+        public ModelMesh LoadMesh(string modelPath)
+        {
+            MeshVertex V(float x, float z) => new(new Vector3(x, above, z), Vector3.UnitY, Vector2.Zero, Vector2.Zero);
+            return new ModelMesh(modelPath, [new MeshLod(1, [V(-9, -9), V(9, -9), V(9, 9), V(-9, 9)], [0, 1, 2, 0, 2, 3],
+                [new MeshSection(0, 6, null, new Vector4(1, 0, 0, 4), Water: true)])]);
+        }
+
+        public TextureImage LoadTexture(string texturePath, int maxSize) => throw new InvalidOperationException("water has no picture");
+    }
+
+    [Fact]
+    public void Ponds_are_clear_where_they_are_shallow()
+    {
+        using var gpu = Gpu();
+        if (gpu is null) { Assert.Skip("No Direct3D 11 device"); return; }
+
+        // The red of the middle of the picture, for water this far above the ground.
+        (int Red, int Alpha) Middle(float above)
+        {
+            var (world, _) = World(@"a3\structures_f\water\test_pond_f.p3d");
+            var at = world.Objects[0].Transform.Translation;
+            using var scene = new TerrainScene(gpu, world, null, new PondAssets(world.Heights.Sample(at.X, at.Z) + above - at.Y));
+            using var renderer = new SceneRenderer(gpu);
+            using var target = RenderTarget.Create(gpu, 160, 90, samples: 4);
+            var camera = new Camera();
+            camera.LookAt(at, 0, -1.3f, 14);
+            var view = new ViewSettings();
+            renderer.Render(target, camera, scene, view);
+            scene.Objects.Models.LoadWanted();
+            renderer.Render(target, camera, scene, view);
+            var px = target.ReadPixels(gpu);
+            int k = (45 * 160 + 80) * 4;
+            return (px[k + 2] - px[k + 1], px[k + 3]);
+        }
+        var (bare, shallow, deep) = (Middle(-1), Middle(0.3f), Middle(5));
+        Assert.True(bare.Red < shallow.Red - 15 && shallow.Red < deep.Red - 15, $"{bare} {shallow} {deep}");
+        Assert.All(new[] { bare, shallow, deep }, c => Assert.Equal(255, c.Alpha));
     }
 
     /// <summary>

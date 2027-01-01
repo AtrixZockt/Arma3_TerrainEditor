@@ -26,11 +26,14 @@ SamplerState AlbedoSampler : register(s0);
 Texture2DArray SatTex     : register(t9);
 Texture2D<uint> TileIndex : register(t10);
 SamplerState LinearClamp  : register(s0); // of the vertex shader
+// For ponds: how far down the ground is below them.
+Texture2D<float> HeightTex : register(t11);
+SamplerState HeightClamp   : register(s1);
 
 cbuffer Section : register(b1)
 {
     float4 SectionColor;   // multiplies the texture; the whole colour where there is none
-    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended, 3 solid with holes), z multi material, w a plant on the ground
+    float4 SectionFlags;   // x textured, y alpha mode (0 opaque, 1 cut out, 2 blended, 3 solid with holes, 4 still water: SectionColor is its colour and the metres one sees into it), z multi material, w a plant on the ground
     float4 StageColor[7];  // colour of a stage without texture (procedural)
     float4 StageUv[7];     // UV transform: u' = dot(uv, xy) + offset.x, v' = dot(uv, zw) + offset.y
     float4 StageOffset[7]; // xy offset, z UV set, w textured
@@ -120,6 +123,20 @@ float3 MultiMaterial(PSIn input)
     return c * SampleStage(Shadow, 6, input).g;
 }
 
+// Still water of a model, in the way of the sea: clear where it is shallow, the more sky in it the flatter one looks.
+float4 StillWater(PSIn input)
+{
+    float2 xz = input.world.xz;
+    // A picture of the model alone has no ground under it.
+    bool ground = HeightTexSize.x > 0 && all(xz >= 0) && all(xz <= TerrainSize);
+    float depth = ground ? input.world.y - HeightTex.SampleLevel(HeightClamp, (xz / HeightCell + 0.5) / HeightTexSize, 0) : SectionColor.a;
+    float fresnel = pow(1 - saturate(normalize(CameraPos - input.world).y), 2.5);
+    float into = saturate(depth / SectionColor.a);
+    float3 c = SectionColor.rgb * lerp(1.15, 0.85, into) * (SunLight.rgb + SkyLight.rgb) * 0.5;
+    c = lerp(c, FogColor.a > 0 ? FogColor.rgb : float3(0.60, 0.70, 0.80), fresnel * 0.7);
+    return float4(c, lerp(lerp(0.5, 0.94, into), 1, fresnel) * smoothstep(0, 0.12, depth));
+}
+
 // What a cut-out surface throws a shadow with.
 void PSShadow(PSIn input)
 {
@@ -133,6 +150,13 @@ void PSShadow(PSIn input)
 float4 PSMain(PSIn input, out uint coverage : SV_Coverage) : SV_Target
 {
     coverage = 0xFFFFFFFF;
+    if (SectionFlags.y == 4)
+    {
+        float4 water = StillWater(input);
+        water.rgb = lerp(water.rgb, HighlightColor, input.highlight * 0.55);
+        Lit = input.highlight;
+        return float4(ApplyFog(water.rgb, input.world), water.a);
+    }
     float4 c = SectionColor;
     if (SectionFlags.z > 0)
         c = float4(MultiMaterial(input), 1);

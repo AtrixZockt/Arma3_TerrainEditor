@@ -21,6 +21,12 @@ public sealed partial class ModelAssetReader : IModelAssets
     /// <summary>Pixel shader id of Arma's multi material in binarized models.</summary>
     private const uint MultiShader = 103;
 
+    /// <summary>Pixel shader id of still water (CalmWater): its textures are bumps and noise, none of them is a picture of it.</summary>
+    private const uint WaterShader = 111;
+
+    /// <summary>The game's two still waters, as colour and metres one sees into them: CalmWater_dirt (ponds, swamps) and CalmWater_blue.</summary>
+    private static readonly Vector4 MuddyWater = new(0.27f, 0.35f, 0.31f, 2.5f), BlueWater = new(0.14f, 0.38f, 0.44f, 7f);
+
     /// <summary>Section flag of the faces that only mark where parts go: set on all of them and on nothing else in 582 models of the game and CUP Terrains.</summary>
     private const uint MarkSection = 0x10000000;
 
@@ -149,6 +155,12 @@ public sealed partial class ModelAssetReader : IModelAssets
                 }
                 string? texture = s.TextureIndex >= 0 && s.TextureIndex < lod.Textures.Length ? lod.Textures[s.TextureIndex] : null;
                 var material = s.MaterialIndex >= 0 && s.MaterialIndex < lod.Materials.Length ? lod.Materials[s.MaterialIndex] : null;
+                if (material?.PixelShader == WaterShader)
+                {
+                    bool muddy = material.MaterialName?.Contains("dirt", StringComparison.OrdinalIgnoreCase) == true;
+                    sections.Add(new MeshSection(start, indices.Count - start, null, muddy ? MuddyWater : BlueWater, material.MaterialName, Water: true));
+                    continue;
+                }
                 // Super and tree shaders can keep the colour texture in the material's first stage instead of on the faces.
                 if (string.IsNullOrWhiteSpace(texture) && material is { } mm && mm.PixelShader != MultiShader
                     && mm.StageTextures.Length > 0 && !string.IsNullOrWhiteSpace(mm.StageTextures[0].Texture))
@@ -237,7 +249,7 @@ public sealed partial class ModelAssetReader : IModelAssets
         if (sections.Count > 0)
         {
             var last = sections[^1];
-            if (last.Layers is null && last.FirstIndex + last.IndexCount == start && string.Equals(last.Texture, file, StringComparison.OrdinalIgnoreCase) && last.Color == color)
+            if (last.Layers is null && !last.Water && last.FirstIndex + last.IndexCount == start && string.Equals(last.Texture, file, StringComparison.OrdinalIgnoreCase) && last.Color == color)
             {
                 sections[^1] = last with { IndexCount = last.IndexCount + count };
                 return;

@@ -305,7 +305,11 @@ public sealed class SceneRenderer : IDisposable
             if (view.ShowWater && scene.World.Heights.MinHeight < view.SeaLevel)
                 DrawWater(scene, camera.IsMap);
             if (drawObjects)
+            {
+                ctx.PSSetShaderResource(11, scene.HeightView); // how deep ponds are
+                ctx.PSSetSampler(1, linearClamp);
                 DrawModels(objects, blended: true);
+            }
             if (view.Gizmo is { } gizmo)
             {
                 ctx.VSSetConstantBuffer(0, constants);
@@ -368,7 +372,7 @@ public sealed class SceneRenderer : IDisposable
             ctx.IASetIndexBuffer(model.Indices, Format.R32_UInt, 0);
             foreach (var section in lod.Sections)
             {
-                if (section.Alpha == AlphaMode.Blend) continue; // glass lets the sun through
+                if (section.Alpha is AlphaMode.Blend or AlphaMode.Water) continue; // glass and water let the sun through
                 bool cut = section.Alpha != AlphaMode.Opaque;
                 if (cut || lastSection is null) SetSection(section);
                 if (cut != cutting) ctx.PSSetShader((cutting = cut) ? cutOutShadow : null);
@@ -615,7 +619,7 @@ public sealed class SceneRenderer : IDisposable
         ctx.IASetIndexBuffer(model.Indices, Format.R32_UInt, 0);
         foreach (var section in lod.Sections)
         {
-            if ((section.Alpha == AlphaMode.Blend) != blended) continue;
+            if ((section.Alpha is AlphaMode.Blend or AlphaMode.Water) != blended) continue;
             SetSection(section);
             ctx.DrawIndexedInstanced(section.IndexCount, (uint)count, section.FirstIndex, lod.BaseVertex, (uint)start);
             LastModelTriangles += section.IndexCount / 3 * (long)count;

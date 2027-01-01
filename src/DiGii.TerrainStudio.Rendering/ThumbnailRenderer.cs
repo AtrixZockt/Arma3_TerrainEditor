@@ -11,7 +11,7 @@ namespace DiGii.TerrainStudio.Rendering;
 public sealed class ThumbnailRenderer : IDisposable
 {
     /// <summary>Bump when thumbnails would come out differently, so cached pictures are made again.</summary>
-    public const int Version = 3;
+    public const int Version = 4;
 
     /// <summary>The same for pictures of groups.</summary>
     public const int GroupVersion = 4;

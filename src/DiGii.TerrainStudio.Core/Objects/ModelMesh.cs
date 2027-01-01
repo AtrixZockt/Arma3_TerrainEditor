@@ -45,8 +45,12 @@ public sealed record MaterialStage(string? Texture, Vector4 Color, int UvSet, Ve
 /// the four layer textures (black, red, green, blue of the mask), the mask, the macro map and the
 /// ambient shadow map.
 /// </para>
+/// <para>
+/// Sections with the game's water material (ponds) have <see cref="Water"/> set: <see cref="Color"/> is then the
+/// colour of the water, and its W how many metres deep one sees into it.
+/// </para>
 /// </summary>
-public sealed record MeshSection(int FirstIndex, int IndexCount, string? Texture, Vector4 Color, string? Material = null, MaterialStage[]? Layers = null)
+public sealed record MeshSection(int FirstIndex, int IndexCount, string? Texture, Vector4 Color, string? Material = null, MaterialStage[]? Layers = null, bool Water = false)
 {
     public const int LayerStages = 7;
 
