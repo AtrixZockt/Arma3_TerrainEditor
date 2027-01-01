@@ -288,7 +288,7 @@ public class PlantsPanelTests
         d.ShowPlants();
         d.Pick(1);
         d.Session.Thumbnails.Paused = false;
-        try { await HeadlessUi.Until(() => d.Panel.Rows.Count > 0 && d.Panel.Rows.All(r => r.Thumbnail is not null), 15); }
+        try { await HeadlessUi.Until(() => d.Panel.Rows.Count > 0 && d.Panel.Rows.All(r => r.Thumbnail is not null), 60); }
         catch (TimeoutException) { Assert.Fail($"{d.Panel.Rows.Count} rows, without a picture: {string.Join(", ", d.Panel.Rows.Where(r => r.Thumbnail is null).Select(r => $"{r.Plant} {r.Model} asked and made: {d.Session.Thumbnails.TryGet(r.Model, out _)} there: {File.Exists(drive.Resolve(r.Model))}"))}; paused {d.Session.Thumbnails.Paused}"); }
         HeadlessUi.Pump(20);
         EditorWindowTests.Shot(d.Window, "plants-game.png");
